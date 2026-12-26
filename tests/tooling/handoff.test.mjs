@@ -2,6 +2,7 @@
 // the statusLine, in a throwaway Git repository with a fake gh.
 import assert from "node:assert/strict";
 import { existsSync, rmSync, utimesSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { isHeavyFile } from "../../scripts/docs/agents-rules.mjs";
@@ -99,6 +100,9 @@ test("resume in a fresh clone prints the note from the card comment of this acco
   save(repo.dir, { done: "a", next: "b" }, { run: gh.run });
   rmSync(join(repo.dir, ".dev"), { recursive: true });
   assert.equal(resume(repo.dir, { run: gh.run }), "card #7, mine");
+  assert.match(save(repo.dir, { done: "c", next: "d" }, { run: gh.run }).said, /it replaced the note of another machine:\n[\s\S]*mine$/, "the old text is shown before it is lost");
+  assert.doesNotMatch(save(repo.dir, { done: "e", next: "f" }, { run: gh.run }).said, /another machine/);
+  rmSync(join(repo.dir, ".dev"), { recursive: true });
   assert.match(resume(repo.dir, { run: () => { throw new Error("offline"); } }), /^handoff: no note/);
 });
 
@@ -122,6 +126,16 @@ test("hooks: SessionStart context, PreCompact auto note, Stop says once per sess
   assert.equal(answer({ workspace: { current_dir: repo.dir } }), "#7 1/3");
   const start = JSON.parse(answer({ hook_event_name: "SessionStart", cwd: repo.dir }, { run: gh.run }));
   assert.match(start.hookSpecificOutput.additionalContext, /^Handoff [\s\S]*Ghi chú claude\/x/);
+});
+
+test("a session outside the clone (a cloud thread in /home/user) still gets the overview of the project", (t) => {
+  const repo = project(t);
+  save(repo.dir, { done: "a", next: "b step" }, { run: fakeGh().run });
+  const before = process.env.CLAUDE_PROJECT_DIR;
+  process.env.CLAUDE_PROJECT_DIR = repo.dir;
+  t.after(() => { if (before === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = before; });
+  const start = answer({ hook_event_name: "SessionStart", cwd: tmpdir() }, { run: fakeGh().run });
+  assert.match(JSON.parse(start).hookSpecificOutput.additionalContext, /tiếp b step/);
 });
 
 test("HK23 through the guard: Edit of a heavy file blocks until save; Codex apply_patch paths count from cwd", async (t) => {

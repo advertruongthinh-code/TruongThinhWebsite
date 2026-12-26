@@ -569,6 +569,7 @@ test("--cloud installs the skills as a user-scope plugin and writes .tooling/hos
     const manifest = JSON.parse(read(join(plugin, ".claude-plugin/plugin.json")));
     assert.equal(manifest.hooks, undefined);
     assert.match(frontmatter(read(join(plugin, "skills/egm-draft/SKILL.md"))), /^disable-model-invocation: true$/m);
+    assert.match(frontmatter(read(join(plugin, "skills/ponytail/SKILL.md"))), /^disable-model-invocation: true$/m, "a Project thread ignores skillOverrides");
     // Inside a plugin the EGM references resolve through the plugin root, so they stay as the source wrote them.
     assert.match(read(join(plugin, "skills/egm-draft/SKILL.md")), /\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/claude\.md/);
     assert.ok(existsSync(join(plugin, "agents/synthesizer.md")));

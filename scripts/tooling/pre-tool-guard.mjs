@@ -822,6 +822,8 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   if (tooDeep(input)) return block('long', `Nested deeper than ${MAX_DEPTH} levels: send flat arguments`);
   // Any MCP tool that merges; one that turns auto-merge on or off is blocked only when it turns it on.
   if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || input.enabled !== false)) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');
+  // GitHub's file tools commit straight to a branch, the default one when none is named, past the pre-push hook.
+  if (/^mcp__.*(create_or_update_file|push_files|delete_file)$/i.test(tool) && text(input.repo) && /^((refs\/)?heads\/)?(main)?$/.test(text(input.branch).trim())) return block('pushMain');
   // HK21: the model a spawn asks for (Claude Agent/Task model, Codex spawn_agent model, Antigravity invoke_subagent Model
   // and Subagents[].Model); a fork ignores it and runs on the parent's model (sessionVerdict). Never lifted.
   // A spawn that names no model (or inherit, default) runs on the session's: payload model, currentModel or sessionModel

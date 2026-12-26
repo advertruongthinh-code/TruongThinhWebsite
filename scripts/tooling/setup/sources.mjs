@@ -47,7 +47,8 @@ const git = (cwd, args, options = {}) =>
 export function readState(root) {
   const notes = [];
   try {
-    git(root, ['fetch', '-q', 'origin', 'skills-state']);
+    // The refspec is spelled out: a clone of one branch (a cloud thread) would only write FETCH_HEAD.
+    git(root, ['fetch', '-q', 'origin', '+refs/heads/skills-state:refs/remotes/origin/skills-state']);
   } catch (error) {
     notes.push(`could not fetch origin skills-state, using the last fetched copy: ${firstLine(error)}`);
   }

@@ -60,7 +60,7 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
     servers.serena = {
       command: host === 'cloud' ? 'uvx' : posix(uvxPath(root, tools)),
       args: ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', 'start-mcp-server', '--transport', 'stdio',
-        '--context', 'claude-code', '--project-from-cwd', '--agent-interface', 'tools', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
+        '--context', 'claude-code', ...(host === 'cloud' ? ['--project', posix(root)] : ['--project-from-cwd']), '--agent-interface', 'tools', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
       env: { ...uvEnv(root, versions), SERENA_HOME: posix(join(toolingDir(root), 'serena', host)), PYTHONUTF8: '1' },
     };
   }
@@ -184,12 +184,20 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
   });
   // The cloud Setup script has about 5 minutes in all, so each step there is cut off on its own and says so in setup.log.
   const limit = (seconds) => (host === 'cloud' ? { timeout: seconds * 1000 } : {});
-  step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN, ...limit(90) }));
+  if (host === 'cloud') {
+    // qa:docs and the pre-push hook compare with origin/main and need the merge base, which a clone of one branch or a
+    // shallow clone lacks; the history comes without old file contents, which Git fetches when one is asked for.
+    step('git fetch origin/main', () => {
+      const shallow = run('git', ['rev-parse', '--is-shallow-repository'], { cwd: root }).trim() === 'true';
+      run('git', ['fetch', '-q', ...(shallow ? ['--unshallow', '--filter=blob:none'] : []), 'origin', '+refs/heads/main:refs/remotes/origin/main'], { cwd: root, ...limit(40) });
+    });
+  }
+  step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN, ...limit(80) }));
   const playwright = join(root, 'node_modules', 'playwright', 'cli.js');
   if (host === 'cloud' && !skipBrowsers) {
     // Into PLAYWRIGHT_BROWSERS_PATH (cloud-setup.sh), outside the clone, so the environment snapshot keeps them.
-    step('Playwright browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(90) }));
-    step('Playwright system libraries', () => run(process.execPath, [playwright, 'install-deps', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(75) }));
+    step('Playwright browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(80) }));
+    step('Playwright system libraries', () => run(process.execPath, [playwright, 'install-deps', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(60) }));
   }
   if (host === 'claude') {
     if (!skipBrowsers) {

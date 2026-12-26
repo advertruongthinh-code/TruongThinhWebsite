@@ -32,7 +32,7 @@ s.hooks = s.hooks || {};
 s.env = { ...s.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH };
 const table = [
   ["PreToolUse", "Bash|PowerShell|Monitor|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
-  ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
+  ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*(merge|create_or_update_file|push_files|delete_file).*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "Agent|Task|Skill|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)|mcp__scheduled-tasks__(create|update)_scheduled_task", "pre-tool-guard.mjs", 10],
   ["SessionStart", "startup", "worktree-clean.mjs", 20],
   ["SessionStart", "startup|resume", "hooks/handoff.mjs", 20],

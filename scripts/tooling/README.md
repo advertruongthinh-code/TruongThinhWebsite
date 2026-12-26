@@ -98,7 +98,7 @@ không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
 & ".\scripts\tooling\invoke-graphify.ps1" explain "node"
 ```
 
-Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự build graph trong sandbox, không commit
+Linux, cloud: `invoke-graphify.sh`; thread cloud tự build graph trong sandbox, không commit
 `graphify-out/`. Wrapper hỏi thẳng graph của checkout chính; watcher và Git hook giữ graph mới. Code của worktree chưa
 vào `main` thì không có trong graph.
 
@@ -159,6 +159,8 @@ chạy hook scope user, và biến `PLAYWRIGHT_BROWSERS_PATH`; (3) `core.hooksPa
 Serena, Chrome DevTools, `pnpm install`, engine Playwright (không cài Graphify). Setup script chỉ có khoảng năm phút, nên mỗi
 bước cài của (4) có giới hạn riêng. Logic cài nằm ở `setup.mjs`, đổi ở đó không cần dán lại.
 
+Trước các bước cài, `setup.mjs --cloud` lấy `origin/main` (clone nông thì lấy đủ lịch sử), vì `qa:docs` và `pre-push` so với nó.
+
 Bước nào `FAIL`, hoặc clone chưa có `node_modules`: chạy lại `node scripts/tooling/setup.mjs --cloud` trong clone.
 
 Ô Setup script nhận tối đa 100 dòng, mỗi dòng tối đa 200 byte, không ký tự điều khiển trừ tab;
@@ -170,5 +172,12 @@ Khác PC:
 
 - GitHub: `gh api` REST chạy, GraphQL thì không, nên `gh pr`, `gh issue` hỏng: dùng tool GitHub có sẵn của Claude hoặc `gh api`.
 - Nhận việc dở của máy khác: checkout nhánh đó rồi `node scripts/tooling/handoff.mjs resume`, lấy ghi chú từ comment trên card.
+- Skill nằm ở `~/.claude/skills/truongthinh-website/skills/`; `${CLAUDE_PLUGIN_ROOT}` trong skill EGM là
+  `~/.claude/skills/truongthinh-website`.
+- Graphify: chỉ `invoke-graphify.sh`, không có MCP. `setup.mjs --check` là của PC, trên cloud đọc `setup.log`.
+- Owner không mở được `127.0.0.1` của cloud, nên PR cần owner xem bản chạy thì để nháp và ghi vào card; owner xem trên PC (hoặc
+  bản xem thử ở #1333 khi có).
+- Chỉ chạy trên PC: `pnpm token:*`, `tests/README.md` phần điện thoại và lệnh PowerShell có đường dẫn `E:/`. Trên cloud không
+  tự đặt `PLAYWRIGHT_BROWSERS_PATH`.
 - Không có: điện thoại đo (A05s), file ngoài Git trên PC (`.dev/`, `.local/`), memory của PC. Việc cần chúng thì ghi vào card,
   để PC làm.

@@ -86,11 +86,13 @@ export function save(dir, { done = "", next = "", blocked = "", card = "", auto 
     try {
       const repo = `repos/${CARD_REPO}/issues/${note.card}`;
       note.progress = progress(JSON.parse(run(at.top, "api", repo)).body);
-      const id = cardComment(run, at.top, note.card, note.branch)?.[0];
+      const [id, , before] = cardComment(run, at.top, note.card, note.branch) ?? [];
       const body = `body=${commentBody(note)}`;
       if (id) run(at.top, "api", "-X", "PATCH", `repos/${CARD_REPO}/issues/comments/${id}`, "-f", body);
       else run(at.top, "api", "-X", "POST", `${repo}/comments`, "-f", body);
       said += `, comment on card #${note.card} ${id ? "edited" : "added"}`;
+      // No local note: the comment came from another machine, so its text is shown before it is lost.
+      if (id && !old.saved) said += `; it replaced the note of another machine:\n${before}`;
     } catch (error) {
       said += `; card #${note.card} not updated (${String(error.message).split("\n")[0]})`;
     }
@@ -150,7 +152,9 @@ export const resume = (dir, { run = gh } = {}) => {
     try {
       const comment = cardComment(run, at.top, card, at.branch);
       if (comment) return `card #${card}, ${comment[2].slice(MARK(at.branch).length).trim()}`;
-    } catch { /* no network: as if there were no note */ }
+    } catch (error) {
+      return `handoff: no note for ${at.branch} here, and card #${card} could not be read (${String(error.message).split("\n")[0]})`;
+    }
   }
   if (!note?.saved) return `handoff: no note for ${at?.branch ?? "this checkout"}`;
   return [`${note.branch}${note.card ? ` card #${note.card} ${note.progress ?? ""}` : ""} (${note.saved})`, `Xong: ${note.done}`,

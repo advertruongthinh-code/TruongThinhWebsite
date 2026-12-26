@@ -129,8 +129,11 @@ if (docsBase) {
     if (!id) errors.push('done: a Done: line names boxes of a card, so the branch needs a Card: link to that card');
     else if (!GH_TOKEN) console.warn(`WARN done: no GH_TOKEN, so the Done: line is not checked against card #${id}; CI checks it`);
     else {
-      const res = await fetch(`${GITHUB_API_URL ?? 'https://api.github.com'}/repos/${CARD_REPO}/issues/${id}`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
-      if (!res.ok) errors.push(`done: cannot read card #${id}, HTTP ${res.status}`);
+      const res = await fetch(`${GITHUB_API_URL ?? 'https://api.github.com'}/repos/${CARD_REPO}/issues/${id}`, { headers: { authorization: `Bearer ${GH_TOKEN}` } })
+        .catch((error) => ({ ok: false, status: error.message, json: async () => ({}) }));
+      // A cloud thread's GH_TOKEN is a placeholder that only gh can use: without PR_NUMBER (pre-push) this warns, CI checks it.
+      if (!res.ok && !PR_NUMBER) console.warn(`WARN done: cannot read card #${id} (${res.status}); CI checks the Done: line`);
+      else if (!res.ok) errors.push(`done: cannot read card #${id}, HTTP ${res.status}`);
       else {
         const card = (await res.json()).body ?? '';
         for (const error of tickDone(card.replace(/\r\n/g, '\n'), done).errors) {

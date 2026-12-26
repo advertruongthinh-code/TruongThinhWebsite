@@ -119,6 +119,15 @@ test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
   assert.equal(mcp("mcp__ccd_pr__set_auto_merge", false), null);
   assert.match(mcp("mcp__github__merge_pull_request") ?? "", /^Blocked HK3/);
   assert.match(mcp("mcp__plugin_gh_github__enable_pr_auto_merge", true) ?? "", /^Blocked HK3/);
+  // The file tools of the GitHub MCP server commit to a branch without a push (#1854).
+  /** @param {string} tool @param {string} [branch] */
+  const file = (tool, branch) => verdict({ tool_name: `mcp__github__${tool}`, tool_input: { owner: "o", repo: "r", branch } });
+  for (const tool of ["create_or_update_file", "push_files", "delete_file"]) {
+    for (const branch of [undefined, "", "main", "refs/heads/main"]) assert.match(file(tool, branch) ?? "", /^Blocked HK3 merge: pushing main/, `${tool} ${branch}`);
+    assert.equal(file(tool, "claude/x"), null);
+    assert.equal(file(tool, "claude/main"), null);
+  }
+  assert.equal(verdict({ tool_name: "mcp__drive__delete_file", tool_input: { id: "1" } }), null, "not a repository");
 });
 
 // Without a ruleset (design #1351, "Bảo vệ main" 4): the merges API, main's ref, the repository's visibility and the
