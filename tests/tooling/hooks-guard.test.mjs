@@ -344,7 +344,7 @@ test("a failing guard passes the call with a reminder and a hook-errors.log line
   assert.match(log[0], /\tHK1\t.*boom/);
 });
 
-// A long run of heredocs must not push the guard past its 10 s limit, where Claude Code lets the call through (security
+// A long run of heredocs must not push the guard past its time limit, where Claude Code lets the call through (security
 // confirm-review of 6995cd86). Below the 65,536-character cap: closed heredocs, unclosed ones, mismatched delimiters,
 // then a force push.
 test("a long run of heredocs is decided within a second and cannot hide a forbidden command", () => {

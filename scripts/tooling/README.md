@@ -137,7 +137,9 @@ Khắc phục:
 - Rebuild chạy nền: hook upstream bỏ qua worktree phụ (chỉ checkout chính rebuild); trong một checkout, Git hook và
   watcher dùng chung khóa `graphify-out/.rebuild.lock` của `graphifyy`, tiến trình không lấy được khóa ghi thay đổi vào
   `.pending_changes` cho tiến trình đang giữ khóa, nên repo không thêm khóa riêng.
-- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17-<bản>`; nâng Graphify thì phiên sau tự thay watcher cũ); `needs_update` còn thì watcher cũ đang chạy, dừng PID
+- Watcher bỏ qua sự kiện file trong thư mục graph không đọc (`SKIP` trong `hooks/graphify_hook.py`), vì tạo một worktree
+  từng làm nó chiếm một nhân CPU nhiều phút.
+- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17b-<bản>`, đổi `hk17b` khi sửa watcher; nâng Graphify thì phiên sau tự thay watcher cũ); `needs_update` còn thì watcher cũ đang chạy, dừng PID
   đó để launcher MCP bật watcher mới; chạy tay `watch-graphify.ps1`. Log Git hook: `%USERPROFILE%\.cache\graphify-rebuild.log`.
 - Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.
 

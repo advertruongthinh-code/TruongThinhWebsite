@@ -94,7 +94,7 @@ test("a secret path with a trailing separator is still blocked", () => {
   for (const c of ["type C:\\Users\\x\\.claude\\.credentials.json\\", "cat ~/.netrc/"]) assert.ok(bash(c), c);
 });
 
-// The hook has 10 s (.claude/settings.json); a timed-out hook lets the command run. Every rule must decide in linear
+// The hook has 30 s (.claude/settings.json); a timed-out hook lets the command run. Every rule must decide in linear
 // time, and a command past the length cap is refused outright.
 test("a crafted long command is decided within a second: checked below the length cap, blocked above it", () => {
   for (const unit of ["=", ":", "(", "/", "a=", "=a", "git push ", "~", ".", "\\a"]) {

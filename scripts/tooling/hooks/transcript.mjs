@@ -1,6 +1,6 @@
 // Reading the session transcript (payload transcript_path, JSON lines) for HK11, HK16, HK21 and HK22, which depend on
-// what the owner wrote ("dùng ultracode") or what the agent did. Transcripts run to tens of MB and a hook has
-// 10 s, so only the tail is read: first 2 MB, then 16 MB when the tail holds no answer.
+// what the owner wrote ("dùng ultracode") or what the agent did. Transcripts run to tens of MB and the guard has
+// 30 s, so only the tail is read: first 2 MB, then 16 MB when the tail holds no answer.
 import { closeSync, existsSync, fstatSync, openSync, readSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 

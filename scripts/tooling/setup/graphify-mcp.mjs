@@ -19,7 +19,7 @@ if (!tooling) {
 const { graphifyPython } = JSON.parse(readFileSync(tooling, 'utf8'));
 const graphDir = join(root, 'graphify-out');
 // The watcher kind this launcher starts: hooks/graphify_hook.py watch of the installed version, so an upgrade replaces it.
-const WATCHER = `hk17-${/venv-graphify-([^\\/]+)/.exec(graphifyPython)?.[1] ?? ''}`;
+const WATCHER = `hk17b-${/venv-graphify-([^\\/]+)/.exec(graphifyPython)?.[1] ?? ''}`;
 const env = { ...process.env, PYTHONUTF8: '1' };
 
 if (existsSync(graphDir) || existsSync(join(root, '.graphifyignore'))) {
