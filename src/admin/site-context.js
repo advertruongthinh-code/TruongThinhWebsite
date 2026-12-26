@@ -1,5 +1,5 @@
-// What the preview and the Kiểm tra hiển thị panel read once per session (cms-editor R3): published News and projects (`context`), the contact
-// record, the frame pages, the files the repo build has and the shared head script. Cached; `refreshContext` after a save.
+// What the preview and the Kiểm tra hiển thị panel read once per session (cms-editor R3): published News, projects and shared records
+// (`context`), the frame pages, the files the repo build has and the shared scripts. Cached; `refreshContext` after a save.
 import { call } from "./api.js";
 import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 
@@ -22,12 +22,9 @@ export const loadContext = () => once("context", async () => {
   return result.data;
 });
 export const refreshContext = () => cache.delete("context");
-export const loadContact = () => once("contact", async () => {
-  const result = await call("get", { query: { type: "contact", id: "main" } });
-  if (result.error) throw new Error(`contact ${result.error}`);
-  return result.data.data;
-});
 export const loadFrame = (name) => once(`frame:${name}`, async () => (await text(`/admin/pages/frames/${name}.html`)).text());
+export const loadStandardPage = (id) => once(`standard:${id}`, async () => (await text(`/admin/pages/standard/${id}.html`)).text());
+export const loadHeroOrder = () => once("hero-order", async () => (await text("/admin/pages/hero-order-inline.js")).text());
 export const loadHeadInline = () => once("head", async () => `<script>\n${await (await text("/admin/head-inline.js")).text()}</script>`);
 export const loadRepoFiles = () => once("files", async () => new Set(await (await text("/admin/repo-files.json")).json()));
 

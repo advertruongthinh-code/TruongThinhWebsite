@@ -99,7 +99,7 @@ test("build-status lists the latest staging rollback runs with five fields, or n
   const t = await setup();
   const { body } = await t.call("build-status");
   assert.deepEqual(body.rollbackRuns, [{ id: 7, status: "completed", conclusion: "cancelled", created_at: "2026-11-23T12:00:00Z", html_url: "https://x/7" }]);
-  assert.ok(t.calls.some((c) => c.url.endsWith("/rollback.yml/runs?per_page=3")));
+  assert.ok(t.calls.some((c) => c.url.endsWith("/rollback.yml/runs?per_page=10")));
   globalThis.fetch = async () => new Response("no", { status: 500 });
   assert.equal((await t.call("build-status")).body.rollbackRuns, null);
 });

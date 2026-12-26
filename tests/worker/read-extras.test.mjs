@@ -111,6 +111,8 @@ test("context returns the data of published news and projects as the build reads
   assert.equal(reply.body.projects.length, count("project"));
   assert.ok(!reply.body.news.some((item) => item.id === news));
   assert.deepEqual(reply.body.projects[0], JSON.parse(t.one("SELECT data FROM records WHERE type = 'project' AND status = 'published' ORDER BY position, id LIMIT 1").data));
+  assert.deepEqual(Object.entries(reply.body.shared).map(([type, rows]) => [type, rows.length]),
+    ["page-copy", "hero-slide", "home-projects", "menu", "contact", "client-logo"].map((type) => [type, count(type)]));
 });
 
 test("build-status lists held records and the time of the last save or reorder", async () => {

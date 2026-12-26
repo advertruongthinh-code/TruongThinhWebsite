@@ -6,6 +6,7 @@ source:
   - src/site/style.css
   - src/site/assets/brand/**
   - scripts/site/sync-site-menu.mjs
+  - scripts/site/page-source.mjs
   - scripts/site/shell.mjs
   - src/site/partials/**
   - src/site/head-inline.js
@@ -31,7 +32,7 @@ tests:
   - tests/site/bfcache-restore.e2e.mjs
   - tests/site/leave-back-scroll.e2e.mjs
   - tests/site/soft/zalo-disc-size.e2e.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Shell website
@@ -54,7 +55,7 @@ Then lúc mở menu phủ header, scrollbar và CTA; sau khi đóng thumb scroll
 
 ### R2. Header: tone, thu gọn, lockup và nav desktop
 
-Cuộn quá 100px thì header `is-collapsed`: nền trắng và viền quét từ logo ra hết navbar sau một mép nghiêng song song các dải của mark; cuộn về (hoặc bấm logo) thì nền thu lại về logo. Mép tới đâu thì mark, chữ, nav và hamburger đổi màu đúng tới đó, mark không lật; cỡ logo, nav và nền đổi trong cùng lượt `0.24s` tới `0.45s` theo tốc độ cuộn, hai chiều cùng nhịp, mép đi chậm qua cụm logo, qua khỏi một đoạn thì nhanh dần, đổi hướng giữa chừng thì đi ngược từ chỗ đang đứng, nền không chớp (owner 2026-12-24, [Brand](../../../design-system/brand.md#motion)). Màn cảm ứng quét như PC, header giữ một cỡ. Lớp quét `.header-reel` là bản sao header `inert`, `aria-hidden`, chỉ có trong lúc chạy; lúc nghỉ nền là `is-surface` vẽ ở `::before`. Bấm chuyển trang giữa lượt thì lượt quét chạy nốt ([logo đổi màu R5](logo-route-crossfade.md#r5-chuyển-giữa-chừng)). Reduced motion đổi ngay. Header ink khi thu gọn, khi veil
+Cuộn quá 100px thì header `is-collapsed`: nền trắng và viền quét từ logo ra hết navbar sau một mép nghiêng song song các dải của mark; cuộn về (hoặc bấm logo) thì nền thu lại về logo. Mép tới đâu thì mark, chữ, nav và hamburger đổi màu đúng tới đó, mark không lật; cỡ logo, nav và nền đổi trong cùng lượt `0.24s` tới `0.45s` theo tốc độ cuộn, hai chiều cùng nhịp, mép đi chậm qua cụm logo, qua khỏi một đoạn thì nhanh dần, đổi hướng giữa chừng thì đi ngược từ chỗ đang đứng, nền không chớp (owner 2026-12-24, [Brand](../../../design-system/brand.md#motion)). Màn cảm ứng quét như PC, header giữ một cỡ. Trên PC chỉ trang có hero là hình quét nền ([bảng R3](#r3-header-trôi-theo-trang)); trang nền trắng bỏ vệt chạy ngang: logo, nav co giãn cùng nhịp, nền trắng đổi ngay, viền dưới crossfade tại chỗ. Header đang ở ngoài màn hình thì đổi cỡ ngay, không hiệu ứng, rồi vào màn hình ở cỡ lớn (owner 2026-12-26: "ko có motion kiểu line chạy ngang", "giữ như hiện tại chỉ viền là crossfade"). Lớp quét `.header-reel` là bản sao header `inert`, `aria-hidden`, chỉ có trong lúc chạy; lúc nghỉ nền là `is-surface` vẽ ở `::before`. Bấm chuyển trang giữa lượt thì lượt quét chạy nốt ([logo đổi màu R5](logo-route-crossfade.md#r5-chuyển-giữa-chừng)). Reduced motion đổi ngay. Header ink khi thu gọn, khi veil
 chuyển route đang phủ kín, hoặc khi section dưới điểm dò `scrollY + min(80px, 12% chiều cao cửa sổ)` có
 `data-header-tone="ink"`; còn lại trắng. Màu chữ, hamburger đổi ngay, không tween. Đổi cỡ header khi chuyển trang thì lockup chạy FLIP scale; màu mark theo
 [state machine](../../../design-system/brand.md#state-machine-màu) (class `is-brand-*`). Nav desktop
@@ -76,7 +77,7 @@ Trên máy có chuột, header trôi theo trang như nội dung (`translateY`, `
 
 | Trang | Thu nhỏ (`is-collapsed`) | Bắt đầu trôi |
 | --- | --- | --- |
-| Hero là hình (`.hero` có `.hero-slides` hoặc `.hero-photo`: trang chủ, Nhà ở, Kinh doanh, Giới thiệu, chi tiết công trình) | Ngay khi cuộn quá 4px, đứng yên trên hình | Cạnh dưới hình chạm cạnh dưới header, rồi đi cùng hình |
+| Hero là hình (`.hero` có `.hero-slides` hoặc `.hero-photo`: trang chủ, Nhà ở, Kinh doanh, Giới thiệu, chi tiết công trình) | Ngay khi cuộn xuống quá 4px, đứng yên trên hình; cuộn lên còn cách đầu trang 100px thì lớn lại, đang ở giữa mà cuộn xuống 4px thì lại nhỏ (owner 2026-12-26) | Cạnh dưới hình chạm cạnh dưới header, rồi đi cùng hình |
 | Trang khác (Tin tức, Công trình, Sản phẩm quảng cáo, Bảo mật) | Quá 100px (R2) | Ngay từ đầu trang |
 | Chi tiết Advertising (`body.is-detail`) | Luôn thu nhỏ | Ngay từ đầu trang (owner 2026-11-23) |
 
@@ -91,6 +92,8 @@ bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi 
 Given trang chủ hoặc Nhà ở ở 1440×900 với chuột
 When cuộn 30px
 Then header nhỏ lại và đứng yên trên hình
+When cuộn xuống 400px rồi lên 90px
+Then header lớn lại, không chờ tới sát đầu trang
 When cuộn tới khi hình chỉ còn 40px trên màn hình
 Then header lệch lên, cạnh dưới trùng cạnh dưới hình; hình khuất hẳn thì header cũng khuất
 
@@ -114,7 +117,7 @@ về nút mở, phát `site:menu-closed`, trong lúc timeline chạy ngược ph
 mở khi route đang chạy; reduced motion hoặc thiếu GSAP: trạng thái cuối ngay. Menu có brand, hai link ngôn
 ngữ `[data-language-option]` (R5; header không có toggle ngôn ngữ riêng), CTA Zalo `.menu-appointment` (cùng href floating CTA, trước nút đóng), sáu nhóm link (số, tiêu đề lớn một dòng, mục con), cột 3/2/1 (PC ba trên, ba dưới), vùng link cuộn riêng.
 Thanh cuộn của menu chỉ hiện khi các nhóm không vừa màn hình (`overflow-y: auto`, owner 2026-12-24; trước đó luôn có thanh, trên Windows còn trơ hai mũi tên ▲▼).
-Nav dựng lúc build (`sync-site-menu.mjs`, `readPageSource`) từ `content/menu.json` vào đầu ra, thay mốc `<!-- menu-nav -->` và `<!-- desktop-nav -->` của 6 trang nguồn (nguồn không giữ markup menu; mọi script đọc trang nguồn đi qua `readPageSource`; CMS sửa menu bằng cách sửa `menu.json`): 01 Nhà ở, 02 Kinh doanh (trang mảng, rồi Công trình lọc theo `PROJECT_TYPES`), 03 Công trình (rồi công trình tiêu biểu), 04 Quảng cáo (rồi 5 nhóm sản phẩm), 05 Tin tức ("Tất cả tin tức" rồi 3 bài mới nhất theo `published`, build tự lấy nên bài mới tự lên đầu, owner 2026-12-26), 06 Liên hệ (Về chúng tôi, rồi mạng xã hội từ `contact.json`; chưa có link thì `aria-disabled` như footer); nhóm và mục con đọc từ `menu.json` ([nội dung CMS R7](../cms/cms-content.md#r7-menu-liên-hệ-và-cta)). Cùng script dựng navbar `.desktop-nav` (mốc `<!-- desktop-nav -->`): bốn nhóm đầu, tên theo `aria` của nhóm (không có thì `title`): Nhà ở, Kinh doanh, Công trình, Quảng cáo; trang Công trình gạch chân mục Công trình. Click link thường: menu reverse
+Nav dựng lúc build (`page-source.mjs`, `fillPageSource`; `sync-site-menu.mjs`, `readPageSource` đọc file) từ `content/menu.json` vào đầu ra, thay mốc `<!-- menu-nav -->` và `<!-- desktop-nav -->` của 6 trang nguồn (nguồn không giữ markup menu; mọi script đọc trang nguồn đi qua `readPageSource`; CMS sửa menu bằng cách sửa `menu.json`): 01 Nhà ở, 02 Kinh doanh (trang mảng, rồi Công trình lọc theo `PROJECT_TYPES`), 03 Công trình (rồi công trình tiêu biểu), 04 Quảng cáo (rồi 5 nhóm sản phẩm), 05 Tin tức ("Tất cả tin tức" rồi 3 bài mới nhất theo `published`, build tự lấy nên bài mới tự lên đầu, owner 2026-12-26), 06 Liên hệ (Về chúng tôi, rồi mạng xã hội từ `contact.json`; chưa có link thì `aria-disabled` như footer); nhóm và mục con đọc từ `menu.json` ([nội dung CMS R7](../cms/cms-content.md#r7-menu-liên-hệ-và-cta)). Cùng script dựng navbar `.desktop-nav` (mốc `<!-- desktop-nav -->`): bốn nhóm đầu, tên theo `aria` của nhóm (không có thì `title`): Nhà ở, Kinh doanh, Công trình, Quảng cáo; trang Công trình gạch chân mục Công trình. Click link thường: menu reverse
 cùng veil phủ, đóng khi veil kín và chữ menu hết, đi route. Dialog đóng dùng `display: none` mặc định của `dialog` để Layout đầu trang bỏ qua menu (`content-visibility: hidden`
 làm Chromium crash khi đóng menu lúc `motion.js` lỗi).
 
@@ -377,7 +380,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `pnpm qa:static`; khối media không bôi đen: `TT_E2E_STATIC_ONLY` (soft); `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
-| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `header-reel.e2e.mjs` (đổi hướng nhanh vẫn về đúng trạng thái, không sót lớp quét, bấm được giữa lượt, nền không chớp khi mở ra), `soft/header-reel.e2e.mjs` (bản sao khớp header thật, đổi hướng không nhảy, không lật), `shared-header-single-line.e2e.mjs` |
+| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `header-reel.e2e.mjs` (đổi hướng nhanh vẫn về đúng trạng thái, không sót lớp quét, bấm được giữa lượt, nền không chớp khi mở ra; PC: mốc 4px và 100px trên hình, trang nền trắng không quét, header ngoài màn hình đổi cỡ ngay), `soft/header-reel.e2e.mjs` (bản sao khớp header thật, đổi hướng không nhảy, không lật), `shared-header-single-line.e2e.mjs` |
 | R3 | `shared-header-detail-scroll.e2e.mjs` (trang chủ, Nhà ở, Giới thiệu: thu nhỏ khi cuộn 30px, đứng yên, khuất cùng cạnh dưới hình; Tin tức và chi tiết Advertising: lệch cùng trang; chuột ở mép trên), `shared-header-bottom-p7-1.e2e.mjs` (còn khuất ngay trước cuối trang, hiện ở cuối và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
 | R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; đóng menu thì trang dùng được ngay, mở lại giữa lúc đóng; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |

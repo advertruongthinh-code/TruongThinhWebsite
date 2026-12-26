@@ -37,13 +37,13 @@ async function readRuns(env: Env) {
   return { runs: runs.map((run) => Object.fromEntries(RUN_FIELDS.map((field) => [field, run[field]]))), tokenExpiresAt: isoExpiry(response.headers.get("github-authentication-token-expiration")) };
 }
 
-// The staging rollbacks among the three latest rollback.yml runs (P6; liveJob has the live site); null when GitHub cannot be read.
+// The three latest staging rollbacks among ten rollback.yml runs (P6; liveJob has the live site); null when GitHub cannot be read.
 async function readRollbackRuns(env: Env) {
-  const response = await githubGet(env, `${WORKFLOWS}/rollback.yml/runs?per_page=3`);
+  const response = await githubGet(env, `${WORKFLOWS}/rollback.yml/runs?per_page=10`);
   if (!response.ok) throw new Error(`rollback runs ${response.status}`);
   const { workflow_runs: runs } = await response.json<Runs>();
   // run-name of rollback.yml.
-  return runs.filter((run) => run.display_title !== "Rollback production").map((run) => Object.fromEntries(["id", "status", "conclusion", "created_at", "html_url"].map((field) => [field, run[field]])));
+  return runs.filter((run) => run.display_title !== "Rollback production").slice(0, 3).map((run) => Object.fromEntries(["id", "status", "conclusion", "created_at", "html_url"].map((field) => [field, run[field]])));
 }
 
 interface Github { runs: Record<string, unknown>[] | null; tokenExpiresAt: string | null; rollbackRuns: Record<string, unknown>[] | null; buildRun: Run | null; jobRun: Run | null; stop: string | null }

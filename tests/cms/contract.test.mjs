@@ -71,6 +71,9 @@ test("legacySrc cannot carry a client src; a placement needs mediaId or legacySr
   assert.ok((await shapeErrors("project", page, ctx)).some(({ code }) => code === "legacy-src"));
   page.card.media[0] = { ...page.card.media[0], src: "https://evil.example/x.webp", legacySrc: "https://evil.example/x.webp" };
   assert.ok((await shapeErrors("project", page, ctx)).some(({ code }) => code === "legacy-src"));
+  const sized = find("project", "can-ho-go-soi");
+  sized.card.media[0].width = '1" onload="x';
+  assert.ok((await shapeErrors("project", sized, ctx)).some(({ code }) => code === "legacy-size"), "the build writes the size as it is");
   const post = find("news", "chon-tu-bep");
   delete post.cover.mediaId;
   assert.ok((await shapeErrors("news", post, ctx)).some(({ code }) => code === "media-id"));
