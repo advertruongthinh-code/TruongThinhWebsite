@@ -15,6 +15,7 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_E
 const localWorker = await startLocalWorker("editor.e2e");
 const { baseUrl } = localWorker;
 const errors = [];
+const FREE = { mine: false, free: true, at: null };
 
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
@@ -22,6 +23,8 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   // E2E_DELAY=<ms> answers every admin API call after a random wait up to that long, to reproduce slow-CI races locally.
   if (process.env.E2E_DELAY) await context.route("**/api/admin/**", async (route) => { await new Promise((r) => setTimeout(r, Math.random() * Number(process.env.E2E_DELAY))); return route.fallback(); });
   page.on("pageerror", (error) => errors.push(String(error)));
+  // Every page of this run is the one account: the first answer says that no other place has it (cms-account R3); a reload meets the server.
+  await page.route("**/api/admin/whoami", async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), active: FREE } }), { times: 1 });
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
   await page.goto(`${baseUrl}/`);
   return page;
@@ -102,7 +105,7 @@ try {
   await panelItem(page, "Nội dung").waitFor();
   assert.equal(await page.getByRole("menuitem", { name: /Tài khoản|Cài đặt/ }).count(), 0);
   await page.keyboard.press("Escape");
-  assert.match(await page.locator(".dock-settings").getAttribute("data-tip"), /admin@localhost/);
+  assert.equal(await page.getByRole("button", { name: "Đăng xuất" }).getAttribute("data-tip"), "Đăng xuất (admin@localhost)");
   await shot(page, "1-mac-dinh");
 
   // (c) R2: EN is required (owner 2026-11-29), so there is no "Thiếu EN" filter.
@@ -852,6 +855,21 @@ try {
       await edgeIs("left", "open", 280);
     },
     // R2
+    "the record of the start does not replace the one picked meanwhile": async () => {
+      let late;
+      await page.route("**/api/admin/get*", (route) => {
+        if (!route.request().url().includes("type=page-copy")) return route.fallback();
+        late = () => route.continue();
+      });
+      await page.reload();
+      const row = page.locator('.group[data-group="news"] .row').first();
+      const name = await row.locator(".row__name").textContent();
+      await row.click();
+      await page.locator("#record-name").filter({ hasText: name }).waitFor();
+      await Promise.all([page.waitForResponse((response) => response.url().includes("type=page-copy")), late()]);
+      await settled(page);
+      assert.equal(await page.textContent("#record-name"), name);
+    },
     "a record that cannot open leaves the workspace as it is": async () => {
       await tabOf(page, "record:open").focus();
       await press("Delete");
@@ -869,7 +887,7 @@ try {
   }
 
   // (b) Staff: the settings panel opens without its accounts part (cms-account R4).
-  page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null } }) } });
+  page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null, active: FREE } }) } });
   await page.locator(".group .row").first().waitFor();
   await page.click("#panels");
   // Nothing to undo yet, so the menu has no layout undo or redo (cms-layout R10); (g) sees them come.
@@ -1120,12 +1138,22 @@ try {
     await page.locator(".ui-menu").waitFor({ state: "detached" });
   }
 
-  // The same record in a second tab: its draft shows here, and its edits are not this tab's history.
+  // One place at a time (cms-account R3): a second tab asks, "Không" leaves this one alone, "Dùng ở đây" moves the CMS there with its
+  // draft. This tab waits instead of signing the browser out; back here it has the text of the other one, not its history.
   const second = await page.context().newPage();
   await second.goto(`${baseUrl}/`);
+  await second.getByText("CMS đang mở ở nơi khác. Dùng ở đây?").waitFor();
+  assert.equal(await second.locator(".dock").isVisible(), false);
+  await second.getByRole("button", { name: "Không" }).click();
+  await second.getByText("CMS đang mở ở nơi khác", { exact: true }).waitFor();
+  assert.equal(await page.locator(".dock").isVisible(), true);
+  await second.getByRole("button", { name: "Dùng ở đây" }).click();
   await second.locator("#record-unsaved", { hasText: "Chưa lưu" }).waitFor();
+  await page.getByText("CMS đang mở ở nơi khác", { exact: true }).waitFor();
+  assert.equal(await page.locator(".dock").isVisible(), false);
   await second.locator('[data-field="title"] input').first().fill("Sửa ở tab kia");
-  await page.waitForFunction(() => globalThis.document.querySelector("#record-name").textContent === "Sửa ở tab kia");
+  await page.getByRole("button", { name: "Dùng ở đây" }).click();
+  await page.waitForFunction(() => globalThis.document.querySelector("#record-name")?.textContent === "Sửa ở tab kia");
   assert.equal(await title.inputValue(), "Sửa ở tab kia");
   assert.equal(await page.locator("#undo").isDisabled(), true);
   await second.close();
@@ -1174,6 +1202,46 @@ try {
   await title.fill("Bộ nhớ đầy");
   await page.locator("#toast", { hasText: "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm." }).waitFor();
   assert.equal(await page.textContent("#record-name"), "Bộ nhớ đầy");
+  await page.context().close();
+
+  // (i) cms-account R1, R3. Another machine takes the place: this one says so, then signs out by itself and keeps its drafts (until G4c).
+  const LOGOUT = `${baseUrl}/cdn-cgi/access/logout?returnTo=${encodeURIComponent(baseUrl)}`;
+  const signIn = async () => {
+    page = await open();
+    await page.route("**/cdn-cgi/access/logout*", (route) => route.fulfill({ contentType: "text/html", body: "<title>Access</title>" }));
+    await page.locator("#record-name").filter({ hasNotText: "Đang tải" }).waitFor();
+  };
+  const keysLeft = () => page.evaluate(() => Object.keys({ ...globalThis.localStorage, ...globalThis.sessionStorage }).filter((key) => key.startsWith("tt-cms-")));
+  const change = async () => {
+    await page.locator('.group[data-group="news"] .row').nth(3).click();
+    await page.locator('[data-field="title"] input').first().fill("Nháp ở máy này");
+    await page.locator("#record-unsaved", { hasText: "Chưa lưu" }).waitFor();
+  };
+  await signIn();
+  await change();
+  const previous = page;
+  await signIn();
+  await previous.evaluate(() => globalThis.dispatchEvent(new globalThis.Event("focus")));
+  await previous.getByText("CMS đã mở ở nơi khác, máy này đăng xuất").waitFor();
+  await previous.waitForURL(LOGOUT);
+  assert.ok((await previous.evaluate(() => Object.keys(globalThis.localStorage))).every((key) => key.startsWith("tt-cms-draft:news:")));
+  await previous.context().close();
+  // Đăng xuất asks while a draft would go with it; then nothing of the CMS stays in the browser.
+  await change();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await page.getByText("Còn 1 nháp chưa lên server. Đăng xuất bây giờ sẽ mất phần đó.").waitFor();
+  await page.getByRole("button", { name: "Ở lại" }).click();
+  await page.locator("dialog").waitFor({ state: "detached" });
+  assert.ok((await keysLeft()).some((key) => key.startsWith("tt-cms-draft:")));
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await page.getByRole("button", { name: "Vẫn đăng xuất" }).click();
+  await page.waitForURL(LOGOUT);
+  assert.deepEqual(await keysLeft(), []);
+  await page.context().close();
+  // Without a draft it does not ask.
+  await signIn();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await page.waitForURL(LOGOUT);
   await page.context().close();
 
   // (h) The top bar stands still (cms-ui-system R11, cms-presence R3): a long name, the unsaved mark, a running save and a sentence in

@@ -63,6 +63,22 @@ test("a change is a draft on this machine, shown again on reopen, and gone after
   assert.deepEqual(listDrafts(storage), []);
 });
 
+test("a record that answers after the user opened another one changes nothing", async () => {
+  const waiting = {};
+  const call = (_command, { query }) => new Promise((resolve) => { waiting[query.id] = () => resolve({ status: 200, error: null, data: { ...record(page({ id: query.id })), id: query.id } }); });
+  const session = createSession({ call, storage: memory() });
+  let last = "";
+  const open = (id) => { last = id; return session.open("news", id, () => last === id); };
+  let heard = 0;
+  session.events.addEventListener("open", () => { heard += 1; });
+  const both = [open("dau"), open("bam")];
+  waiting.bam();
+  await both[1];
+  waiting.dau();
+  await both[0];
+  assert.deepEqual([session.state.record.id, session.state.data.id, heard], ["bam", "bam", 1]);
+});
+
 test("a draft older than the record opens the 409 dialog at once (R8)", async () => {
   const api = fake({ current: record(page({ title: { vi: "Của owner", en: "Owner" } }), 5) });
   const storage = memory();

@@ -25,6 +25,7 @@ const initial = {
   saving: false,
   conflict: null as Conflict | null, // Esc takes it off the screen; the next session event asks again
   drafted: null as boolean | null,
+  losing: 0, // drafts that Đăng xuất would drop, while it asks
 };
 export type App = typeof initial;
 

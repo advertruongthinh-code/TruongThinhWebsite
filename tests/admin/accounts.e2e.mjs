@@ -18,7 +18,7 @@ async function open(role, fake) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   // The local Worker signs everyone in as owner; the staff case answers whoami as staff in the page.
-  if (role !== "owner") await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { email: "staff@example.com", role, stagingOrigin: null } }));
+  if (role !== "owner") await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { email: "staff@example.com", role, stagingOrigin: null, active: { mine: false, free: true, at: null } } }));
   await page.route("**/api/admin/account-*", async (route) => {
     const command = new URL(route.request().url()).pathname.split("/").pop();
     if (role !== "owner") return route.fulfill({ status: 403, json: { error: "Forbidden" } });

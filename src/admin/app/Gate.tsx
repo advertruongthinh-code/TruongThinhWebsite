@@ -1,10 +1,17 @@
-import { MESSAGES } from "../api.js";
+import { Button } from "../ui/Button.tsx";
+import { place } from "./account.ts";
+import { ASK, AWAY } from "./session.ts";
+import { store } from "./store.ts";
 
-// The sentence for a failed whoami: no access, an expired Access session, or no connection.
-export const gateMessage = (error: string) =>
-  error === "forbidden" ? "Tài khoản của bạn chưa được mở trong CMS." : error === "session" ? MESSAGES.session : "Chưa kết nối được CMS. Tải lại trang sau ít phút.";
-
-// A page-wide message in place of the dock.
+// A page-wide message in place of the dock. While the CMS is open somewhere else it can be moved here (cms-account R3).
 export const Gate = ({ message }: { message: string }) => (
-  <div className="gate" id="gate" role="alert" hidden={!message}>{message && <p>{message}</p>}</div>
+  <div className="gate" id="gate" hidden={!message}>
+    <p role="alert">{message}</p>
+    {(message === ASK || message === AWAY) && (
+      <div className="gate__actions">
+        {message === ASK && <Button label="Không" onClick={() => store.set({ gate: AWAY })} />}
+        <Button kind="primary" label="Dùng ở đây" onClick={place.take} />
+      </div>
+    )}
+  </div>
 );

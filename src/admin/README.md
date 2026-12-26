@@ -8,7 +8,7 @@ Giao diện trình duyệt của CMS (editor dạng dock). `scripts/cms/build-ad
 
 Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, entry này import `app/main.tsx`; React vẽ khung trang vào `#app`), `records.html` (trang CRUD tạm, `records.js`), `status.html` (trang vận hành, `status.js`).
 
-- `api.js:call(command, { query, body, upload })`: gọi `/api/admin/<lệnh>`, không bao giờ throw, trả `{ status, error, data }`; `SESSION_EVENT` và `MESSAGES` cho phiên Access hết hạn.
+- `api.js:call(command, { query, body, upload })`: gọi `/api/admin/<lệnh>`, không bao giờ throw, trả `{ status, error, data }`; `setClient(id)`: id gửi trong header `X-CMS-Client` của mọi lệnh. `SESSION_EVENT` báo trang không còn dùng được, `detail` là `session` (phiên Access hết hạn), `signed-out` (bị đá phiên) hoặc `moved` (CMS mở ở nơi khác); `MESSAGES`: câu cho người dùng.
 - `state.js:state`, `setOpen`, `lastOpen`, `hasDraft`, `selectBlock`: trạng thái chung (người dùng, bản ghi đang mở, block chọn).
 - `drafts.js:session`: phiên nháp duy nhất của editor (logic ở `src/cms/draft-session.ts`), kèm `draftKey`, `listDrafts`, `DRAFT_PREFIX`.
 - `site-context.js:loadContext`, `refreshContext`, `loadContact`, `loadFrame`, `loadHeadInline`, `loadRepoFiles`, `validationContext`: dữ liệu preview và kiểm tra, có cache.
@@ -29,9 +29,9 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 
 ## Side Effects
 
-- Gọi admin API; ghi `localStorage` với tiền tố `tt-cms-` (bản nháp, bố cục, theme, bản ghi mở cuối).
+- Gọi admin API; ghi `localStorage` với tiền tố `tt-cms-` (bản nháp, bố cục, theme, bản ghi mở cuối) và `sessionStorage` `tt-cms-client`. Đăng xuất xóa mọi khóa có tiền tố đó, nên khóa mới phải dùng nó.
 - Tải stylesheet Dockview (`vendor/dockview/dockview.css`) và script `head-inline.js` của site vào trang; Dockview JS nằm trong bundle.
 
 ## Verification
 
-- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `keymap`, `store`, `panel`, `preview-parity`, `dock-model`, `tokens`, `admin-colors`). `node tests/admin/ui-kit.e2e.mjs` kiểm bộ phận dùng chung, không cần build. Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).
+- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `keymap`, `store`, `session`, `panel`, `preview-parity`, `dock-model`, `tokens`, `admin-colors`). `node tests/admin/ui-kit.e2e.mjs` kiểm bộ phận dùng chung, không cần build. Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).

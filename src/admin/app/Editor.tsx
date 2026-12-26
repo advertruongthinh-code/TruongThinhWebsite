@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
-import { call, MESSAGES, SESSION_EVENT } from "../api.js";
 import { session } from "../drafts.js";
 import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
+import { Confirm } from "../ui/Confirm.tsx";
 import { Tooltips } from "../ui/Tooltip.tsx";
+import { place, startAccount } from "./account.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
-import { Gate, gateMessage } from "./Gate.tsx";
+import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, EmptyPanel } from "./Panel.tsx";
 import { content, mountPanels } from "./panel-hosts.ts";
@@ -18,25 +19,11 @@ import { TopBar } from "./TopBar.tsx";
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
-  const { user, gate, conflict, name } = useApp();
+  const { user, gate, conflict, losing, name } = useApp();
   const root = useRef<HTMLElement>(null);
   const theme = useRef<ReturnType<typeof initTheme>>(null);
 
-  useEffect(() => {
-    const expired = () => store.set({ gate: MESSAGES.session });
-    window.addEventListener(SESSION_EVENT, expired);
-    let here = true;
-    call("whoami").then(({ error, data }) => {
-      if (!here) return;
-      if (error) return store.set({ gate: gateMessage(error) });
-      state.user = data;
-      store.set({ user: data });
-    });
-    return () => {
-      here = false;
-      window.removeEventListener(SESSION_EVENT, expired);
-    };
-  }, []);
+  useEffect(() => void startAccount(), []);
 
   useEffect(() => {
     if (!user) return;
@@ -95,6 +82,10 @@ export function Editor() {
         <Boundary fallback={<p className="toast" role="alert">Chưa mở được hộp thoại xung đột. Nháp vẫn ở máy này, tải lại trang.</p>}>
           <ConflictDialog current={conflict.current} />
         </Boundary>
+      )}
+      {losing > 0 && (
+        <Confirm text={`Còn ${losing} nháp chưa lên server. Đăng xuất bây giờ sẽ mất phần đó.`} stay="Ở lại" go="Vẫn đăng xuất"
+          onGo={() => place.leave(false)} onClose={() => store.set({ losing: 0 })} />
       )}
       {user && <>
         {user.role !== "owner" && <EmptyPanel id="settings" title="Cài đặt" text="Giao diện, bố cục đã lưu và bảng phím tắt của bạn sẽ ở đây." />}

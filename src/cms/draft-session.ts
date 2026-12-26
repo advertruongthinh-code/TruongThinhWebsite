@@ -110,9 +110,10 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
     state: s as SessionState,
     events,
     fit,
-    async open(type: RecordType, id: string): Promise<CallResult> {
+    // `wanted` is asked when the answer is here: one that comes after the user opened another record changes nothing.
+    async open(type: RecordType, id: string, wanted = () => true): Promise<CallResult> {
       const result = await call("get", { query: { type, id } });
-      if (result.error) return result;
+      if (result.error || !wanted()) return result;
       const { data, media, ...record } = result.data as GetAnswer;
       undoStack.length = 0;
       lastGroup = null;
