@@ -11,7 +11,7 @@ chuyển ngôn ngữ và CTA hẹn Zalo. Markup là `dialog.site-menu`; mở b�
 - Hàng đầu: brand lockup màu CMYK, locale `TIẾNG VIỆT` / `ENGLISH` (mục đang
   dùng gạch chân), CTA `Gọi Zalo tư vấn`, nút đóng. Đĩa Zalo lấn trái 4.6px để mép tròn vượt mép chữ thẳng 0.8px, trông thẳng hàng với "TIẾNG VIỆT" (căn quang học, owner 2026-12-19); chữ CTA đã căn giữa đĩa theo cap-height.
 - Sáu nhóm có số `01`–`06` (chỉ số, không tiêu đề nhỏ), tiêu đề lớn là tên
-  nhóm (Nhà ở, Kinh doanh, Công trình, Quảng cáo, Về chúng tôi, Liên hệ) gọn
+  nhóm (Nhà ở, Kinh doanh, Công trình, Quảng cáo, Tin tức, Về chúng tôi) gọn
   một dòng, và danh sách mục con; 3/2/1 cột ở mặc định, 960, 578px (PC ba
   trên, ba dưới); cột ngăn bằng viền `line`. Nav dựng lúc build từ
   `content/menu.json` bằng `scripts/site/page-source.mjs`, thay mốc `<!-- menu-nav -->` trong `partials/menu.html` (khung menu một bản, chèn vào 6 trang bằng `renderShell`); đầu ra không đổi
