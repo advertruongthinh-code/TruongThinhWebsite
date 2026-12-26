@@ -11,11 +11,12 @@ type Closable = { isOpen: () => boolean; close: () => void };
 
 const typing = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.("input:not([type=radio]), textarea") ?? false;
 const always = () => true;
+const onTab = (event: KeyboardEvent) => Boolean((event.target as Partial<Element> | null)?.closest?.(".dv-tab"));
 // Keys that a button or a menu item shows too.
 export const KEYS = { save: "Ctrl+S", undo: "Ctrl+Z", undoLayout: "Ctrl+Alt+Z", redoLayout: "Ctrl+Alt+Y" };
 
 /** Keys of dock commands that tooltips, tab menus and the empty workspace show too. */
-export const DOCK_KEYS = { left: "Ctrl+B", right: "Ctrl+Alt+B", bottom: "Ctrl+J", settings: "Ctrl+,", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M" } as const;
+export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", bottom: "Ctrl+J", settings: "Ctrl+,", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M" } as const;
 
 // The first enabled entry wins, so the order of the Esc entries is the order things close in.
 export function keymap(on: {
@@ -30,6 +31,8 @@ export function keymap(on: {
   undoLayout: () => void;
   redoLayout: () => void;
   pinTab: () => void;
+  findTab: () => void;
+  moveTab: (target: EventTarget | null, step: 1 | -1) => void;
   rowMove: (target: EventTarget | null) => ((step: number) => void) | undefined; // what moves the focused row of the Nội dung panel
 }): Key[] {
   return [
@@ -47,6 +50,9 @@ export function keymap(on: {
     { id: "settings.open", keys: [DOCK_KEYS.settings], label: "Mở Cài đặt", enabled: always, run: on.openSettings },
     { id: "group.maximize", keys: [DOCK_KEYS.maximize], label: "Phóng to group, trả group về cỡ cũ", enabled: always, run: on.maximize },
     { id: "tab.pin", keys: [DOCK_KEYS.pin], label: "Ghim, bỏ ghim tab", enabled: always, run: on.pinTab },
+    { id: "tab.find", keys: [DOCK_KEYS.tabs], label: "Chuyển tab nhanh", enabled: always, run: () => { if (!on.dialogOpen()) on.findTab(); } }, // always taken: the browser would print
+    { id: "tab.left", keys: ["Ctrl+Shift+ArrowLeft"], label: "Dời tab sang trái", enabled: onTab, run: ({ target }) => on.moveTab(target, -1) },
+    { id: "tab.right", keys: ["Ctrl+Shift+ArrowRight"], label: "Dời tab sang phải", enabled: onTab, run: ({ target }) => on.moveTab(target, 1) },
     { id: "row.menu", keys: ["ContextMenu", "Shift+F10"], label: "Mở menu của dòng", enabled: always, run: null }, // the browser sends `contextmenu` to the row
     { id: "row.up", keys: ["Alt+ArrowUp", "Alt+Shift+ArrowUp"], label: "Đưa dòng lên", enabled: ({ target }) => Boolean(on.rowMove(target)), run: ({ target }) => on.rowMove(target)!(-1) },
     { id: "row.down", keys: ["Alt+ArrowDown", "Alt+Shift+ArrowDown"], label: "Đưa dòng xuống", enabled: ({ target }) => Boolean(on.rowMove(target)), run: ({ target }) => on.rowMove(target)!(1) },

@@ -1,12 +1,12 @@
 // The two docks (cms-layout "Cách dựng"): the outer one holds the edges around one locked group, the inner one in that group is the
 // workspace. This file wires rules.ts, layout.ts, history.ts and sash.ts to them; Dock.tsx draws what Dockview leaves to the CMS.
 import { useSyncExternalStore } from "react";
-import { createDockview, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel } from "dockview";
+import { createDockview, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel, type ITabGroup } from "dockview";
 import { panelHost } from "../app/panel-hosts.ts";
 import { createHistory } from "./history.ts";
 import { DOCKVIEW, EDGE_SIZE, framed, frameOf, readWorkspace, savedSizes, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, type Edge, type Panel } from "./panels.ts";
-import { canClose, canDrop, canSplit, closeEdge, EDGE_MIN, EDGE_SPLIT, edgeMax, FOLDED, pinnedFirst, slideState, toggleEdge, WORKSPACE_MIN, type EdgeState, type Half } from "./rules.ts";
+import { canClose, canDrop, canSplit, closeEdge, dropAt, EDGE_MIN, EDGE_SPLIT, edgeMax, FOLDED, nextTabGroup, pinnedFirst, slideState, stepAt, TAB_COLORS, toggleEdge, WORKSPACE_MIN, type At, type Beside, type EdgeState, type Half } from "./rules.ts";
 import { dragToHide, followPointer } from "./sash.ts";
 import { dragTab, type Area, type Box, type Row } from "./tab-drag.ts";
 
@@ -15,13 +15,14 @@ const FOOT = 77; // Cài đặt and Đăng xuất at the end of the open left ed
 const HALVES: readonly Half[] = ["left", "right", "top", "bottom"];
 const BAND = 64; // how near to the side of the window an edge that shows nothing takes a tab
 const RESIZED_MS = 150; // a window that has kept its size this long is done changing it
-const theme = (colorScheme: "light" | "dark") => ({ name: "tt", className: "dockview-theme-tt", colorScheme }) as const;
+const theme = (colorScheme: "light" | "dark") => ({ name: "tt", className: "dockview-theme-tt", colorScheme, tabGroupIndicator: "none" }) as const;
 const said = (what: string) => (title: string) => `${what} ${title}`;
 
 /** Something of the CMS inside an element that Dockview places; Dock.tsx draws it there. */
 export type Part = { key: string; element: HTMLElement } & (
   | { kind: "tab"; panel: DockviewPanelApi }
-  | { kind: "head" | "maximize"; group: DockviewGroupPanel }
+  | { kind: "chip"; tabGroup: ITabGroup }
+  | { kind: "head" | "list" | "maximize"; group: DockviewGroupPanel }
   | { kind: "watermark" | "foot" });
 type PartContent = Part extends infer P ? (P extends Part ? Omit<P, "key" | "element"> : never) : never;
 export interface EdgeGroup { id: string; active: string | undefined; tabs: { id: string; title: string }[] }
@@ -43,6 +44,8 @@ let undrag: (() => void) | null = null; // takes a drag of the left edge or of a
 let fitted = { width: 0, height: 0 }; // the room the workspace's groups needed when the edges last made way for them
 let held: { node: Element; id: string | undefined; inPanel: boolean } | null = null; // what had the keyboard focus in the dock
 let made = 0;
+let used: string[] = []; // panels, the one used last first
+let naming = ""; // the tab group whose chip shows a field for its name
 const parts = new Map<HTMLElement, Part>();
 const titles = new Map<string, string>(); // names that change while the CMS runs; a loaded layout has the ones of the table
 
@@ -56,6 +59,7 @@ const read = (drops: Edge[]) => ({
   drops,
   maximized: inner.hasMaximizedGroup(),
   split: inner.groups.length > 1,
+  naming,
 });
 let view: ReturnType<typeof read> | null = null;
 const listeners = new Set<() => void>();
@@ -316,13 +320,31 @@ export function focusPanel(id: string) {
     const edge = edgeOf(panel.group)!;
     if (!isOpen(edge)) openEdge(edge);
     // Now, not with the next frame, when Dockview shows the panel: the caller may move the focus into it.
-    panelHost(id).inert = false;
+    panelHost(id).inert = panel.group.element.inert = false;
     panel.view.content.element.closest<HTMLElement>(".dv-render-overlay")!.style.visibility = "";
     return;
   }
   const open = inner.getPanel(tabId(id));
-  if (open) open.api.setActive();
+  if (open) raise(open);
   else inner.addPanel({ id: tabId(id), component: id, title: titles.get(id) ?? title, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
+}
+/** Shows a tab of the workspace, also from a folded tab group (R9) or from behind a maximized group. */
+function raise(panel: IDockviewPanel) {
+  if (inner.hasMaximizedGroup() && !panel.group.api.isVisible) inner.exitMaximizedGroup();
+  tabGroupOf(panel)?.expand();
+  panel.api.setActive();
+}
+/** Goes to a tab of any group and gives it the focus (R7). */
+export function goTo(panel: IDockviewPanel) {
+  if (panelOf(panel.api.component)!.kind === "edge") focusPanel(panel.id);
+  else raise(panel);
+  focusTab(panel.id);
+}
+const use = (id: string | undefined) => { if (id && id !== WORKSPACE) used = [id, ...used.filter((other) => other !== id)]; };
+/** Every tab, the one used last first (R7). */
+export function tabsByUse() {
+  const age = ({ id }: IDockviewPanel) => (used.includes(id) ? used.indexOf(id) : used.length);
+  return [...inner.panels, ...outer.panels.filter(({ id }) => id !== WORKSPACE)].sort((a, b) => age(a) - age(b));
 }
 export function setPanelTitle(id: string, title: string) {
   titles.set(id, title);
@@ -341,8 +363,7 @@ export function maximize(panel = inner.activePanel) {
 export const maximized = { isOpen: () => inner.hasMaximizedGroup(), close: () => inner.exitMaximizedGroup() };
 export const workspaceGroups = () => inner.groups;
 
-/** `index` counts the places without the panel itself, as Dockview does. */
-const moveInto = (panel: IDockviewPanel, group: DockviewGroupPanel, index?: number) => panel.api.moveTo({ group, position: "center", index });
+const moveInto = (panel: IDockviewPanel, group: DockviewGroupPanel, at?: At) => panel.api.moveTo({ group, position: "center", at });
 /** Moves an edge panel to an allowed edge: into its first group, or a new one when the edge is empty. */
 export function moveToEdge(id: string, edge: Edge) {
   const panel = outer.getPanel(id)!;
@@ -373,6 +394,43 @@ function sortPinned(group: DockviewGroupPanel) {
   active?.api.setActive();
 }
 
+// ---------- Tab groups and the order of the tabs (R9, R10) ----------
+
+export const tabGroupOf = (panel: IDockviewPanel) => (inner.getPanel(panel.id) ? inner : outer).getTabGroupForPanel({ groupId: panel.group.id, panelId: panel.id });
+export const tabGroupsOf = (group: DockviewGroupPanel) => inner.getTabGroups({ groupId: group.id, order: "tab" });
+export function tabGroupAt(target: EventTarget | null): ITabGroup | undefined {
+  const id = (target as Element | null)?.closest?.<HTMLElement>("[data-tab-group]")?.dataset.tabGroup;
+  return inner.groups.flatMap(tabGroupsOf).find((tabGroup) => tabGroup.id === id);
+}
+/** Without a tab group it makes a new one and asks for its name. */
+export function addToTabGroup(panel: IDockviewPanel, tabGroup?: ITabGroup) {
+  const { group } = panel;
+  const into = tabGroup ?? inner.createTabGroup({ groupId: group.id, ...nextTabGroup(tabGroupsOf(group)) });
+  inner.addPanelToTabGroup({ groupId: group.id, tabGroupId: into.id, panelId: panel.id });
+  if (!tabGroup) nameTabGroup(into);
+}
+export const leaveTabGroup = (panel: IDockviewPanel) => inner.removePanelFromTabGroup({ groupId: panel.group.id, panelId: panel.id });
+export const tabsIn = (tabGroup: ITabGroup) => tabGroup.panelIds.map((id) => inner.getPanel(id)!);
+export const dissolve = (tabGroup: ITabGroup) => inner.dissolveTabGroup({ groupId: tabsIn(tabGroup)[0].group.id, tabGroupId: tabGroup.id });
+/** The chip shows a field for the name; null: a chip again. */
+export function nameTabGroup(tabGroup: ITabGroup | null) {
+  naming = tabGroup?.id ?? "";
+  changed();
+}
+const inRow = (panels: readonly IDockviewPanel[]) => panels.map((panel) => ({ id: panel.id, tabGroup: tabGroupOf(panel)?.id, pinned: isPinned(panel) }));
+/** What moves the tab one place, or undefined when it cannot go further that way. */
+export function tabStep(panel: IDockviewPanel, step: 1 | -1) {
+  const { group } = panel;
+  const at = stepAt(inRow(group.panels), panel.id, step);
+  return at && (() => panel.api.moveTo({ group, at, skipSetActive: true }));
+}
+/** For the key on a tab: Dockview has read the arrow as a move of the focus already, so the focus comes back. */
+export function moveTabAt(target: EventTarget | null, step: 1 | -1) {
+  const panel = panelAt(target)!;
+  tabStep(panel, step)?.();
+  focusTab(panel.id);
+}
+
 // ---------- Drops (R4, R15) ----------
 
 /** The room an edge that shows nothing will take, inside <main>. */
@@ -391,22 +449,23 @@ function placesFor(panel: IDockviewPanel) {
   const spec = panelOf(panel.api.component)!;
   const lefts = groupsOf("left");
   const strip = root.querySelector(".dock-strip")!;
-  const lists = [...strip.querySelectorAll('[role="tablist"]')];
+  const lists = [...strip.querySelectorAll<HTMLElement>('[role="tablist"]')];
   const rows: Row[] = [];
   const areas: Area[] = [];
-  const row = (group: DockviewGroupPanel, list: Element, box: Box, down: boolean, room?: Row["room"]) => {
+  const row = (group: DockviewGroupPanel, list: HTMLElement, box: Box, down: boolean, room?: Row["room"]) => {
+    const tabs = [...list.querySelectorAll<HTMLElement>("[data-tab-panel-id], [data-tab-group]")].filter((tab) => tab.checkVisibility());
     // Pinned tabs stay before the others (R6).
-    const pinned = group.panels.filter((other) => other !== panel && other.params?.pinned).length;
-    const others = group.panels.filter((other) => other !== panel).length;
-    rows.push({ group, tabs: [...list.querySelectorAll<HTMLElement>("[data-tab-panel-id]")].filter((tab) => tab.checkVisibility()), box, down, room, from: panel.params?.pinned ? 0 : pinned, to: panel.params?.pinned ? pinned : others });
+    const pinned = group.panels.filter((other) => other !== panel && isPinned(other)).length;
+    const others = tabs.filter((tab) => tab.dataset.tabPanelId !== panel.id).length;
+    rows.push({ group, tabs, box, down, room, pinned: isPinned(panel), from: isPinned(panel) ? 0 : pinned, to: isPinned(panel) ? pinned : others, list: down ? undefined : list });
   };
   for (const group of [...outer.groups, ...inner.groups]) {
     const edge = edgeOf(group);
     if (group === centre() || !group.api.isVisible || !canDrop(spec, edge)) continue;
     const box = group.element.getBoundingClientRect();
-    const head = group.element.querySelector(".dv-tabs-and-actions-container")!;
+    const head = group.element.querySelector<HTMLElement>(".dv-tabs-and-actions-container")!;
     if (edge === "left") row(group, head, head.getBoundingClientRect(), true, (more) => group.element.style.setProperty("--rows", String(group.panels.length + Number(more))));
-    else row(group, head.querySelector(".dv-tabs-container")!, head.getBoundingClientRect(), false, (more) => head.toggleAttribute("data-room", more));
+    else row(group, head.querySelector<HTMLElement>(".dv-tabs-container")!, head.getBoundingClientRect(), false, (more) => head.toggleAttribute("data-room", more));
     const own = panel.group === group;
     const size = { width: group.api.width, height: group.api.height - (group === lefts.at(-1) ? FOOT : 0) };
     areas.push({ place: { group }, box, whole: !own, halves: own && group.size === 1 ? [] : HALVES.filter((half) => canSplit(spec, edge, half, size, edge ? groupsOf(edge).length : 0)) });
@@ -446,7 +505,11 @@ function pressTab(down: PointerEvent) {
     },
     drop: (place) => {
       dragged = null;
-      if ("row" in place) return moveInto(panel, place.row.group, place.index);
+      if ("row" in place) {
+        const { group, tabs } = place.row;
+        const others = tabs.filter((tab) => tab !== source).map(({ dataset }): Beside => ({ tab: dataset.tabPanelId, chip: dataset.tabGroup }));
+        return moveInto(panel, group, dropAt(inRow(group.panels.filter((other) => other !== panel)), others[place.index - 1], others[place.index]));
+      }
       const { place: at } = place.area;
       if ("edge" in at) moveToEdge(panel.id, at.edge as Edge);
       else panel.api.moveTo({ group: at.group, position: place.half ?? "center" });
@@ -472,6 +535,7 @@ function queue() {
 function commit() {
   queued = false;
   if (busy || dragged || !sashes.length) return;
+  for (const panel of inner.panels) if (isPinned(panel) && tabGroupOf(panel)) leaveTabGroup(panel); // R6
   inner.groups.forEach(sortPinned);
   // Groups that need more room than before get it from the edges; an edge the user opens in a narrow window stays.
   if (inner.minimumWidth > fitted.width || inner.minimumHeight > fitted.height) fit();
@@ -556,6 +620,8 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     theme: theme("light"),
     disableFloatingGroups: true,
     disableDnd: true, // tab-drag.ts moves the tabs
+    disableTabsOverflowList: true, // TabList.tsx
+    createLeftHeaderActionComponent: (group) => part(() => ({ kind: "list", group }), "dock-more"),
     defaultTabComponent: "tab",
     createTabComponent: () => part<{ api: DockviewPanelApi }>(({ api }) => ({ kind: "tab", panel: api }), "dock-tab-slot"),
     messages: {
@@ -573,6 +639,12 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   inner = createDockview(workspace, {
     ...shared,
     createComponent: ({ name }) => ({ element: panelHost(name), init() {} }),
+    tabGroupColors: Object.keys(TAB_COLORS).map((id) => ({ id, value: `var(--dv-tab-group-color-${id})` })),
+    createTabGroupChipComponent: (tabGroup) => {
+      const chip = part(() => ({ kind: "chip", tabGroup }), "dock-chip");
+      chip.element.dataset.tabGroup = tabGroup.id;
+      return chip;
+    },
     createRightHeaderActionComponent: (group) => part(() => ({ kind: "maximize", group })),
     createWatermarkComponent: () => part(() => ({ kind: "watermark" }), "dock-watermark"),
   });
@@ -638,7 +710,10 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   if (firstUse) keep(snapshot());
   else changed(); // not saved: a narrow window folded edges that the account's other machines have room for
 
+  used = [];
+  use(inner.activePanel?.id);
   for (const dock of [outer, inner]) {
+    dock.onDidActivePanelChange(({ panel }) => { if (!busy) use(panel?.id); });
     dock.onDidLayoutChange(({ reasons }) => {
       if (busy) return;
       if (reasons.size === 1 && reasons.has("panelTitle")) changed(); // a record that opened, not a change of the user
@@ -663,6 +738,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   document.addEventListener("focusin", ({ target }) => {
     const node = target as Element;
     held = root.contains(node) ? { node, id: panelIdAt(node), inPanel: node.closest(".panel") !== null } : null;
+    if (held?.inPanel) use(held.id);
   }, { signal });
 
   return () => {

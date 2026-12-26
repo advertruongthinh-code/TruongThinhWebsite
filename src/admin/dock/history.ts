@@ -2,8 +2,8 @@
 // the one before it joins that step.
 const DEPTH = 25;
 const MERGE_MS = 400;
-// Choosing a tab or a group, maximizing a group and a new tab title are not steps.
-const NOT_A_STEP = new Set(["activeGroup", "activeView", "maximizedNode", "title"]);
+// Choosing a tab or a group, folding a tab group, maximizing a group and a new tab title are not steps.
+const NOT_A_STEP = new Set(["activeGroup", "activeView", "collapsed", "maximizedNode", "title"]);
 const keyOf = (snapshot: unknown): string => JSON.stringify(snapshot, (key, value) => (NOT_A_STEP.has(key) ? undefined : value));
 
 export function createHistory<T>(first: T, now: () => number = () => performance.now()) {

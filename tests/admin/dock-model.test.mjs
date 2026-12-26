@@ -5,7 +5,7 @@ import test from "node:test";
 import { createHistory } from "../../src/admin/dock/history.ts";
 import { defaultWorkspace, DOCKVIEW, framed, frameOf, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
 import { EDGES, panelOf, PANELS } from "../../src/admin/dock/panels.ts";
-import { canClose, canDrop, canSplit, closeEdge, fade, isHiding, pinnedFirst, slideState, slotAt, toggleEdge } from "../../src/admin/dock/rules.ts";
+import { canClose, canDrop, canSplit, closeEdge, dropAt, fade, isHiding, nextTabGroup, pinnedFirst, slideState, slotAt, stepAt, TAB_COLORS, toggleEdge } from "../../src/admin/dock/rules.ts";
 
 const DOCK = { width: 1388, height: 850 };
 const WINDOW = { width: 1440, height: 900 };
@@ -85,6 +85,33 @@ test("pinned tabs come first and survive closing all; an edge tab never closes (
   assert.deepEqual(pinnedFirst(tabs).map((tab) => tab.id), ["C", "A", "B"]);
   assert.deepEqual(tabs.filter((tab) => !canClose(panelOf("record"), tab)).map((tab) => tab.id), ["C"]);
   assert.equal(canClose(panelOf("content"), {}), false);
+});
+
+test("a new tab group takes the first free number and colour, and starts over after six (R9)", () => {
+  assert.deepEqual(nextTabGroup([]), { label: "Nhóm 1", color: "grey" });
+  assert.deepEqual(nextTabGroup([{ label: "Nhóm 2", color: "grey" }]), { label: "Nhóm 3", color: "blue" });
+  const all = Object.keys(TAB_COLORS).map((color) => ({ label: color, color }));
+  assert.equal(all.length, 6);
+  assert.deepEqual(nextTabGroup(all), { label: "Nhóm 7", color: "grey" });
+});
+
+test("a dropped tab joins a tab group between two of its tabs or right after its chip, nowhere else (R9)", () => {
+  const tabs = [{ id: "a" }, { id: "b", tabGroup: "g" }, { id: "c", tabGroup: "g" }, { id: "d" }];
+  const [a, chip, b, c, d] = [{ tab: "a" }, { chip: "g" }, { tab: "b" }, { tab: "c" }, { tab: "d" }];
+  const row = [undefined, a, chip, b, c, d, undefined];
+  assert.deepEqual(row.slice(1).map((after, index) => dropAt(tabs, row[index], after)), [{ index: 0 }, { index: 1 }, { tabGroup: "g", index: 0 }, { tabGroup: "g", index: 1 }, { index: 3 }, { index: 4 }]);
+  assert.deepEqual(dropAt(tabs, chip, d), { index: 3 }, "behind the chip of a folded tab group");
+  assert.deepEqual(dropAt([{ id: "a" }], chip, a), { tabGroup: "g", index: 0 }, "the only tab of the tab group stays in it");
+});
+
+test("one step left or right: inside a tab group, out of it, past another one as a whole, never across the pinned tabs (R6, R10)", () => {
+  const tabs = [{ id: "p", pinned: true }, { id: "a" }, { id: "b", tabGroup: "g" }, { id: "c", tabGroup: "g" }, { id: "d" }];
+  const steps = (id) => [stepAt(tabs, id, -1), stepAt(tabs, id, 1)];
+  assert.deepEqual(steps("p"), [undefined, undefined]);
+  assert.deepEqual(steps("a"), [undefined, { index: 3 }]);
+  assert.deepEqual(steps("b"), [{ index: 2 }, { tabGroup: "g", index: 1 }]);
+  assert.deepEqual(steps("c"), [{ tabGroup: "g", index: 0 }, { index: 3 }]);
+  assert.deepEqual(steps("d"), [{ index: 2 }, undefined]);
 });
 
 test("default layout: panels at home, bottom closed, side edges closed too under 1024px (R14)", () => {
@@ -330,6 +357,15 @@ test("history: tab and group choice, maximizing and replaced layouts are no step
   history.replace({ width: 1200 });
   after(1000, { width: 1200, left: "off" });
   assert.deepEqual(history.undo(), { width: 1200 });
+});
+
+test("history: folding a tab group is no step, its colour is one (R9, R11)", () => {
+  const shot = (collapsed, color = "blue") => ({ inner: dock(leaf(["a", "b"], { tabGroups: [{ id: "g", collapsed, color, panelIds: ["a"] }] })) });
+  const { history, after } = historyAt(shot(false));
+  after(1000, shot(true));
+  assert.equal(history.undo(), undefined);
+  after(1000, shot(true, "red"));
+  assert.deepEqual(history.undo(), shot(true));
 });
 
 test("history: a new tab title is no step and keeps redo (R11)", () => {

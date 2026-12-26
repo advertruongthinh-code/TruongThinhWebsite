@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { startLocalWorker } from "./local-worker.mjs";
 
-// Editor frame, dock and Content panel (cms-editor R1, R2, cms-layout R1 to R6, R8, R11, R13 to R15, CMS plan E12) on the local admin Worker with a
+// Editor frame, dock and Content panel (cms-editor R1, R2, cms-layout R1 to R11, R13 to R15, CMS plan E12) on the local admin Worker with a
 // D1 seeded from the repo (local-worker.mjs): run after `pnpm cms:build`.
 // The local Worker signs everyone in as owner (CMS_LOCAL_ADMIN_EMAIL), so the staff case answers whoami as staff in the page.
 const shots = process.env.SHOTS; // optional folder for 1440px screenshots
@@ -27,7 +27,7 @@ async function dropDrafts() {
 const DRAFTS = `tt-cms-draft:${WHOAMI.accountKey}:`;
 const draftHere = (page, id) => page.evaluate((key) => localStorage.getItem(key), `${DRAFTS}news:${id}`);
 
-async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false } = {}) {
+async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = null } = {}) {
   if (!keepDrafts) await dropDrafts();
   const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
@@ -36,7 +36,7 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   page.on("pageerror", (error) => errors.push(String(error)));
   // Every page of this run is the one account: the first answer says that no other place has it and that it saved nothing yet (cms-account
   // R3, R4); a reload meets the server.
-  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs: null, firstUse: true } }), { times: 1 });
+  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: !prefs } }), { times: 1 });
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
   await page.goto(`${baseUrl}/`);
   return page;
@@ -1356,6 +1356,155 @@ try {
   };
   for (const [name, run] of Object.entries(review)) {
     await ready();
+    await run().catch((error) => { throw new Error(name, { cause: error }); });
+    await page.context().close();
+  }
+
+  // Cases of a workspace with many tabs (cms-layout R4, R6, R7, R9, R10), seeded: the editor itself opens one record at a time until several
+  // records open side by side.
+  const NAMES = ["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D", "Quầy lễ tân E", "Căn hộ mẫu F", "Văn phòng G", "Biển hiệu H", "Bảng chỉ dẫn I", "Nhà phố ba tầng K", "Tiệm bánh ngọt L"];
+  const seeded = (names, { pinned = [], tabGroups } = {}) => {
+    const views = names.map((_, index) => (index ? `record:${index}` : "record:open"));
+    const panels = Object.fromEntries(views.map((id, index) => [id, { id, contentComponent: "record", title: names[index], renderer: "always", params: pinned.includes(index) ? { pinned: true } : {} }]));
+    const root = { type: "branch", size: 800, data: [{ type: "leaf", size: 800, data: { id: "1", views, activeView: views[0], ...(tabGroups && { tabGroups }) } }] };
+    return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: null, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
+  };
+  const byName = (name) => page.locator(".dock-inner .dv-tab", { hasText: name });
+  // What the workspace row shows, a chip as "[name]".
+  const shownTabs = () => page.locator(".dock-inner :is(.dv-tab, [data-tab-group])").evaluateAll((all) => all.filter((node) => node.checkVisibility()).map((node) => (node.dataset.tabGroup ? `[${node.textContent}]` : node.ariaLabel)));
+  const listed = () => page.getByRole("option").allTextContents();
+  const more = () => page.locator(".dock-inner").getByRole("button", { name: "Các tab của nhóm này" });
+  const menuOf = async (locator, ...path) => {
+    await locator.click({ button: "right" });
+    for (const name of path) await page.getByRole("menuitem", { name }).or(page.getByRole("menuitemradio", { name })).click();
+  };
+  const OWN = { id: "tg-1", label: "Công trình", color: "blue", collapsed: false, panelIds: ["record:1", "record:2"] };
+  const FIVE = NAMES.slice(0, 5);
+  const manyTabs = {
+    "the arrow after a row that is too long lists the tabs of that group and filters them (R7)": [seeded(NAMES), async () => {
+      await more().click();
+      assert.deepEqual(await listed(), NAMES);
+      await page.keyboard.type("bang");
+      assert.deepEqual(await listed(), ["Bảng hiệu A", "Bảng giá C", "Bảng chỉ dẫn I"]);
+      await page.locator('[role="option"] + button').first().click();
+      assert.deepEqual(await listed(), ["Bảng giá C", "Bảng chỉ dẫn I"], "the list stays open");
+      assert.equal(await byName("Bảng hiệu A").count(), 0);
+      await press("ArrowDown");
+      await press("Enter");
+      assert.deepEqual([await focusAt(), await listed()], ["record:9", []]);
+      // No name matches: a sentence, and Enter does nothing.
+      await more().click();
+      await page.keyboard.type("không có");
+      await page.getByText("Không có tab nào khớp").waitFor();
+      await press("Enter");
+      await press("Escape");
+      assert.equal(await page.getByRole("option").count(), 0);
+      assert.equal(await more().evaluate((node) => node === globalThis.document.activeElement), true);
+    }],
+    "a row with room for its tabs has no arrow, and closing the others takes it away (R7, R10)": [seeded(NAMES, { pinned: [1] }), async () => {
+      await more().waitFor();
+      await menuOf(byName("Trang chủ"), "Đóng các tab khác");
+      await settled(page);
+      assert.deepEqual(await shownTabs(), ["Bảng hiệu A", "Trang chủ"], "the pinned tab stays (R6)");
+      assert.equal(await more().count(), 0);
+    }],
+    "a pinned tab of a saved layout has no close button (R6)": [seeded(FIVE, { pinned: [1] }), async () => {
+      assert.equal(await page.getByLabel("Đóng Bảng hiệu A").count(), 0);
+      assert.equal(await page.getByLabel("Đóng Trang chủ").count(), 1);
+    }],
+    "Ctrl+P reaches a panel of an edge that is off, and lists the tab used last first (R7)": [seeded(FIVE), async () => {
+      await press("Control+Alt+b");
+      await edgeIs("right", "off");
+      await press("Control+p");
+      await page.keyboard.type("nhap");
+      await press("Enter");
+      assert.equal(await focusAt(), "drafts");
+      await edgeIs("right", "open");
+      await press("Control+p");
+      assert.deepEqual((await listed()).slice(0, 2), ["Nháp", "Trang chủ"]);
+      assert.equal((await listed()).length, FIVE.length + 8, "every tab of every group");
+      await press("Escape");
+      assert.deepEqual([await page.getByRole("option").count(), await focusAt()], [0, "drafts"]);
+    }],
+    "a tab group: made and named from the menu, folded by its chip, opened by going to one of its tabs, undone (R9, R11)": [seeded(FIVE), async () => {
+      await menuOf(byName("Bảng hiệu A"));
+      await page.getByRole("menuitem", { name: "Thêm vào nhóm tab" }).waitFor();
+      await press("n");
+      await page.getByRole("menuitem", { name: "Nhóm mới" }).click();
+      await page.getByLabel("Tên nhóm tab").waitFor();
+      await page.keyboard.type("Công trình");
+      await press("Enter");
+      await menuOf(byName("Bảng giá C"), "Thêm vào nhóm tab", "Công trình");
+      await settled(page);
+      const grouped = ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Bảng giá C", "Tủ bếp B", "Kệ tivi D"];
+      assert.deepEqual(await shownTabs(), grouped);
+      const chip = page.getByRole("button", { name: "Nhóm tab Công trình, 2 tab" });
+      await chip.click();
+      await settled(page);
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Tủ bếp B", "Kệ tivi D"]);
+      assert.equal(await chip.getAttribute("aria-expanded"), "false");
+      await byName("Trang chủ").focus();
+      await press("ArrowRight");
+      assert.equal(await focusAt(), "record:2", "the arrow passes the folded tabs");
+      await press("Control+p");
+      await page.keyboard.type("bảng giá");
+      await press("Enter");
+      assert.deepEqual([await shownTabs(), await focusAt()], [grouped, "record:3"]);
+      await press("Control+Alt+z");
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D"], "folding is no step");
+      // The colours are a row: the arrows go along it, and the menu marks the colour of now.
+      await menuOf(page.locator("[data-tab-group]"), "Màu", "Xám");
+      await menuOf(page.locator("[data-tab-group]"));
+      for (const key of ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "Enter"]) await press(key);
+      await menuOf(page.locator("[data-tab-group]"), "Màu");
+      assert.deepEqual(await page.getByRole("menuitemradio", { checked: true }).evaluateAll((all) => all.map((node) => node.ariaLabel)), ["Xanh dương"]);
+      await press("Escape");
+      await press("Escape");
+      await menuOf(page.locator("[data-tab-group]"), "Bỏ nhóm");
+      await settled(page);
+      assert.deepEqual(await shownTabs(), FIVE);
+    }],
+    "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(FIVE, { tabGroups: [OWN] }), async () => {
+      const chip = (tabs) => page.getByRole("button", { name: `Nhóm tab Công trình, ${tabs} tab` });
+      const between = await byName("Tủ bếp B").boundingBox();
+      await drag(page, byName("Kệ tivi D"), { x: between.x + 30, y: between.y + 16 });
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Tủ bếp B", "Bảng giá C"]);
+      await chip(3).waitFor();
+      const first = await byName("Trang chủ").boundingBox();
+      await drag(page, byName("Tủ bếp B"), { x: first.x + 10, y: first.y + 16 });
+      assert.deepEqual(await shownTabs(), ["Tủ bếp B", "Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Bảng giá C"]);
+      await chip(2).waitFor();
+    }],
+    "Ctrl+Shift+arrow moves the focused tab, and the menu of the first one has no Sang trái (R10, cms-keymap R2)": [seeded(FIVE, { tabGroups: [OWN] }), async () => {
+      await byName("Bảng giá C").focus();
+      await press("Control+Shift+ArrowLeft");
+      assert.deepEqual([await shownTabs(), await focusAt()], [["Trang chủ", "Bảng giá C", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], "record:3"], "past the tab group as a whole");
+      await press("Control+Shift+ArrowLeft");
+      await press("Control+Shift+ArrowLeft");
+      assert.deepEqual([(await shownTabs())[0], await focusAt()], ["Bảng giá C", "record:3"]);
+      await menuOf(byName("Bảng giá C"), "Sắp lại");
+      assert.deepEqual(await page.getByRole("menu").last().getByRole("menuitem").allTextContents(), ["Sang phải"]);
+    }],
+    "a row that is too long scrolls while a dragged tab waits at its end; Esc takes both back (R4)": [seeded(NAMES), async () => {
+      const list = page.locator(".dock-inner .dv-tabs-container");
+      const scrolled = () => list.evaluate((node) => Math.round(node.scrollLeft));
+      const isAtEnd = () => page.waitForFunction(() => {
+        const node = globalThis.document.querySelector(".dock-inner .dv-tabs-container");
+        return node.scrollLeft >= node.scrollWidth - node.clientWidth - 2;
+      });
+      const box = await list.boundingBox();
+      const end = { x: box.x + box.width - 4, y: box.y + 20 };
+      await drag(page, byName("Bảng hiệu A"), end, async () => {
+        await isAtEnd();
+        await page.keyboard.press("Escape");
+      });
+      assert.deepEqual([await shownTabs(), await scrolled()], [NAMES, 0]);
+      await drag(page, byName("Bảng hiệu A"), end, isAtEnd);
+      assert.deepEqual((await shownTabs()).slice(-2), ["Tiệm bánh ngọt L", "Bảng hiệu A"]);
+    }],
+  };
+  for (const [name, [prefs, run]] of Object.entries(manyTabs)) {
+    await ready({ prefs });
     await run().catch((error) => { throw new Error(name, { cause: error }); });
     await page.context().close();
   }

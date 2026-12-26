@@ -40,14 +40,18 @@
   --dv-tab-group-chip-padding: 2px 8px;
   --dv-tab-group-line-height: 2px;
   --dv-tab-group-line-opacity: 0;
+  --dv-transition-duration: 160ms;
+  --dv-overlay-z-index: 999;
+}
+
+/* Also for the menu of a chip, which lies outside the dock. */
+.dock, .dockview-theme-tt {
   --dv-tab-group-color-grey: var(--muted);
   --dv-tab-group-color-blue: var(--resize);
   --dv-tab-group-color-green: var(--ok-text);
   --dv-tab-group-color-yellow: var(--warn-text);
   --dv-tab-group-color-red: var(--danger);
   --dv-tab-group-color-purple: var(--en-text);
-  --dv-transition-duration: 160ms;
-  --dv-overlay-z-index: 999;
 }
 
 /* Frame: the strip of the left edge while that is folded, then the outer dock (cms-layout R5). */
@@ -69,7 +73,7 @@
 .dockview-theme-tt .dv-tab::before, .dockview-theme-tt .dv-tab::after { display: none; }
 .dockview-theme-tt .dv-tab.dv-active-tab { border-color: var(--line-soft); }
 .dockview-theme-tt .dv-active-group .dv-tab.dv-active-tab { border-color: var(--line); }
-.dockview-theme-tt .dv-groupview > .dv-tabs-and-actions-container .dv-tabs-container > .dv-tab.dv-inactive-tab:hover { background-color: var(--hover); }
+.dockview-theme-tt .dv-groupview > .dv-tabs-and-actions-container .dv-tabs-container > .dv-tab.dv-inactive-tab:is(:hover, [data-menu]) { background-color: var(--hover); }
 .dockview-theme-tt .dv-tab:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -2px; }
 .dock-tab-slot, .dock-tab { height: 100%; }
 .dock-tab { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 9px; }
@@ -90,7 +94,46 @@
 .dock-tab[data-unsaved] .dock-tab__end::before { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .dock-tab[data-unsaved]:not([data-unsaved="synced"]) .dock-tab__end::before { border: 1.5px solid var(--accent); background: none; } /* a ring: not on the server yet */
 .dv-tab:is(:hover, :focus-visible) .dock-tab[data-unsaved] .dock-tab__end::before { display: none; }
-.dockview-theme-tt .dv-right-actions-container { align-items: center; }
+.dockview-theme-tt :is(.dv-left-actions-container, .dv-right-actions-container) { display: flex; align-items: center; }
+/* Pinned tabs stay at the start of a row that scrolls; Dock.tsx gives each its place. */
+.dockview-theme-tt .dv-tab:has(> .dock-tab-slot > [data-pinned]) { position: sticky; z-index: 1; background: linear-gradient(var(--dv-pin-tint, transparent) 0 0) var(--dv-tabs-and-actions-container-background-color) !important; box-shadow: 0 0 0 3px var(--dv-tabs-and-actions-container-background-color); } /* the shadow covers what slides by in the gaps */
+.dockview-theme-tt .dv-tab:has(> .dock-tab-slot > [data-pinned]):is(:hover, [data-menu]) { --dv-pin-tint: var(--hover); }
+.dockview-theme-tt .dv-tab.dv-tab--group-collapsed { display: none; }
+.dock-chip { --tone: var(--dv-tab-group-color-grey); display: grid; flex: none; align-items: center; margin: 0 2px; }
+.dock-chip > :is(button, input) { height: 24px; max-width: 160px; padding: 0 8px; border: 0; border-radius: var(--radius-chip); outline-offset: 0; background: color-mix(in srgb, var(--tone) 14%, var(--dv-tabs-and-actions-container-background-color)); color: color-mix(in srgb, var(--tone) 60%, var(--ink)); font: var(--type-caption); } /* the ink in it: 4.5:1 on that ground, for all six */
+.dock-chip > button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-chip:is(:hover, [data-menu]) > button { background: color-mix(in srgb, var(--tone) 22%, var(--dv-tabs-and-actions-container-background-color)); }
+.dock-chip > input { field-sizing: content; min-width: 48px; user-select: text; }
+.dock-more > button { margin-left: 4px; }
+.dock-more > button[aria-expanded="true"] { background: var(--selected); }
+
+/* The tabs of a group under that button, and the quick switch in the middle of the window (cms-ui-system R10). */
+.dock-list { width: 320px; }
+.dock-list:popover-open { display: flex; flex-direction: column; overflow: hidden; }
+.dock-list > header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+.dock-list input { flex: 1; min-width: 0; height: var(--control); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; color: var(--ink); font: var(--type-body); }
+.dock-list > p { margin: 0; padding: var(--space-2) 10px; color: var(--muted); }
+.dock-list > p:empty { display: none; }
+.dock-list > [role="listbox"] { overflow: hidden auto; }
+.dock-list__row { display: flex; align-items: center; height: var(--control); border-radius: var(--radius); }
+.dock-list__row:is([data-now], [data-active]) { background: var(--hover); }
+.dock-list__row > div { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; height: 100%; padding: 0 10px; cursor: pointer; }
+.dock-list__row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-list__row > div > .ui-icon { width: var(--icon-l); height: var(--icon-l); }
+.dock-list__row > button { display: grid; flex: none; place-items: center; width: 22px; height: 22px; margin-right: var(--space-2); padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--ink); }
+.dock-list__row > button:hover { background: var(--selected); }
+.dock-list[data-find] { top: 12vh; left: 50%; width: min(672px, calc(100vw - 32px)); max-width: none; max-height: 70vh; padding: 0; border-radius: 20px; translate: -50%; }
+.dock-list[data-find] > header { margin: 0; padding: var(--space-4) var(--space-4) var(--space-4) 20px; border-bottom: 1px solid var(--line-soft); }
+.dock-list[data-find] > header:has(input:focus-visible) { border-bottom-color: var(--accent); }
+.dock-list[data-find] input { height: var(--control-s); padding: 0; border: 0; outline: none; font-size: 16px; }
+.dock-list[data-find] > p { padding: var(--space-3) 20px var(--space-1); font: var(--type-caption); }
+.dock-list[data-find] > [role="listbox"] { padding: 0 var(--space-3) var(--space-3); }
+.dock-list[data-find] .dock-list__row { height: 36px; }
+.dock-list[data-find] .dock-list__row > div { padding: 0 var(--space-4); }
+.dock-list[data-find] .dock-list__row[data-now] { background: var(--selected); }
+.dock-list > footer { display: flex; gap: var(--space-5); padding: var(--space-3) 20px; border-top: 1px solid var(--line-soft); color: var(--muted); font: var(--type-caption); }
+.dock-list kbd + kbd { margin-left: 2px; }
+@media (forced-colors: active) { .dock-list__row[data-now] { outline: 2px solid Highlight; outline-offset: -2px; } }
 
 /* ---------- Edges ---------- */
 .dockview-theme-tt .dv-groupview:is([data-edge="left"], [data-edge="right"], [data-edge="bottom"]) { --dv-group-view-background-color: var(--card); --dv-tabs-and-actions-container-background-color: var(--card); }
@@ -108,7 +151,7 @@
 .dock-strip { display: flex; flex: none; flex-direction: column; width: 52px; padding: 6px 0 8px; overflow: hidden auto; border-right: 1px solid var(--line-soft); background: var(--card); scrollbar-width: none; }
 /* The buttons themselves, not the rows of a card. */
 :is(.dock-tabs > div, .dock-foot) > button { display: flex; flex: none; align-items: center; gap: 10px; width: 100%; height: var(--control); padding: 0 8px; border: 0; border-radius: var(--radius); background: none; color: var(--ink); font: var(--type-body); text-align: left; transition: background-color 120ms ease-out; }
-:is(.dock-tabs > div, .dock-foot) > button:hover { background: var(--hover); }
+:is(.dock-tabs > div, .dock-foot) > button:is(:hover, [data-menu]) { background: var(--hover); }
 :is(.dock-tabs > div, .dock-foot) > button:is(:active, [aria-selected="true"]) { background: var(--selected); }
 :is(.dock-tabs > div, .dock-foot) > button:focus-visible { outline-offset: -2px; }
 :is(.dock-tabs, .dock-foot) button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -176,7 +219,7 @@
 .dock { --tab-move: 200ms cubic-bezier(0.2, 0, 0, 1); }
 .dock.is-dragging { cursor: grabbing; user-select: none; }
 .dock.is-dragging :is(iframe, .dockview-theme-tt *, .dock-strip *) { pointer-events: none; }
-.dock:is(.is-dragging, .is-settling) [data-tab-panel-id] { transition: translate var(--tab-move); }
+.dock:is(.is-dragging, .is-settling) :is([data-tab-panel-id], .dock-chip) { transition: translate var(--tab-move); }
 .dock [data-tab-panel-id][data-lifted] { opacity: 0; }
 .dock.is-dragging .dv-scrollbar { opacity: 0 !important; }
 .dv-tabs-and-actions-container[data-room] .dv-tabs-container { padding-inline-end: var(--room); }
