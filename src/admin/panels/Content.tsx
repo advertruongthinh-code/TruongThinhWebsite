@@ -68,7 +68,7 @@ export const Content = memo(function Content({ open }: { open: Open }) {
         {all.map(({ type, items, list }) => (
           <div key={type}>
             {rows(type, items, {
-              order: whole && list.done ? (ids) => reorder(type, ids) : undefined,
+              order: whole && list.done && !list.loading ? (ids) => reorder(type, ids) : undefined,
               // A new page is a new end of the list: the key makes it look again whether it is in sight.
               more: list.next && !whole && !list.error && <More key={list.next} load={() => load(type)} />,
             })}
@@ -82,7 +82,7 @@ export const Content = memo(function Content({ open }: { open: Open }) {
 
   // Cards by cluster then product: every page loads first, then each product shows its own cards.
   function cards({ types: [type], whole }: Group) {
-    const { done } = lists[type] ?? NOTHING;
+    const { done, loading } = lists[type] ?? NOTHING;
     const all = live(type);
     const byProduct = Map.groupBy(all, (card) => card.product);
     return {
@@ -104,7 +104,7 @@ export const Content = memo(function Content({ open }: { open: Open }) {
                   <button type="button" className="sub__toggle" aria-expanded={isOpen} onClick={() => setProducts(flip(products, id))}>
                     <Icon name="chevron-right" /><span className="sub__title" title={labelVi}>{labelVi}</span><span className="count">{share(shown, items.length)}</span>
                   </button>
-                  {isOpen && (items.length ? rows(type, items, { order: (ids) => reorder(type, ids, id) }) : empty(0))}
+                  {isOpen && (items.length ? rows(type, items, { order: loading ? undefined : (ids) => reorder(type, ids, id) }) : empty(0))}
                 </div>
               );
             })}

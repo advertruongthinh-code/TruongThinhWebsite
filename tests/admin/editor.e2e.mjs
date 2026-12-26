@@ -837,6 +837,35 @@ try {
       await settled(page);
       assert.deepEqual([await rowNames(page, "projects"), await focused()], [before, before[0]]);
     },
+    "two quick moves that are both refused leave the saved order": async () => {
+      const before = await rowNames(page, "projects");
+      const answers = [];
+      await page.route("**/api/admin/reorder", (route) => { answers.push(() => route.fulfill({ status: 500, json: {} })); });
+      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await page.keyboard.press("Alt+ArrowUp");
+      await settled(page);
+      assert.equal(answers.length, 2);
+      for (const answer of answers) await answer();
+      await page.locator("#toast", { hasText: "Chưa xếp được thứ tự" }).waitFor();
+      await settled(page);
+      assert.deepEqual(await rowNames(page, "projects"), before);
+    },
+    "rows do not move while their list loads again": async () => {
+      let moves = 0;
+      let list;
+      await page.route("**/api/admin/reorder", (route) => { moves += 1; return route.fulfill({ status: 409, json: { error: "order" } }); });
+      await page.route("**/api/admin/list?type=project*", (route) => { list = route; });
+      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await page.locator("#toast", { hasText: "Danh sách vừa đổi" }).waitFor();
+      await settled(page);
+      await page.keyboard.press("Alt+ArrowUp");
+      await settled(page);
+      assert.equal(moves, 1);
+      await list.fallback();
+      await page.locator('.group[data-group="projects"] .row[draggable="true"]').first().waitFor();
+    },
     "the search and the open groups outlive a layout change": async () => {
       await page.getByLabel("Tìm theo tên").fill("go soi");
       await page.locator('.group[data-group="news"] .group__toggle').click();

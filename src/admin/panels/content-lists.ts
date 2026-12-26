@@ -7,11 +7,20 @@ import type { Item } from "./content-records.ts";
 export type List = { items: Item[]; next: string | null; loading: boolean; done: boolean; error: boolean };
 export const NOTHING: List = { items: [], next: null, loading: false, done: false, error: false };
 
+/** The items with those of `ids` in the order of `ids`; the others keep their places. */
+function arrange(items: Item[], ids: string[]) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const queue = [...ids];
+  const moved = new Set(ids);
+  return items.map((item) => (moved.has(item.id) ? byId.get(queue.shift()!)! : item));
+}
+
 // The lists of the Nội dung panel by type (cms-editor R2): the commands `list` and `reorder`.
 export function useLists() {
   const [lists, setLists] = useState<Record<string, List>>({});
   const latest = useRef(lists); // what a request reads when it comes back, long after its render
   const turns = useRef<Record<string, object>>({});
+  const moving = useRef<Record<string, { saved: Item[]; left: number; refused: boolean }>>({}); // moves on their way, and the order the server has
   const put = (type: string, patch: Partial<List>) => {
     latest.current = { ...latest.current, [type]: { ...(latest.current[type] ?? NOTHING), ...patch } };
     setLists(latest.current);
@@ -40,20 +49,23 @@ export function useLists() {
 
   // Sends the full id list of the type, or of one card product (`scope`), whose rows alone change places. 409: the list changed elsewhere.
   async function reorder(type: string, ids: string[], scope?: string) {
-    const before = latest.current[type].items;
-    const byId = new Map(before.map((item) => [item.id, item]));
-    const queue = [...ids];
-    const moved = new Set(ids);
-    const after = before.map((item) => (moved.has(item.id) ? byId.get(queue.shift()!)! : item));
-    put(type, { items: after });
+    const { items } = latest.current[type];
+    const turn = turns.current[type];
+    const move = moving.current[type] ??= { saved: items, left: 0, refused: false };
+    move.left += 1;
+    put(type, { items: arrange(items, ids) });
     const result = await call("reorder", { body: { type, ids, ...(scope ? { scope } : {}) } });
-    if (!result.error) return;
-    if (result.status === 409) {
-      toast("Danh sách vừa đổi, xếp lại giúp.");
-      return load(type, { whole: true, reset: true });
+    move.left -= 1;
+    if (!move.left) delete moving.current[type];
+    const changed = result.status === 409;
+    if (!result.error) move.saved = arrange(move.saved, ids);
+    else {
+      move.refused = true;
+      toast(changed ? "Danh sách vừa đổi, xếp lại giúp." : result.error === "forbidden" ? MESSAGES.forbidden : "Chưa xếp được thứ tự. Thử lại sau.");
     }
-    toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa xếp được thứ tự. Thử lại sau.");
-    if (latest.current[type].items === after) put(type, { items: before }); // not over a newer move or list
+    // A list that was asked for during the move may be from before it.
+    if (changed || turns.current[type] !== turn) return load(type, { whole: true, reset: true });
+    if (move.refused && !move.left) put(type, { items: move.saved });
   }
 
   return { lists, load, reorder };
