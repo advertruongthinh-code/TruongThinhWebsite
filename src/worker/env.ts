@@ -1,5 +1,5 @@
 // What the admin Worker reads from `env`, declared once: the bindings and [vars] of wrangler.toml and the secrets, names only.
-// Types only. A variable is optional when a run may lack it (scripts/cms/wrangler.local.toml, tests, a secret not set yet), so its reader handles that.
+// Types only. A variable is optional when a run may lack it (scripts/cms/wrangler.local.toml, tests, a secret not set yet).
 export interface Env {
   DB: D1Database;
   MEDIA_ORIGINALS: R2Bucket;

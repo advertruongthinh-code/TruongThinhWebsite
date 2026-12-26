@@ -23,7 +23,7 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 - `access.ts`: `readPolicyEmails`, `writePolicyEmails`, `addPolicyEmail`, `removePolicyEmail`, `revokeUser`, `checkAccessDrift` (đồng bộ chính sách Access với bảng `accounts`).
 - `session.ts`: `clientOf`, `alive`, `activeOf`, `readSession`, `retryRevokes`, `LEASE_SECONDS`.
 - `http.ts`: `json`, `HttpError`, `readJson`, `isPlainObject`, `auditStatement`; kiểu `Target`, `Guard`.
-- Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột của từng bảng D1).
+- Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột D1 mà Worker đọc).
 - `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`.
 - `media.ts`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`.
 - `dispatch.ts`: `dispatchWorkflow`, `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
@@ -35,8 +35,8 @@ Cấu hình đọc từ `env`, kiểu khai một lần ở `env.ts`: binding tro
 
 Invariants của lớp này:
 
-- Thêm binding, biến hay secret thì thêm vào `env.ts`; migration thêm cột thì thêm vào `rows.ts`. Hai file này chỉ khai kiểu, TypeScript không tự so với `wrangler.toml` hay D1.
-- Body từ `readJson<T>` chưa được kiểm: trường nào lệnh tự kiểm bằng `typeof`, `isPlainObject` thì khai `unknown` để `tsc` bắt lỗi quên kiểm.
+- Thêm binding, biến hay secret thì thêm vào `env.ts`; query bắt đầu đọc một cột mới thì thêm cột vào `rows.ts`. Hai file này chỉ khai kiểu, TypeScript không tự so với `wrangler.toml` hay D1. `@cloudflare/workers-types` tả runtime mới nhất, nên trước khi dùng API Workers mới, so với `compatibility_date`.
+- Body từ `readJson<T>` chưa được kiểm: trường nào lệnh tự kiểm bằng `typeof`, `isPlainObject` thì khai `unknown` để `tsc` bắt lỗi quên kiểm. Trường kiểm bằng cách `tsc` không theo được (`includes`, `Number.isInteger`, `every`) khai kiểu cuối, nên bỏ phép kiểm đó `tsc` không báo.
 - Mọi lệnh không phải GET bị router từ chối đều ghi một dòng `audit_log`, trừ 429 của lệnh `quiet` và 401 của phiên đã bị đăng xuất; dòng audit khi thành công do từng lệnh tự ghi.
 - Lệnh service (`snapshot`, `media-original`) chỉ nhận service token qua GET; người dùng không gọi được, và ngược lại.
 - Dump D1 chứa email tài khoản: mọi handler hoặc việc dọn dẹp trên `MEDIA_ORIGINALS` phải tránh khóa `backups/`, không phục vụ hay xóa chúng.

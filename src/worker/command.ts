@@ -11,14 +11,14 @@ export interface ServiceActor { service: true; email?: undefined; role?: undefin
 export interface SignedOut { signedOut: true }
 
 interface Flags {
-  method: "GET" | "POST";
   owner?: boolean;
   upload?: boolean;
   quiet?: boolean; // no audit row on 429
-  client?: boolean; // X-CMS-Client is required
   anyPlace?: boolean; // runs even when another place holds the account
 }
 type Run<A> = (request: Request, env: Env, ctx: Ctx, actor: A, url: URL) => Response | Promise<Response>;
-export interface PersonCommand extends Flags { service?: undefined; run: Run<Actor> }
-export interface ServiceCommand extends Flags { service: true; run: Run<ServiceActor> }
+// The router checks X-CMS-Client on writes only, and auth.ts lets the service token read only.
+type PersonMethod = { method: "GET"; client?: undefined } | { method: "POST"; client?: boolean /* X-CMS-Client is required */ };
+export type PersonCommand = Flags & PersonMethod & { service?: undefined; run: Run<Actor> };
+export interface ServiceCommand extends Flags { method: "GET"; client?: undefined; service: true; run: Run<ServiceActor> }
 export type Command = PersonCommand | ServiceCommand;

@@ -15,7 +15,7 @@ const READ_ONLY_KEYS = ["id", "uid", "created_at", "updated_at", "version", "app
 const policyPath = (env: Env) => `/access/policies/${env.ACCESS_POLICY_ID}`;
 
 // path is relative to the account; returns the parsed answer, throws on a missing config or a status other than 200.
-async function call(env: Env, path: string, init: RequestInit = {}): Promise<{ success?: boolean; result: Policy }> {
+async function call<Result = unknown>(env: Env, path: string, init: RequestInit = {}): Promise<{ success?: boolean; result: Result }> {
   if (!env.ACCESS_API_TOKEN || !env.CF_ACCOUNT_ID) throw new Error("access not configured");
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}${path}`, {
     ...init,
@@ -28,7 +28,7 @@ async function call(env: Env, path: string, init: RequestInit = {}): Promise<{ s
 
 async function policyCall(env: Env, init?: RequestInit) {
   if (!env.ACCESS_POLICY_ID) throw new Error("access not configured");
-  return (await call(env, policyPath(env), init)).result;
+  return (await call<Policy>(env, policyPath(env), init)).result;
 }
 
 // Ends every Access session of the email (Cloudflare API "Revoke all Access tokens for a user"); true only on 200 with success.

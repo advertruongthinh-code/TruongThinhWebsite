@@ -1,5 +1,5 @@
-// Rows of the D1 tables as src/db/migrations defines them. Types only: a query names the columns it selects with Pick, so a
-// new column is typed here once.
+// The D1 columns the Worker reads, as src/db/migrations defines them. Types only: a query names the columns it selects with
+// Pick, so a column is typed here once, when a query first reads it.
 import type { RecordType } from "../cms/contract.ts";
 import type { Role } from "./command.ts";
 
