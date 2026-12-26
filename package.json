@@ -30,7 +30,7 @@
     "qa:client-assets": "node tests/site/client-logo-assets-contract.cjs",
     "qa:site": "node tests/site/site.e2e.cjs",
     "qa:worker": "node --test tests/worker/*.test.mjs",
-    "qa:admin": "node tests/admin/editor.e2e.mjs && node tests/admin/accounts.e2e.mjs",
+    "qa:admin": "node tests/admin/editor.e2e.mjs && node tests/admin/accounts.e2e.mjs && node tests/admin/presence.e2e.mjs",
     "cms:seed": "node scripts/cms/seed.mjs",
     "qa:cross-browser": "playwright test tests/site/cross-browser.smoke.spec.cjs",
     "setup": "node scripts/tooling/setup.mjs",

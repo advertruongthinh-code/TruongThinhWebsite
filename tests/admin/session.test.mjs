@@ -140,7 +140,9 @@ test("presence goes out every 60 seconds and on focus; a lost place says so for 
   mock.timers.tick(59_999);
   assert.deepEqual(remote.calls, []);
   mock.timers.tick(1);
+  await answers();
   mock.timers.tick(60_000);
+  await answers();
   await seen.place.presence();
   assert.deepEqual(remote.calls, ["presence", "presence", "presence"]);
   assert.equal(seen.gate, "");
@@ -161,6 +163,31 @@ test("presence goes out every 60 seconds and on focus; a lost place says so for 
   remote.calls.length = 0;
   mock.timers.tick(120_000);
   assert.deepEqual(remote.calls, [], "a page that left asks nothing");
+});
+
+test("a presence call says what is open and hands its answer on; one at a time, and the 60 seconds start again from it", async () => {
+  const [remote, bodies, heard] = [server(), [], []];
+  const place = createPlace({
+    call: async (command, request) => {
+      if (command === "presence") bodies.push(request.body);
+      return remote.answer(command, "one");
+    },
+    setClient: () => {}, channel: browser()(), lock: (run) => run(), tab: storage(), local: storage(), origin: "", gate: () => {}, go: () => {}, reload: () => {},
+    watch: () => [{ type: "news", id: "a" }],
+    heard: (answer) => heard.push(answer.error),
+  });
+  const started = place.start();
+  mock.timers.tick(100);
+  await started;
+  mock.timers.tick(50_000);
+  await Promise.all([place.presence(), place.presence()]);
+  assert.deepEqual(bodies, [{ watch: [{ type: "news", id: "a" }] }]);
+  mock.timers.tick(59_999);
+  assert.equal(bodies.length, 1);
+  remote.down = "offline";
+  mock.timers.tick(1);
+  await answers();
+  assert.deepEqual([bodies.length, heard], [2, [null, "offline"]]);
 });
 
 test("Đăng xuất that lets the drafts go clears every key of the CMS but the drafts of others", async () => {

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { DockviewPanelApi, IDockviewPanel } from "dockview";
 import { signOut } from "../app/account.ts";
 import { DOCK_KEYS } from "../app/keymap.ts";
+import { editors } from "../app/presence.ts";
 import { STATUS, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -75,20 +76,22 @@ function PartView({ part, peeks }: { part: Part; peeks: Peeks }) {
   return <Button kind="ghost" size="s" icon={dock.maximized ? "minimize" : "maximize"} iconOnly label={dock.maximized ? "Hiện lại bố cục" : "Phóng to group"} keys={DOCK_KEYS.maximize} onClick={() => maximize(part.group.activePanel)} />;
 }
 
-// A tab of the workspace or of the bottom edge (cms-ui-system R10). The record's tab also tells its status and that it has unsaved changes.
+// A tab of the workspace or of the bottom edge (cms-ui-system R10). The record's tab also tells its status, that it has unsaved
+// changes and who else edits it.
 function Tab({ panel }: { panel: DockviewPanelApi }) {
-  const { status, changes, sync } = useApp();
+  const { status, changes, sync, presence, at } = useApp();
   const node = useRef<HTMLDivElement>(null);
   const { id, icon, kind } = panelOf(panel.component)!;
   const pinned = Boolean(panel.getParameters().pinned);
   const isRecord = id === "record";
   const unsaved = isRecord && changes > 0;
-  const more = isRecord ? [STATUS[status], unsaved && sync && SYNC[sync], unsaved && `Chưa lưu ${changes} thay đổi`].filter(Boolean).join(", ") : "";
+  const others = isRecord ? editors(presence, at) : "";
+  const more = isRecord ? [STATUS[status], unsaved && sync && SYNC[sync], unsaved && `Chưa lưu ${changes} thay đổi`, others].filter(Boolean).join(", ") : "";
   // Dockview names the tab after its title only.
   useEffect(() => { node.current!.closest(".dv-tab")?.setAttribute("aria-description", more); }, [more]);
   return (
-    <div ref={node} className="dock-tab" data-pinned={pinned || undefined} data-unsaved={unsaved ? sync ?? "waiting" : undefined} data-tip={[panel.title, more].filter(Boolean).join(" · ")}>
-      <span className="dock-tab__icon"><Icon name={icon} />{isRecord && status && <i data-status={status} />}</span>
+    <div ref={node} className="dock-tab" data-pinned={pinned || undefined} data-unsaved={unsaved ? sync ?? "waiting" : undefined} data-others={others ? true : undefined} data-tip={[panel.title, more].filter(Boolean).join(" · ")}>
+      <span className="dock-tab__icon"><Icon name={others ? "triangle-alert" : icon} />{isRecord && status && <i data-status={status} />}</span>
       {!pinned && <span className="dock-tab__name">{panel.title}</span>}
       {kind === "main" && !pinned && (
         <span className="dock-tab__end">

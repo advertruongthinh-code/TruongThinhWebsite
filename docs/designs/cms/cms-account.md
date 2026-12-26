@@ -107,7 +107,7 @@ còn sống khi `active_at` cách hiện tại dưới 180 giây. `whoami` trả
 trang gọi `claim` ngay, còn lại hỏi "CMS đang mở ở nơi khác. Dùng ở đây?" (bấm "Không" thì không mở dock, chỉ còn dòng
 "CMS đang mở ở nơi khác" và nút "Dùng ở đây"). `claim` ghi nơi giữ, chỉ ghi nhật ký khi lấy chỗ từ nơi khác còn sống,
 rồi trang tải lại bản ghi, nháp và bố cục. Nơi đang giữ gọi `presence` mỗi 60 giây kể cả khi trang ẩn hoặc thu nhỏ, và khi
-cửa sổ được focus lại; trường `watch` theo [báo người đang sửa](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào), trường lạ khác trong body bị bỏ qua.
+cửa sổ được focus lại (có bản ghi đang mở thì theo [nhịp của báo người đang sửa](cms-presence.md#r2-nhịp-hỏi-và-thời-hạn-thông-báo)); trường `watch` theo [báo người đang sửa](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào), trường lạ khác trong body bị bỏ qua.
 
 Router kiểm sau rate limit, trước vai trò: header sai dạng thì 400 `client`; lệnh POST khi nơi giữ khác header thì 409 `moved`,
 kể cả khi nơi giữ đã im quá 180 giây (trang vừa ngủ dậy phải `claim` trước khi ghi), có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`); `claim`, `presence` thiếu header thì 400 `client`. Lệnh khác thiếu header thì cho qua:

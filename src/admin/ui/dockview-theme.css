@@ -72,6 +72,7 @@
 .dock-tab { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 9px; }
 .dock-tab__icon { position: relative; display: grid; }
 .dock-tab .dock-tab__icon > .ui-icon, .dock-strip .ui-icon { width: var(--icon-l); height: var(--icon-l); }
+.dock-tab[data-others] .dock-tab__icon > .ui-icon { color: var(--warn-text); } /* someone else edits it: the sign stands in the place of the icon */
 /* The record's status: a full dot when it is on the site, a ring while it is a draft; the tooltip and the description say it in words. */
 .dock-tab__icon > i { position: absolute; right: -2px; bottom: -1px; box-sizing: content-box; width: 4px; height: 4px; border: 2px solid var(--warn-text); border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--paper); }
 .dock-tab__icon > i[data-status="published"] { border-color: var(--ok-text); background: var(--ok-text); }

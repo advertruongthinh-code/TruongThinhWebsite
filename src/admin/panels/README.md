@@ -20,6 +20,7 @@ Các panel dock của editor: Nội dung, Nháp và Kiểm tra hiển thị (Rea
 
 - Panel nhận callback `open` từ editor, không tự điều hướng.
 - Chữ tìm, bộ lọc và nhóm đang mở là state của `Content`: panel chỉ dựng một lần nên chúng còn sau mọi lần đổi bố cục.
+- Dấu "người khác đang sửa" chỉ gắn ở dòng của bản ghi đang mở (`../app/PresenceSlot.tsx:EditingMark`); cuối tên luôn chừa chỗ cho nó.
 - Dòng chỉ xếp được khi danh sách đã tải hết và không có chữ tìm hay bộ lọc.
 - Chữ đi vào DOM qua React hoặc `h()` của `../dom.js`, không dùng `innerHTML`.
 - Mọi lệnh gọi lên server đi qua `call` của `../api.js`.
