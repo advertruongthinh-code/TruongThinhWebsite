@@ -8,6 +8,7 @@ source:
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/preview-parity.test.mjs
+  - tests/admin/canvas-geometry.test.mjs
 updated: 2026-12-25
 ---
 
@@ -274,7 +275,7 @@ Then focus ở canvas và viewport "Điện thoại" xoay
 | Data | khóa `viewport-profiles` trong bảng `settings` | Mảng `{ id, name, group, width, height, open }` (R8) |
 | Lệnh | `viewport-profiles`, `viewport-profiles-set` | Đọc cho mọi người; ghi chỉ owner, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn (R8) |
 | Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profileId, width, height, rotated, x, y }], zoom, pan, tool, nav } }`; `profileId` rỗng khi profile đã bị xóa (R8, R9) |
-| File | `src/admin/canvas/geometry.ts` | Hàm thuần: bắt dính, chọn bằng khung và lasso, tự xếp, vừa khung, tỷ lệ minimap |
+| File | `src/admin/canvas/geometry.ts` | Hàm thuần, đã có code, chưa nối vào giao diện: bắt dính, chọn bằng khung và lasso, tự xếp, vừa khung, tỷ lệ minimap |
 | DOM | canvas, khung viewport, lớp trong suốt, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
 
 ## UI
@@ -287,7 +288,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2 | `tests/admin/preview-parity.test.mjs` phải xanh với mọi profile mở sẵn; cần e2e: viewport thứ năm bị từ chối khi một viewport đang ở panel, tab bị che thì bỏ khung, kết quả dựng cũ bị bỏ |
-| R3, R4, R5, R6 | chưa có test; cần test đơn vị cho `geometry.ts` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa vùng chọn, tỷ lệ minimap), cộng e2e kéo nhóm có và không giữ Alt |
+| R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` cho `geometry.ts` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); cần e2e kéo nhóm có và không giữ Alt |
 | R7 | chưa có test; cần e2e xoay nhiều viewport, mở thành panel rồi đóng panel, nhóm Ngữ cảnh hiện khi chọn khung ảnh, Chế độ xem cho link trong trang chạy |
 | R8 | chưa có test; cần `tests/worker/viewport-profiles.test.mjs` cho quyền owner, khoảng kích thước, giới hạn mở sẵn |
 | R9 | chưa có test; cần e2e mở bản ghi thứ hai cùng loại thì có bố cục đã lưu, kéo ở bản ghi này không dời bản ghi kia, "Chia phải" thì hai tab cùng viewport và thêm viewport thứ năm vẫn bị từ chối, tải lại khi có panel Viewport riêng thì viewport về canvas |
@@ -295,6 +296,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 
 ## Gate còn mở
 
+- Chưa có code trừ `geometry.ts`: canvas, thanh viewport, cụm điều hướng và profile làm ở các bước canvas của card #1510.
 - Xem thử hiện chỉ chạy cho News và công trình; trang chuẩn, card quảng cáo và dữ liệu chung chưa có nguồn dựng xem thử.
   Đóng ở bước xem thử cho trang chuẩn và card của card #1510.
 - Thứ tự card trên điện thoại hiện chỉ đúng ở bản dựng thật; canvas ghi nhãn chỗ chưa giống máy thật cho tới khi sửa.
