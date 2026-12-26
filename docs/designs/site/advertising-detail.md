@@ -93,7 +93,7 @@ vuốt, phím mũi tên, `End`; khi còn chữ để cuộn, các input này kh�
 `rgba(32,33,32,0.16)`, viên 4px `rgba(32,33,32,0.6)` dài theo tỷ lệ chữ đang thấy; chỉ hiện (fade 150ms) khi trỏ chuột vào
 hoặc focus bàn phím trong mô tả và khi đang kéo; kéo viên bằng pointer capture. Cảm ứng không có thanh và không cuộn trong khung: mô tả hiện đủ (R2).
 Breadcrumb (owner 2026-11-14): cluster (tên rail) › sản phẩm chính, không có cấp gốc, link thật; bấm: đóng detail (push), lọc tại chỗ như rail. Đổi media hoặc card thì mô tả về đầu. CTA `Hỏi giá mẫu này qua Zalo` / `Ask for a price on Zalo` mở Zalo tab mới, chép tên mẫu và link, có dòng chú thích nhỏ ngay dưới ([nút hỏi giá](advertising-inquiry.md#r5-nút-hỏi-giá-ở-trang-mẫu)), nằm trong flow và cuộn theo trang, trên cảm ứng ghim ở đáy màn hình khi đang đọc mô tả (R2); rộng hết cột, chữ bên trái, mũi tên bên phải (owner 2026-12-24); là CTA kinh doanh duy nhất trong info. Cuối related là batch skeleton và CTA cuối masonry, footer không có
-khoảng phía trên ([CTA cuối lưới R2, R9](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)).
+khoảng phía trên ([CTA giữa viewport R2, R9](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)).
 
 ```gherkin
 Given detail có mô tả dài hơn ba dòng trên desktop
@@ -205,7 +205,7 @@ And Escape đóng viewer về khung primary, URL vẫn là detail, scroll là Y1
 ### R10. Navbar và Escape trên detail
 
 Click chính vào mục Advertising trên navbar hoặc tiêu đề menu khi đang ở detail gọi `navigateQuery(href, {reason: "navbar"})` (`motion.js`) → `returnToGrid`: push entry masonry nhóm khách chọn trên rail trước khi mở ảnh (`grid.category`), xóa photo, tag; ảnh vào thẳng về All. Còn ở A mở từ masonry thì A về độ lệch cũ; sang B cùng nhóm hoặc vào thẳng thì B ở giữa viewport, mang "Vừa xem"; B khác nhóm thì về A. Back vẫn về detail. Click có phím bổ trợ đi theo trình duyệt. Escape khi không viewer, menu: ảnh vào thẳng (`directPhotoRootId`) thì `escapeDirectPhoto` thay entry bằng masonry nhóm của ảnh, focus card đó; còn lại `history.back()`. All không photo: bấm lại navbar cuộn về 0 ([masonry R3](advertising-masonry.md#r3-filter)). Detail không có nút quay lại trên mọi máy (owner 2026-11-23 bỏ nút `←` góc trên trái): rời detail bằng Back của trình duyệt, vuốt quay lại hoặc Escape như trên.
-Detail không có hero nên header luôn ở dạng thu gọn của [shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop) (`is-collapsed`, nền trắng, viền) ở mọi `scrollY`. Mở detail từ masonry thì lockup FLIP như khi cuộn; đóng về masonry thì header theo `scrollY` của masonry. Ẩn, hiện theo chiều cuộn ([shell R3](site-shell.md#r3-header-ẩn-khi-cuộn-xuống)) giữ nguyên; R2 tính phần dưới header theo cao dạng thu gọn.
+Detail không có hero nên header luôn ở dạng thu gọn của [shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop) (`is-collapsed`, nền trắng, viền) ở mọi `scrollY`. Mở detail từ masonry thì lockup FLIP như khi cuộn; đóng về masonry thì header theo `scrollY` của masonry. Ẩn, hiện theo chiều cuộn ([shell R3](site-shell.md#r3-header-trôi-theo-trang)) giữ nguyên; R2 tính phần dưới header theo cao dạng thu gọn.
 
 ```gherkin
 Given masonry nhóm Kiosk & POSM mở A, A mở related B cùng nhóm

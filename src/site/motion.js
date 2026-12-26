@@ -15,13 +15,14 @@
   const routeVeil = document.querySelector(".route-veil");
   const floatingCta = document.querySelector(".floating-cta");
   const phoneQuery = env.phone;
-  // Header zones (site-shell R3), one definition: the header's bottom edge in the viewport, and the middle of the page where
-  // scrolling down hides the PC header (from half a screen down to where the page end reaches the top of the screen, R14; on a page
-  // without one, 1.25 screens before the end).
+  // The PC header follows the page (site-shell R3): it leaves with the bottom edge of a hero picture (0: from the page top) and comes
+  // back at the page end: where that reaches the top of the screen (R14), or 1.25 screens before the end on a page without one.
+  let heroPictureBottom = 0;
   let pageEndTop;
+  // Touch screens always show it (owner 2026-11-29); so does a screen without a mouse, which could not call it back.
+  const headerStays = () => phoneQuery.matches || !headerHoverMedia.matches;
   const headerBottom = () => header.offsetTop + header.offsetHeight;
-  const headerZone = (y, pageHeight = document.documentElement.scrollHeight) =>
-    (y > window.innerHeight * 0.5 && y < (pageEndTop ?? pageHeight - window.innerHeight * 1.25) ? "middle" : "edge");
+  const atHeaderEnd = (y, pageHeight = document.documentElement.scrollHeight) => y >= (pageEndTop ?? pageHeight - window.innerHeight * 1.25);
   // An element's top in page coordinates; offsetTop ignores Locomotive's transform and a running slide.
   const pageTop = (node) => {
     let top = 0;
@@ -30,21 +31,16 @@
   };
   // The masonry grid's top, read again after a layout change.
   let masonryGridTop;
-  // The scroll that puts the masonry grid's top one outer margin under the header (search-bar R9). On PC the header comes back going up
-  // and slides away going down, so `from` says which way the page will move; touch keeps it shown. Null off a masonry page.
-  const masonryTop = (from = getPageScroll()) => {
+  // The scroll that puts the masonry grid's top one outer margin under the header, or under the top of the screen where the PC header
+  // is away (search-bar R9, site-shell R3); touch keeps it shown. Null off a masonry page.
+  const masonryTop = () => {
     const grid = document.querySelector("[data-project-grid]");
     if (!grid) return null;
     // While searching, the line that says what the grid shows is its top (advertising-inquiry R3).
     masonryGridTop ??= pageTop(document.querySelector("[data-masonry-summary]") ?? grid);
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
     const top = masonryGridTop - outer;
-    // Touch screens keep the header shown (owner 2026-11-29, site-shell R3): leave room for it.
-    if (phoneQuery.matches) return Math.max(0, top - headerBottom());
-    // PC (mouse): going up does not bring the header back in the middle zone (owner 2026-11-22), so leave room for it only
-    // where it will show; guessing "up = header back" left a header-tall gap on the first press (owner 2026-11-28).
-    const shown = headerZone(top) === "edge" || (!header.classList.contains("is-hidden") && top - from <= 150);
-    return Math.max(0, shown ? top - headerBottom() : top);
+    return Math.max(0, headerStays() || atHeaderEnd(top) ? top - headerBottom() : top);
   };
   const dialog = document.querySelector("#site-menu");
   const openButton = document.querySelector("[data-menu-open]");
@@ -182,9 +178,6 @@
   let pageState;
   let toneRanges = [];
   let ticking = false;
-  let lastScrollY = 0;
-  let directionStartY = 0;
-  let lastDirection = "";
   let lastHeaderCollapsed;
   let headerOffset = 0;
   let headerFollowHeight = Infinity;
@@ -744,11 +737,11 @@
   };
 
   // The page end (site-shell R14) starts with its top margin, where the content above it ends. Its height is the screen minus the footer, which
-  // is as tall as its text; written only on change, and not on masonry, whose runtime sizes its own page end.
+  // is as tall as its text; written only on change.
   const fitPageEnd = (container) => {
     const end = container.querySelector("[data-page-end]");
     const footer = container.querySelector(".site-footer");
-    if (end && footer && !end.matches("[data-masonry-grid-cta]")) {
+    if (end && footer) {
       const footerHeight = `${footer.getBoundingClientRect().height}px`;
       if (end.style.getPropertyValue("--footer-height") !== footerHeight) end.style.setProperty("--footer-height", footerHeight);
     }
@@ -759,6 +752,8 @@
   const measurePageEnd = () => {
     const end = fitPageEnd(pageState.container);
     pageEndTop = end ? pageTop(end) - Number.parseFloat(getComputedStyle(end).marginTop) : undefined;
+    const heroPicture = pageState.container.querySelector(".hero:has(.hero-slides, .hero-photo)");
+    heroPictureBottom = heroPicture ? pageTop(heroPicture) + heroPicture.offsetHeight : 0;
   };
 
   const updateToneRanges = () => {
@@ -822,8 +817,9 @@
     const activeSection = toneRanges.find(
       ({ top, bottom }) => top <= probeY && bottom > probeY,
     )?.section;
-    // Advertising photo detail has no hero so the header is always collapsed (advertising-detail R10).
-    const collapsed = scrollY > 100 || document.body.classList.contains("is-detail");
+    // Over a hero picture the PC header collapses as soon as the page moves (owner 2026-12-26). Advertising photo detail has no hero so
+    // the header is always collapsed (advertising-detail R10).
+    const collapsed = scrollY > (heroPictureBottom && !headerStays() ? 4 : 100) || document.body.classList.contains("is-detail");
     // The page's own tone, ignoring the route pin layer; playRouteEnter reads it to change the mark when the veil opens.
     pageHeaderInk = collapsed || activeSection?.dataset.headerTone === "ink";
     // Soft route (routeMarkHeld): veil tone from the click until the destination page mounts; direct entry: until the destination page is ready.
@@ -879,50 +875,30 @@
     }
 
     const settledY = Math.max(0, Math.min(scrollY, maxScroll));
-    atPageEnd = maxScroll > 0 && scrollY >= maxScroll - 2;
+    atPageEnd = pageEndTop !== undefined && maxScroll > 0 && scrollY >= maxScroll - 2;
     if (routeTransitionActive) {
       // Soft route: pinHeaderForRoute decides at the click; a scrolled-away header waits for playRouteEnter.
       if (!routeInFlight) showHeader();
     } else if (document.body.classList.contains("menu-open")) {
       // Scroll locked: the header stays as it is.
-    } else if (phoneQuery.matches) {
-      // Touch screens, phone and tablet: the navbar always shows (owner 2026-11-29, site-shell R3).
+    } else if (headerStays()) {
       showHeader();
-    } else if (headerHoverMedia.matches && document.body.classList.contains("is-detail") && !(settledY >= pageEndTop)) {
-      // Advertising detail with a mouse (owner 2026-11-23, site-shell R3): the header scrolls away with the page like content and
-      // shows again only near the page top, by mouse at the top edge (once fully gone it is is-hidden so forceShow slides it in), or at
-      // the page end like every page (owner 2026-12-25, R14).
+    } else {
+      // The header scrolls away with the page like content (owner 2026-11-23 on Advertising detail, 2026-12-26 everywhere), over a hero
+      // picture once the picture's bottom edge touches it. Once gone it is is-hidden, so the mouse at the top edge (forceShow) and the page
+      // end slide it in; scrolling up mid-page does not show it (owner 2026-11-22).
       if (headerFollowStale) {
         headerFollowHeight = header.offsetHeight;
         headerFollowStale = false;
       }
-      headerOffset = Math.min(settledY, headerFollowHeight);
+      const start = Math.max(0, heroPictureBottom - headerFollowHeight);
+      headerOffset = atHeaderEnd(settledY, pageHeight) ? 0 : Math.min(Math.max(0, settledY - start), headerFollowHeight);
       const gone = headerOffset >= headerFollowHeight;
       header.classList.toggle("is-hidden", gone);
       header.classList.toggle("is-scroll-away", headerOffset > 0 && !gone);
       if (headerOffset && !gone) header.style.transform = `translateY(${-headerOffset}px)`;
       else header.style.removeProperty("transform");
-    } else {
-      header.classList.remove("is-scroll-away");
-      header.style.removeProperty("transform");
-      const isMiddle = headerZone(scrollY, pageHeight) === "middle";
-      if (!isMiddle) header.classList.remove("is-hidden");
-      const direction =
-        scrollY > lastScrollY + 1
-          ? "down"
-          : scrollY < lastScrollY - 1
-            ? "up"
-            : lastDirection;
-      if (direction && direction !== lastDirection) {
-        directionStartY = scrollY;
-        lastDirection = direction;
-      }
-      // Scrolling up no longer reveals the header (owner 2026-11-22); it shows again outside the middle zone or by mouse at the top edge.
-      if (isMiddle && direction === "down" && scrollY - directionStartY > 150) {
-        header.classList.add("is-hidden");
-      }
     }
-    lastScrollY = settledY;
     ticking = false;
   };
 
@@ -1224,8 +1200,7 @@
     header.style.removeProperty("transition-duration");
   };
   // Smooth scroll keeps its old position when the window changes size, so a page read to its end would stop short of the new end or run past it
-  // (owner 2026-12-26: the page end's top and bottom gaps differed): at the end it stays at the end, for a second, since masonry
-  // rebuilds its page end after the resize.
+  // (owner 2026-12-26: the page end's top and bottom gaps differed): at the end it stays at the end, for a second of resizing.
   let atPageEnd = false;
   let keepPageEndUntil = 0;
   let layoutUpdateFrame;
@@ -1283,7 +1258,6 @@
     } else {
       window.scrollTo({ top: nextScroll, left: 0, behavior: instant ? "instant" : "auto" });
     }
-    lastScrollY = nextScroll;
     // An instant scroll to the top (opening Advertising detail) measures the header in the next frame, before paint, so the new page's style and layout
     // run only once instead of being forced again in the card-tap task (decision phone-frame-budget).
     if (instant && !nextScroll && !state.smoothScroll) {
@@ -1336,7 +1310,6 @@
     getViewportMetrics,
     masonryTop,
     headerBottom,
-    headerZone,
     // Glides the page to y on the card curve (search-bar R9: to the grid top after a search). Native scroll (phones) has no duration
     // option, so it is tweened here; a touch, wheel or key stops it. A caller may pass its own curve (About journey: ease-out,
     // so a step answers the gesture at once); native scroll then eases out too.
@@ -1715,6 +1688,7 @@
       const legacyLabels = selectAll(".legacy-copy > p");
       const heritageTextMasks = selectAll(".heritage-text");
       const heritageImages = selectAll(".heritage-image");
+      const planCtas = selectAll(".plan-cta");
       const portalCards = selectAll(".service-portal");
       const portalTitles = portalCards.map((card) => ({
         card,
@@ -1796,7 +1770,7 @@
             { y: "-0.1em" },
           ),
         );
-        heritageImages.forEach((image) => image.classList.add("is-inview"));
+        [...heritageImages, ...planCtas].forEach((node) => node.classList.add("is-inview"));
         portalSubtitles.forEach(({ card }) =>
           card.classList.add("is-subtitle-inview"),
         );
@@ -1837,6 +1811,8 @@
           }
         }),
         onceInView(watch(heritageImages), (target) => target.classList.add("is-inview")),
+        // The floor-plan invitation draws itself once a good part of it shows (site-shell R14).
+        onceInView(watch(planCtas), (target) => target.classList.add("is-inview"), { threshold: 0.35 }),
         onceInView(watch(portalTitles.map(({ target }) => target)), (target) => {
           const portal = portalTitles.find((item) => item.target === target);
           // Left to right within the card's own grid row (page-home R5); a one-column stack keeps the old 3-beat cycle.
@@ -2111,9 +2087,6 @@
       smoothScrollY: Math.max(0, Number(scrollY) || 0),
     };
     pageState = state;
-    lastScrollY = state.smoothScrollY;
-    directionStartY = state.smoothScrollY;
-    lastDirection = "";
 
     const heroMedia = container.querySelector(".hero-slides, .hero-photo");
     // Barba builds the container with DOMParser so the hero slide reorder script (page-home R3) does not run; run a classic copy,

@@ -66,12 +66,12 @@ assert.match(css, new RegExp(`^${arc} > \\.glass-surface__grain \\{\\s*backgroun
 assert.doesNotMatch(css, /\.glass-surface \{[^}]*(?:opacity|mask|filter)/, "R1: the Kính box has no opacity, mask or filter");
 
 // R2, R3: the owner's number and the two limits.
-const desktop = arcGlassGeometry({ width: 1440, batchBottom: 1100, endTop: 50, cardWidth: 320, clusterTop: 600, clusterBottom: 760 });
+const desktop = arcGlassGeometry({ width: 1440, batchBottom: 1100, realBottom: 50, cardWidth: 320, clusterTop: 600, clusterBottom: 760 });
 assert.equal(desktop.yIn, 576, "R2: apex 15% of the CTA cluster above the heading");
 assert.equal(desktop.radius, 3.5 * 1440, "R2: radius 3.5 viewport widths");
 assert.equal(desktop.band, 2.5 * 160, "R2: desktop band 2.5 cluster heights");
 assert.equal(desktop.cy, desktop.yIn + desktop.radius, "R2: centre under the batch, middle of the screen");
-const short = arcGlassGeometry({ width: 390, batchBottom: 760, endTop: 560, cardWidth: 172, clusterTop: 600, clusterBottom: 700 });
+const short = arcGlassGeometry({ width: 390, batchBottom: 760, realBottom: 560, cardWidth: 172, clusterTop: 600, clusterBottom: 700 });
 assert.equal(short.yIn - short.band, 560, "R2: the band edge stops at the real photos");
 for (let seed = 1; seed < 400; seed += 1) {
   const random = (n) => ((seed * 9301 + n * 49297) % 233280) / 233280;
@@ -80,7 +80,7 @@ for (let seed = 1; seed < 400; seed += 1) {
   const batchBottom = 2000;
   const clusterBottom = batchBottom - 40 - 300 * random(3);
   const clusterTop = clusterBottom - 60 - 200 * random(4);
-  const arc = arcGlassGeometry({ width, batchBottom, endTop: clusterTop - 400 * random(5), cardWidth, clusterTop, clusterBottom });
+  const arc = arcGlassGeometry({ width, batchBottom, realBottom: clusterTop - 400 * random(5), cardWidth, clusterTop, clusterBottom });
   assert(arc.dFull <= arc.radius - 0.35 * cardWidth + 1e-6, `R3: batch corners stay pure white (seed ${seed})`);
 }
 // R2: nine steps of the PC arc: level rises from 4.5 to 100px, each step carries only its increment so the quadrature sum is exactly 100px.

@@ -161,7 +161,7 @@ Then chuyển 301 sang đường dẫn mới
 
 ### R6. Lời mời cuối trang
 
-Trang danh sách, trang nhóm và trang bài kết bằng lời mời "Có mặt bằng? / Mời chúng tôi đến xem" cùng link Zalo của trang chủ, nền trắng, sau `main`, ngay trên footer
+Trang danh sách, trang nhóm và trang bài kết bằng lời mời "Có mặt bằng? / Mời chúng tôi đến xem" cùng nút Zalo của trang chủ, dạng [mặt bằng](site-shell.md#r14-khu-cuối-trang), sau `main`, ngay trên footer
 (owner 2026-12-25); là [khu cuối trang](site-shell.md#r14-khu-cuối-trang). Build lấy nguyên khối `.site-invitation` của `src/site/index.html` (`readFrameSource` trong
 `scripts/site/sync-site-menu.mjs`, cả bản xem trước của CMS), không có bản chữ thứ hai. Khối `contact-quick` theo chủ đề của bài vẫn ở chỗ cũ trong bài.
 

@@ -669,15 +669,14 @@ function assertOwnerSourceBaselines() {
     "Desktop nav focus must match the live outline-only state without opening the hover underline",
   );
   assert(
-    /const collapsed = scrollY > 100 \|\| document\.body\.classList\.contains\("is-detail"\);/.test(motionSource) &&
-      /scrollY - directionStartY > 150/.test(motionSource) &&
+    // Over a hero picture the PC header collapses as soon as the page moves; elsewhere after 100px (owner 2026-12-26).
+    /const collapsed = scrollY > \(heroPictureBottom && !headerStays\(\) \? 4 : 100\) \|\| document\.body\.classList\.contains\("is-detail"\);/.test(motionSource) &&
       // Scrolling up does not reveal the header on PC (owner 2026-11-22); touch screens keep it shown (owner 2026-11-29).
-      !/directionStartY - scrollY > 150/.test(motionSource) &&
-      // The middle zone is defined once (headerZone, DRY step 3) and the PC header reads it.
-      /const headerZone = \(y, pageHeight = document\.documentElement\.scrollHeight\) =>\s*\(y > window\.innerHeight \* 0\.5 && y < pageHeight - window\.innerHeight \* 1\.25 \? "middle" : "edge"\);/.test(
+      !/directionStartY/.test(motionSource) &&
+      // Where the page end brings it back is defined once (atHeaderEnd).
+      /const atHeaderEnd = \(y, pageHeight = document\.documentElement\.scrollHeight\) => y >= \(pageEndTop \?\? pageHeight - window\.innerHeight \* 1\.25\);/.test(
         motionSource,
       ) &&
-      /const isMiddle = headerZone\(scrollY, pageHeight\) === "middle";/.test(motionSource) &&
       /const headerHoverMedia = window\.matchMedia\(\s*"\(any-hover: hover\) and \(any-pointer: fine\)"\s*,?\s*\);/.test(
         motionSource,
       ) &&
@@ -685,7 +684,7 @@ function assertOwnerSourceBaselines() {
         motionSource,
       ) &&
       /transform 1s cubic-bezier\(0, 0, 0\.1, 0\.99\)/.test(styleSource),
-    "Header collapse, direction accumulation, hide region, pointer force-show, or transform timing drifted",
+    "Header collapse, page end, pointer force-show, or transform timing drifted",
   );
   assert(
     !/\.language-toggle\s*\{/.test(styleSource) &&
@@ -1116,22 +1115,16 @@ async function assertDirectRouteContracts(page) {
       menuPrimary: inspect(
         "#site-menu .menu-group:not(:last-child) > a.menu-group__title",
       ),
-      menuAbout: inspect("#site-menu .menu-group:nth-last-child(-n+2) a[href]"),
+      menuLast: inspect("#site-menu .menu-group:nth-last-child(-n+2) a[href]"),
     };
   });
   const expectedHeader = ["/", ...HEADER_ROUTES].sort();
-  const expectedMenu = [...HEADER_ROUTES, "/about/"].sort();
-  const expectedAbout = [
-    "/about/",
-    "/about/?topic=commitment",
-    "/about/?topic=contact",
-    "/about/?topic=heritage",
-    "/about/?topic=process",
-    "/news/",
-  ].sort();
+  const expectedMenu = [...HEADER_ROUTES, "/news/"].sort();
+  // Box 05 lists News and its three newest posts, box 06 contact and About (owner 2026-12-26).
+  const expectedLast = ["/about/", "/about/?topic=contact", "/news/"];
   const headerHrefs = unique(contracts.header.hrefs).sort();
   const menuHrefs = unique(contracts.menuPrimary.hrefs).sort();
-  const aboutHrefs = unique(contracts.menuAbout.hrefs).sort();
+  const lastHrefs = unique(contracts.menuLast.hrefs).sort();
 
   assert(
     contracts.brandHref === "/",
@@ -1159,8 +1152,9 @@ async function assertDirectRouteContracts(page) {
     `Menu routes are ${menuHrefs.join(", ")}; expected ${expectedMenu.join(", ")}`,
   );
   assert(
-    JSON.stringify(aboutHrefs) === JSON.stringify(expectedAbout),
-    `About routes are ${aboutHrefs.join(", ")}; expected ${expectedAbout.join(", ")}`,
+    JSON.stringify(lastHrefs.filter((href) => !/^\/news\/./.test(href))) === JSON.stringify(expectedLast) &&
+      lastHrefs.length === expectedLast.length + 3,
+    `News and contact routes are ${lastHrefs.join(", ")}; expected ${expectedLast.join(", ")} and three posts`,
   );
 }
 
@@ -2354,26 +2348,27 @@ async function runHeaderParityChecks() {
       await page.waitForTimeout(2_600);
       await page.evaluate(() => {
         document.documentElement.style.scrollBehavior = "auto";
-        scrollTo(0, 100);
+        scrollTo(0, 4);
       });
       await page.waitForTimeout(80);
       if (SOFT) assert(
         !(await page.locator("[data-site-header]").evaluate((element) =>
           element.classList.contains("is-collapsed"),
         )),
-        "Header collapsed at the 100px boundary",
+        "Header collapsed before the page moved",
       );
-      await page.evaluate(() => scrollTo(0, 101));
+      await page.evaluate(() => scrollTo(0, 5));
       await page.waitForTimeout(80);
       if (SOFT) assert(
         await page.locator("[data-site-header]").evaluate((element) =>
           element.classList.contains("is-collapsed"),
         ),
-        "Header did not collapse above 100px",
+        "Header over the hero picture did not collapse as soon as the page moved",
       );
       await page.evaluate(() => scrollTo(0, 0));
       await page.mouse.move(100, 700);
-      for (let index = 0; index < 8; index += 1) {
+      // Past the hero picture (one screen) by more than the way back up below: the header leaves with the picture (owner 2026-12-26).
+      for (let index = 0; index < 14; index += 1) {
         await page.mouse.wheel(0, 100);
         await page.waitForTimeout(70);
       }
@@ -4657,7 +4652,7 @@ async function runMenuChecks() {
               "/commercial/",
               "/projects/",
               "/advertising-products/",
-              "/about/",
+              "/news/",
               "/about/?topic=contact",
             ]),
           `${viewport.width}x${viewport.height}: menu groups or non-fragment child routes do not match the contract`,
@@ -12224,10 +12219,6 @@ async function runBrandHeaderBboxMatrixChecks() {
 async function readFooterRuntimeState(page) {
   return page.evaluate(([FOOTER_SOCIALS, headOfficeAddress]) => {
     const footer = document.querySelector("footer");
-    const statement = footer?.querySelector(".footer-statement");
-    const statementStyle = statement ? getComputedStyle(statement) : null;
-    const statementFontSize = Number.parseFloat(statementStyle?.fontSize || "0");
-    const statementLineHeight = Number.parseFloat(statementStyle?.lineHeight || "0");
     const candidates = [footer, ...footer.querySelectorAll("*")];
     const fullWidthLines = [];
     candidates.forEach((element) => {
@@ -12280,13 +12271,6 @@ async function readFooterRuntimeState(page) {
             paddingBottom: Number.parseFloat(
               getComputedStyle(footer).paddingBottom,
             ),
-          }
-        : null,
-      statement: statement
-        ? {
-            fontSize: statementFontSize,
-            lineHeight: statementLineHeight,
-            extraLeading: statementLineHeight - statementFontSize * 0.98,
           }
         : null,
       address: footer?.textContent?.includes(headOfficeAddress),
@@ -13083,7 +13067,8 @@ async function runP13NavbarChecks() {
       }
     };
 
-    await physicalScroll("down", 650);
+    // Residential with a mouse: the header stays over the hero picture and leaves with it (site-shell R3, owner 2026-12-26), so go past it.
+    await physicalScroll("down", touch ? 650 : 1000);
     await page.waitForFunction(
       () => window.TruongThinhMotion.getLogicalScroll() > 150,
     );
@@ -13097,8 +13082,8 @@ async function runP13NavbarChecks() {
       { timeout: 4_000 },
     );
     const down = await snapshot();
-    // Back up to the top zone (under 0.5 x viewport), where shell R3 shows the header again; scrolling up mid-page does not.
-    await physicalScroll("up", 300);
+    // Back up over the hero picture, where the header shows again; on a page without one scrolling up mid-page does not show it.
+    await physicalScroll("up", touch ? 300 : 500);
     // Advertising detail with a mouse: the header scrolls away with the page and scrolling up mid-page does not show it
     // (site-shell R3, owner 2026-11-23); touch keeps the shared behaviour.
     const scrollAway = alwaysCollapsed && !touch;

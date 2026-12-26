@@ -27,15 +27,15 @@ CTA "Dấu ấn tiếp theo / dành cho thương hiệu của bạn" nằm trên
 - Khung không nhận focus, `aria-hidden`; không shimmer. Chỉ khung trong viewport
   và tab đang hiện mới chuyển động.
 - CTA: Plus Jakarta Sans 600, line-height 1.2, khung tối đa 78rem; EN là "The
-  next mark / for your brand". Tại cuối trang, cụm chữ nằm ở nửa dưới,
-  nửa trên là khung mờ dần từ nét, nút cách một gap; tiêu đề không nhỏ hơn `1.3rem`, chừa `0.15em`
+  next mark / for your brand". Tại cuối trang, chân chữ dòng cuối nằm giữa
+  viewport, nút cách một gap; tiêu đề không nhỏ hơn `1.3rem`, chừa `0.15em`
   phía trên để dấu dòng đầu không bị cắt khi CTA chỉ cao bằng chữ (chữ 200%,
   xoay ngang). Card cuối mỗi cột
   kéo tới đáy batch, ngay trên footer, không mỏng hơn `0.25` bề rộng card
-  ([CTA cuối lưới](../../../docs/designs/site/advertising-cta-center-parallax.md)).
+  ([CTA giữa viewport](../../../docs/designs/site/advertising-cta-center-parallax.md)).
 
-- [Kính](../Glass/README.md) dạng cung phủ batch làm nền cho CTA: suốt nửa trên khu cuối, khung từ nét
-  dưới navbar mờ dần tới tiêu đề, thấy rõ đoạn chuyển (owner 2026-12-26), đáy batch trắng tuyệt đối.
+- [Kính](../Glass/README.md) dạng cung phủ batch làm nền cho CTA: card phía trên
+  vẫn nét, nhòe tăng dần vào cụm CTA, đáy batch trắng tuyệt đối.
 
 Cùng khung này phủ đúng hộp `contain` của ảnh [primary](../Primary/README.md) đang chờ ảnh (PC), không phủ vùng dư, đủ độ
 đậm (không nhạt dần), gỡ sau khi ảnh hiện; vùng dư là zoom blur của chính Flow đang chạy như video đang play: nền realtime chép Flow

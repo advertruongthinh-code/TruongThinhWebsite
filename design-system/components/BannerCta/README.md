@@ -30,7 +30,7 @@ Bảng trên là của khối "Giữ nghề". `.detail-cta` có ảnh là [khu c
 - CTA Advertising có khe thanh tìm kiếm `[data-search-dock]` ngay dưới tiêu đề, cao cố định 50px; thanh tìm kiếm tự chuyển vào khe
   ([masonry-live-layout R6](../../../docs/designs/site/masonry-live-layout.md#r6-chế-độ-tìm-kiếm)). CTA trang Công trình không có khe.
   Link "Trao đổi ý tưởng" (`.legacy-link`) nằm dưới khe, cách khe `--masonry-cta-link-gap` để khoảng trên và dưới thanh bằng nhau
-  theo mắt; cả cụm đứng ở nửa dưới màn cuối, nửa trên để cho ô Flow (owner 2026-12-26, [Thanh tìm kiếm R4](../../../docs/designs/site/search-bar.md#r4-khe-cta)).
+  theo mắt; cụm tiêu đề và thanh đặt ở tâm thị giác khi cuộn tới cuối ([Thanh tìm kiếm R4](../../../docs/designs/site/search-bar.md#r4-khe-cta)).
 - Nhãn nút `.legacy-link` + `.portal-subtitle` ("VỀ CHÚNG TÔI", "GỌI ZALO TƯ VẤN"):
   16px, viết hoa, không mũi tên; subtitle (nếu có) nằm trên tiêu đề. CTA trang con
   đặt nét chữ nhìn thấy của tiêu đề (không tính dấu) đúng tâm khối theo chiều

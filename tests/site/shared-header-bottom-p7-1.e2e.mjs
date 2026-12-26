@@ -7,7 +7,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8787";
 const routes = ["", "residential/", "commercial/", "advertising-products/", "about/", "projects/", "news/"];
-const endRoutes = [...routes, "privacy/", "news/chon-tu-bep-go-cong-nghiep/", "projects/can-ho-go-soi-am/", "advertising-products/p/kiosk-posm-03/"];
+const endRoutes = ["", "residential/", "commercial/", "about/", "news/", "privacy/", "news/chon-tu-bep-go-cong-nghiep/", "projects/can-ho-go-soi-am/"];
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 
@@ -37,10 +37,11 @@ const catalogSettled = page => page.waitForFunction(() => {
   return !skeleton || skeleton.dataset.masonryCtaReady === "true";
 });
 
-// The page end (site-shell R14, owner 2026-12-25): pictures, text and cards above it, in page coordinates and on screen. The Flow frames under the
-// masonry invitation are its background, not content.
+// The page end (site-shell R14, owner 2026-12-25): pictures, text and cards above it, in page coordinates and on screen. Masonry pages end in their
+// skeleton batch instead (owner 2026-12-26): the header comes back 1.25 screens before the end (R3).
 const aboveEnd = page => page.evaluate(() => {
   const end = document.querySelector("[data-page-end]");
+  if (!end) return { bottom: document.documentElement.scrollHeight - innerHeight * 1.25 };
   const navbar = Math.max(0, document.querySelector("[data-site-header]").getBoundingClientRect().bottom);
   const scroll = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   const boxes = [...end.closest("[data-scroll-container]").querySelectorAll("img, video, h1, h2, h3, p, a, li, figure")]
@@ -147,7 +148,7 @@ try {
   }
 
   // The gap between navbar and page end equals the gap between page end and footer, also after the window changes height at the end (owner 2026-12-26).
-  for (const route of ["residential/", "advertising-products/"]) {
+  for (const route of ["residential/", "news/"]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
       await page.goto(`${baseUrl}/${route}`, { waitUntil: "load" });

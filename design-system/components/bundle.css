@@ -394,7 +394,7 @@ html.route-enter .site-header {
   transform: translateY(-100%);
 }
 
-/* PC Advertising detail: the header scrolls away with the page, so no transition while it is partly off (site-shell R3). */
+/* PC: the header scrolls away with the page, so no transition while it is partly off (site-shell R3). */
 .site-header.is-scroll-away {
   transition: none;
 }
@@ -2383,29 +2383,6 @@ em {
   background: var(--white);
 }
 
-.site-invitation {
-  padding: 0 var(--gutter);
-}
-
-.site-invitation__link {
-  display: inline-flex;
-  width: fit-content;
-  min-height: 44px;
-  align-items: center;
-  gap: 1.5rem;
-  border-bottom: 1px solid currentColor;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.footer-intro {
-  display: grid;
-  align-content: center;
-  grid-template-columns: 1fr;
-  gap: 24px;
-}
-
 /* Page end (site-shell R14, owner 2026-12-25): the page's contact invitation fills the screen between the collapsed navbar and the footer, and the
    content above it is off the screen one section gap before the page ends, when the PC navbar slides in (motion.js reads this margin).
    motion.js sets --footer-height; the fallback is the PC footer. The bottom margin takes back the footer's own gap. */
@@ -2416,15 +2393,473 @@ em {
   margin-bottom: calc(-1 * var(--footer-top-gap));
 }
 
-.footer-statement {
-  min-width: 0;
-  margin: 0;
-  font-size: clamp(2.8rem, 4.5vw, 5.4rem);
+/* The floor-plan invitation (site-shell R14, owner 2026-12-26: "opt C"): the page end drawn as a room plan. The title stands in the big room,
+   the Zalo button is the solid room at the end of the dotted walk. Everything sits on one grid; the outer wall is the drawing's border. */
+.plan-cta {
+  --plan-wall: 8px;
+  --plan-line: 1.5px;
+  --plan-tread: 24px;
+  /* Sizes also follow the height of the page end, so a short screen keeps the same drawing. */
+  --plan-door: min(7vw, 7.5rem, var(--page-end-room) * 0.17);
+  --plan-inset: min(clamp(1rem, 1.9vw, 2rem), var(--page-end-room) * 0.05);
+  display: grid;
+  box-sizing: border-box;
+  padding: var(--gutter);
+  grid-template: minmax(0, 43fr) minmax(0, 57fr) / minmax(0, 7fr) minmax(0, 3fr);
+}
+
+.plan-cta__title {
+  height: 68%;
+  margin: 0 0 0 calc(var(--plan-wall) + 4.5vw);
+  align-content: center;
+  grid-area: 1 / 1 / -1 / 2;
+  font-size: min(4.9vw, 6.4rem, var(--page-end-room) * 0.115);
   font-weight: 500;
   letter-spacing: var(--tracking-display);
-  line-height: calc(0.98em + 14px);
-  overflow-wrap: anywhere;
+  line-height: 1.16;
   word-spacing: var(--word-spacing-display);
+}
+
+/* Its own block, so a wrapped second line is balanced apart from the first. */
+.plan-cta__title em {
+  display: inline-block;
+}
+
+/* A project page: its section already stands one margin in from the page edges, and its question is longer. */
+.blk-contact.plan-cta {
+  padding-inline: 0;
+}
+
+.blk-contact .plan-cta__title {
+  max-width: 13em;
+  text-wrap: balance;
+}
+
+.plan-cta__room {
+  position: relative;
+  display: flex;
+  padding: var(--plan-inset);
+  align-items: end;
+  grid-area: 2 / 2;
+  background: var(--ink);
+  color: var(--white);
+  font-size: clamp(1rem, 1.6vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.plan-cta__room:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: calc(-2px - var(--plan-wall));
+}
+
+.plan-cta__room svg {
+  position: absolute;
+  top: var(--plan-inset);
+}
+
+.plan-cta__zalo {
+  width: min(clamp(2.75rem, 4.2vw, 4.25rem), var(--page-end-room) * 0.13);
+  fill: var(--white);
+}
+
+.plan-cta__arrow {
+  right: var(--plan-inset);
+  width: min(clamp(1.5rem, 2.6vw, 2.6rem), var(--page-end-room) * 0.09);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  transition: transform var(--dur-base) ease-out;
+}
+
+/* Above the solid room, which is not inside the drawing: its door cuts that room's edge. */
+.plan-cta__drawing {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template: subgrid / subgrid;
+  border: var(--plan-wall) solid var(--ink);
+  pointer-events: none;
+}
+
+.plan-cta__drawing i {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+}
+
+/* The stairwell: its left side is the partition wall; the folding door closes the gap beside the solid room. */
+.plan-cta__stairs {
+  border-left: var(--plan-wall) solid var(--ink);
+  grid-area: 1 / 2;
+}
+
+.plan-cta__stairs > i {
+  width: calc(12 * var(--plan-tread));
+  height: 42%;
+  margin-left: auto;
+  border: solid var(--ink);
+  border-width: 0 0 var(--plan-line) var(--plan-line);
+  background: repeating-linear-gradient(to left, transparent 0 calc(var(--plan-tread) - 1px), var(--ink) calc(var(--plan-tread) - 1px) var(--plan-tread));
+}
+
+.plan-cta__stairs > i::before,
+.plan-cta__stairs > i::after {
+  position: absolute;
+  top: 50%;
+  right: 8%;
+  content: "";
+}
+
+.plan-cta__stairs > i::before {
+  left: 4%;
+  border-top: var(--plan-line) solid var(--ink);
+}
+
+.plan-cta__stairs > i::after {
+  width: 8px;
+  height: 8px;
+  border: solid var(--ink);
+  border-width: var(--plan-line) var(--plan-line) 0 0;
+  transform: translateY(calc(var(--plan-line) / 2 - 50%)) rotate(45deg);
+}
+
+/* Doors and windows (owner 2026-12-26: "có nhiều loại cửa"). Each box is the gap it cuts in a wall; --open runs its parts from shut (0) to
+   open (1), --at is its turn when the plan draws itself. The mouse on one shuts it. */
+.plan-cta__opening {
+  --open: 1;
+  background: var(--white);
+  /* Covers the hairline of wall left where the box ends between two pixels. */
+  box-shadow: 0 0 0 0.6px var(--white);
+  pointer-events: auto;
+}
+
+/* A thin wall is a small target. */
+.plan-cta__opening::before {
+  position: absolute;
+  inset: -14px;
+  content: "";
+}
+
+.plan-cta__opening i {
+  transition: transform 0.7s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* A swinging leaf: the box is its quarter circle over the gap, ::before the leaf, hinged bottom left. */
+.plan-cta__drawing .plan-cta__leaf {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: var(--leaf);
+  height: var(--leaf);
+  border: solid var(--ink);
+  border-width: var(--plan-line) var(--plan-line) 0 0;
+  border-radius: 0 100% 0 0;
+  transition: none;
+}
+
+.plan-cta__leaf::before {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--ink);
+  content: "";
+  transform: rotate(calc((1 - var(--open)) * 90deg));
+  transform-origin: 0 100%;
+  transition: transform 0.7s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* Main door: two leaves. */
+.plan-cta__opening--entry {
+  --leaf: calc(var(--plan-door) * 0.8);
+  --at: 1s;
+  top: var(--plan-wall);
+  width: calc(2 * var(--leaf));
+  height: var(--plan-wall);
+  margin-left: calc(13% - var(--leaf));
+  align-self: end;
+  grid-area: 2 / 1;
+}
+
+.plan-cta__opening--entry .plan-cta__leaf + .plan-cta__leaf {
+  left: 50%;
+  transform: scaleX(-1);
+}
+
+/* Door to the solid room: one leaf. The box is turned so the leaf's own shape stays the same. */
+.plan-cta__opening--room {
+  --leaf: var(--plan-door);
+  --at: 1.9s;
+  left: calc(100% + var(--plan-wall) / 2 - var(--leaf) / 2);
+  width: var(--leaf);
+  height: var(--plan-wall);
+  align-self: center;
+  grid-area: 2 / 1;
+  transform: rotate(-90deg);
+}
+
+/* Casement window: two small leaves. */
+.plan-cta__opening--casement {
+  --leaf: calc(var(--plan-door) * 0.42);
+  --at: 0.7s;
+  left: calc(var(--plan-wall) / -2 - var(--leaf));
+  width: calc(2 * var(--leaf));
+  height: var(--plan-wall);
+  align-self: center;
+  grid-area: 1 / 1 / -1 / 2;
+  transform: rotate(90deg);
+}
+
+.plan-cta__opening--casement .plan-cta__leaf + .plan-cta__leaf {
+  left: 50%;
+  transform: scaleX(-1);
+}
+
+/* Sliding door and sliding window: two panels on two tracks, one runs behind the other. */
+.plan-cta__opening--slide,
+.plan-cta__opening--sash {
+  --at: 1.2s;
+  top: var(--plan-wall);
+  width: calc(2.6 * var(--plan-door));
+  height: var(--plan-wall);
+  margin-left: 46%;
+  border: solid var(--ink);
+  border-width: 1px var(--plan-line);
+  align-self: end;
+  grid-area: 2 / 1;
+}
+
+.plan-cta__opening--sash {
+  --at: 0.8s;
+  top: calc(-1 * var(--plan-wall));
+  width: 46%;
+  margin-left: 26%;
+  align-self: start;
+  grid-area: 1 / 1;
+}
+
+.plan-cta__drawing :is(.plan-cta__opening--slide, .plan-cta__opening--sash) i {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: 0;
+  width: 52%;
+  height: 3px;
+  background: var(--ink);
+}
+
+/* The moving panel: the window's runs in the wall, the door's along the inner face of the wall. */
+.plan-cta__drawing :is(.plan-cta__opening--slide, .plan-cta__opening--sash) i:last-child {
+  right: 0;
+  left: auto;
+  transform: translateX(calc(var(--open) * -60%));
+}
+
+.plan-cta__drawing .plan-cta__opening--slide i:last-child {
+  top: -9px;
+  height: 6px;
+  transform: translateX(calc(var(--open) * -84%));
+}
+
+/* Folding door: four panels, each hinged to the end of the one before it. */
+.plan-cta__opening--fold {
+  --panel: calc(min(var(--plan-door) * 1.35, var(--page-end-room) * 0.21) / 4);
+  --at: 1.1s;
+  width: var(--plan-wall);
+  height: calc(4 * var(--panel));
+  align-self: end;
+  grid-area: 1 / 2;
+}
+
+.plan-cta__opening--fold i {
+  --turn: calc(var(--open) * 124deg);
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 3px;
+  height: var(--panel);
+  background: var(--ink);
+  transform: rotate(var(--turn));
+  transform-origin: 50% 0;
+}
+
+.plan-cta__opening--fold > i {
+  --turn: calc(var(--open) * -62deg);
+  top: 0;
+  left: calc(50% - 1.5px);
+}
+
+.plan-cta__opening--fold > i > i > i {
+  --turn: calc(var(--open) * -124deg);
+}
+
+.plan-cta__opening--fold > i > i > i > i {
+  --turn: calc(var(--open) * 124deg);
+}
+
+.plan-cta__walk {
+  /* Out of flow: its viewBox ratio would stretch the rows. */
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  grid-area: 1 / 1 / -1 / 2;
+  fill: none;
+  stroke: var(--ink);
+  stroke-dasharray: 0 11;
+  stroke-linecap: round;
+  stroke-width: 3.5;
+}
+
+.plan-cta__walk path {
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 1200px) {
+  .plan-cta {
+    --plan-tread: 14px;
+  }
+}
+
+/* Upright tablets: the rooms are narrow and tall. */
+@media (max-width: 1024px) and (orientation: portrait) {
+  .plan-cta {
+    --plan-door: 9vw;
+  }
+
+  .plan-cta__title {
+    font-size: 6.6vw;
+    text-wrap: balance;
+  }
+}
+
+/* Narrow or low screens (owner 2026-12-26): no plan, the title and the solid block that opens Zalo. */
+@media (max-width: 750px), (max-height: 640px) {
+  .plan-cta {
+    --plan-wall: 0px;
+    column-gap: var(--gutter);
+    grid-template: minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .plan-cta__drawing {
+    display: none;
+  }
+
+  .plan-cta .plan-cta__title {
+    height: auto;
+    margin: 0;
+    grid-area: 1 / 1;
+    font-size: clamp(1.5rem, var(--page-end-room) * 0.17, 5.2vw);
+    text-wrap: balance;
+  }
+
+  .plan-cta__room {
+    grid-area: 1 / 2;
+  }
+}
+
+@media (max-width: 750px) and (orientation: portrait) {
+  .plan-cta {
+    row-gap: var(--gutter);
+    grid-template: minmax(0, 55fr) minmax(0, 45fr) / minmax(0, 1fr);
+  }
+
+  .plan-cta .plan-cta__title {
+    font-size: clamp(1.3rem, var(--page-end-room) * 0.095, 11.5vw);
+  }
+
+  .plan-cta__room {
+    grid-area: 2 / 1;
+  }
+}
+
+/* The smallest phones: one row, the icon beside the words. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .plan-cta__room {
+    padding-left: calc(var(--plan-inset) * 2 + var(--page-end-room) * 0.13);
+    align-items: center;
+  }
+
+  .plan-cta__room svg {
+    top: auto;
+  }
+
+  .plan-cta__zalo {
+    left: var(--plan-inset);
+  }
+}
+
+/* The plan draws itself when it comes on screen: walls left to right, then every door and window opens in turn, the solid room fills and the
+   walk leads to its door. */
+.plan-cta__drawing,
+.plan-cta__walk,
+.plan-cta__room {
+  clip-path: inset(0);
+  transition: clip-path 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.plan-cta__room {
+  transition-delay: 0.7s;
+  transition-duration: 0.7s;
+}
+
+.plan-cta__walk {
+  transition-delay: 1.3s;
+}
+
+html.motion-enabled .plan-cta:not(.is-inview) {
+  .plan-cta__drawing,
+  .plan-cta__walk {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .plan-cta__room {
+    clip-path: inset(100% 0 0);
+  }
+
+  .plan-cta__opening {
+    --open: 0;
+  }
+}
+
+/* Held shut until its turn. Not a transition delay: the mouse gets its answer at once. */
+@keyframes plan-shut {
+  from,
+  to {
+    --open: 0;
+  }
+}
+
+html.motion-enabled .plan-cta.is-inview .plan-cta__opening {
+  animation: plan-shut var(--at);
+}
+
+@keyframes plan-walk {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+/* The dots walk to the door for under five seconds, then only while the button is pointed at. */
+html.motion-enabled .plan-cta.is-inview .plan-cta__walk path {
+  animation: plan-walk 0.6s linear 1.6s 7;
+}
+
+html.motion-enabled .plan-cta:has(.plan-cta__room:is(:hover, :focus-visible)) .plan-cta__walk path {
+  animation: plan-walk 0.4s linear infinite;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plan-cta__opening:hover {
+    --open: 0;
+  }
+
+  .plan-cta__room:hover .plan-cta__arrow {
+    transform: translate(5px, -5px);
+  }
 }
 
 .footer-contact {
@@ -2964,20 +3399,6 @@ em {
     --client-logo-slot-width: clamp(8rem, 42vw, 10rem);
   }
 
-  .footer-statement {
-    font-size: clamp(2.8rem, min(13vw, 7svh), 4.2rem);
-  }
-}
-
-/* A short upright phone: the invitation still fits between the navbar and the footer (site-shell R14). */
-@media (max-width: 750px) and (max-height: 640px) and (orientation: portrait) {
-  .footer-statement {
-    font-size: clamp(1.75rem, min(13vw, 17svh - 4rem), 2.8rem);
-  }
-
-  .footer-intro {
-    gap: 12px;
-  }
 }
 
 /* Compact footer on phone: smaller text. Phone landscape: address in the top row, the two numbers side by side
@@ -3997,7 +4418,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 .detail-cta__copy a,
 .legacy-copy .legacy-link {
   display: inline-flex;
-  /* 44px tap area like .site-invitation__link; the label is .portal-subtitle like the Giữ nghề link. */
+  /* 44px tap area; the label is .portal-subtitle like the Giữ nghề link. */
   min-height: 44px;
   align-items: center;
   margin-top: 2rem;
@@ -4009,30 +4430,22 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 
 /* A short screen: the group still fits between the navbar and the footer (site-shell R14). */
 @media (max-height: 640px) {
-  .detail-cta__copy a {
+  .detail-cta[data-page-end] .detail-cta__copy a {
     margin-top: 1rem;
   }
 }
 
 @media (max-width: 750px) and (max-height: 600px) and (orientation: portrait) {
-  .detail-cta__copy a {
+  .detail-cta[data-page-end] .detail-cta__copy a {
     margin-top: 0.5rem;
   }
 
-  .detail-cta__copy p {
+  .detail-cta[data-page-end] .detail-cta__copy p {
     margin-bottom: 0.5rem;
   }
 
   .detail-cta:not([data-masonry-grid-cta]) {
     --cta-title-size: 5svh;
-  }
-
-  .detail-cta[data-masonry-grid-cta] .detail-cta__copy [data-search-dock] {
-    margin-top: 0.5rem;
-  }
-
-  .blk-contact[data-page-end] .blk-contact__title {
-    font-size: 5svh;
   }
 
   [data-page-end] {
@@ -6282,6 +6695,7 @@ body.is-masonry-browse .masonry-grid {
 .glass-surface__step:nth-last-child(5) { --glass-step-blur: 16.07px; }
 .glass-surface__step:nth-last-child(4) { --glass-step-blur: 54.84px; }
 .glass-surface__step:nth-last-child(3) { --glass-step-blur: 82.07px; }
+
 .glass-surface[data-glass-shape="arc"] > .glass-surface__step:nth-last-child(3) { --glass-step-blur: 100px; }
 
 .glass-surface__step--full {
@@ -7777,7 +8191,7 @@ body.is-masonry-browse .site-footer {
 
 .detail-cta[data-masonry-grid-cta] {
   width: 100%;
-  height: var(--masonry-cta-tail-height, var(--page-end-room));
+  height: var(--masonry-cta-tail-height, calc(100svh - var(--header-collapsed-row-height) - 20px));
   min-height: 0;
   padding: 0 var(--gutter);
   place-items: end center;
@@ -7808,7 +8222,7 @@ body.is-masonry-browse .site-footer {
 .detail-cta[data-masonry-grid-cta] .detail-cta__copy {
   z-index: 2;
   width: min(78rem, 100%);
-  /* --masonry-cta-anchor: with the search slot the anchor is the heading-and-bar cluster's centre, else the last baseline (CTA R1). */
+  /* --masonry-cta-anchor: with the search slot the anchor is the heading-and-bar cluster's centre at the optical centre (search-bar R4). */
   margin-bottom: calc(max(var(--masonry-cta-anchor, 50dvh - var(--masonry-cta-footer-height, 0px)),
     var(--masonry-gap) + var(--masonry-cta-copy-below, 0px)) - var(--masonry-cta-copy-below, 0px));
 }
@@ -7826,6 +8240,7 @@ body.is-masonry-browse .site-footer {
   padding-top: 0.15em;
   /* Own size, not following --cta-title-size: bigger text makes the CTA group tall and the Kính covers the whole batch (owner 17/10). */
   font-size: min(clamp(2.5rem, 4.5vw, 5rem), 14svh);
+  text-wrap: wrap;
   line-height: 1.2;
 }
 
@@ -8828,10 +9243,9 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   font-style: normal;
 }
 
-.blk-contact {
+.blk-contact:not(.plan-cta) {
   display: flex;
   flex-wrap: wrap;
-  align-content: center;
   align-items: end;
   justify-content: space-between;
   gap: 2rem;
@@ -9601,11 +10015,41 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   line-height: 1.4;
 }
 
-/* Phone numbers stay tappable above the card link. */
+/* Contact lines stay tappable above the card link. */
 .detail-place__text a {
   position: relative;
   z-index: 2;
   color: inherit;
+}
+
+/* Every way to reach us from afar, one tappable line each (owner 2026-12-26, page-home R1). */
+.detail-place__contacts {
+  padding: 0;
+  list-style: none;
+}
+
+.detail-place__contacts a {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  padding: 5px 0;
+}
+
+.detail-place__contacts li:first-child a {
+  margin-top: -5px;
+}
+
+.detail-place__contacts span {
+  color: var(--muted);
+}
+
+.detail-place__contacts strong {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-place__contacts a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 @media (max-width: 1200px) {

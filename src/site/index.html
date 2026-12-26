@@ -386,7 +386,7 @@
               />
             </div>
             <h3 data-slot="places.title-1" class="detail-place__name" data-en="Head office">Trụ sở</h3>
-            <p class="detail-place__text"><span data-slot="places.text" data-en="E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú Phố đi bộ, Phú Tân, Vĩnh Long 930000, Vietnam">E16 Đường Cảnh Quan, Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long</span><br /><a href="#" data-channel="office">+84 275 381 3753</a></p>
+            <p class="detail-place__text"><span data-slot="places.text" data-en="E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú Phố đi bộ, Phú Tân, Vĩnh Long 930000, Vietnam">E16 Đường Cảnh Quan, Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long</span></p>
           </article>
           <article class="detail-place media-hover-zoom-trigger">
             <div class="detail-place__media">
@@ -417,7 +417,12 @@
               />
             </div>
             <h3 data-slot="places.title-3" class="detail-place__name" data-en="Consultation">Tư vấn</h3>
-            <p class="detail-place__text"><a href="#" data-channel="hotline">+84 949 131 050</a></p>
+            <ul class="detail-place__text detail-place__contacts">
+              <li><a href="#" data-channel="zalo" data-text-channel="hotline" target="_blank" rel="noreferrer"><span>Zalo</span> <strong>+84 949 131 050</strong></a></li>
+              <li><a href="#" data-channel="hotline"><span>Hotline</span> <strong>+84 949 131 050</strong></a></li>
+              <li><a href="#" data-channel="office"><span data-en="Office">Văn phòng</span> <strong>+84 275 381 3753</strong></a></li>
+              <li><a href="#" data-channel="tiktok" target="_blank" rel="noreferrer"><span>TikTok</span> <strong>@kimdat.ads</strong></a></li>
+            </ul>
           </article>
         </section>
 
@@ -454,14 +459,15 @@
         </section>
       </main>
 
-      <div class="site-invitation footer-intro" data-page-end data-header-tone="ink">
-        <p class="footer-statement">
+      <div class="site-invitation plan-cta" data-page-end data-header-tone="ink">
+        <!-- plan-cta:drawing -->
+        <p class="plan-cta__title">
           <span data-en="Have a space?">Có mặt bằng?</span><br />
           <em data-en="Let us take a look">Mời chúng tôi đến xem</em>
         </p>
-        <a class="site-invitation__link" href="#" data-cta="home-2" target="_blank" rel="noreferrer">
+        <a class="plan-cta__room" href="#" data-cta="home-2" target="_blank" rel="noreferrer">
+          <!-- plan-cta:icons -->
           <span data-en="Talk on Zalo">Gọi Zalo tư vấn</span>
-          <b aria-hidden="true">↗</b>
         </a>
       </div>
 

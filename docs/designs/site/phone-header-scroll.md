@@ -14,7 +14,7 @@ updated: 2026-12-25
 ## Mục đích
 
 Trên màn cảm ứng header luôn hiện để luôn có logo và menu trong tầm tay; logo thay nút về đầu trang
-(owner 2026-11-29). Spec này thay [Shell R3](site-shell.md#r3-header-ẩn-khi-cuộn-xuống) trên màn cảm ứng.
+(owner 2026-11-29). Spec này thay [Shell R3](site-shell.md#r3-header-trôi-theo-trang) trên màn cảm ứng.
 Desktop và mọi phần khác của header giữ [Shell R2, R3](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop).
 Bản trước (header đi theo ngón tay như app X, owner 2026-10-10 và 2026-11-22) đã bỏ.
 

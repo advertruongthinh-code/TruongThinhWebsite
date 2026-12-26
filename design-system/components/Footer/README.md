@@ -1,20 +1,20 @@
 # Footer
 
-Nguồn: CSS `.site-footer`, `.site-invitation`; spec [Shell](../../../docs/designs/site/site-shell.md).
+Nguồn: CSS `.site-footer`, `.plan-cta`; spec [Shell](../../../docs/designs/site/site-shell.md).
 
 Cuối mọi trang: lưới thông tin liên hệ `footer.site-footer`. Trang chủ, Tin tức và trang bài viết thêm
-lời mời liên hệ và câu tuyên bố display `div.site-invitation` ngay trên footer;
+lời mời liên hệ `div.site-invitation.plan-cta` ngay trên footer (trang công trình: khối `contact-quick` cuối, cùng dạng);
 Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã mời. Lời mời là
 [khu cuối trang](../../../docs/designs/site/site-shell.md#r14-khu-cuối-trang): lấp đúng phần màn hình giữa navbar và footer,
-chữ canh giữa theo chiều dọc (owner 2026-12-25).
+là một bản vẽ mặt bằng (owner 2026-12-26).
 
 ## Cấu trúc
 
-- Lời mời: link chữ hoa 700, viền dưới 1px, cao tối thiểu 44px.
+- Lời mời: tường ngoài `--plan-wall` 8px (điện thoại 6px) màu `ink`, cách navbar, footer và hai biên một `gutter`; câu mời nét 400 trong phòng lớn, dòng hai nghiêng,
+  cỡ `min(4.9vw, 6.4rem, 11.5% chiều cao khu)`. Phòng Zalo nền `ink`, chữ `white`, là link; icon Zalo trên trái, mũi tên trên phải, nhãn chữ hoa dưới trái.
+  Cửa sổ, cầu thang, cửa nét 1 tới 1,5px; lối đi chấm tròn. Rê chuột hoặc focus: mũi tên nhích chéo.
 - Footer cách nội dung trên `footer-top-gap`, padding ngang `gutter`, nền
   `white`. Trang có khu cuối thì khu đó nối liền tới footer (`.detail-cta` có ảnh cách footer một `gutter`).
-- Tuyên bố: font 600, `clamp(2.8rem, 4.5vw, 5.4rem)`, từ 680px `clamp(2.8rem, min(13vw, 7svh), 4.2rem)`, tracking và
-  word-spacing display.
 - Không logo (header đã có), không dòng bản quyền. Viền trên `line` tràn ra
   mép trang, không viền dưới.
 - Đệm dọc `clamp(40px, 3.5vw, 64px)`, lề hai bên `gutter`; không chừa làn
@@ -66,4 +66,4 @@ Footer không cao quá 38.2% viewport:
 - Floating CTA không hiện ở cuối trang vì lời mời và `.detail-cta` đã có nút
   Zalo, và ẩn khi footer lọt vào viewport (404).
 
-Spec: [CTA cuối lưới](../../../docs/designs/site/advertising-cta-center-parallax.md#r4-footer-ở-cửa-sổ-nhỏ-và-điện-thoại).
+Spec: [CTA giữa viewport](../../../docs/designs/site/advertising-cta-center-parallax.md#r4-footer-ở-cửa-sổ-nhỏ-và-điện-thoại).

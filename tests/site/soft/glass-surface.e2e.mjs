@@ -37,7 +37,7 @@ const arcState = () => {
     centreY: top(steps[0]) + Number.parseFloat(steps[0].style.maskImage.match(/circle at [\d.]+px ([\d.]+)px/)[1]),
     clusterTop: copy.querySelector("h2").getBoundingClientRect().top - box.top - parallax,
     clusterBottom: copy.getBoundingClientRect().bottom - box.top - parallax,
-    endTop: document.querySelector("[data-page-end]").getBoundingClientRect().top - box.top,
+    realBottom: Number(document.querySelector("[data-masonry-cta-skeleton]").dataset.masonryCtaRealBottom),
     cardWidth: document.querySelector("[data-masonry-cta-frame]").getBoundingClientRect().width,
     batchBottom: top(tint) + Number.parseFloat(tint.style.height) - 2,
     batchBottomOnScreen: box.top + top(tint) + Number.parseFloat(tint.style.height) - 2,
@@ -89,9 +89,9 @@ try {
       const apexShare = -0.15;
       check(Math.abs(yIn - Math.min(state.clusterTop + apexShare * cluster, state.batchBottom - 0.7 * state.cardWidth)) <= 2,
         `${label}: R2 apex ${yIn.toFixed(1)} is not at ${apexShare * 100}% of the CTA cluster ${state.clusterTop.toFixed(1)}..${state.clusterBottom.toFixed(1)}`);
-      check(state.s0 >= state.endTop - 1, `${label}: R2 band edge ${state.s0} rises above the page end ${state.endTop}`);
-      check(Math.abs(band - 2.5 * cluster) <= 2 || Math.abs(state.s0 - state.endTop) <= 1,
-        `${label}: R2 band ${band.toFixed(1)} is not 2.5 cluster heights or the room up to the page end`);
+      check(state.s0 >= state.realBottom - 1, `${label}: R2 band edge ${state.s0} rises above the real photos ${state.realBottom}`);
+      check(Math.abs(band - 2.5 * cluster) <= 2 || Math.abs(state.s0 - state.realBottom) <= 1,
+        `${label}: R2 band ${band.toFixed(1)} is not 2.5 cluster heights`);
       check(Math.abs(state.centreX - width / 2) <= 1, `${label}: R2 arc centre ${state.centreX} is off the middle of the screen`);
       check(Math.abs(state.centreY - yIn - 3.5 * width) <= 1 || state.centreY - yIn > 3.5 * width,
         `${label}: R2 radius ${(state.centreY - yIn).toFixed(1)} under 3.5 viewport widths`);
@@ -116,17 +116,17 @@ try {
       check(lineData <= 230, `${label}: footer top line hidden by the arc Kính (darkest channel ${lineData})`);
       if (width === 1440) {
         // R2: black and white stripes under the core, under the CTA copy, are lost to blur (a sharp edge jumps about 255).
-        const stripes = await page.evaluate(() => {
+        const stripesTop = await page.evaluate(() => {
           const skeleton = document.querySelector("[data-masonry-cta-skeleton]");
           const bottom = document.querySelector(".masonry-section > .glass-surface[data-glass-shape=arc] .glass-surface__tint").getBoundingClientRect().bottom;
           const node = Object.assign(document.createElement("div"), { id: "glass-stripes" });
-          Object.assign(node.style, { position: "absolute", left: "250px", width: "300px", height: "110px",
-            top: `${bottom - skeleton.getBoundingClientRect().top - 110}px`, background: "repeating-linear-gradient(90deg, #000 0 40px, #fff 40px 80px)" });
+          Object.assign(node.style, { position: "absolute", left: "0", width: "300px", height: "200px",
+            top: `${bottom - skeleton.getBoundingClientRect().top - 200}px`, background: "repeating-linear-gradient(90deg, #000 0 40px, #fff 40px 80px)" });
           skeleton.append(node);
-          return { x: node.getBoundingClientRect().left, y: bottom - 110 };
+          return bottom - 200;
         });
         await page.waitForTimeout(600);
-        const shot = await page.screenshot({ clip: { ...stripes, width: 300, height: 80 } });
+        const shot = await page.screenshot({ clip: { x: 0, y: stripesTop, width: 300, height: 160 } });
         const pixels = await sharp(shot).removeAlpha().greyscale().raw().toBuffer();
         let step = 0;
         for (let index = 0; index < pixels.length - 4; index += 1) if (index % 300 < 296) step = Math.max(step, Math.abs(pixels[index] - pixels[index + 4]));

@@ -25,8 +25,8 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
   14px (vùng bấm 32px). Thêm ảnh khác thì thay ảnh cũ.
 - Thông báo `[data-search-note]`: dòng riêng cao 50px ngay trên ô chữ, chữ `orange` 15px/600, không đè lên chữ khách gõ ([R3](../../../docs/designs/site/search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)). Thông báo về ảnh tự gấp sau 4 giây; "Chưa thấy mẫu nào" và dòng có nút chữ `.search-bar__action` ("Thử lại", "Tìm tất cả") ở lại.
   Screen reader đọc số kết quả qua vùng `aria-live` ẩn.
-- Khe CTA: link "Trao đổi ý tưởng" dưới thanh như link trang Công trình; khoảng trên và dưới thanh bằng nhau theo mắt, cả
-  cụm đứng ở nửa dưới màn cuối ([R4](../../../docs/designs/site/search-bar.md#r4-khe-cta)).
+- Khe CTA: link "Trao đổi ý tưởng" dưới thanh như link trang Công trình; khoảng trên và dưới thanh bằng nhau theo mắt, cụm
+  tiêu đề và thanh nằm ở tâm thị giác khi cuộn tới cuối ([R4](../../../docs/designs/site/search-bar.md#r4-khe-cta)).
 - Đổi chỗ dứt khoát theo vị trí cuộn ([R7](../../../docs/designs/site/search-bar.md#r7-vào-khe-dứt-khoát)): `dock.mjs` chọn một trong ba chỗ mỗi frame cuộn. Vào và ra khe CTA: Web Animations morph bề rộng, bóng, hàng chip (CSS transition mất khi chuyển parent). Vào khe đầu trang (cả lúc tải sau lớp phủ): khối kéo dài từ ô vuông 49px ra đủ khe (`.is-stretching`, nội dung bị cắt trong viền). Khi cả thanh đã khuất dưới header, thanh nổi bay lên từ mép dưới (`.search-host.is-rising`).
 - Nhịp: mọi chuyển động của thanh (bề rộng, hàng chip, bảng, khe, bay lên, trượt xuống) theo nhịp card masonry, `--search-morph` = `--dur-card` 400ms, `--search-ease` = `ease` (owner 2026-11-23); trượt về đầu lưới cùng 400ms; câu gợi ý `--dur-fade` `--ease-expo-out` như ảnh lưới hiện dần; dòng thông báo gấp mở như hàng chip.
 - Tìm xong về đầu lưới ([R9](../../../docs/designs/site/search-bar.md#r9-tìm-xong-về-đầu-lưới)): `glideToGrid` trong `masonry/runtime.mjs` gọi `TruongThinhMotion.glideTo` (`--dur-card` 400ms, đường `--ease-card`, cùng lúc card trượt).

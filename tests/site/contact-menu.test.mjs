@@ -75,10 +75,17 @@ test("fillContact stops on an unknown cta key and on a link left as #", () => {
 });
 
 test("the contact-quick block reads its button from ctx.contact, disabled when the channel is empty", () => {
-  const page = { blocks: [{ id: "c", type: "contact-quick", title: { vi: "Tư vấn", en: "Talk" } }] };
+  const block = { id: "c", type: "contact-quick", title: { vi: "Tư vấn", en: "Talk" } };
+  const page = { blocks: [block, { id: "p", type: "paragraph", text: { vi: "Đoạn", en: "Text" } }] };
   assert.match(renderBlocks(page, { contact }), /<a class="blk-contact__zalo" href="https:\/\/zalo.me\/0949131050" target="_blank" rel="noopener" data-en="Chat on Zalo">Nhắn Zalo<\/a>/);
   const off = copy({ channels: { ...contact.channels, zalo: { href: "" } }, cta: { ...contact.cta, "contact-quick": { vi: "Gọi", en: "Call", channel: "zalo" } } });
   assert.match(renderBlocks(page, { contact: off }), /<a class="blk-contact__zalo" role="link" aria-disabled="true" tabindex="-1" data-en="Call">Gọi<\/a>/);
+  // As the last block it is the floor-plan page end (site-shell R14, owner 2026-12-26): same sentence, channel and label.
+  const end = renderBlocks({ blocks: [block] }, { contact });
+  assert.match(end, /<section class="blk blk-contact plan-cta[^>]*data-page-end/);
+  assert.match(end, /<h2 class="plan-cta__title"[^>]*>Tư vấn<\/h2>/);
+  assert.match(end, /<a class="plan-cta__room" href="https:\/\/zalo.me\/0949131050"[\s\S]*Nhắn Zalo[\s\S]*<\/a>/);
+  assert.match(renderBlocks({ blocks: [block] }, { contact: off }), /<a class="plan-cta__room" role="link" aria-disabled="true" tabindex="-1"/);
 });
 
 test("contact contract: six channels, fixed cta keys, safe href; a button on an empty channel is missing", async () => {

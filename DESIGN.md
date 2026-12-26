@@ -38,12 +38,6 @@ typography:
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: "normal"
-  footer-statement:
-    fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
-    fontSize: "clamp(2.8rem, 4.5vw, 5.4rem)"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "0.001px"
   gallery-title:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "clamp(2.5rem, 4.45vw, 4rem)"

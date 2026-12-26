@@ -591,7 +591,7 @@ test("search-bar R1, R2: one white block in the three places; floating it narrow
   }
 });
 
-test("search-bar R4: at the end of the page the heading, bar and link leave the upper half of the room to the cards", { skip: !SOFT && "owner px baseline: soft gate only" }, async () => {
+test("search-bar R4: at the end of the page the space above and below the bar is equal and the cluster sits at the optical centre", { skip: !SOFT && "owner px baseline: soft gate only" }, async () => {
   const browser = await launchBrowser();
   try {
     for (const viewport of [WIDE, PHONE]) {
@@ -605,15 +605,15 @@ test("search-bar R4: at the end of the page the heading, bar and link leave the 
       await page.waitForFunction(() => !document.querySelector(".site-header").getAnimations({ subtree: true }).length, null, { timeout: 8000 });
       const cta = await page.evaluate(() => {
         const heading = document.querySelector("#cta-title").getBoundingClientRect();
+        const slot = document.querySelector("[data-search-dock]").getBoundingClientRect();
         // The room starts under the header, which every device shows here (site-shell R3).
         const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
         const footer = document.querySelector("footer.site-footer").getBoundingClientRect().top;
-        const link = document.querySelector(".detail-cta .legacy-link");
-        // The link keeps one gap above the footer, so a copy that fills its half stands one gap into the other (CTA R1).
-        return { over: Math.round((header + footer) / 2 - (footer - link.getBoundingClientRect().bottom) - heading.top), gap: link.getBoundingClientRect().top - document.querySelector("[data-search-dock]").getBoundingClientRect().bottom };
+        const optical = header + (footer - header) * 0.45;
+        return { centre: Math.round((heading.top + slot.bottom) / 2 - optical), gap: getComputedStyle(document.querySelector(".detail-cta .legacy-link")).marginTop };
       });
-      assert(cta.over <= 2, `${viewport.width}px: the copy stands ${cta.over}px too high over the cards`);
-      assert(cta.gap > 0, "the link keeps a gap under the bar");
+      assert(Math.abs(cta.centre) <= 2, `${viewport.width}px: cluster centre ${cta.centre}px from the optical centre`);
+      assert(Number.parseFloat(cta.gap) > 0, "the link keeps a measured gap");
       await context.close();
     }
   } finally {

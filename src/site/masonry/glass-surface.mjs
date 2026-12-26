@@ -124,12 +124,12 @@ export function createGlassSurface(shape, steps = shape === "arc" ? Math.max(ARC
 
 // The arc circle in glass-box coordinates: apex yIn, radius R, band T, center (W / 2, cy),
 // and dFull, the circle through the two bottom batch corners where white becomes pure white.
-export function arcGlassGeometry({ width, batchBottom, endTop, cardWidth, clusterTop, clusterBottom }) {
+export function arcGlassGeometry({ width, batchBottom, realBottom, cardWidth, clusterTop, clusterBottom }) {
   const whiteRamp = ARC.whiteRamp * cardWidth;
   const clusterHeight = clusterBottom - clusterTop;
   const yIn = Math.min(clusterTop + arcLayers().centre * clusterHeight, batchBottom - 2 * whiteRamp);
-  // The band edge never rises above the page end (site-shell R14): its first row of frames starts clear, then frosts down to the copy.
-  const band = Math.max(8, Math.min(arcLayers().width * clusterHeight, yIn - endTop));
+  // The band edge never rises above the real photos.
+  const band = Math.max(8, Math.min(arcLayers().width * clusterHeight, yIn - realBottom));
   const depth = batchBottom - yIn;
   // The smallest radius keeps both whiteRamp bottom corners inside the arc, so they stay pure white.
   const minRadius = (depth * depth - whiteRamp * whiteRamp + width * width / 4) / (2 * (depth - whiteRamp));

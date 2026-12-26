@@ -202,7 +202,7 @@ trang; bộ khóa cố định theo nút có trong trang, không thêm, không x
 nút không có chữ hiện, hay nhãn trong nguồn để trống, thì nhãn là `vi`, `en`. Nhãn đọc màn hình của floating CTA vẫn
 riêng từng trang (trang chủ để trống nên theo chữ); đổi kênh không đổi nhãn riêng đó, và nút giữ `target` của nguồn. `menu.json` là
 `{ groups }` với đúng 6 nhóm `{ title, aria?, link, items: [{ label, link }] }`, tối đa 12 mục con mỗi nhóm; navbar
-PC đọc bốn nhóm đầu. Link có một cú pháp cho menu, chữ và CTA: `page:<trang>` hoặc `page:<loại>/<id>` (trang cố định,
+PC đọc bốn nhóm đầu. Nhóm có link `page:news` được build nối thêm 3 bài mới nhất sau mục con đã nhập (owner 2026-12-26). Link có một cú pháp cho menu, chữ và CTA: `page:<trang>` hoặc `page:<loại>/<id>` (trang cố định,
 `project-type`, `about`, `advertising`, `project`, `news`; `page:project-type/<loại>` luôn ghi khóa VI, đích bản EN là slug chữ Anh trong `GROUP_SLUG_EN`), `contact:<kênh>`, hoặc `https://…`. Link trỏ đích không còn
 thì mục menu bị bỏ, chữ có link thành chữ thường, nút CTA hiện dạng tắt, và lần lưu báo thiếu `link-target`.
 

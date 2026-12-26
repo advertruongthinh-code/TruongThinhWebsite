@@ -85,11 +85,31 @@ const taglineLine = (line) => {
 // The hero CTA target; one Zalo block per page.
 const CONTACT_ID = "lien-he";
 // The contact-quick button reads cta["contact-quick"] of contact.json (K8); an empty channel renders it disabled.
-const contactQuick = (ctx) => {
+// The floor-plan invitation (site-shell R14, owner 2026-12-26): the last screen drawn as a room plan, the button is one of its rooms.
+// The home page writes its own text around the same parts (<!-- plan-cta:NAME --> markers); CSS .plan-cta in style.css draws them.
+export const PLAN_CTA = {
+  drawing: [
+    '<span class="plan-cta__drawing" aria-hidden="true">',
+    '  <i class="plan-cta__stairs"><i></i></i>',
+    '  <svg class="plan-cta__walk" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M13 100C13 72 16 71.5 30 71.5H100" /></svg>',
+    '  <i class="plan-cta__opening plan-cta__opening--sash"><i></i><i></i></i>',
+    '  <i class="plan-cta__opening plan-cta__opening--casement"><i class="plan-cta__leaf"></i><i class="plan-cta__leaf"></i></i>',
+    '  <i class="plan-cta__opening plan-cta__opening--fold"><i><i><i><i></i></i></i></i></i>',
+    '  <i class="plan-cta__opening plan-cta__opening--entry"><i class="plan-cta__leaf"></i><i class="plan-cta__leaf"></i></i>',
+    '  <i class="plan-cta__opening plan-cta__opening--slide"><i></i><i></i></i>',
+    '  <i class="plan-cta__opening plan-cta__opening--room"><i class="plan-cta__leaf"></i></i>',
+    "</span>",
+  ].join("\n"),
+  // The word Zalo comes from the footer's icon on the same page.
+  icons: '<svg class="plan-cta__zalo" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="25" /><use href="#footer-zalo-mask-word" /></svg>'
+    + '<svg class="plan-cta__arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 35 35 5M9 5h26v26" /></svg>',
+};
+const contactQuick = (ctx, plan) => {
   const cta = ctx.contact?.cta?.["contact-quick"];
   if (!cta) return "";
   const href = resolveLink(`contact:${cta.channel}`, ctx)?.vi;
   const link = href ? `href="${escapeHtml(href)}"${href.startsWith("https://") ? ' target="_blank" rel="noopener"' : ""}` : 'role="link" aria-disabled="true" tabindex="-1"';
+  if (plan) return `  <a class="plan-cta__room" ${link}>${PLAN_CTA.icons}${localized("span", cta)}</a>`;
   return `  <a class="blk-contact__zalo" ${link} data-en="${escapeHtml(cta.en)}">${escapeHtml(cta.vi)}</a>`;
 };
 const figure = (media, className) => `<figure class="${className}">${image(media)}</figure>`;
@@ -287,13 +307,18 @@ const BLOCKS = {
   "contact-quick": {
     text: ["title"],
     marks: { title: "title" },
-    // Last block of a project page: the page end (site-shell R14).
-    render: (block, ctx, page) => [
-      `<section class="blk blk-contact section-gap" id="${CONTACT_ID}"${page.blocks.at(-1) === block ? " data-page-end" : ""} data-header-tone="ink">`,
-      `  ${marked("h2", block.title, ` class="blk-contact__title${hasLongTail(block.title) ? " blk-contact__title--long-tail" : ""}"`, ctx)}`,
-      contactQuick(ctx),
-      "</section>",
-    ].join("\n"),
+    // Last block of a project page: the page end, drawn as the floor plan (site-shell R14).
+    render: (block, ctx, page) => {
+      const last = page.blocks.at(-1) === block;
+      const title = last ? "plan-cta__title" : `blk-contact__title${hasLongTail(block.title) ? " blk-contact__title--long-tail" : ""}`;
+      return [
+        `<section class="blk blk-contact${last ? " plan-cta" : ""} section-gap" id="${CONTACT_ID}"${last ? " data-page-end" : ""} data-header-tone="ink">`,
+        ...(last ? [PLAN_CTA.drawing] : []),
+        `  ${marked("h2", block.title, ` class="${title}"`, ctx)}`,
+        contactQuick(ctx, last),
+        "</section>",
+      ].join("\n");
+    },
   },
   "project-slider": {
     ids: "projects",

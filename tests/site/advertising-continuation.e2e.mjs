@@ -778,15 +778,19 @@ try {
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
         const lastLine = lines.at(-1) || [...headingNode.querySelectorAll("[data-motion-line-source]")].at(-1);
+        const leaf = [...lastLine.querySelectorAll("*")].filter((node) => !node.children.length).at(-1) || lastLine;
+        const probe = document.createElement("span");
+        probe.style.cssText = "display: inline-block; width: 0; height: 0;";
+        leaf.append(probe);
+        const baseline = probe.getBoundingClientRect().top;
+        probe.remove();
         const lastLineBottom = lastLine.getBoundingClientRect().bottom;
         const cta = document.querySelector("[data-masonry-grid-cta]").getBoundingClientRect();
         const footer = document.querySelector("footer.site-footer").getBoundingClientRect();
         const heading = document.querySelector("[data-masonry-grid-cta] h2").getBoundingClientRect();
         const link = document.querySelector("[data-masonry-grid-cta] .detail-cta__copy a").getBoundingClientRect();
-        const copy = copyNode.getBoundingClientRect();
-        const navbar = Math.max(0, document.querySelector("[data-site-header]").getBoundingClientRect().bottom);
-        return { copyTop: copy.top, copyBottom: copy.bottom, navbar, footerTop: footer.top, ctaTop: cta.top, ctaBottom: cta.bottom, headingTop: heading.top, headingBottom: heading.bottom,
-          lastLineBottom, fontSize, parallaxStep, parallaxEnd,
+        return { ctaTop: cta.top, ctaBottom: cta.bottom, headingTop: heading.top, headingBottom: heading.bottom,
+          baseline, lastLineBottom, fontSize, parallaxStep, parallaxEnd,
           linkTop: link.top, linkBottom: link.bottom, footerBottom: footer.bottom, viewportHeight: innerHeight,
           logical: motion?.getLogicalScroll?.(), target: lastScroll,
           scrollHeight: document.documentElement.scrollHeight,
@@ -798,12 +802,11 @@ try {
       assert(finalViewport.headingTop >= -1 && finalViewport.linkTop >= finalViewport.headingBottom - 1
         && finalViewport.linkBottom <= finalViewport.viewportHeight + 1,
       `${locale} ${viewport.width}x${viewport.height}: final viewport clips or overlaps CTA content ${JSON.stringify(finalViewport)}`);
-      // R1: the copy is centred in the lower half of the room between navbar and footer; a tall copy keeps the link one gap from the batch.
+      // R1: the last line's baseline sits exactly at the viewport center; the R5 window keeps the link one gap from the batch.
       const expectedCtaGap = viewport.width <= 960 ? 15 : viewport.width <= 1200 ? 25 : 35;
       const shortWindow = Math.abs(finalViewport.ctaBottom - finalViewport.linkBottom - expectedCtaGap) <= 1;
-      if (SOFT) assert(shortWindow || Math.abs((finalViewport.copyTop + finalViewport.copyBottom) / 2
-        - finalViewport.navbar - 0.75 * (finalViewport.footerTop - finalViewport.navbar)) <= 1.5,
-        `${locale} ${viewport.width}x${viewport.height}: CTA copy is off the middle of the lower half ${JSON.stringify(finalViewport)}`);
+      if (SOFT) assert(shortWindow || Math.abs(finalViewport.baseline - finalViewport.viewportHeight / 2) <= 1,
+        `${locale} ${viewport.width}x${viewport.height}: CTA baseline is off the viewport centre ${JSON.stringify(finalViewport)}`);
       if (SOFT) assert(Math.abs(finalViewport.linkTop - finalViewport.lastLineBottom - expectedCtaGap) <= 1,
         `${locale} ${viewport.width}x${viewport.height}: link is not one gap under the last heading line ${JSON.stringify(finalViewport)}`);
       if (SOFT) assert(finalViewport.fontSize >= 20.8 - 0.01, `${locale} ${viewport.width}x${viewport.height}: CTA heading under 1.3rem`);

@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { SOFT, isShown, quietFor } from "./harness.mjs";
 
-// site-shell R3, Advertising detail (owner 2026-11-23): with a mouse the header scrolls away with the page and comes back
+// site-shell R3 (Advertising detail owner 2026-11-23, every page owner 2026-12-26): with a mouse the header scrolls away with the page and comes back
 // by mouse at the top edge; touch screens keep the header shown (owner 2026-11-29, phone-header-scroll R2).
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium, devices } = await import("playwright");
@@ -63,6 +63,40 @@ try {
     const header = document.querySelector("[data-site-header]");
     return !header.classList.contains("is-hidden") && Math.abs(header.getBoundingClientRect().top) < 1;
   });
+
+  // Every other page (owner 2026-12-26): without a hero picture the header leaves with the page at once; over a hero picture it stays, smaller as
+  // soon as the page moves, and leaves with the picture's bottom edge.
+  const place = () => desktop.evaluate(() => {
+    const header = document.querySelector("[data-site-header]").getBoundingClientRect();
+    const picture = document.querySelector(".hero-slides, .hero-photo")?.closest(".hero").getBoundingClientRect();
+    return { top: header.top, bottom: header.bottom, height: header.height, picture: picture?.bottom };
+  });
+  const headerAt = async (y, want) => {
+    await setScroll(y);
+    await desktop.waitForFunction(([top, bottom]) => {
+      const box = document.querySelector("[data-site-header]").getBoundingClientRect();
+      return (top === null || Math.abs(box.top - top) <= 1.5) && (bottom === null || Math.abs(box.bottom - bottom) <= 1.5);
+    }, [want.top ?? null, want.bottom ?? null], { timeout: 5_000 })
+      .catch(async () => assert.fail(`${desktop.url()} at ${y}px: want ${JSON.stringify(want)}, got ${JSON.stringify(await place())}`));
+  };
+  for (const route of ["", "residential/", "about/", "news/"]) {
+    await desktop.goto(`${baseUrl}/${route}`, { waitUntil: "load" });
+    await desktop.waitForFunction(() => document.documentElement.classList.contains("has-scroll-smooth")
+      && !document.documentElement.classList.contains("route-enter"));
+    await desktop.mouse.move(700, 600);
+    await headerAt(0, { top: 0 });
+    const start = await place();
+    if (!start.picture) {
+      await headerAt(30, { top: -30 });
+      await headerAt(200, { bottom: 0 });
+      continue;
+    }
+    await headerAt(30, { top: 0 });
+    await desktop.waitForFunction(large => document.querySelector("[data-site-header]").getBoundingClientRect().height < large - 5, start.height);
+    await headerAt(start.picture - 200, { top: 0 });
+    await headerAt(start.picture - 40, { bottom: 40 });
+    await headerAt(start.picture + 100, { bottom: 0 });
+  }
   await desktop.close();
 
   const context = await browser.newContext({ ...devices["Galaxy S9+"] });
@@ -81,4 +115,4 @@ try {
   await browser.close();
 }
 
-console.log("Shared header detail scroll: desktop scroll-away with hover reveal and phone header shown passed");
+console.log("Shared header detail scroll: desktop scroll-away with hover reveal, hero-picture pages and phone header shown passed");

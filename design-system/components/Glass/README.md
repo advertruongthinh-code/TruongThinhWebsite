@@ -27,8 +27,8 @@ Không bề mặt nào khác tự viết `backdrop-filter`.
   Dạng cung cũng dùng một lớp làm lõi bên trong cung (`100px` mọi máy), các bậc chỉ phủ dải;
   lõi chuyển sang các bậc qua `48px` bên trong cung nên không thấy đường nối:
   lõi hiện đủ ở nửa ngoài trước khi các bậc tắt ở nửa trong, nên trang nét không lọt qua.
-- **Dạng cung:** chỉ làm nền cho cụm CTA (tiêu đề và nút); đoạn chuyển từ rõ sang mờ trải suốt
-  nửa trên khu cuối trang, card skeleton dưới navbar vẫn nét và thấy chuyển động (owner 2026-12-26). Biên là cung tròn, tâm giữa màn hình và dưới
+- **Dạng cung:** chỉ làm nền cho cụm CTA (tiêu đề và nút); card skeleton phía
+  trên vẫn nét và thấy chuyển động. Biên là cung tròn, tâm giữa màn hình và dưới
   batch. Nhòe tăng liên tục từ 0 ở mép dải qua 9 bậc (PC), đạt trần `100px` sau khi lấn vào trong cung
   một đoạn bằng `1/3` bề rộng dải (owner 2026-11-01), từ đó vào trong đều `100px`. Số lớp cố định theo máy, không đo fps: PC lõi
   và 9 bậc dải; điện thoại 2 lớp (lõi và một bậc dải, đều `100px`). Đỉnh cung cao hơn mép trên tiêu đề

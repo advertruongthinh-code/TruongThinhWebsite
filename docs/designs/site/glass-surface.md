@@ -9,7 +9,7 @@ tests:
   - tests/site/soft/glass-surface.test.mjs
   - tests/site/advertising-audit.test.mjs
   - tests/site/soft/glass-surface.e2e.mjs
-updated: 2026-12-26
+updated: 2026-12-24
 ---
 
 # Kính dùng chung cho mọi bề mặt glass
@@ -48,9 +48,8 @@ And không phần tử nào ngoài component Kính có backdrop-filter
 ### R2. Dạng cung: nền cho cụm CTA, nhòe tăng dần
 
 Kính dạng cung chỉ làm nền cho cụm CTA (tiêu đề và nút "Trao đổi ý tưởng") để
-chữ dễ đọc trên skeleton đang chuyển động. Đoạn kính chuyển từ rõ sang mờ là hiệu ứng nhìn thấy, trải suốt nửa trên của
-[khu cuối trang](site-shell.md#r14-khu-cuối-trang): ô Flow dưới navbar còn nét, xuống tới tiêu đề thì mờ hẳn. Không thu ngắn đoạn này
-(owner 2026-12-26: "phải làm sao cho thấy các lớp kính chuyển từ kính mờ -> rõ", "bạn làm mất hiệu ứng chuyển kính của tôi rồi").
+chữ dễ đọc trên skeleton đang chuyển động. Card skeleton phía trên cụm vẫn nét
+và thấy chuyển động.
 
 Biên kính là một cung tròn, tâm ở giữa theo chiều ngang và nằm dưới batch.
 Độ nhòe tăng liên tục từ mép dải vào trong, không có đoạn phẳng. Số lớp cố định theo loại máy, không đo fps, và
@@ -80,8 +79,8 @@ subpixel; footer xếp trên kính nên đường kẻ trên cùng của footer 
 | Vùng trắng tuyệt đối | `0.35` × bề rộng card |
 | Trần nhòe | `100px`: PC đạt ở cuối đoạn lấn, phone ở biên cung; từ đó đều tới vòng trắng tuyệt đối |
 
-Ba giới hạn tự động: dải hẹp lại nếu mép ngoài lên quá đỉnh khu cuối (dưới mọi ảnh thật),
-nên ô ngay dưới navbar còn nét và Kính không bao giờ phủ ảnh thật; đỉnh cung dời lên nếu cần để cách đáy
+Ba giới hạn tự động: dải hẹp lại nếu mép ngoài lên quá đáy cột ảnh thật cao
+nhất, nên Kính không bao giờ phủ ảnh thật; đỉnh cung dời lên nếu cần để cách đáy
 batch ít nhất hai lần vùng trắng tuyệt đối; bán kính tăng lên nếu cần, để cung
 cách hai góc đáy batch ít nhất một vùng trắng tuyệt đối và hai góc đó vẫn trắng
 tuyệt đối (R3).
@@ -89,7 +88,7 @@ tuyệt đối (R3).
 ```gherkin
 Given trang Advertising cuộn tới cuối masonry
 When người xem nhìn từ card skeleton phía trên xuống cụm CTA
-Then card skeleton ngay dưới navbar còn nét và chuyển động, mờ dần liên tục xuống tới tiêu đề
+Then card skeleton phía trên cụm còn nét và chuyển động
 And PC: độ nhòe tăng liên tục qua chín bậc từ mép ngoài dải, đạt 100px ở 1/3 bề rộng dải bên trong cung rồi đều 100px, không thấy ranh giới hay bóng ma hai lớp
 And phone vẫn 2 lớp
 And khi bật chuyển động, mép card dưới lõi cung nhòe như khi giảm chuyển động

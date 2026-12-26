@@ -67,7 +67,7 @@ try {
             advertisingBrowse: document.body.classList.contains("is-masonry-browse"),
             bodyClass: document.body.className,
             children: [...footer.querySelector(".footer-contact").children].map(e => e.className),
-            invitation: footer.querySelectorAll(".footer-intro, .site-invitation__link").length,
+            invitation: footer.querySelectorAll(".plan-cta").length,
             address: footer.querySelector(".footer-address strong").textContent.replace(/\u00a0/g, " "),
             addressLink: [footer.querySelector(".footer-address").getAttribute("href"), footer.querySelector(".footer-address").target],
             phones: [...footer.querySelectorAll(".footer-hotline, .footer-office")].map(e => [e.getAttribute("href"), e.querySelector("strong").textContent]),

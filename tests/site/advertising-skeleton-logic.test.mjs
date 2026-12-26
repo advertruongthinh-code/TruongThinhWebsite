@@ -145,21 +145,6 @@ const wideTailCard = placementAt({ id: "wide-tail", media: { src: "/wide-tail.we
   0, 2, 400, wideTailCardWidth, 35);
 const wideTailBottom = wideTailCard.y + wideTailCard.pixelHeight;
 const wideTailLayout = { columns: 4, cardWidth: wideTailCardWidth, interCardGap: 35, columnBottoms: [wideTailBottom, wideTailBottom, 700, 650] };
-// A batch laid out in two parts (the row above the page end, then the page end) reads as one: unique slots, order and rhythm in each column.
-for (let index = 0; index < 400; index += 1) {
-  const columns = 2 + index % 4;
-  const columnBottoms = Array.from({ length: columns }, (_, column) => 1_000 + (index * 97 + column * 211) % 380);
-  const part = { columns, cardWidth: 300, gap: 35, seed: `parts-${index}` };
-  const above = createSkeletonFlowFrameLayout({ ...part, columnBottoms, boundaryBottom: 1_500 + index % 300 });
-  const below = createSkeletonFlowFrameLayout({ ...part, columnBottoms: Array(columns).fill(1_500 + index % 300), boundaryBottom: 2_700, above });
-  const frames = [...above, ...below];
-  assert.equal(new Set(frames.map(({ slot }) => slot)).size, frames.length, `two-part batch ${index}: slots repeat`);
-  for (let column = 0; column < columns; column += 1) {
-    const covering = frames.filter((frame) => frame.column <= column && column < frame.column + frame.span).sort((a, b) => a.top - b.top);
-    assert(covering.slice(1).every((frame, at) => covering[at].depth < frame.depth), `two-part batch ${index}: depth order in column ${column}`);
-    assert(covering.slice(1).every((frame, at) => covering[at].band !== frame.band), `two-part batch ${index}: bands repeat in column ${column}`);
-  }
-}
 const wideTailFrames = createSkeletonFlowFrameLayout({
   columnBottoms: wideTailLayout.columnBottoms, columns: wideTailLayout.columns, cardWidth: wideTailLayout.cardWidth,
   gap: wideTailLayout.interCardGap, boundaryBottom: 2_400,
