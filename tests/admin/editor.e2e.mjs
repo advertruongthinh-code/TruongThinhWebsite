@@ -16,6 +16,7 @@ const localWorker = await startLocalWorker("editor.e2e");
 const { baseUrl } = localWorker;
 const errors = [];
 const FREE = { mine: false, free: true, at: null };
+const WHOAMI = await (await fetch(`${baseUrl}/api/admin/whoami`)).json();
 
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
@@ -24,7 +25,7 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   if (process.env.E2E_DELAY) await context.route("**/api/admin/**", async (route) => { await new Promise((r) => setTimeout(r, Math.random() * Number(process.env.E2E_DELAY))); return route.fallback(); });
   page.on("pageerror", (error) => errors.push(String(error)));
   // Every page of this run is the one account: the first answer says that no other place has it (cms-account R3); a reload meets the server.
-  await page.route("**/api/admin/whoami", async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), active: FREE } }), { times: 1 });
+  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE } }), { times: 1 });
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
   await page.goto(`${baseUrl}/`);
   return page;
