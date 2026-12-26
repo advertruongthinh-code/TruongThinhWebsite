@@ -133,9 +133,12 @@ dung, `commit` là mốc code. Mốc có ba trạng thái, mỗi trạng thái H
 
 Bước nào của HUD lỗi thì ghi `unknown` và bản dựng vẫn chạy tiếp tới deploy.
 
-Danh sách thay đổi nội dung đến từ hàm `changesSince`: các lệnh `create`, `save`, `trash`, `restore`, `purge` thành
-công trong nhật ký sau mốc và không muộn hơn `takenAt` của bản chụp đang dựng, gộp theo `(type, id)`; mỗi mục có lệnh
-đầu, lệnh cuối, người (phần trước @ của email) và giờ cuối. Bản dựng gọi hàm này qua đường service đã có của lệnh
+Danh sách thay đổi nội dung đến từ hàm `changesSince` (`src/worker/changes.ts`): các lệnh `create`, `save`, `trash`, `restore`,
+`purge`, `update-media` thành công trong nhật ký sau mốc và không muộn hơn `takenAt` của bản chụp đang dựng, gộp theo `(type, id)`,
+mới nhất trước. Mỗi mục là `{ type, id, name, kind, pending, by, at }`: `name` là tên bản ghi (`null` khi đã xóa hẳn), `kind` là
+nhãn theo bảng dưới (`new`, `edit`, `delete`), `pending` là `true` khi bản mới còn chờ xử lý ảnh nên trang vẫn hiện bản trước,
+`by` là phần trước @ của email người làm lệnh cuối, `at` là giờ lệnh cuối. `upload-media` không tính: ảnh mới chỉ lên site khi một
+bản ghi dùng nó. Bản dựng gọi hàm này qua đường service đã có của lệnh
 `snapshot` ([dữ liệu CMS R2](cms-data.md#r2-bản-chụp)), nhánh `snapshot?part=changes&since=<mốc>&until=<takenAt>`; không
 đổi Access. Mỗi lần trả tối đa 1000 mục, có cờ `truncated`; danh sách bị cắt thì HUD ghi "Chỉ hiện 1000 thay đổi đầu".
 Hộp thoại Phát hành và panel So sánh dùng lại cùng hàm.

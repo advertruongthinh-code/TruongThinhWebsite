@@ -26,12 +26,13 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 - Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột D1 mà Worker đọc).
 - `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`.
 - `media.ts`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`.
-- `dispatch.ts`: `dispatchWorkflow`, `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
+- `release.ts`: `readBuildInfo`, `readSettings`, `readRun`, `releaseState`, `releaseBlock`, `isStagingBehind` (bản đang chạy của staging và site chính, lý do chặn phát hành); `changes.ts:changesSince` (thay đổi nội dung giữa hai bản chụp, từ nhật ký).
+- `dispatch.ts`: `githubGet`, `dispatchWorkflow` (trả id của run), `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
 - `variants.ts:settleVariants`: đánh dấu variant `ready` hoặc `error` theo `manifest.json` trong `MEDIA_PUBLIC`.
 - `backup.ts`: `exportDatabase`, `exportIfMissing`, `pruneBackups`, `latestBackupAt`; bản dump nằm dưới `backups/d1/` của `MEDIA_ORIGINALS`.
 - `cron.ts:runCron`: một trigger `* * * * *`; các việc hằng ngày chọn theo giờ UTC (bảng ở đầu file).
 
-Cấu hình đọc từ `env`, kiểu khai một lần ở `env.ts`: binding trong `wrangler.toml` (`DB`, `MEDIA_ORIGINALS`, `MEDIA_PUBLIC`, `ASSETS`, hai `ratelimits`), biến `[vars]` (`D1_DATABASE_ID`, `ACCESS_POLICY_ID`, `ADMIN_ORIGIN`, `STAGING_ORIGIN_PUBLIC`) và secret (`ACCESS_AUD`, `ACCESS_SERVICE_AUD`, `ACCESS_TEAM_DOMAIN`, `ACCESS_API_TOKEN`, `SERVICE_TOKEN_CLIENT_ID`, `CF_ACCOUNT_ID`, `D1_EXPORT_TOKEN`, `GITHUB_ACTIONS_TOKEN`, `CMS_BOOTSTRAP_OWNER`). `CMS_LOCAL_ADMIN_EMAIL` chỉ dùng cho `pnpm cms:dev` trên host loopback.
+Cấu hình đọc từ `env`, kiểu khai một lần ở `env.ts`: binding trong `wrangler.toml` (`DB`, `MEDIA_ORIGINALS`, `MEDIA_PUBLIC`, `ASSETS`, service binding `SITE_STAGING`, `SITE_LIVE`, hai `ratelimits`), biến `[vars]` (`D1_DATABASE_ID`, `ACCESS_POLICY_ID`, `ADMIN_ORIGIN`, `STAGING_ORIGIN_PUBLIC`) và secret (`ACCESS_AUD`, `ACCESS_SERVICE_AUD`, `ACCESS_TEAM_DOMAIN`, `ACCESS_API_TOKEN`, `SERVICE_TOKEN_CLIENT_ID`, `CF_ACCOUNT_ID`, `D1_EXPORT_TOKEN`, `GITHUB_ACTIONS_TOKEN`, `CMS_BOOTSTRAP_OWNER`). `CMS_LOCAL_ADMIN_EMAIL` chỉ dùng cho `pnpm cms:dev` trên host loopback.
 
 Invariants của lớp này:
 
@@ -61,7 +62,7 @@ Invariants của lớp này:
 
 - D1 `truong-thinh-cms`: bảng ở [migrations](../db/migrations/README.md).
 - R2 `MEDIA_ORIGINALS` (file gốc, dump D1) và `MEDIA_PUBLIC` (variant, dấu triển khai).
-- API Cloudflare (Access policy, `revoke_user`, D1 export) và API GitHub (`workflow_dispatch` các workflow `ci.yml`, `cms-variants.yml`, `rollback.yml`).
+- API Cloudflare (Access policy, `revoke_user`, D1 export) và API GitHub (`workflow_dispatch` các workflow `ci.yml`, `cms-variants.yml`, `rollback.yml`, `release.yml`).
 - Workflow `deploy-admin` (`.github/workflows/deploy-admin.yml`) triển khai Worker này.
 
 ## System Verification

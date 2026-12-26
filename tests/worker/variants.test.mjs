@@ -101,15 +101,15 @@ test("dispatchVariants sends 9 keys as two runs of 8 and 1, with numeric crops a
 test("GitHub failing four times records dispatch_error; a later success clears it; no token never calls GitHub", async () => {
   const { env, one, fetches } = setup();
   globalThis.fetch = async () => { fetches.push(1); return new Response("", { status: 500 }); };
-  assert.equal(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), false);
+  assert.equal(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), null);
   assert.equal(fetches.length, 4);
   assert.match(one("SELECT value FROM settings WHERE key = 'dispatch_error:cms-variants.yml'").value, /^\d{4}-\d\d-\d\dT\S+ cms-variants\.yml 500$/);
   globalThis.fetch = async () => new Response(null, { status: 204 });
-  assert.equal(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), true);
+  assert.deepEqual(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), { runId: null });
   assert.equal(one("SELECT value FROM settings WHERE key = 'dispatch_error:cms-variants.yml'"), undefined);
   fetches.length = 0;
   globalThis.fetch = async () => { fetches.push(1); return new Response(null, { status: 204 }); };
-  assert.equal(await dispatchWorkflow({ DB: env.DB }, "cms-variants.yml", { items: "[]" }), false);
+  assert.equal(await dispatchWorkflow({ DB: env.DB }, "cms-variants.yml", { items: "[]" }), null);
   assert.equal(fetches.length, 0);
   assert.match(one("SELECT value FROM settings WHERE key = 'dispatch_error:cms-variants.yml'").value, / cms-variants\.yml no-token$/);
 });
@@ -118,9 +118,9 @@ test("a 4xx answer is not retried, and a variants success leaves a failed build 
   const { env, one, fetches } = setup();
   env.DB.sqlite.prepare("INSERT INTO settings VALUES ('dispatch_error:ci.yml', 'x ci.yml 500')").run();
   globalThis.fetch = async () => { fetches.push(1); return new Response("", { status: 422 }); };
-  assert.equal(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), false);
+  assert.equal(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), null);
   assert.equal(fetches.length, 1);
   globalThis.fetch = async () => new Response(null, { status: 204 });
-  assert.equal(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), true);
+  assert.deepEqual(await dispatchWorkflow(env, "cms-variants.yml", { items: "[]" }), { runId: null });
   assert.equal(one("SELECT value FROM settings WHERE key = 'dispatch_error:ci.yml'").value, "x ci.yml 500");
 });

@@ -40,6 +40,15 @@ bucket_name = "truong-thinh-media-originals"
 binding = "MEDIA_PUBLIC"
 bucket_name = "truong-thinh-media-public"
 
+# The two site Workers: release.ts reads /build-info.json of what each one runs. A binding does not pass Cloudflare Access.
+[[services]]
+binding = "SITE_STAGING"
+service = "truong-thinh-staging"
+
+[[services]]
+binding = "SITE_LIVE"
+service = "truong-thinh-site"
+
 [[ratelimits]]
 name = "ADMIN_WRITE_LIMIT"
 namespace_id = "7311"

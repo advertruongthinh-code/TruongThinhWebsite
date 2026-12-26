@@ -22,6 +22,8 @@ import get from "./commands/get.ts";
 import list from "./commands/list.ts";
 import purge from "./commands/purge.ts";
 import rebuild from "./commands/rebuild.ts";
+import release from "./commands/release.ts";
+import releaseChanges from "./commands/release-changes.ts";
 import reorder from "./commands/reorder.ts";
 import restore from "./commands/restore.ts";
 import resumePublish from "./commands/resume-publish.ts";
@@ -63,6 +65,8 @@ export const COMMANDS: Record<string, Command> = {
   presence,
   purge,
   rebuild,
+  release,
+  "release-changes": releaseChanges,
   reorder,
   restore,
   "resume-publish": resumePublish,

@@ -47,7 +47,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 | `account_session` | `email` | `signed_out_before` (mốc đá phiên), `revoke_pending` (0, 1: Cloudflare chưa thu hồi), `active_client` (UUID nơi đang giữ), `active_at` |
 | `account_prefs` | `email` | `theme` (`light`, `dark`, `system`), `workspace` (JSON bố cục đang dùng, tối đa 48.000 ký tự), `layouts` (mảng JSON bố cục có tên, tối đa 40.000 ký tự) |
 | `drafts` | `email`, `type`, `id` | `base_version`, `rev` (từ 1), `changes`, `body` (JSON nháp, Worker không parse), `updated_at`; tối đa 100 dòng mỗi email |
-| `settings` | `key` | `value`; khóa `publish_paused`, `dispatch_error:<tên workflow>`, `build_wanted`, `build_sent` (Cron gọi dựng khi hai giá trị khác nhau, [CMS R6](cms.md#r6-xuất-bản-và-rollback)), `content_rev` (tăng trong mọi batch ghi `records` hoặc `slug_history`), `last_save_at` (lần `reorder` cuối), `cron_at` (nhịp tim Cron), `access_drift`, `cms_live` |
+| `settings` | `key` | `value`; khóa `publish_paused`, `dispatch_error:<tên workflow>`, `build_wanted`, `build_sent` (Cron gọi dựng khi hai giá trị khác nhau, [CMS R6](cms.md#r6-xuất-bản-và-rollback)), `content_rev` (tăng trong mọi batch ghi `records` hoặc `slug_history`), `last_save_at` (lần `reorder` cuối), `cron_at` (nhịp tim Cron), `access_drift`, `cms_live`, `build_run` (id run GitHub của lần dựng nội dung cuối, ghi cùng câu với `build_sent`), `live_job` (JSON của việc cuối làm đổi site chính, là khóa chung cho phát hành và quay về: `kind`, `scope`, `commit`, `snapshotId`, `versionId`, `by`, `at`, `runId`) |
 
 `records.type` là một trong `media`, `news`, `project`, `advertising-card`, `hero-slide`, `client-logo`,
 `home-projects`, `menu`, `contact`, `page-copy`; kiểu đơn có đúng một dòng `id = 'main'`, không tạo, không xóa.
@@ -230,12 +230,12 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `draft-put` | Thân là JSON nháp (tối đa 600.000 byte); query `type`, `id`, `rev`, `baseVersion`, `changes` | 200 `{ rev }`; 404 bản ghi không có hoặc trong thùng rác, 409 `stale` kèm `rev`, 409 `limit`, 413 ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)) |
 | `draft-delete` | `{ type, id, draft? }` | 200 cả khi không có nháp; có `draft` `{ rev, puts }` thì chỉ xóa đúng nháp đó, `save` cũng vậy |
 | `rollback` | `{ versionId, target }`; `target` là `staging` (mặc định) hoặc `production`; `versionId` là một trong 10 dấu gần nhất của đích đó | 202; đích `staging` thì tự đăng tạm dừng |
-| `release` | `{ commit, snapshotId }` của dấu deployment staging mới nhất | 202; 409 `staging-changed`, `staging-behind`, `paused`, `already-released`, `cms-not-live` |
+| `release` | `{ scope, commit, snapshotId }`; `scope` là `content` hoặc `all`, hai trường sau là bản staging mà người bấm đang xem | 202; 403 `role` khi nhân viên gửi `all`; 409, 502, 503 theo bảng dưới |
 | `reorder` | `{ type, ids }`: mọi id chưa vào thùng rác của kiểu, theo thứ tự mới; card Advertising thêm `scope` (id sản phẩm chính), chỉ xếp card của sản phẩm đó | 200; 409 khi tập id khác hiện tại |
 | `retry-variant` | `{ key }` của một biến thể `error` | 202, biến thể về `pending` |
 | `resume-publish`, `rebuild` | `{}` | 200, 202 |
-| `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status`, `draft-list` | query | 200; `draft-list` trả `[{ type, id, name, changes, updatedAt }]` nháp của người gọi; `account-list` kèm `revokePending` và `drafts` (số nháp của dòng); `get` kèm `draft` (`{ baseVersion, rev, body, updatedAt }` của người gọi hoặc `null`), `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp); `build-status` trả `paused`, `dispatchError`, `lastSaveAt`, `stagingBehind`, `held`, `cronAt`, `cronStale`, `deployments` (10 dấu staging), `runs`, `rollbackRuns`, `tokenExpiresAt`, `backupAt`, và `accessDrift` (chỉ owner) |
-| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `data` của mọi News và công trình `published` cho preview; thay đổi kể từ lần phát hành trước |
+| `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status`, `draft-list` | query | 200; `draft-list` trả `[{ type, id, name, changes, updatedAt }]` nháp của người gọi; `account-list` kèm `revokePending` và `drafts` (số nháp của dòng); `get` kèm `draft` (`{ baseVersion, rev, body, updatedAt }` của người gọi hoặc `null`), `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp); `build-status` trả `paused`, `dispatchError`, `lastSaveAt`, `stagingBehind`, `held`, `cronAt`, `cronStale`, `deployments` (10 dấu staging), `cmsLive`, `staging`, `live`, `releaseBlock`, `releases` (10 dấu phát hành), `liveJob` (xem dưới), `runs`, `rollbackRuns`, `tokenExpiresAt`, `backupAt`, và `accessDrift` (chỉ owner) |
+| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `data` của mọi News và công trình `published` cho preview; `release-changes` trả `{ since, until, truncated, items, codeChanged }` (xem dưới) |
 | `media-file` | `?id=` | Byte bản gốc cho người đã đăng nhập, dùng cho xem trước; kèm `nosniff` và CSP `sandbox` |
 | `snapshot`, `media-original` | chỉ service token | R2; byte bản gốc kèm `X-Hash` |
 
@@ -248,9 +248,41 @@ mới gỡ khỏi chính sách Access. `list` nhận `status=trashed` và trả 
 `trashed_at`, nên không cần đọc nhật ký); `audit-log` lọc theo `email`, `command`. `reorder` ghi mọi `position` bằng một câu
 `UPDATE` (nguyên tử, không giới hạn số câu của D1; câu đó kiểm lại tập id nên tập đổi giữa lúc đọc và ghi thì 409, không ghi
 gì), không tăng `version`; khi tập có bản ghi `published` thì đặt `build_wanted` và ghi `settings.last_save_at` để
-`build-status` tính `lastSaveAt` và `stagingBehind` (lần lưu mới hơn bản chụp của dấu staging mới nhất và đã quá 10 phút
-chưa được dựng); card Advertising giữ đúng các `position` mà card của sản phẩm đó đang chiếm. `build-status` giữ phần đọc GitHub 30 giây trong Cache API. `trash` một card Advertising làm cụm thiếu loại khung thì 409
+`build-status` tính `lastSaveAt`; card Advertising giữ đúng các `position` mà card của sản phẩm đó đang chiếm. `build-status` giữ phần đọc GitHub 30 giây trong Cache API. `trash` một card Advertising làm cụm thiếu loại khung thì 409
 `pool-min` kèm `missing` (các cụm mất loại khung); `purge` media mà site chính còn dùng thì 409 `live-on-production`.
+
+**Phát hành.** Worker đọc `/build-info.json` của staging và site chính qua hai service binding `SITE_STAGING`, `SITE_LIVE` (không qua
+tên miền nên không gặp Cloudflare Access; `pnpm cms:dev` không có hai binding này, đọc ra `null`). Bản đích: `all` lấy `commit` của
+staging, `content` lấy `commit` của site chính đang chạy, cả hai lấy `snapshotId` của staging. `release` dừng ở mã đầu tiên:
+
+| Thứ tự | Mã | Điều kiện |
+| --- | --- | --- |
+| 1 | 409 `cms-not-live` | `cms_live` khác `1` |
+| 2 | 409 `paused` | `publish_paused` là `1` |
+| 3 | 503 `staging-unreadable` | Không đọc được staging, hoặc bản đó thiếu `commit`, `snapshotId` |
+| 4 | 409 `staging-changed` | `snapshotId` khác bản staging đang chạy; với `all` thì cả `commit` |
+| 5 | 409 `staging-behind` | `build_wanted` khác `build_sent`, hoặc run `build_run` chưa xong |
+| 6 | 409 `staging-failed` | Run `build_run` kết thúc `failure`, `timed_out`, `startup_failure` và `snapshotAt` của staging không mới hơn lúc run đó được tạo |
+| 7 | 503 `live-unreadable` | Chỉ `content`: không đọc được site chính. `all` bỏ qua cả dòng 8, vì phát hành lại cùng một bản không gây hại |
+| 8 | 409 `already-released` | Site chính đang chạy đúng bản đích |
+| 9 | 409 `needs-code` | Chỉ `content`: `contract` của hai bản khác nhau, hoặc site chính thiếu `contract`, `commit` hay `snapshotId` |
+| 10 | 409 `release-running` | Run của `live_job` chưa kết thúc; không có `runId` hoặc không đọc được GitHub thì coi là đang chạy trong 30 phút |
+
+Qua hết thì `live_job` được ghi bằng một câu có điều kiện "giá trị còn đúng như lúc đọc", cùng batch với dòng nhật ký, nên hai lần
+bấm cùng lúc chỉ một lần qua. Gọi GitHub không được thì xóa khóa và trả 502 `dispatch`. Không đọc được run dựng thì không chặn:
+workflow kiểm lại trước khi deploy (R6). `releaseBlock` là `{ content, all }`, mỗi trường là mã đầu tiên đang chặn (trừ
+`staging-changed`) hoặc `null`, tính bằng cùng hàm với `release`.
+
+`liveJob` là `null` hoặc `{ kind, scope, phase, reason, by, at, url }`. `phase` là `running`, `done` (run xanh, hoặc site chính đang
+chạy đúng bản đã gửi dù một bước sau deploy lỗi) hoặc `failed`. `reason` của `failed`: tên bước dừng ở R6 (`staging-changed`, `ci-red`,
+`snapshot-changed`), `cancelled` khi run bị hủy, `unknown` khi hết 30 phút mà không đọc được run, còn lại là `build`.
+
+`stagingBehind` là `true` khi gọi dựng bị lỗi, khi `staging-failed`, hoặc khi run dựng đã tạo quá 10 phút mà chưa xong. Không so giờ
+lưu với dấu deployment: một lần lưu không đổi nội dung thì lần dựng bị bỏ qua và không có dấu mới.
+
+`release-changes`: `since`, `until` là `snapshotAt` của site chính và staging; `items` lấy từ `changesSince`
+([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)); `codeChanged` là `true` khi hai bản khác `commit`. Site chính chưa
+từng dựng từ CMS thì `since` là `null`, `items` rỗng. Không đọc được bản nào thì 503 với mã của bản đó.
 
 ## Giao diện và dữ liệu
 
@@ -278,12 +310,12 @@ Trang tạm có style riêng, không theo [hệ giao diện CMS](cms-ui-system.m
 | R4 | `node --test tests/tooling/wrangler-config.test.mjs` |
 | R5 | `node --test tests/cms/build-variants.test.mjs tests/worker/variants.test.mjs tests/worker/media.test.mjs` |
 | R6 | `tests/tooling/fetch-snapshot.test.mjs` (bản chụp chia trang, 423, 500, bỏ qua bản trùng), `tests/tooling/deploy-marker.test.mjs` (khóa dấu deployment, dấu phát hành), `tests/tooling/wrangler-config.test.mjs` (khi nào lấy bản chụp, ghi dấu), `tests/tooling/release-workflow.test.mjs` (từng bước dừng của lần phát hành), `tests/tooling/content-rules-hash.test.mjs` (`contract`); còn một lần đo thật trên CI |
-| R7 | `pnpm qa:worker` (`node --test tests/worker/*.test.mjs`); lệnh của [tài khoản CMS](cms-account.md) theo bảng Kiểm tra của spec đó |
+| R7 | `pnpm qa:worker` (`node --test tests/worker/*.test.mjs`; phát hành: `tests/worker/release.test.mjs`); lệnh của [tài khoản CMS](cms-account.md) theo bảng Kiểm tra của spec đó |
 
 ## Gate còn mở
 
 Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
 biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
-Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2), lệnh `release` và
+Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2) và lệnh
 `rollback` đích `production` của Worker (R6).
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.

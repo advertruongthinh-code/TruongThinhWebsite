@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mediaRefs } from "../../src/cms/media-ref.ts";
-import { isStagingBehind } from "../../src/worker/commands/build-status.ts";
 import { COMMANDS } from "../../src/worker/router.ts";
 import { seededEnv } from "./worker-env.mjs";
 
@@ -114,32 +113,16 @@ test("context returns the data of published news and projects as the build reads
   assert.deepEqual(reply.body.projects[0], JSON.parse(t.one("SELECT data FROM records WHERE type = 'project' AND status = 'published' ORDER BY position, id LIMIT 1").data));
 });
 
-test("build-status lists held records and says when staging lags the last save or reorder", async () => {
+test("build-status lists held records and the time of the last save or reorder", async () => {
   const t = seededEnv();
   const project = t.one("SELECT id, name FROM records WHERE type = 'project' ORDER BY position LIMIT 1");
   t.DB.sqlite.prepare("UPDATE records SET pending = 2 WHERE type = 'project' AND id = ?").run(project.id);
   t.env.MEDIA_PUBLIC = { list: async () => ({ objects: [] }), get: async () => null };
   const first = (await t.call("build-status")).body;
   assert.deepEqual(first.held, [{ type: "project", id: project.id, name: project.name, pending: 2 }]);
-  assert.equal(first.stagingBehind, true, "no deployment yet");
-  const marker = { snapshotAt: "2026-11-23T00:00:00.000Z" };
-  t.env.MEDIA_PUBLIC = { list: async () => ({ objects: [{ key: "deploys/1.json" }] }), get: async () => ({ json: async () => marker }) };
-  assert.equal((await t.call("build-status")).body.stagingBehind, false, "seed is older than the snapshot");
+  assert.equal(first.stagingBehind, false, "no build is wanted, failed or late (release.test.mjs has those cases)");
   const ids = t.all("SELECT id FROM records WHERE type = 'client-logo' ORDER BY position").map((row) => row.id).reverse();
   assert.equal((await t.call("reorder", { type: "client-logo", ids })).status, 200);
   const after = (await t.call("build-status")).body;
   assert.equal(after.lastSaveAt, t.one("SELECT value FROM settings WHERE key = 'last_save_at'").value);
-  assert.equal(after.stagingBehind, false, "a reorder just now still has 10 minutes to reach staging");
-  t.DB.sqlite.exec("UPDATE settings SET value = '2026-11-23T00:05:00.000Z' WHERE key = 'last_save_at'");
-  assert.equal((await t.call("build-status")).body.stagingBehind, true, "saved after the snapshot and not built since");
-});
-
-test("stagingBehind: a save after the snapshot counts once it is 10 minutes old, however close to the snapshot it was", () => {
-  const deployments = [{ snapshotAt: "2026-11-23T10:00:00.000Z" }];
-  const at = (time) => Date.parse(`2026-11-23T${time}Z`);
-  assert.equal(isStagingBehind("2026-11-23T10:05:00.000Z", deployments, at("10:14:00")), false);
-  assert.equal(isStagingBehind("2026-11-23T10:05:00.000Z", deployments, at("10:16:00")), true);
-  assert.equal(isStagingBehind("2026-11-23T09:59:00.000Z", deployments, at("12:00:00")), false);
-  assert.equal(isStagingBehind(null, deployments, at("12:00:00")), false);
-  assert.equal(isStagingBehind("2026-11-23T09:00:00.000Z", [], at("12:00:00")), true);
 });

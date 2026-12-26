@@ -2,7 +2,7 @@
 // and pauses publishing until resume-publish. The Worker only dispatches rollback.yml; the Cloudflare token stays in GitHub.
 import { dispatchWorkflow } from "../dispatch.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
-import { readDeployments } from "./build-status.ts";
+import { readMarkers } from "./build-status.ts";
 import type { Command } from "../command.ts";
 
 const VERSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -13,7 +13,7 @@ export default {
   async run(request, env, _ctx, actor) {
     const { versionId } = await readJson(request);
     if (typeof versionId !== "string" || !VERSION_ID.test(versionId)) throw new HttpError(400, { error: "shape" });
-    const deployments = await readDeployments(env);
+    const deployments = await readMarkers(env, "deploys");
     // The newest marker is what staging already runs; a rollback goes to an older one only.
     if (!deployments.slice(1).some((marker) => marker.versionId === versionId)) throw new HttpError(400, { error: "version" });
     await env.DB.batch([
