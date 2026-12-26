@@ -24,6 +24,7 @@ tests:
   - tests/site/route-veil-header.e2e.mjs
   - tests/site/route-header-state.e2e.mjs
   - tests/site/projects-back-scroll.e2e.mjs
+  - tests/site/back-forward.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-reel.e2e.mjs
   - tests/site/soft/header-reel.e2e.mjs
@@ -32,7 +33,7 @@ tests:
   - tests/site/bfcache-restore.e2e.mjs
   - tests/site/leave-back-scroll.e2e.mjs
   - tests/site/soft/zalo-disc-size.e2e.mjs
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Shell website
@@ -174,7 +175,7 @@ kết thúc đúng trạng thái theo vị trí cuộn (quá 100px là `is-colla
 Mạng chậm giữ veil tới khi mount xong, nhưng không chờ mãi một file treo (không lỗi, cũng không về) (owner 2026-12-24: "cần có cơ chế thoát deadlock"):
 script chưa chạy tới `claim()` sau 15s thì `fail()` như script lỗi; mount hoặc catalog của route mềm quá 10s thì veil mở với phần đã có, phần còn lại vào khi file về
 (container mang `data-mount-late` tới lúc đó); `document.fonts.ready` chờ thêm tối đa 3s sau mount, chữ hiện bằng font dự phòng. Trang sản phẩm khi đó hiện khối chữ và ảnh tĩnh của card
-(`.masonry-card-static`). File tới muộn thì trang tự hoàn chỉnh, không cần tải lại; file lỗi muộn thì đi đường mount lỗi ở trên. Các giới hạn tính theo thời gian, không phân biệt treo với mạng rất chậm (400 kbps vẫn trong giới hạn). CSS treo thì trình duyệt chưa vẽ gì, ngoài tầm của cơ chế này.
+(`.masonry-card-static`, bình thường CSS ẩn khi có JavaScript, [media-seo R2](media-seo.md)). File tới muộn thì trang tự hoàn chỉnh, không cần tải lại; file lỗi muộn thì đi đường mount lỗi ở trên. Các giới hạn tính theo thời gian, không phân biệt treo với mạng rất chậm (400 kbps vẫn trong giới hạn). CSS treo thì trình duyệt chưa vẽ gì, ngoài tầm của cơ chế này.
 Trang từ bfcache: đóng menu, gỡ veil; route mềm còn dở lúc rời (Barba còn `isRunning`) thì chạy tiếp tới trang đích, không gỡ giữa chừng (card #1658).
 
 ```gherkin
@@ -194,13 +195,14 @@ And khi file về thì khung sản phẩm thay khối tĩnh
 reduced motion, menu đóng, có thư viện; còn lại scroll native. Mọi trang dùng chung cấu hình này, parallax chỉ ở hero
 ([cảm giác cuộn](scroll-feel.md)). Qua 981px hai chiều thì hủy, dựng lại, giữ logical scroll tức thì (không theo
 `scroll-behavior: smooth`), nên kéo cửa sổ nhanh qua lại mốc này không về đầu trang. Navbar đang ẩn vì cuộn vẫn ẩn khi qua mốc này. Route mềm: Back/Forward khôi phục
-vị trí đã nhớ theo index history, mỗi entry vị trí riêng, cả Back lẫn Forward, PC và điện thoại; vị trí đặt khi trang đích
+vị trí đã nhớ theo khóa riêng của từng entry history (`navigation.currentEntry.key`; trình duyệt chưa có Navigation API thì theo index history), cả Back lẫn Forward, PC và điện thoại; vị trí đặt khi trang đích
 gắn dưới veil còn phủ kín, nên veil mở ra là trang đã đứng đúng chỗ, như Espacio (owner 2026-12-21: "phải back và next ngay
-đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Back/Forward lúc transition
-còn chạy không tải native (Barba mặc định tải lại, về đầu trang): giữ lượt history cuối cùng, chờ route đang chạy xong rồi
-chạy nó như route mềm, khôi phục vị trí như trên. Riêng khi đang ở lưới masonry (Advertising, Công trình) vẫn tải native:
-entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (route mềm hoãn lại ở đây làm
-route đang chạy đứng hình trong test `projects-back-scroll`, card #1700).
+đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Đúng từng px: trong lúc
+chuyển trang, `body.is-transitioning` tắt scroll anchoring, vì chữ phía trên đổi chiều cao lúc mount kéo trang lệch 14-141px (card #1875).
+Back/Forward lúc transition còn chạy không tải native (Barba mặc định tải lại, về đầu trang), kể cả ở lưới masonry (Advertising, Công trình):
+veil giữ kín hoặc phủ lại từ độ mờ đang có, trang của route đang chạy bị bỏ qua, rồi đi route mềm tới entry cuối cùng và khôi phục vị trí
+như trên (owner 2026-12-27: "Đi thẳng tới trang cuối"). Back/Forward trước khi `motion.js` chạy xong: URL đã đổi mà trang chưa đổi, nên `motion.js`
+so URL với URL document đã tải, khác nhau thì tải trang của URL đó dưới veil; URL và nội dung luôn khớp.
 Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục, đổi tối đa một lần mỗi lượt và chỉ khi trạng thái hai trang
 khác nhau: lúc trang đích gắn, Locomotive không được phát vị trí 0 tạm (navbar bung rồi thu; owner 2026-12-22: "mỗi lần back /
 next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL bỏ hash, trang bắt đầu ở
@@ -234,6 +236,18 @@ And giữa hai trang đều đã cuộn quá 100px, kích thước navbar không
 Given trang công trình cuộn 1500px, bấm link /commercial/
 When nhấn Back khi veil còn đang chạy
 Then không tải lại document; sau route đang chạy, trang công trình hiện lại ở 1500px
+```
+
+```gherkin
+Given / cuộn 900px, rồi /advertising-products/, rồi /news/, trên điện thoại hoặc PC
+When nhấn Back hai lần liền
+Then người xem chỉ thấy Tin tức rồi trang chủ, trang chủ ở đúng 900px
+```
+
+```gherkin
+Given / rồi /about/, tải lại /about/ trên mạng chậm
+When nhấn Back khi trang chưa tải xong
+Then URL là / và nội dung là trang chủ
 ```
 
 ### R9. Scrollbar
@@ -386,7 +400,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
 | R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs`, `first-load-parity.e2e.mjs` (file treo) |
-| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
+| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `back-forward.e2e.mjs` (bấm nhanh bỏ trang giữa, vị trí đúng px, Back khi đang tải), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
 | R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY` (soft: khoảng cách, cỡ icon), `shared-header-menu-p7.test.mjs` |
 | R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |

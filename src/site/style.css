@@ -310,6 +310,12 @@ body.is-transitioning .route-veil {
   pointer-events: auto;
 }
 
+/* Text above the viewport changes height while the page mounts (fitHeroLines, SplitText). Scroll anchoring would follow it and move
+   Back away from the old position (site-shell R8). */
+body.is-transitioning {
+  overflow-anchor: none;
+}
+
 /* Direct load keeps the header under the veil until it is revealed; a soft route keeps it above. */
 html.route-enter .site-header {
   z-index: 998;

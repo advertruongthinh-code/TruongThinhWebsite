@@ -1,6 +1,6 @@
 // Back from a project detail page returns the Projects grid to the same scroll and the same card position
-// (projects R2, like the Advertising grid). Covers Back while the route transition still runs, where Barba falls
-// back to a native load, and Back after the transition settled (soft Barba route).
+// (projects R2, like the Advertising grid). Covers Back while the route transition still runs (site-shell R8) and
+// Back after the transition settled.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/projects-back-scroll.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -59,6 +59,8 @@ try {
       await page.goBack();
       await page.waitForURL((url) => url.pathname === "/projects/", { timeout: 10000 });
       await gridReady(page);
+      // Until the held Back runs, the old grid still lies under the veil and would be measured instead of the restored one.
+      await page.waitForFunction(() => !window.barba?.transitions?.isRunning && !document.body.classList.contains("is-transitioning"), null, { timeout: 15000 });
       // Wait for the restore to land; on timeout the asserts below report where it ended.
       await page.waitForFunction((/** @type {any[]} */ [href, y, top]) => {
         const card = [...document.querySelectorAll("[data-masonry-item]")].find((node) => node.querySelector("a")?.getAttribute("href") === href);

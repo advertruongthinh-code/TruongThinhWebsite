@@ -15,6 +15,8 @@ return Object.freeze({
   // Desktop layout and smooth scroll from this width; Locomotive takes the number.
   desktopMin: 981,
   desktop: matchMedia("(min-width: 981px)"),
+  // Back or Forward pressed while the page still loads moves the address bar without a new document; motion.js compares.
+  loadedUrl: location.href,
   // Script motion plays when GSAP is loaded and the reader has not asked for less motion.
   reduced: () => reduced,
   animate: () => typeof (/** @type {any} */ (window)).gsap !== "undefined" && !reduced,

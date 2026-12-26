@@ -40,8 +40,8 @@ export const advertisingCrumbs = (locale, trail) => [["Trường Thịnh", homeP
 export const sloganPatch = [/<h1 id="page-title"([^>]*)>([\s\S]*?)<\/h1>/, '<p id="page-title" class="hero-title"$1>$2</p>', "slogan"];
 
 // Card page (media-seo R1, R2, R4, R6): the root page template carrying the name, description, all card media in HTML (AI bots do not
-// run JS), JSON-LD and absolute URLs on the real domain so Google Images and AI bots lead back to the right card. The script right after the
-// static block hides it when JS is on because the runtime builds detail with the same content by path.
+// run JS), JSON-LD and absolute URLs on the real domain so Google Images and AI bots lead back to the right card. detail.css hides the
+// static block when JS is on because the runtime builds detail with the same content by path.
 export const cardUrl = (locale, card) => `${PUBLIC_ORIGIN}${cardHref(locale, card)}`;
 const coverOf = (card) => card.mediaItems.find(({ id }) => id === card.coverMediaId) ?? card.mediaItems[0];
 export const mediaImage = (item) => (item.kind === "video" ? item.posterSrc : item.src);
@@ -61,7 +61,6 @@ const renderCardStatic = (card, pages) => {
     }),
     `<p>${listPages.map(pageLink).join(" ")}</p>`,
     "</article>",
-    "<script>document.currentScript.previousElementSibling.hidden = true;</script>",
   ].join("");
 };
 // Every image is an ImageObject (video takes its poster); creator and creditText suffice for Google Image metadata.

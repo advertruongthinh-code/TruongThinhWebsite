@@ -257,6 +257,12 @@ body.is-transitioning .route-veil {
   pointer-events: auto;
 }
 
+/* Text above the viewport changes height while the page mounts (fitHeroLines, SplitText). Scroll anchoring would follow it and move
+   Back away from the old position (site-shell R8). */
+body.is-transitioning {
+  overflow-anchor: none;
+}
+
 /* Direct load keeps the header under the veil until it is revealed; a soft route keeps it above. */
 html.route-enter .site-header {
   z-index: 998;
@@ -8675,6 +8681,12 @@ body.is-detail .masonry-section {
    the footer slides off screen (CLS 0,44, issue #649). Keep the footer below the viewport edge from the first paint. */
 body.is-detail .page-shell > main {
   min-height: 100vh;
+}
+
+/* With JavaScript on (head-inline.js sets media-gate) the photo view shows the same content. An inline script here would not run in a
+   page that arrives through a soft route (#1875). */
+.media-gate .masonry-card-static {
+  display: none;
 }
 
 /* While a hung file keeps the runtime from showing the photo view, the card's static text and photos stand in (site-shell R7). */
