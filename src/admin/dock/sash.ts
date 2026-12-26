@@ -1,5 +1,4 @@
-// Drag to hide, keys on a sash and the pull on an edge that is off (cms-layout R5, R15), on Dockview's own sashes: at the press the
-// smallest sizes are taken away, Dockview moves the sash, and this file only reads sizes. The way back and the keys replay pointer
+// Drag to hide and keys on a sash (cms-layout R15), on Dockview's own sashes: at the press the smallest sizes are taken away, Dockview moves the sash, and this file only reads sizes. The way back and the keys replay pointer
 // events into the same drag, so run editor.e2e.mjs again after every Dockview upgrade.
 import type { DockviewApi, DockviewGroupPanel } from "dockview";
 import { fade, isHiding } from "./rules.ts";
@@ -12,6 +11,8 @@ export interface SashRules {
   max: (groups: Groups, wide: boolean) => number;
   canHide: (groups: Groups) => boolean;
   name: (groups: Groups) => string;
+  /** True: the caller moves this sash itself, as it does for the left edge (R5). */
+  takes: (before: Groups, after: Groups, down: PointerEvent) => boolean;
   start: () => void;
   /** The area goes; `into` is what lies on the other side of the sash. No pointer: hidden with the keyboard. */
   hide: (groups: Groups, into: Groups, pointer: PointerEvent | null) => void;
@@ -105,6 +106,7 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
     const found = read(sash);
     if (!found) return;
     const { wide, areas, others } = found;
+    if (rules.takes(areas[0].groups, areas[1].groups, down)) return down.stopImmediatePropagation();
     const [x, y] = middle(sash);
     const grip = wide ? down.clientX - x : down.clientY - y;
     const along = (delta: number): Point => (wide ? [down.clientX + delta, down.clientY] : [down.clientX, down.clientY + delta]);
@@ -242,17 +244,22 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
   return { sync, stop: () => stop() };
 }
 
-/** A press on the strip of an edge that is off (R5): `open` once the pointer moves, then its sash follows the pointer. */
-export function pullEdge(down: PointerEvent, open: () => HTMLElement | undefined) {
+/** Follows a drag from `down`: `move` gets the way since then once it is a drag, `end` runs at the release of one. Returns what ends it early. */
+export function followPointer(down: PointerEvent, box: HTMLElement, move: (x: number) => void, end: () => void) {
   const gone = new AbortController();
-  document.addEventListener("pointermove", (event) => {
-    if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < 4) return;
-    gone.abort();
-    const sash = open();
-    if (!sash) return;
-    const [clientX, clientY] = middle(sash);
-    sash.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX, clientY, pointerId: event.pointerId }));
-    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: event.clientX, clientY: event.clientY }));
+  let moved = false;
+  window.addEventListener("pointermove", (event) => {
+    const x = event.clientX - down.clientX;
+    if (!moved && down.pointerId) { // a key replays a drag without a pointer, and its steps may be short
+      if (Math.abs(x) < 4) return;
+      box.setPointerCapture(down.pointerId); // not at the press: the button under the pointer would get no click
+    }
+    moved = true;
+    move(x);
   }, { signal: gone.signal });
-  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => gone.abort(), { signal: gone.signal });
+  window.addEventListener("pointerup", () => {
+    gone.abort();
+    if (moved) end();
+  }, { signal: gone.signal });
+  return gone;
 }

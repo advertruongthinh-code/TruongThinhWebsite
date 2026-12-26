@@ -22,9 +22,9 @@
   --dv-active-sash-color: var(--resize);
   --dv-active-sash-transition-delay: 0ms;
   --dv-active-sash-transition-duration: 60ms;
-  --dv-drag-over-background-color: var(--hover);
-  --dv-drag-over-border-color: color-mix(in srgb, var(--ink) 20%, transparent);
-  --dv-drag-over-border: 1px dashed var(--dv-drag-over-border-color);
+  --dv-drag-over-background-color: transparent; /* tab-drag.ts draws what a drag shows */
+  --dv-drag-over-border-color: transparent;
+  --dv-drag-over-border: 0;
   --dv-edge-dock-indicator-color: var(--resize);
   --dv-edge-drop-strip-size: 8px;
   --dv-icon-hover-background-color: var(--hover);
@@ -50,15 +50,18 @@
   --dv-overlay-z-index: 999;
 }
 
-/* Frame: strip, outer dock, strip. Hiding an edge leaves its strip, turning it off takes the strip away too (cms-layout R5). */
-/* sash.ts and Dock.tsx set these four on the element that needs them. */
-.dock { --least: 0px; --fade: 1; --cut: none; --over: 0; }
+/* Frame: the strip of the left edge while that is folded, then the outer dock (cms-layout R5). */
+/* sash.ts, Dock.tsx and controller.ts set these on the element that needs them. */
+.dock { --least: 0px; --fade: 1; --cut: none; --rows: 1; --room: 0px; }
 .dock { position: absolute; inset: var(--bar) 0 0 0; display: flex; overflow: hidden; }
 .dock[hidden] { display: none; }
 .dock-outer { position: relative; flex: 1; min-width: 0; }
 .dock-centre { display: flex; flex-direction: column; height: 100%; }
 .dock-inner { flex: 1; min-height: 0; }
-.dock[data-left="off"] > .dock-strip--left, .dock:is([data-right="off"], [data-right="none"]) > .dock-strip--right, .dock:is([data-bottom="open"], [data-bottom="none"]) .dock-bottom { display: none; }
+.dock:not([data-left="strip"]) > .dock-strip { display: none; }
+/* The left edge is dragged through its states: the pointer runs over other parts, also the preview. */
+.dock.is-sliding { cursor: col-resize; user-select: none; }
+.dock.is-sliding iframe { pointer-events: none; }
 
 /* ---------- Tabs ---------- */
 .dockview-theme-tt .dv-tabs-and-actions-container { padding: 0 6px 0 4px; border-bottom: 1px solid var(--line-soft); }
@@ -71,7 +74,7 @@
 .dock-tab-slot, .dock-tab { height: 100%; }
 .dock-tab { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 9px; }
 .dock-tab__icon { position: relative; display: grid; }
-.dock-tab .dock-tab__icon > .ui-icon, .dock-strip .ui-icon { width: var(--icon-l); height: var(--icon-l); }
+.dock-tab .dock-tab__icon > .ui-icon, :is(.dock-tabs, .dock-foot) .ui-icon { width: var(--icon-l); height: var(--icon-l); }
 .dock-tab[data-others] .dock-tab__icon > .ui-icon { color: var(--warn-text); } /* someone else edits it: the sign stands in the place of the icon */
 /* The record's status: a full dot when it is on the site, a ring while it is a draft; the tooltip and the description say it in words. */
 .dock-tab__icon > i { position: absolute; right: -2px; bottom: -1px; box-sizing: content-box; width: 4px; height: 4px; border: 2px solid var(--warn-text); border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--paper); }
@@ -91,30 +94,30 @@
 
 /* ---------- Edges ---------- */
 .dockview-theme-tt .dv-groupview:is([data-edge="left"], [data-edge="right"], [data-edge="bottom"]) { --dv-group-view-background-color: var(--card); --dv-tabs-and-actions-container-background-color: var(--card); }
-/* The strip has the tabs of a side edge, its head the name of the panel. The empty part of the head still takes a drop. */
-.dv-groupview:is([data-edge="left"], [data-edge="right"]) > .dv-tabs-and-actions-container { padding-left: 12px; }
-.dv-groupview:is([data-edge="left"], [data-edge="right"]) > .dv-tabs-and-actions-container > :is(.dv-scrollable, .dv-tabs-container, .dv-left-actions-container) { display: none; }
-.dockview-theme-tt .dv-pre-actions-container { display: flex; align-items: center; min-width: 0; }
-.dock-edge-title { margin: 0; overflow: hidden; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
+/* A left group has a row for each panel at its head, the last one also the foot (R5). controller.ts sets --rows and the attributes. */
+.dv-groupview[data-edge="left"] > .dv-tabs-and-actions-container { height: calc(var(--rows) * 34px + 11px); padding: 6px; }
+.dv-groupview[data-edge="left"] > .dv-tabs-and-actions-container > :is(.dv-scrollable, .dv-tabs-container, .dv-left-actions-container, .dv-right-actions-container) { display: none; }
+.dv-groupview[data-edge="left"] .dv-void-container { flex: none; }
+.dockview-theme-tt .dv-groupview[data-edge="left"] .dv-pre-actions-container { flex: 1; min-width: 0; }
+.dv-groupview:not([data-edge="left"]) .dv-pre-actions-container { display: none; }
+.dock-head { width: 100%; }
+.dv-groupview[data-foot] { position: relative; }
+.dv-groupview[data-foot] > .dv-content-container { margin-bottom: 77px; }
+.dv-groupview:not([data-foot]) > .dock-foot { display: none; }
 
-.dock-strip { display: flex; flex: none; background: var(--card); }
-/* The buttons of the strip itself, not the rows of a card. */
-.dock-strip > div > button { flex: none; border: 0; border-radius: var(--radius); background: none; color: var(--ink); transition: background-color 120ms ease-out; }
-.dock-strip > div > button:hover { background: var(--hover); }
-.dock-strip > div > button:is(:active, [aria-selected="true"]) { background: var(--selected); }
-.dock-strip > div > button:focus-visible { outline-offset: -2px; }
-.dock-strip > [role="tablist"] { display: flex; gap: 2px; }
-.dock-strip:is(.dock-strip--left, .dock-strip--right) { flex-direction: column; align-items: center; gap: 14px; width: 52px; padding: 4px 0 8px; overflow: hidden auto; scrollbar-width: none; }
-.dock-strip:is(.dock-strip--left, .dock-strip--right) > [role="tablist"] { flex-direction: column; }
-.dock-strip:is(.dock-strip--left, .dock-strip--right) > div > button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
-.dock-strip--left { border-right: 1px solid var(--line-soft); }
-.dock-strip--right { border-left: 1px solid var(--line-soft); }
+.dock-strip { display: flex; flex: none; flex-direction: column; width: 52px; padding: 6px 0 8px; overflow: hidden auto; border-right: 1px solid var(--line-soft); background: var(--card); scrollbar-width: none; }
+/* The buttons themselves, not the rows of a card. */
+:is(.dock-tabs > div, .dock-foot) > button { display: flex; flex: none; align-items: center; gap: 10px; width: 100%; height: var(--control); padding: 0 8px; border: 0; border-radius: var(--radius); background: none; color: var(--ink); font: var(--type-body); text-align: left; transition: background-color 120ms ease-out; }
+:is(.dock-tabs > div, .dock-foot) > button:hover { background: var(--hover); }
+:is(.dock-tabs > div, .dock-foot) > button:is(:active, [aria-selected="true"]) { background: var(--selected); }
+:is(.dock-tabs > div, .dock-foot) > button:focus-visible { outline-offset: -2px; }
+:is(.dock-tabs, .dock-foot) button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-tabs > [role="tablist"] { display: grid; gap: 2px; }
+.dock-strip > .dock-tabs { display: grid; gap: 14px; }
+.dock-strip :is(.dock-tabs > div, .dock-foot) { justify-items: center; }
+.dock-strip :is(.dock-tabs > div, .dock-foot) > button { justify-content: center; width: 32px; padding: 0; }
 .dock-foot { display: grid; gap: 2px; margin-top: auto; }
-.dock-bottom { position: relative; flex: none; }
-.dock[data-bottom="strip"] .dock-bottom { height: 28px; }
-.dock-strip--bottom { align-items: center; height: 28px; padding: 0 6px; overflow: auto hidden; scrollbar-width: none; border-top: 1px solid var(--line); }
-.dock-strip--bottom > div > button { height: 24px; padding: 0 8px; font: var(--type-body); white-space: nowrap; }
-.dock-strip--bottom > [role="tablist"] ~ [role="tablist"]::before { content: ""; align-self: center; width: 1px; height: 16px; margin: 0 6px; background: var(--line-soft); }
+.dock-foot--rows { position: absolute; inset: auto 0 0; padding: 5px 6px 6px; border-top: 1px solid var(--line-soft); }
 
 /* The card of a strip icon (cms-layout R5): the floating layer of a menu, with a head. */
 .dock-peek { width: 320px; }
@@ -128,15 +131,12 @@
 .dock-peek li > button:is(:active, [aria-current]) { background: var(--selected); }
 .dock-peek li > button:focus-visible { outline-offset: -2px; }
 
-.dock-zone { position: absolute; z-index: 100; padding: 0; border: 0; background: none; touch-action: none; }
-.dock-zone--left { inset: 0 auto 0 0; width: 12px; cursor: col-resize; }
-.dock-zone--right { inset: 0 0 0 auto; width: 12px; cursor: col-resize; }
-.dock-zone--bottom { inset: auto 0 0; height: 12px; cursor: row-resize; }
-.dock-zone::after { content: ""; position: absolute; background: var(--resize); opacity: 0; transition: opacity 60ms ease-out; }
+/* On the line of the strip, or at the window's side when the edge is off. */
+.dock-zone { position: absolute; z-index: 100; inset: 0 auto 0 46px; width: 12px; padding: 0; border: 0; background: none; cursor: col-resize; touch-action: none; }
+.dock-zone[data-off] { left: 0; }
+.dock-zone::after { content: ""; position: absolute; inset: 0 auto 0 5px; width: 1px; background: var(--resize); opacity: 0; transition: opacity 60ms ease-out; }
+.dock-zone[data-off]::after { left: 0; }
 .dock-zone:is(:hover, :focus-visible)::after { opacity: 1; }
-.dock-zone--left::after { inset: 0 auto 0 0; width: 1px; }
-.dock-zone--right::after { inset: 0 0 0 auto; width: 1px; }
-.dock-zone--bottom::after { inset: auto 0 0; height: 1px; }
 .dock-zone:focus-visible { outline-offset: -2px; }
 
 /* ---------- Sashes and hiding (cms-layout R15) ---------- */
@@ -171,21 +171,34 @@
 .dock-pill { padding: 2px 8px; border-radius: 999px; background: var(--danger-fill); color: var(--on-danger-fill); font: var(--type-body); white-space: nowrap; }
 .dock-pill.is-hiding { opacity: 1; }
 
-/* ---------- Drops (cms-layout R4) ---------- */
-.dockview-theme-tt .dv-drop-target-selection { border-radius: 12px; }
-.dock.is-dragging iframe { pointer-events: none; }
-.dock-band { position: absolute; z-index: 1001; border: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 12px; background: linear-gradient(var(--hover), var(--hover)) var(--pop); }
-.dock-band::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--selected); opacity: var(--over); transition: opacity 120ms ease-out; }
-.dock-band--left { inset: 8px auto 8px 8px; width: 64px; }
-.dock-band--right { inset: 8px 8px 8px auto; width: 64px; }
-.dock-band--bottom { inset: auto 60px 8px; height: 64px; }
-.dock-strip[data-takes] { outline: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); outline-offset: -4px; background: linear-gradient(var(--hover), var(--hover)) var(--card); }
-.dock-strip [data-mark] { position: relative; overflow: visible; }
-.dock-strip [data-mark]::after { content: ""; position: absolute; border-radius: 1px; background: var(--resize); }
-.dock-strip:is(.dock-strip--left, .dock-strip--right) [data-mark]::after { inset: -2px 0 auto; height: 2px; }
-.dock-strip:is(.dock-strip--left, .dock-strip--right) [data-mark="after"]::after { inset: auto 0 -2px; }
-.dock-strip--bottom [data-mark]::after { inset: 0 auto 0 -2px; width: 2px; }
-.dock-strip--bottom [data-mark="after"]::after { inset: 0 -2px 0 auto; }
+/* ---------- Dragging a tab (cms-layout R4) ---------- */
+/* tab-drag.ts: the tab lies in .dock-holder while it is off its place, and the others slide by `translate`. */
+.dock { --tab-move: 200ms cubic-bezier(0.2, 0, 0, 1); }
+.dock.is-dragging { cursor: grabbing; user-select: none; }
+.dock.is-dragging :is(iframe, .dockview-theme-tt *, .dock-strip *) { pointer-events: none; }
+.dock:is(.is-dragging, .is-settling) [data-tab-panel-id] { transition: translate var(--tab-move); }
+.dock [data-tab-panel-id][data-lifted] { opacity: 0; }
+.dock.is-dragging .dv-scrollbar { opacity: 0 !important; }
+.dv-tabs-and-actions-container[data-room] .dv-tabs-container { padding-inline-end: var(--room); }
+.dock-tabs > [role="tablist"][data-room] { padding-block-end: 34px; }
+.dock-holder { position: fixed; z-index: 1003; top: 0; left: 0; pointer-events: none; will-change: translate; }
+.dock-card { box-sizing: border-box; width: max-content; height: 32px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--pop); color: var(--ink); font: var(--type-body); box-shadow: var(--shadow-pop); transition: width var(--tab-move), box-shadow var(--tab-move), background-color var(--tab-move); }
+.dock-card[data-in="tabs"] { background: var(--paper); box-shadow: none; }
+.dock-card[data-in="rows"] { box-shadow: none; }
+.dock-card[data-in="rows"] > .dock-tab { gap: 10px; padding: 0 5px; }
+.dock-card .dock-tab { width: max-content; min-width: 100%; }
+/* The area that takes the tab looks like a selection on the canvas (cms-ui-system R8); only one is there at a time. */
+.dock-drop { pointer-events: none; animation: dock-drop 120ms ease-out; }
+.dock-drop { position: fixed; z-index: 1002; transition: left var(--tab-move), top var(--tab-move), width var(--tab-move), height var(--tab-move); }
+.dock-drop::before { content: ""; position: absolute; inset: 4px; border: 1.5px solid var(--resize); border-radius: var(--radius); background: var(--drop); }
+@keyframes dock-drop { from { opacity: 0; } }
+/* An edge that shows nothing: its icon in the middle of the side where it takes the tab. */
+.dock-room { position: absolute; z-index: 1001; display: grid; place-items: center; pointer-events: none; }
+.dock-room[data-edge="left"] { justify-items: start; }
+.dock-room[data-edge="right"] { justify-items: end; }
+.dock-room[data-edge="bottom"] { align-items: end; }
+.dock-room > span { display: grid; place-items: center; width: 40px; height: 40px; margin: 12px; border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); color: var(--ink); transition: opacity 120ms ease-out; }
+.dock-room[data-over] > span { opacity: 0; }
 
 /* ---------- Empty workspace (cms-layout R13) ---------- */
 .dock-watermark { height: 100%; }
@@ -199,11 +212,12 @@
 
 /* Forced colours paint every ground in the page's own: these are only a ground. */
 @media (forced-colors: active) {
-  .dockview-theme-tt .dv-sash.dv-sash::after, .dock-zone::after, .dock-strip [data-mark]::after, .dock-tab__end::before { forced-color-adjust: none; background: Highlight !important; }
+  .dockview-theme-tt .dv-sash.dv-sash::after, .dock-zone::after, .dock-tab__end::before { forced-color-adjust: none; background: Highlight !important; }
   .dockview-theme-tt .dv-view:not(:first-child)::before { forced-color-adjust: none; background: CanvasText !important; }
   .dock-pill { border: 1px solid; }
 }
 @media (prefers-reduced-motion: reduce) {
   .is-hiding:is(.dock-red, .dock-pill) { transition: none; }
-  .dockview-theme-tt, .dockview-theme-tt .dv-drop-target, .dockview-theme-tt .dv-drop-target-container { --dv-transition-duration: 0ms; }
+  .dockview-theme-tt { --dv-transition-duration: 0ms; }
+  .dock { --tab-move: 0ms; }
 }

@@ -3,7 +3,7 @@
 // A read never hands the saved JSON on: both docks are built again from the parts that pass, so Dockview gets only what it can load.
 import type { GroupviewPanelState, Orientation, SerializedDockview, SerializedGridObject, SerializedTabGroup } from "dockview";
 import { EDGES, PANELS, panelOf, type Edge, type Panel } from "./panels.ts";
-import { EDGE_MIN, EDGE_SPLIT, edgeMax, pinnedFirst, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
+import { EDGE_MIN, EDGE_SPLIT, edgeMax, FOLDED, pinnedFirst, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
 
 export const VERSION = 1;
 /** major.minor of the installed Dockview; a layout written by another one is not read. */
@@ -210,8 +210,8 @@ function fitEdges(edges: Edges, groups: Record<Edge, Leaf[]>, sizes: Record<Edge
   const wide = (edge: Edge) => (edges[edge].state === "open" && groups[edge].length > 0 ? sizes[edge] : 0);
   const fitted = { ...edges };
   if (wide("left") + wide("right") + WORKSPACE_MIN.width <= width) return fitted;
-  if (wide("right")) fitted.right = { ...edges.right, state: "strip" };
-  if (wide("left") + WORKSPACE_MIN.width > width) fitted.left = { ...edges.left, state: "strip" };
+  if (wide("right")) fitted.right = { ...edges.right, state: FOLDED.right };
+  if (wide("left") + WORKSPACE_MIN.width > width) fitted.left = { ...edges.left, state: FOLDED.left };
   return fitted;
 }
 
@@ -219,8 +219,8 @@ function readEdges(value: unknown, windowWidth: number): Edges {
   const saved = objectOf(value);
   const read = (edge: Edge): EdgeState => {
     const { state, closed } = objectOf(saved[edge]);
-    const first = edge === "bottom" || windowWidth < NARROW ? "strip" : "open";
-    return { state: state === "open" || state === "strip" || state === "off" ? state : first, closed: closed === "off" ? "off" : "strip" };
+    const first = edge === "bottom" || windowWidth < NARROW ? FOLDED[edge] : "open";
+    return { state: state === "open" || state === "off" ? state : state === "strip" ? FOLDED[edge] : first, closed: closed === "off" ? "off" : FOLDED[edge] };
   };
   return { left: read("left"), right: read("right"), bottom: read("bottom") };
 }

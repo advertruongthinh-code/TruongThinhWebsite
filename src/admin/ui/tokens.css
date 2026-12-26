@@ -36,6 +36,7 @@
   --en-text: light-dark(#5b3a9b, #c3aff0);
 
   --resize: #257de0;
+  --drop: color-mix(in srgb, var(--resize) 10%, transparent);
   --danger-fill: #d63435;
   --on-danger-fill: #ffffff;
 

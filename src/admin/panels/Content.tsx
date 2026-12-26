@@ -4,7 +4,7 @@ import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertisi
 import { recordKey } from "../../cms/draft-session.ts";
 import { EditingMark } from "../app/PresenceSlot.tsx";
 import type { Peek } from "../dock/EdgePeek.tsx";
-import { time } from "../dom.js";
+import { shortTime, time } from "../dom.js";
 import { drafts } from "../drafts.js";
 import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
@@ -220,7 +220,7 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
         const mark = !drag || drag.to === null ? "" : drag.to === index ? " is-drop-before" : drag.to === items.length && index === items.length - 1 ? " is-drop-after" : "";
         return (
           <li key={item.id} onDragOver={(event) => over(event, index)}>
-            <button type="button" className={`row${drag?.id === item.id ? " is-dragging" : ""}${mark}`} draggable={Boolean(order)}
+            <button type="button" title={[name, item.status === "draft" && "Nháp", updatedBy, time(updatedAt)].filter(Boolean).join("\n")} className={`row${drag?.id === item.id ? " is-dragging" : ""}${mark}`} draggable={Boolean(order)}
               aria-current={isOpenRecord(type, item.id) ? "true" : undefined}
               ref={(node) => {
                 if (!node || !order) return;
@@ -235,18 +235,12 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
               }}
               onDragEnd={() => setDrag(null)}>
               {order && <span className="row__handle" aria-hidden="true" />}
-              <span className="row__name" title={name}>{name}</span>
-              {isOpenRecord(type, item.id) && <EditingMark at={recordKey(type, item.id)} />}
-              <span className="row__line">
-                {item.status === "draft" && <Badge>Nháp</Badge>}
-                {item.pending > 0 && <Badge>Đang xử lý media</Badge>}
-                {item.variantError && <Badge tone="danger">Lỗi media</Badge>}
-                {drafts.sync(recordKey(type, item.id)) && <Badge tone="warn">Chưa lưu</Badge>}
-                {/* The email of the last editor (owner 2026-11-28) gives its room first; the time is never cut. */}
-                <span className="row__meta" title={[updatedBy, time(updatedAt)].filter(Boolean).join(" · ")}>
-                  <span className="row__who">{updatedBy}</span>{updatedBy && updatedAt && " · "}<span className="row__when">{time(updatedAt)}</span>
-                </span>
-              </span>
+              <span className="row__name">{name}</span>
+              {isOpenRecord(type, item.id) && <span className="row__mark"><EditingMark at={recordKey(type, item.id)} /></span>}
+              {/* One thing at the end of the line: what needs the user first, else the day. A draft also has its ring. */}
+              {item.status === "draft" && <span className="row__draft" role="img" aria-label="Nháp" />}
+              {item.variantError ? <Badge tone="danger">Lỗi media</Badge> : item.pending > 0 ? <Badge>Đang xử lý media</Badge>
+                : drafts.sync(recordKey(type, item.id)) ? <Badge tone="warn">Chưa lưu</Badge> : <span className="row__when">{shortTime(updatedAt)}</span>}
             </button>
           </li>
         );

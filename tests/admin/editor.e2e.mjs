@@ -42,16 +42,17 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   return page;
 }
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, `${name}.png`) });
-// The dock as "<area>: <tabs>", area = ws (workspace) or the edge, "[dải]" on its strip, "[tắt]" when off, "*" after a pinned tab.
+// The dock as "<area>: <tabs>", area = ws (workspace) or the edge, "[dải]" on its strip, "[tắt]" when off, "*" after a pinned tab. The right
+// and the bottom edge have no strip: off is what has no room.
 const layoutOf = (page) => page.evaluate(() => [...globalThis.document.querySelectorAll(".dock .dv-groupview")].filter((group) => !group.querySelector(".dock-centre") && group.querySelector(".dv-tab"))
   .filter((group) => group.querySelector(".dv-tab").dataset.tabPanelId !== "workspace")
-  .map((group) => `${group.dataset.edge || "ws"}${{ strip: "[dải]", off: "[tắt]" }[globalThis.document.querySelector(".dock").dataset[group.dataset.edge]] ?? ""}: `
+  .map((group) => `${group.dataset.edge || "ws"}${{ strip: "[dải]", off: "[tắt]" }[group.dataset.edge === "left" ? globalThis.document.querySelector(".dock").dataset.left : group.offsetWidth && group.offsetHeight ? "" : "off"] ?? ""}: `
     + [...group.querySelectorAll(".dv-tab")].map((tab) => tab.ariaLabel + (tab.querySelector("[data-pinned]") ? "*" : "")).join(","))
   .sort());
 const LEFT = "Nội dung,Media chọn nhanh";
 const RIGHT = "Thuộc tính,Nháp";
 const BOTTOM = "Kiểm tra hiển thị,Trạng thái,Nhật ký,Thùng rác";
-const DEFAULT_EDGES = [`bottom[dải]: ${BOTTOM}`, `left: ${LEFT}`, `right: ${RIGHT}`];
+const DEFAULT_EDGES = [`bottom[tắt]: ${BOTTOM}`, `left: ${LEFT}`, `right: ${RIGHT}`];
 const edgesOf = async (page) => (await layoutOf(page)).filter((line) => !line.startsWith("ws"));
 const boxOf = (page, edge, index = 0) => page.locator(`.dv-groupview[data-edge="${edge}"]`).nth(index).evaluate((node) => {
   const { left, top, right, bottom, width, height } = node.getBoundingClientRect();
@@ -59,8 +60,8 @@ const boxOf = (page, edge, index = 0) => page.locator(`.dv-groupview[data-edge="
 });
 const edgeSize = async (page, edge) => (await boxOf(page, edge))[edge === "bottom" ? "height" : "width"];
 const inWorkspace = (page) => page.locator(".dock-inner").evaluate((node) => Math.round(node.getBoundingClientRect().width));
-// An edge panel's icon on its strip, or its tab in the open bottom edge.
-const edgeTab = (page, name) => page.locator(`:is(.dock-strip [role="tab"], .dock[data-bottom="open"] .dv-groupview[data-edge="bottom"] .dv-tab)[aria-label="${name}"]:visible`).first();
+// A panel of the left edge: its row, or its icon on the strip. One of the right or the bottom edge: its tab.
+const edgeTab = (page, name) => page.locator(`:is(.dock-tabs [role="tab"], .dv-groupview:is([data-edge="right"], [data-edge="bottom"]):not([inert]) .dv-tab)[aria-label="${name}"]:visible`).first();
 const tabOf = (page, id) => page.locator(`.dv-tab[data-tab-panel-id="${id}"]`);
 const settled = (page) => page.waitForTimeout(400);
 // The sash beside an edge, at rest; `drag` leaves the button down.
@@ -80,17 +81,16 @@ const NAME = '.dv-tab[data-tab-panel-id="record:open"] .dock-tab__name';
 const nameIs = (page, name) => page.waitForFunction(([selector, text]) => globalThis.document.querySelector(selector)?.textContent === text, [NAME, name]);
 const recordSays = (page) => tabOf(page, "record:open").getAttribute("aria-description");
 const unsaved = (page, text = "Chưa lưu") => page.locator(`.dv-tab[data-tab-panel-id="record:open"][aria-description*="${text}"]`);
-// Drags with the mouse (HTML5 drag and drop) from a locator to a point.
+// Drags with the mouse from a locator to a point; `look` runs there, before the release.
 async function drag(page, from, to, look) {
   const box = await from.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + 30, box.y + 30, { steps: 5 });
   await page.waitForTimeout(100);
-  if (look) await look();
   await page.mouse.move(to.x, to.y, { steps: 10 });
-  await page.mouse.move(to.x + 1, to.y); // a real browser goes on sending dragover
   await page.waitForTimeout(150);
+  if (look) await look();
   await page.mouse.up();
   await page.waitForTimeout(600);
 }
@@ -143,7 +143,7 @@ try {
   assert.equal(await recordSays(page), "Nháp");
   const created = page.locator('.group[data-group="news"] .row[aria-current="true"]');
   assert.equal(await created.locator(".row__name").textContent(), "Chọn màu gỗ cho phòng ngủ");
-  assert.match(await created.locator(".row__line").textContent(), /Nháp/);
+  assert.equal(await created.getByRole("img", { name: "Nháp" }).count(), 1);
   assert.equal(await page.locator("dialog.dialog").count(), 0);
   dialog = await create("Chọn màu gỗ cho phòng ngủ");
   await dialog.getByRole("button", { name: "Tạo" }).click();
@@ -364,7 +364,7 @@ try {
 
   // The dock. Back to the default edges; the workspace keeps its tab (cms-layout R14, cms-account R4).
   const defaults = async () => {
-    await page.locator(".dock-settings").click();
+    await page.locator(".dock-settings:visible").click();
     await page.getByRole("button", { name: "Mặc định", exact: true }).click();
     await settled(page);
     assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
@@ -374,7 +374,7 @@ try {
   // R2, R6: Cài đặt is one tab; a pinned tab leads its group, has no close button and survives Delete; an edge tab never closes.
   await page.keyboard.press("Control+,");
   await page.locator(".panel--settings").waitFor();
-  await page.locator(".dock-settings").click();
+  await page.locator(".dock-settings:visible").click();
   assert.equal(await tabOf(page, "settings").count(), 1);
   await tabOf(page, "settings").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Ghim tab" }).click();
@@ -398,28 +398,40 @@ try {
   await page.keyboard.press("Control+Alt+z");
   await settled(page);
 
-  // R4: only allowed places light up; a drop anywhere else leaves the panel where it was.
+  // R4: only the place that will take the tab lights up; a drop anywhere else leaves the panel where it was.
   const workspace = await page.locator(".dock-inner").boundingBox();
   const middle = { x: workspace.x + workspace.width / 2, y: workspace.y + workspace.height / 2 };
-  const lit = (edge) => page.locator(`.dock-strip--${edge}[data-takes]`).count();
-  const refused = async (name, to, look) => {
+  const lit = async (places) => assert.equal(await page.locator('.dock-drop, .dock-room[data-over], .dock-card:is([data-in="tabs"], [data-in="rows"])').count(), places);
+  const refused = async (name, to) => {
     const before = await layoutOf(page);
-    await drag(page, name === "record" ? tabOf(page, "record:open") : edgeTab(page, name), to, look);
+    await drag(page, name === "record" ? tabOf(page, "record:open") : edgeTab(page, name), to, () => lit(0));
     assert.deepEqual(await layoutOf(page), before, `${name} stays where it was`);
   };
-  await refused("Nháp", { x: 700, y: 886 }, async () => assert.deepEqual([await lit("left"), await lit("right"), await lit("bottom")], [1, 1, 0]));
+  await refused("Nháp", { x: 700, y: 886 });
   await refused("Media chọn nhanh", middle);
-  await refused("record", { x: 1414, y: 300 }, async () => assert.deepEqual([await lit("left"), await lit("right"), await lit("bottom")], [0, 0, 0]));
+  await refused("record", { x: 1414, y: 300 });
   await refused("record", { x: 190, y: 500 });
   // Shift-drag would make a floating group over the workspace; floating groups are off.
   await page.keyboard.down("Shift");
   await refused("Media chọn nhanh", middle);
   await page.keyboard.up("Shift");
   assert.equal(await page.locator(".dv-resize-container").count(), 0, "no floating group");
-  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 60 });
-  assert.ok((await layoutOf(page)).includes(`left: Nháp,${LEFT}`), "a drop above the first icon puts it first");
+  await drag(page, edgeTab(page, "Nháp"), { x: 1400, y: 70 }, () => lit(1));
+  await drag(page, edgeTab(page, "Nháp"), { x: 190, y: 500 }, () => lit(1));
+  await defaults();
+  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 60 }, () => lit(1));
+  assert.ok((await layoutOf(page)).includes(`left: Nháp,${LEFT}`), "a drop above the first row puts it first");
   await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 110 });
-  assert.ok((await layoutOf(page)).includes("left: Nội dung,Nháp,Media chọn nhanh"), "within its strip it lands where the mark was");
+  assert.ok((await layoutOf(page)).includes("left: Nội dung,Nháp,Media chọn nhanh"), "within its edge it lands where the others made room");
+  await defaults();
+  // Esc takes a drag back, and the release after it drops nothing.
+  const still = await layoutOf(page);
+  await drag(page, edgeTab(page, "Nháp"), { x: 190, y: 500 }, () => page.keyboard.press("Escape"));
+  assert.deepEqual(await layoutOf(page), still, "Esc takes a drag back");
+  assert.equal(await page.locator(".dock-card").count(), 0);
+  // Along its row the tab moves and the layout waits for the release.
+  await drag(page, edgeTab(page, "Nháp"), { x: 1080, y: 70 }, async () => { await lit(1); assert.deepEqual(await layoutOf(page), still); });
+  assert.ok((await layoutOf(page)).includes(`right: ${RIGHT.split(",").reverse()}`), "a tab changes its place in its row");
   await defaults();
 
   // R15: the lower half of the left edge splits it; the right edge never splits.
@@ -428,7 +440,8 @@ try {
   await drag(page, edgeTab(page, "Nháp"), { x: 1200, y: 800 });
   assert.equal((await edgesOf(page)).filter((line) => line.startsWith("right")).length, 1);
   await shot(page, "13-chia-mep");
-  // Between two groups: under 120px it fades and springs back, at half of it the group joins the other one.
+  // Between two groups: under the smallest size it fades and springs back, at half of it the group joins the other one. The last group's is
+  // 120px and the 77px of its foot, the settings and the sign-out row.
   const between = async (height) => {
     const { bottom } = await boxOf(page, "left", 1);
     const { top } = await boxOf(page, "left", 1);
@@ -437,96 +450,112 @@ try {
     await page.mouse.move(190, bottom - height, { steps: 8 });
     await page.waitForTimeout(60);
   };
-  await between(80);
-  assert.equal(await hiding(page), 0, "80px of 120px is not hiding yet");
+  await between(110);
+  assert.equal(await hiding(page), 0, "110px of 197px is not hiding yet");
   await page.mouse.up();
   await settled(page);
-  assert.equal((await boxOf(page, "left", 1)).height, 120);
-  await between(40);
+  assert.equal((await boxOf(page, "left", 1)).height, 197);
+  await between(80);
   assert.equal(await hiding(page), 1);
   await page.mouse.up();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "the hidden group's tab joins the group above");
 
-  // R5, R15 with the numbers: half of 200px arms, one pixel more disarms, an early release springs back to 200px.
-  await sash(page, "left", [52 + 101]);
-  assert.equal(await hiding(page), 0);
-  await page.mouse.move(52 + 100, 450);
-  assert.equal(await hiding(page), 1, "armed at 100px");
-  await shot(page, "14-sap-an");
-  await page.mouse.move(52 + 101, 450);
-  assert.equal(await hiding(page), 0, "disarmed past that");
+  // R5: the sash of the left edge has three stops, and shows each of them under the pointer: as wide as the pointer is far, at least
+  // 200px; under 100px the icon strip; at 20px nothing. What shows at the release stays.
+  const leftAt = async (x) => {
+    await page.mouse.move(x, 450, { steps: 4 });
+    await page.waitForTimeout(60);
+    const { left } = await page.locator(".dock").evaluate((node) => node.dataset);
+    return left === "open" ? await edgeSize(page, "left") : left;
+  };
+  await sash(page, "left", []);
+  const stops = [];
+  for (const x of [330, 150, 100, 99, 21, 20, 60, 260]) stops.push(await leftAt(x));
+  assert.deepEqual(stops, [330, 200, 200, "strip", "strip", "off", "strip", 260]);
+  assert.equal(await hiding(page), 0, "no red on the way");
   await page.mouse.up();
-  await settled(page);
-  assert.equal(await edgeSize(page, "left"), 200);
-  // Armed: the strip stays, and the edge opens again at the size it had.
-  await sash(page, "left", [52 + 260]);
-  await page.mouse.up();
-  await settled(page);
-  const wide = await inWorkspace(page);
-  await sash(page, "left", [52 + 60]);
-  await page.mouse.up();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
-  assert.equal(await edgeTab(page, "Nội dung").isVisible(), true, "the icon strip is still there");
-  assert.equal(await inWorkspace(page), wide + 260);
-  await page.keyboard.press("Control+b");
   await settled(page);
   assert.equal(await edgeSize(page, "left"), 260);
-  // 21px from the window's side is a strip, 20px turns the edge off; the key goes back to the way chosen last.
-  await sash(page, "left", [21]);
+  const wide = await inWorkspace(page);
+  await sash(page, "left", [60]);
   await page.mouse.up();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
+  assert.equal(await inWorkspace(page), wide + 260 - 52);
+  await shot(page, "14-dai-icon");
   await page.keyboard.press("Control+b");
   await settled(page);
+  assert.equal(await edgeSize(page, "left"), 260, "it opens again at the size before the drag");
   await sash(page, "left", [20]);
   await page.mouse.up();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left[tắt]: ${LEFT}`));
-  assert.equal(await inWorkspace(page), wide + 260 + 52);
+  assert.equal(await inWorkspace(page), wide + 260);
+  // The key goes back to the way chosen last.
   for (const state of ["left", "left[tắt]"]) {
     await page.keyboard.press("Control+b");
     await settled(page);
     assert.ok((await layoutOf(page)).includes(`${state}: ${LEFT}`), state);
   }
-  // The zone at the side: a press opens at the last size, a drag at the dragged one; a press on the shown panel's icon leaves the strip.
-  await page.mouse.click(5, 450);
+  // The zone at the side: a press opens at the last size, a drag at the dragged one.
+  await page.mouse.click(3, 450);
   await settled(page);
   assert.equal(await edgeSize(page, "left"), 260);
   await page.keyboard.press("Control+b");
   await settled(page);
-  await page.mouse.move(5, 450);
+  await page.mouse.move(3, 450);
   await page.mouse.down();
-  await page.mouse.move(52 + 300, 450, { steps: 10 });
+  await page.mouse.move(300, 450, { steps: 10 });
   await page.mouse.up();
   await settled(page);
   assert.equal(await edgeSize(page, "left"), 300);
-  await page.locator(".dock-strip--left").getByRole("tab", { name: "Nội dung" }).click();
+  // A press on the shown panel's row leaves the edge open; the button in the top bar folds it, and opens it again.
+  await edgeTab(page, "Nội dung").click();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`));
+  await page.getByRole("button", { name: "Thu mép trái" }).click();
+  await settled(page);
+  await sash(page, "left", []); // on the strip the zone lies over the sash
+  assert.equal(await leftAt(60), "strip");
+  await page.mouse.up();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
-  assert.equal(await page.evaluate(() => globalThis.document.activeElement.ariaLabel), "Nội dung", "the focus goes to the panel's icon");
+  await edgeTab(page, "Nội dung").focus();
   await page.keyboard.press("Enter");
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "Enter on the icon opens the edge");
-  await sash(page, "right", [1388 - 140]);
+
+  // R5, R15: the right and the bottom edge go away whole. Half of the smallest size arms, one pixel more disarms, an early release
+  // springs back to the smallest size.
+  await sash(page, "right", [1440 - 141]);
+  assert.equal(await hiding(page), 0);
+  await page.mouse.move(1440 - 140, 450);
   assert.equal(await hiding(page), 1, "the right edge arms at half of 280px");
+  await shot(page, "14-sap-an");
+  await page.mouse.move(1440 - 141, 450);
+  assert.equal(await hiding(page), 0, "disarmed past that");
   await page.mouse.up();
   await settled(page);
-  assert.ok((await layoutOf(page)).includes(`right[dải]: ${RIGHT}`));
-  await edgeTab(page, "Nhật ký").click();
+  assert.equal(await edgeSize(page, "right"), 280);
+  await sash(page, "right", [1440 - 60]);
+  await page.mouse.up();
   await settled(page);
+  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`));
+  assert.equal((await page.locator(".dock-inner").evaluate((node) => node.getBoundingClientRect())).right, 1440, "nothing of it stays");
+  await page.getByRole("button", { name: "Mở mép phải" }).click();
+  await settled(page);
+  assert.equal(await edgeSize(page, "right"), 280);
+  await page.getByRole("button", { name: "Ẩn mép phải" }).click();
+  await page.getByRole("button", { name: "Mở mép dưới" }).click();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`));
   assert.equal(await edgeSize(page, "bottom"), 240);
-  await edgeTab(page, "Nhật ký").click();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`bottom[dải]: ${BOTTOM}`), "the open tab closes the bottom edge");
-  await page.keyboard.press("Control+j");
-  await settled(page);
   await sash(page, "bottom", [900 - 60]);
   assert.equal(await hiding(page), 1, "the bottom edge arms at half of 120px");
   await page.mouse.up();
   await settled(page);
-  assert.ok((await layoutOf(page)).includes(`bottom[dải]: ${BOTTOM}`));
+  assert.ok((await layoutOf(page)).includes(`bottom[tắt]: ${BOTTOM}`));
 
   // R11: every one of those is a step; R14: a reload brings the layout back, without its history, and leaves the old key alone.
   const last = await layoutOf(page);
@@ -616,13 +645,13 @@ try {
   const [nameBox, closeBox] = await Promise.all([settingsTab.locator(".dock-tab__name").boundingBox(), settingsTab.getByLabel("Đóng Cài đặt").boundingBox()]);
   assert.ok(nameBox.x + nameBox.width <= closeBox.x, "the close button covers no part of the name");
 
-  // A low window keeps the workspace at least 200px high: the open bottom edge goes to its strip.
-  await edgeTab(page, "Nhật ký").click();
+  // A low window keeps the workspace at least 200px high: the open bottom edge goes away.
+  await page.keyboard.press("Control+j");
   await settled(page);
   await page.setViewportSize({ width: 1440, height: 400 });
   await page.waitForTimeout(600);
   assert.ok(await page.locator(".dock-inner").evaluate((node) => node.getBoundingClientRect().height >= 199), "the workspace keeps 200px");
-  assert.ok((await layoutOf(page)).includes(`bottom[dải]: ${BOTTOM}`));
+  assert.ok((await layoutOf(page)).includes(`bottom[tắt]: ${BOTTOM}`));
 
   // R14: broken values fall back part by part, and nothing in them breaks the dock.
   const reopen = async (change) => {
@@ -631,7 +660,7 @@ try {
     const { workspace } = (await api(page, "whoami")).prefs;
     assert.deepEqual(await api(page, "prefs-set", { workspace: change(workspace) }), { ok: true });
     await page.goto(`${baseUrl}/`);
-    await page.locator(".dock-strip--left [role=tab]").first().waitFor();
+    await page.locator(".dock-tabs [role=tab]:visible").first().waitFor();
     await settled(page);
   };
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -651,8 +680,8 @@ try {
   assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
   await page.context().close();
 
-  // R14: 1024px starts with the edges open as far as the workspace keeps 320px; under it both sides start on their strips, and
-  // opening the right one sends the left one back (R5).
+  // R14: 1024px starts with the edges open as far as the workspace keeps 320px; under it the left one starts on
+  // its strip and the right one hidden, and opening the right one sends the left one back (R5).
   page = await open({ width: 1024, height: 768 });
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
   await settled(page);
@@ -660,17 +689,17 @@ try {
   await shot(page, "16-1024");
   await page.context().close();
   page = await open({ width: 768, height: 1024 });
-  await page.locator(".dock-strip--left [role=tab]").first().waitFor();
+  await page.locator(".dock-tabs [role=tab]:visible").first().waitFor();
   await settled(page);
-  assert.deepEqual(await edgesOf(page), [`bottom[dải]: ${BOTTOM}`, `left[dải]: ${LEFT}`, `right[dải]: ${RIGHT}`]);
+  assert.deepEqual(await edgesOf(page), [`bottom[tắt]: ${BOTTOM}`, `left[dải]: ${LEFT}`, `right[tắt]: ${RIGHT}`]);
   await edgeTab(page, "Nội dung").click();
   await settled(page);
-  await edgeTab(page, "Thuộc tính").click();
+  await page.keyboard.press("Control+Alt+b");
   await settled(page);
-  assert.deepEqual(await edgesOf(page), [`bottom[dải]: ${BOTTOM}`, `left[dải]: ${LEFT}`, `right: ${RIGHT}`], "the left edge gave way");
+  assert.deepEqual(await edgesOf(page), [`bottom[tắt]: ${BOTTOM}`, `left[dải]: ${LEFT}`, `right: ${RIGHT}`], "the left edge gave way");
   const isWhole = () => page.evaluate(() => globalThis.document.querySelector(".dock-inner").getBoundingClientRect().right <= globalThis.document.querySelector(".dock-outer").getBoundingClientRect().right + 1);
   assert.ok(await isWhole(), "the workspace is not cut");
-  // Shrinking the window sends the right edge to its strip first.
+  // Shrinking the window hides the right edge first.
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.waitForTimeout(600);
   await edgeTab(page, "Nội dung").click();
@@ -679,16 +708,16 @@ try {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.waitForTimeout(600);
   assert.ok(await isWhole(), "the workspace fits after the window shrinks");
-  assert.ok((await layoutOf(page)).includes(`right[dải]: ${RIGHT}`), "the right edge gave way first");
+  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`), "the right edge gave way first");
   await page.context().close();
 
   // Reduced motion: an early release is back at the smallest size at once (R15).
   page = await open();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
-  await sash(page, "left", [52 + 120]);
+  await sash(page, "right", [1440 - 180]);
   await page.mouse.up();
-  assert.equal(await edgeSize(page, "left"), 200);
+  assert.equal(await edgeSize(page, "right"), 280);
   await page.context().close();
 
   // Cases of the D2 review, each on a page of its own.
@@ -703,7 +732,8 @@ try {
     await settled(page);
   };
   const edgeIs = async (edge, state, size) => {
-    assert.equal(await page.locator(".dock").evaluate((node, name) => node.dataset[name], edge), state);
+    const now = edge === "left" ? await page.locator(".dock").getAttribute("data-left") : await edgeSize(page, edge) ? "open" : "off";
+    assert.equal(now, state);
     if (size) assert.equal(await edgeSize(page, edge), size);
     assert.equal(await page.locator(".dock :is(.is-short, .is-dragged, .is-hiding)").count(), 0, "nothing stays faded, cut or armed");
   };
@@ -721,7 +751,7 @@ try {
     // R15: the red and its word never lie where the area is not, on the way in, back out, or after the release.
     "the red keeps to the area": async () => {
       await press("Control+j");
-      for (const [edge, to, back] of [["left", 80, 330], ["right", 1360, 1010], ["bottom", 880, 660]]) {
+      for (const [edge, to, back] of [["right", 1360, 1010], ["bottom", 880, 660]]) {
         await sash(page, edge, []);
         await page.evaluate((name) => {
           const { document, requestAnimationFrame, getComputedStyle } = globalThis;
@@ -755,20 +785,21 @@ try {
         assert.deepEqual(away, [], edge);
       }
     },
-    // R1: the workspace fills its place in every frame of a fast drag, also under a frame that comes late.
+    // R1: the workspace and the panel in it fill their place in every drawn frame of a fast drag (owner 2026-12-26). A size observer runs
+    // after the frame's callbacks and its layout, so it sees what is drawn.
     "no gap beside the workspace while an edge is resized": async () => {
       await press("Control+j");
       await page.evaluate(() => {
-        const { document, requestAnimationFrame } = globalThis;
+        const { document } = globalThis;
         const box = (selector) => document.querySelector(selector).getBoundingClientRect();
         globalThis.gaps = [];
         globalThis.frames = 0;
-        globalThis.addEventListener("pointermove", () => requestAnimationFrame(() => {
-          const [group, right, bottom] = [box(".dock-inner .dv-groupview"), box('.dv-groupview[data-edge="right"]'), box('.dv-groupview[data-edge="bottom"]')];
-          const gap = [right.left - group.right, bottom.top - group.bottom].map(Math.round);
+        new globalThis.ResizeObserver(() => {
+          const [group, place, panel, right, bottom] = [".dock-inner .dv-groupview", ".dock-inner .dv-content-container", ".dock-inner .dv-render-overlay", '.dv-groupview[data-edge="right"]', '.dv-groupview[data-edge="bottom"]'].map(box);
+          const gap = [right.left - group.right, bottom.top - group.bottom, place.left - panel.left, place.right - panel.right, place.bottom - panel.bottom].map(Math.round);
           globalThis.frames += 1;
           if (gap.some(Boolean)) globalThis.gaps.push(gap);
-        }));
+        }).observe(document.querySelector(".dock-inner .dv-content-container"));
       });
       for (const [edge, points] of [["left", [500, 120, 480, 330]], ["bottom", [500, 800, 450, 660]]]) {
         await sash(page, edge, []);
@@ -781,12 +812,12 @@ try {
       assert.deepEqual(gaps, []);
     },
     "a key during the spring back": async () => {
-      await sash(page, "left", [180]);
+      await sash(page, "right", [1440 - 180]);
       await page.mouse.up();
-      await press("Control+b");
-      await edgeIs("left", "strip");
-      await press("Control+b");
-      await edgeIs("left", "open", 200);
+      await press("Control+Alt+b");
+      await edgeIs("right", "off");
+      await press("Control+Alt+b");
+      await edgeIs("right", "open", 280);
     },
     "a layout undo during a sash drag": async () => {
       await press("Control+j");
@@ -794,7 +825,7 @@ try {
       await press("Control+Alt+z");
       await page.mouse.up();
       await settled(page);
-      await edgeIs("bottom", "strip");
+      await edgeIs("bottom", "off");
       await edgeIs("left", "open", 280);
       assert.deepEqual(errors, []);
     },
@@ -807,7 +838,7 @@ try {
         await settled(page);
         await edgeIs(edge, "open", size);
         await sash(page, edge, [to]);
-        assert.equal(await hiding(page), 1);
+        assert.equal(await hiding(page), edge === "left" ? 0 : 1);
         await page.evaluate(() => globalThis.document.dispatchEvent(new globalThis.PointerEvent("pointercancel", { bubbles: true })));
         await page.mouse.up();
         await settled(page);
@@ -815,17 +846,17 @@ try {
       }
     },
     "a second press during the spring back takes the sash": async () => {
-      await sash(page, "left", [180]);
+      await sash(page, "right", [1440 - 180]);
       await page.mouse.up();
       await page.evaluate(() => {
-        const node = globalThis.document.querySelector('.dv-sash[aria-label^="Đổi cỡ Nội dung"]');
+        const node = globalThis.document.querySelector('.dv-sash[aria-label$="và Thuộc tính"]');
         const send = (target, type, clientX) => target.dispatchEvent(new globalThis.PointerEvent(type, { bubbles: true, clientX, clientY: 450 }));
-        send(node, "pointerdown", 0);
-        send(globalThis.document, "pointermove", 100);
-        send(globalThis.document, "pointerup", 100);
+        send(node, "pointerdown", 100);
+        send(globalThis.document, "pointermove", 0);
+        send(globalThis.document, "pointerup", 0);
       });
       await settled(page);
-      await edgeIs("left", "open", 300);
+      await edgeIs("right", "open", 380);
     },
     "a window resize during a sash drag": async () => {
       await sash(page, "left", [110]);
@@ -848,7 +879,7 @@ try {
       assert.equal(ends.length, 3);
       assert.ok(Math.max(...ends) <= ends.at(-1), `the groups end at ${ends.slice(0, 2)}, the workspace at ${ends[2]}`);
       await edgeIs("left", "open", 280);
-      await edgeIs("right", "strip");
+      await edgeIs("right", "off");
     },
     "an edge without panels takes no room from the other one": async () => {
       await page.setViewportSize({ width: 1060, height: 900 });
@@ -859,9 +890,9 @@ try {
         await page.getByRole("menuitem", { name: "Mép phải" }).click();
         await settled(page);
       }
-      if (await page.locator(".dock").getAttribute("data-right") !== "open") await press("Control+Alt+b");
+      if (!await edgeSize(page, "right")) await press("Control+Alt+b");
       await page.reload();
-      await page.locator(".dock-strip--right [role=tab]").first().waitFor();
+      await page.locator(".dv-groupview[data-edge=right] .dv-tab").first().waitFor();
       await settled(page);
       await edgeIs("right", "open", 380);
     },
@@ -887,7 +918,7 @@ try {
       await sash(page, "left", [10]);
       await page.mouse.up();
       await settled(page);
-      await page.locator(".dock-zone--left").focus();
+      await page.locator(".dock-zone").focus();
       await press("Enter");
       await edgeIs("left", "open", 280);
       assert.equal(await focusAt(), "content");
@@ -956,7 +987,7 @@ try {
       await page.locator('.group[data-group="news"] .group__toggle').click();
       await press("Control+b");
       await press("Control+b");
-      await page.locator(".dock-settings").click();
+      await page.locator(".dock-settings:visible").click();
       await page.getByRole("button", { name: "Mặc định", exact: true }).click();
       await settled(page);
       assert.equal(await page.getByLabel("Tìm theo tên").inputValue(), "go soi");
@@ -997,7 +1028,7 @@ try {
       await page.setViewportSize({ width: 960, height: 900 });
       await page.waitForTimeout(600);
       if (await page.locator('.dock[data-left="open"]').count() === 0) await press("Control+b");
-      await edgeIs("right", "strip");
+      await edgeIs("right", "off");
       await page.reload();
       await page.locator('.group[data-group="news"] .row').first().waitFor();
       await settled(page);
@@ -1013,7 +1044,7 @@ try {
       await page.waitForTimeout(800);
       await page.mouse.up();
       await press("Control+Alt+z");
-      await edgeIs("bottom", "strip");
+      await edgeIs("bottom", "off");
     },
     "an action right after a window resize is a step of its own": async () => {
       // 100 ms after the resize; Playwright itself comes back too late for that.
@@ -1027,13 +1058,13 @@ try {
       await edgeIs("left", "open", 280);
     },
     "a window resize while a sash springs back keeps the step": async () => {
-      await sash(page, "left", [180]);
+      await sash(page, "right", [1440 - 180]);
       await page.evaluate(() => globalThis.addEventListener("mouseup", () => setTimeout(() => globalThis.dispatchEvent(new globalThis.Event("resize")), 50), { once: true }));
       await page.mouse.up();
       await page.waitForTimeout(800);
-      await edgeIs("left", "open", 200);
+      await edgeIs("right", "open", 280);
       await press("Control+Alt+z");
-      await edgeIs("left", "open", 280);
+      await edgeIs("right", "open", 380);
     },
     // R5: the card of a strip icon.
     "the card of a folded panel lists its first rows and moves nothing": async () => {
@@ -1077,11 +1108,6 @@ try {
       await page.waitForTimeout(700);
       assert.equal(await card.count(), 0, "and it stays closed under the resting pointer");
       await away();
-      // A panel without rows keeps its tooltip.
-      await edgeTab(page, "Nhật ký").hover();
-      await page.getByRole("tooltip").getByText("Nhật ký").waitFor();
-      assert.equal(await card.count(), 0);
-      await away();
       await edgeTab(page, "Media chọn nhanh").focus();
       await page.keyboard.press("ArrowUp");
       await card.waitFor();
@@ -1122,7 +1148,7 @@ try {
       await drag(page, edgeTab(page, "Media chọn nhanh"), { x: 190, y: 800 });
       await press("Control+b");
       const at = await edgeTab(page, "Media chọn nhanh").boundingBox();
-      await drag(page, edgeTab(page, "Nội dung"), { x: at.x + at.width / 2, y: at.y + at.height - 4 });
+      await drag(page, edgeTab(page, "Nội dung"), { x: at.x + at.width / 2, y: at.y + at.height + 12 });
       assert.ok((await layoutOf(page)).includes("left[dải]: Media chọn nhanh,Nội dung"));
       const card = page.locator(".dock-peek");
       await edgeTab(page, "Nội dung").hover();
@@ -1131,29 +1157,19 @@ try {
       assert.deepEqual((await layoutOf(page)).filter((line) => line.startsWith("left")), ["left[dải]: Media chọn nhanh", "left[dải]: Nội dung"]);
       await card.waitFor({ state: "detached" });
     },
-    "the cards of the bottom and the right strip do what their panels do": async () => {
+    "a row of Kiểm tra hiển thị opens the edge of its field": async () => {
       const row = page.locator('.group[data-group="news"] .row').first();
       const name = await row.locator(".row__name").textContent();
       await row.click();
       await nameIs(page, name);
       const title = page.locator('[data-field="title"] input').first();
       await title.fill("");
-      const icon = page.locator('.dock-strip--bottom [data-tab-panel-id="checks"]');
-      await icon.filter({ hasText: /\(\d+\)/ }).waitFor();
+      await press("Control+j");
       await press("Control+Alt+b");
-      await icon.hover();
-      const card = page.locator(".dock-peek");
-      await card.waitFor();
-      const [low, strip] = [await card.boundingBox(), await page.locator(".dock-strip--bottom").boundingBox()];
-      assert.ok(low.y + low.height <= strip.y, "the card is above the tab row");
-      await card.getByRole("button", { name: "Còn trống VI: Tên" }).click();
+      await page.locator(".panel--checks").getByRole("button", { name: "VI: Tên", exact: true }).click();
       await settled(page);
-      assert.equal(await title.evaluate((node) => node === globalThis.document.activeElement), true, "the edge of the missing field opens and the field takes the focus");
-      await press("Control+Alt+b");
-      await edgeTab(page, "Nháp").hover();
-      await card.waitFor();
-      assert.equal(await card.getByRole("button").count(), 1, "the one draft");
-      await edgeIs("right", "strip");
+      await edgeIs("right", "open", 380);
+      assert.equal(await title.evaluate((node) => node === globalThis.document.activeElement), true, "and the field takes the focus");
     },
     // R13
     "the empty workspace starts a new post": async () => {
@@ -1170,7 +1186,7 @@ try {
     "a block at the top of the preview does not scroll the dock": async () => {
       await page.locator('.group[data-group="news"] .row').nth(1).click();
       await page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
-      const tops = () => page.evaluate(() => [".dock-strip--left", ".preview__frame"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
+      const tops = () => page.evaluate(() => [".dock-tabs", ".preview__frame"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
       const before = await tops();
       await page.evaluate(() => globalThis.document.querySelector(".preview__frame").contentDocument.querySelector("[data-block-index]").click());
       await page.frameLocator(".preview__frame").locator(".tt-selected").waitFor();
@@ -1221,7 +1237,7 @@ try {
       await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
       await page.getByRole("menuitem", { name: "Mép dưới" }).click();
       await settled(page);
-      await page.locator(".dock-settings").click();
+      await page.locator(".dock-settings:visible").click();
       const writing = await layoutOf(page);
       assert.ok(writing.includes("left: Nội dung"));
       const naming = page.locator("dialog.dialog");
@@ -1348,7 +1364,7 @@ try {
   page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null, active: FREE, prefs: null, firstUse: true } }) } });
   await page.locator(".group .row").first().waitFor();
   assert.deepEqual((await edgesOf(page)).flatMap((line) => line.split(": ")[1].split(",")), [BOTTOM, LEFT, RIGHT].flatMap((names) => names.split(",")));
-  await page.locator(".dock-settings").click();
+  await page.locator(".dock-settings:visible").click();
   await page.locator(".panel--settings").getByText("staff@example.com").waitFor();
   await page.locator(".panel--settings").getByText("Nhân viên", { exact: true }).waitFor();
   await settled(page);
@@ -1495,9 +1511,9 @@ try {
   await preview.locator("body").evaluate(() => globalThis.scrollTo({ top: 300, behavior: "instant" }));
   const scroll = await preview.locator("body").evaluate(() => globalThis.scrollY);
   assert.ok(scroll > 0);
-  await edgeTab(page, "Nội dung").click();
-  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
+  await page.keyboard.press("Control+b");
   await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
   await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 300 });
   assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT},Nháp`));
   await title.focus();
@@ -1788,7 +1804,7 @@ try {
     ended = route.request().postDataJSON();
     return route.fulfill({ json: { accessSynced: true } });
   });
-  await page.locator(".dock-settings").click();
+  await page.locator(".dock-settings:visible").click();
   await page.getByRole("button", { name: "Đăng xuất khỏi mọi máy" }).click();
   await page.getByRole("alertdialog").getByText(/Mọi máy, kể cả máy này, phải đăng nhập lại\..* 1 nháp chưa lên server vẫn ở máy này/).waitFor();
   assert.equal(ended, undefined);

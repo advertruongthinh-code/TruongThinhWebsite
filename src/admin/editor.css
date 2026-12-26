@@ -94,9 +94,9 @@ button.presence:focus-visible { outline-offset: -2px; }
 .group__body { padding: 0 8px 6px; }
 .group__note, .group__empty, .group__hint { margin: 2px 8px 8px; color: var(--muted); font: var(--type-caption); }
 .group__hint { padding: 6px 8px; border-radius: var(--radius); background: var(--hover); }
-.rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 0; padding: 0; list-style: none; }
 .rows__more { padding: 6px 8px; color: var(--muted); font: var(--type-caption); }
-.row { position: relative; display: grid; width: 100%; padding: 6px 12px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
+.row { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: var(--control); padding: 0 8px 0 12px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
 .row:hover { background: var(--hover); }
 .row[aria-current="true"] { background: var(--selected); }
 .row__handle { position: absolute; inset: 6px auto 6px 1px; width: 10px; background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 0 50% / 5px 5px; opacity: 0; cursor: grab; }
@@ -104,13 +104,10 @@ button.presence:focus-visible { outline-offset: -2px; }
 .row.is-dragging { opacity: 0.45; }
 .row.is-drop-before { box-shadow: inset 0 2px 0 var(--resize); }
 .row.is-drop-after { box-shadow: inset 0 -2px 0 var(--resize); }
-/* The end of the name keeps the place of the mark, with or without it. */
-.row__name { margin-right: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row__mark { position: absolute; top: 8px; right: 12px; display: grid; }
-.row__meta { display: flex; min-width: 0; overflow: hidden; color: var(--muted); font: var(--type-caption); white-space: pre; }
-.row__who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.row__when { flex: none; }
-.row__line { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.row__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row__mark { display: grid; flex: none; width: 16px; } /* the open row always has its place, so the mark moves nothing */
+.row__when { flex: none; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
+.row__draft { flex: none; width: 8px; height: 8px; border: 2px solid var(--warn-text); border-radius: 50%; }
 .sub { margin: 2px 0 6px; }
 .sub__cluster { margin: 8px 8px 2px; color: var(--muted); font: var(--type-caption); }
 .sub__toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
@@ -167,7 +164,7 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 
 /* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
 @media (forced-colors: active) {
-  :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .dock-peek [aria-current], .layout.is-current, .props__tabs [aria-selected="true"], .dock-strip [aria-selected="true"],
+  :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .dock-peek [aria-current], .layout.is-current, .props__tabs [aria-selected="true"], .dock-tabs [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
-  :is(.row[aria-current="true"], .layout.is-current) :is(.row__meta, .ui-badge, small) { background: none; color: inherit; }
+  :is(.row[aria-current="true"], .layout.is-current) :is(.row__when, .ui-badge, small) { background: none; color: inherit; }
 }

@@ -42,7 +42,7 @@ từng lệnh nằm ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)
 
 ### R1. Đăng xuất
 
-Có code ở `src/admin/app/session.ts`. Đáy dải icon trái có nút bánh răng (mở Cài đặt) và dưới cùng là nút Đăng xuất, rê chuột hiện
+Có code ở `src/admin/app/session.ts`. Đáy mép trái có nút bánh răng (mở Cài đặt) và dưới cùng là nút Đăng xuất, có chữ khi mép mở và chỉ có icon khi mép ở dải; rê chuột hiện
 "Đăng xuất (email)"; nút tròn Tài khoản bị bỏ. Đăng xuất máy này không cần lệnh Worker: gửi nốt nháp và bố cục đang chờ (tối đa
 10 giây cho cả hai), xóa mọi khóa `tt-cms-*` trong `localStorage` và `sessionStorage` trừ nháp không thuộc tài khoản này, rồi điều hướng tới
 `/cdn-cgi/access/logout?returnTo=<gốc CMS>`. Còn nháp chưa lên server (R5) thì hỏi "Còn N nháp chưa lên server. Đăng

@@ -2,16 +2,17 @@
 
 ## Overview
 
-Dock của editor: hai dock Dockview lồng nhau, dock ngoài giữ ba mép quanh một group khóa, dock trong là workspace. Các file `panels.ts`, `rules.ts`, `layout.ts`, `history.ts` chỉ có logic, không cần DOM; `controller.ts` và `sash.ts` nối chúng vào Dockview; các file `.tsx` vẽ phần Dockview không có. Spec sở hữu: [cms-layout.md](../../../docs/designs/cms/cms-layout.md); giao diện ở [cms-ui-system.md](../../../docs/designs/cms/cms-ui-system.md) (R9, R10), CSS ở `../ui/dockview-theme.css`.
+Dock của editor: hai dock Dockview lồng nhau, dock ngoài giữ ba mép quanh một group khóa, dock trong là workspace. Các file `panels.ts`, `rules.ts`, `layout.ts`, `history.ts` chỉ có logic, không cần DOM; `controller.ts`, `sash.ts` và `tab-drag.ts` nối chúng vào Dockview; các file `.tsx` vẽ phần Dockview không có. Spec sở hữu: [cms-layout.md](../../../docs/designs/cms/cms-layout.md); giao diện ở [cms-ui-system.md](../../../docs/designs/cms/cms-ui-system.md) (R9, R10), CSS ở `../ui/dockview-theme.css`.
 
 ## Interface
 
 - `controller.ts:startDock(main, { workspace, firstUse, onLayout })`: dựng hai dock trong phần tử của `Dock`, nạp `workspace` đã lưu, gọi `onLayout` sau mỗi thay đổi bố cục (`null`: quá dài để lưu), trả hàm gỡ. `frameNow()`, `applyFrame(frame)`: khung để lưu thành bố cục có tên, và áp nó hoặc Mặc định (`null`). `focusPanel(id)`, `setPanelTitle(id, title)` nhận id của `panels.ts`; `switchEdge`, `openEdge`, `moveToEdge`, `pinTab`, `closeTab`, `maximize`, `undoLayout`, `redoLayout`, `setDockTheme` tác động dock đang chạy; `useDock()` cho component đọc trạng thái.
-- `Dock.tsx:Dock({ ref, hidden, peeks })`: khung quanh hai dock; vẽ dải icon (đáy dải trái có Cài đặt và Đăng xuất), tab (icon của tab bản ghi đổi thành dấu cảnh báo khi người khác đang sửa), vùng mép, vùng thả, menu của tab. `EdgeHeader.tsx`, `Watermark.tsx`: đầu nhóm mép và workspace trống. `tab-menu.ts:tabMenu(panel)`: mục menu chuột phải.
+- `Dock.tsx:Dock({ ref, hidden, peeks })`: khung quanh hai dock; vẽ mép trái (dòng ở đầu nhóm mép khi mở, icon ở dải khi thu, đáy có Cài đặt và Đăng xuất), tab (icon của tab bản ghi đổi thành dấu cảnh báo khi người khác đang sửa), vùng mép trái, chỗ thả ở mép không hiện (`roomOf(edge)` cho cỡ), menu của tab. `EdgeToggle.tsx`: nút của một mép, thanh trên dùng. `Watermark.tsx`: workspace trống. `tab-menu.ts:tabMenu(panel)`: mục menu chuột phải.
 - `EdgePeek.tsx:EdgePeek`, `usePeekCard`: thẻ nổi của icon ở dải và lúc nó mở, đóng. `Peek`: các dòng và câu trạng thái mà một panel đưa cho thẻ; `Dock` nhận `peeks`, hook đọc `Peek` theo id panel. `peekCard`: để bảng phím đóng thẻ bằng Esc.
-- `sash.ts:dragToHide(box, dock, rules, signal)`: kéo để ẩn, tên và phím của mọi vạch chia trong một dock; `stop` kết thúc việc đang dở và trả `true` khi vạch đã được thả, đang bật về (cỡ mới là một bước của người dùng); `pullEdge`: kéo một mép đang tắt hẳn ra.
+- `sash.ts:dragToHide(box, dock, rules, signal)`: kéo để ẩn, tên và phím của mọi vạch chia trong một dock; `stop` kết thúc việc đang dở và trả `true` khi vạch đã được thả, đang bật về (cỡ mới là một bước của người dùng). `rules.takes`: vạch mà người gọi tự kéo; `followPointer`: theo con trỏ cho lần kéo đó, `controller.ts:slide` dùng nó cho ba bậc của mép trái.
+- `tab-drag.ts:dragTab(down, source, root, rules, begun)`: kéo một tab, dòng hoặc icon. `rules.start` trả các dãy (`Row`) và vùng (`Area`) nhận được nó, `rules.drop` nhận chỗ đã chọn; `begun` nhận hàm hủy. Dãy, vùng và luật ghim do `controller.ts:placesFor` tính.
 - `panels.ts:PANELS`, `panelOf(id)`, `EDGES`, `EDGE_NAMES`: bảng panel duy nhất; mép được phép, mép mặc định, việc ra cửa sổ rời đọc từ dòng của panel; `icon` là tên trong `../ui/icons.ts`.
-- `rules.ts:canDrop`, `canSplit`: panel có vào được mép hoặc workspace, có chia được một nửa của group không. `closeEdge`, `toggleEdge`, `hiddenEdge`: đổi trạng thái mép. `isHiding`, `fade`: kéo để ẩn. `pinnedFirst`, `canClose`: tab ghim. Các cỡ: `WORKSPACE_MIN`, `EDGE_MIN`, `edgeMax`, `EDGE_SPLIT`, `HALF_SHARE`.
+- `rules.ts:canDrop`, `canSplit`: panel có vào được mép hoặc workspace, có chia được một nửa của group không. `FOLDED`, `closeEdge`, `toggleEdge`: đổi trạng thái mép. `slideState(x)`: bậc của mép trái khi vạch ở `x`. `isHiding`, `fade`: kéo để ẩn. `slotAt`: ô mà tab đang kéo tới trong dãy. `pinnedFirst`, `canClose`: tab ghim. Các cỡ: `WORKSPACE_MIN`, `EDGE_MIN`, `edgeMax`, `EDGE_SPLIT`, `HALF_SHARE`.
 - `layout.ts:readWorkspace(value, dock, view)`: giá trị đã lưu bất kỳ thành bố cục nạp được; `dock` là cỡ dock ngoài, `view` là cỡ cửa sổ. `defaultWorkspace(dock, view)`: bố cục mặc định. `writeWorkspace({ outer, inner, edges, canvas, popouts })`: giá trị để lưu, hoặc `null` khi vượt giới hạn của server; `popouts` xếp theo thứ tự tách ra.
 - `layout.ts:frameOf({ outer, edges })`, `framed(frame, inner, canvas)`: phần của bố cục mà một bố cục có tên giữ, và ghép nó với các tab đang mở thành giá trị cho `readWorkspace`.
 - `layout.ts:takeBack(popouts, id)`: khi đóng một cửa sổ rời, trả vị trí tab của panel đó lúc này và danh sách `popouts` còn lại đã tính lại vị trí, nên đóng theo thứ tự nào tab cũng về đúng chỗ.
@@ -22,8 +23,9 @@ Dock của editor: hai dock Dockview lồng nhau, dock ngoài giữ ba mép quan
 - `panels.ts`, `rules.ts`, `layout.ts`, `history.ts`: không DOM, không React; gói `dockview` chỉ import kiểu.
 - Mọi lần nạp bố cục (mở trang, hoàn tác, áp bố cục có tên hoặc Mặc định) đi qua `readWorkspace` rồi `fromJSON` với `reuseExistingPanels`, nên panel giữ nguyên phần tử và khung xem thử không tải lại.
 - Mép đang mở có cỡ nhỏ nhất bằng cỡ lớn nhất. `setConstraints` luôn làm Dockview báo đổi bố cục, nên chỉ gọi qua `limit` của `controller.ts` khi giá trị khác; gọi thẳng trong lúc lưu thì lặp vô hạn.
-- Mọi thay đổi bố cục bắt đầu từ bố cục đứng yên: `rest()` của `controller.ts` kết thúc lần kéo vạch, lần bật về và lần đổi cỡ cửa sổ đang dở. Nó chạy trước mọi phím và cú bấm, và ở đầu `setEdge`, `load`; đường mới đổi cỡ hoặc ẩn group ngoài hai hàm đó phải gọi nó.
+- Mọi thay đổi bố cục bắt đầu từ bố cục đứng yên: `rest()` của `controller.ts` kết thúc lần kéo tab, lần kéo vạch, lần bật về và lần đổi cỡ cửa sổ đang dở. Nó chạy trước mọi phím và cú bấm, và ở đầu `setEdge`, `load`; đường mới đổi cỡ hoặc ẩn group ngoài hai hàm đó phải gọi nó.
 - Cỡ của dock trong lấy từ số của Dockview (`layOut`), không đo phần tử: phần tử đó đổi cỡ trễ một khung hình.
+- `tab-drag.ts` đo mọi khung một lần lúc bắt đầu kéo; trong lúc kéo chỉ đổi `translate`, không đổi bố cục.
 - `sash.ts` phát lại sự kiện chuột vào vạch chia của Dockview: nâng Dockview thì chạy lại `tests/admin/editor.e2e.mjs`.
 - `moveTo` của Dockview đếm vị trí khi đã bỏ chính tab đó ra khỏi dãy.
 - `readWorkspace` không ném lỗi và không chuyển tiếp JSON đã lưu: hai dock luôn dựng lại từ phần hợp lệ. Riêng `canvas` chỉ được kiểm là một object; canvas tự kiểm nội dung.
@@ -33,7 +35,7 @@ Dock của editor: hai dock Dockview lồng nhau, dock ngoài giữ ba mép quan
 
 ## Side Effects
 
-- `controller.ts` không tự lưu bố cục: người gọi nhận nó qua `onLayout`. Đặt `data-left`, `data-right`, `data-bottom` trên `<main>` và `inert` trên panel đang ẩn; nghe kéo thả và đổi cỡ của cửa sổ.
+- `controller.ts` không tự lưu bố cục: người gọi nhận nó qua `onLayout`. Đặt `data-left`, `data-right`, `data-bottom` trên `<main>` và `inert` trên panel đang ẩn; nghe con trỏ, phím và đổi cỡ của cửa sổ.
 
 ## Verification
 

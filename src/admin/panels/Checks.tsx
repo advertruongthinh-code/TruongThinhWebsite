@@ -1,6 +1,5 @@
 import { flushSync } from "react-dom";
 import { panelHost } from "../app/panel-hosts.ts";
-import type { Peek } from "../dock/EdgePeek.tsx";
 import { selectBlock } from "../state.js";
 import { Icon } from "../ui/Icon.tsx";
 import { Help } from "../ui/Tooltip.tsx";
@@ -15,16 +14,6 @@ function jump(problem: Problem, reveal: Reveal) {
 }
 const lineOf = ({ block, text }: Problem) => (block !== null ? `Khối ${block + 1}: ` : "") + text;
 const noneOf = (view: ReturnType<typeof useView>) => (isPage(view) ? "Đủ mục. Bài sẵn sàng để đăng." : "Loại này chưa có kiểm tra còn thiếu.");
-
-/** The same list for the card of its strip icon (cms-layout R5): the empty fields, then the other problems. */
-export function useCheckRows(reveal: Reveal): Peek {
-  const view = useView();
-  const problems = isPage(view) ? view.problems.toSorted((a, b) => Number(!a.chip) - Number(!b.chip)) : [];
-  return {
-    rows: problems.map((problem) => ({ text: problem.chip ? `Còn trống ${problem.chip}` : (problem.level === "shape" ? "Lỗi: " : "") + lineOf(problem), run: () => jump(problem, reveal) })),
-    empty: view.record ? noneOf(view) : "Chưa mở bài nào.",
-  };
-}
 
 // Kiểm tra hiển thị panel (cms-editor R4): what the open page misses. An empty VI or EN field is one chip that names it, any other problem
 // one line. reveal(id) opens a panel.

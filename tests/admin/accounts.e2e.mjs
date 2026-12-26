@@ -26,7 +26,7 @@ async function open(role, fake) {
     return route.fulfill({ status, json });
   });
   await page.goto(`${baseUrl}/`);
-  await page.waitForSelector(".dock-strip [role=tab]");
+  await page.waitForSelector(".dock-tabs [role=tab]:visible");
   return { page, errors };
 }
 
@@ -54,7 +54,7 @@ function fake(command, body) {
 
 try {
   const { page, errors } = await open("owner", fake);
-  await page.locator(".dock-settings").click();
+  await page.locator(".dock-settings:visible").click();
   const panel = page.locator(".panel--settings");
   await panel.locator(".acc-row").first().waitFor();
   assert.equal(await panel.locator(".acc-row").count(), 3);
@@ -102,7 +102,7 @@ try {
   assert.deepEqual(errors, []);
 
   const staffView = await open("staff", fake);
-  await staffView.page.locator(".dock-settings").click();
+  await staffView.page.locator(".dock-settings:visible").click();
   await staffView.page.locator(".panel--settings").getByText("Nhân viên", { exact: true }).waitFor();
   await staffView.page.waitForTimeout(400);
   assert.equal(await staffView.page.locator(".panel--settings :is(.acc-add, .acc-row)").count(), 0);

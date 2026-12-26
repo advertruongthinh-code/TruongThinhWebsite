@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent } from "react";
 import { DOCK_KEYS } from "../app/keymap.ts";
 import { place } from "../ui/place.ts";
-import type { Edge } from "./panels.ts";
 
 /** What a panel puts on the card of its strip icon: its first rows, or what it says when it shows none. */
 export interface Peek { rows: { text: string; current?: boolean; run: () => void }[]; empty: string }
@@ -58,7 +57,7 @@ export const peekCard = {
 
 // The card itself, right after its icons in the page, so Tab goes from the icon into it. Mounted means open. The browser's popover closes it
 // on a press outside, opens one at a time and gives the focus back.
-export function EdgePeek({ id, edge, panel, title, usePeek, onClose, ...events }: { id: string; edge: Edge; panel: string; title: string; usePeek: () => Peek; onClose: (panel: string) => void } & ReturnType<typeof usePeekCard>["onCard"]) {
+export function EdgePeek({ id, panel, title, usePeek, onClose, ...events }: { id: string; panel: string; title: string; usePeek: () => Peek; onClose: (panel: string) => void } & ReturnType<typeof usePeekCard>["onCard"]) {
   const node = useRef<HTMLDivElement>(null);
   const { rows, empty } = usePeek();
   useLayoutEffect(() => node.current!.showPopover(), []);
@@ -66,8 +65,7 @@ export function EdgePeek({ id, edge, panel, title, usePeek, onClose, ...events }
     const box = node.current!.closest(".dock-strip")!;
     const at = box.querySelector(`[data-tab-panel-id="${panel}"]`)!.getBoundingClientRect(); // looked up each time: a layout change draws the icon anew
     const strip = box.getBoundingClientRect();
-    if (edge === "bottom") place(node.current!, { left: at.left, right: at.right, top: strip.top, bottom: strip.bottom }, "below");
-    else place(node.current!, { left: strip.left, right: strip.right, top: at.top, bottom: at.bottom }, "beside");
+    place(node.current!, { left: strip.left, right: strip.right, top: at.top, bottom: at.bottom }, "beside");
   });
   useEffect(() => {
     const gone = new AbortController();
@@ -81,7 +79,7 @@ export function EdgePeek({ id, edge, panel, title, usePeek, onClose, ...events }
 
   return (
     <div ref={node} id={id} className="ui-menu dock-peek" popover="auto" role="group" aria-label={title} tabIndex={-1} onToggle={({ newState }) => newState === "closed" && onClose(panel)} {...events}>
-      <header><h2>{title}</h2><kbd>{DOCK_KEYS[edge]}</kbd></header>
+      <header><h2>{title}</h2><kbd>{DOCK_KEYS.left}</kbd></header>
       {rows.length === 0 && <p>{empty}</p>}
       <ul>
         {rows.slice(0, MOST).map(({ text, current, run }, index) => (

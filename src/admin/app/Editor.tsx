@@ -3,7 +3,7 @@ import { session } from "../drafts.js";
 import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
-import { Checks, useCheckRows } from "../panels/Checks.tsx";
+import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
@@ -27,10 +27,9 @@ import { TopBar } from "./TopBar.tsx";
 // A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
 const open = (type: string, id: string) => void openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
 
-// What the strips show of a folded panel (cms-layout R5). Nhật ký and Thùng rác join with their content.
+// What the strip of the left edge shows of a folded panel (cms-layout R5). Thùng rác joins with its content.
 const PEEKS: Peeks = {
   content: useContentRows,
-  checks: () => useCheckRows(focusPanel),
   drafts: () => useDraftRows(open),
 };
 
