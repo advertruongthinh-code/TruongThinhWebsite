@@ -1120,8 +1120,8 @@ async function assertDirectRouteContracts(page) {
   });
   const expectedHeader = ["/", ...HEADER_ROUTES].sort();
   const expectedMenu = [...HEADER_ROUTES, "/news/"].sort();
-  // Box 05 lists News and its three newest posts, box 06 contact and About (owner 2026-12-26).
-  const expectedLast = ["/about/", "/about/?topic=contact", "/news/"];
+  // Box 05 lists News and its three newest posts (owner 2026-12-26), box 06 is About with the social links (owner 2026-12-27).
+  const expectedLast = ["/about/", "/news/"];
   const headerHrefs = unique(contracts.header.hrefs).sort();
   const menuHrefs = unique(contracts.menuPrimary.hrefs).sort();
   const lastHrefs = unique(contracts.menuLast.hrefs).sort();
@@ -1154,7 +1154,7 @@ async function assertDirectRouteContracts(page) {
   assert(
     JSON.stringify(lastHrefs.filter((href) => !/^\/news\/./.test(href))) === JSON.stringify(expectedLast) &&
       lastHrefs.length === expectedLast.length + 3,
-    `News and contact routes are ${lastHrefs.join(", ")}; expected ${expectedLast.join(", ")} and three posts`,
+    `News and About routes are ${lastHrefs.join(", ")}; expected ${expectedLast.join(", ")} and three posts`,
   );
 }
 
@@ -4654,7 +4654,7 @@ async function runMenuChecks() {
               "/projects/",
               "/advertising-products/",
               "/news/",
-              "/about/?topic=contact",
+              "/about/",
             ]),
           `${viewport.width}x${viewport.height}: menu groups or non-fragment child routes do not match the contract`,
         );
