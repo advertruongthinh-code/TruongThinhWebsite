@@ -1399,14 +1399,28 @@
 
 /* The pinned stage shows the print layers, or lines until they are drawn; the vector drawing (is-raw, detail.js) only at rest
    without them. Left out, the nine and their sources need no layout or paint, 60ms in one frame as the timeline comes near.
-   The 2020 sheet keeps its layout: detail.js measures its paths in place. */
+   The 2020 sheet keeps its layout: detail.js measures its paths in place. Each source is skipped on its own, so reading one
+   for its print layer styles that one, not all nine in a 260ms task (card #1698). */
 .about-journey.is-pinned .about-journey__thumb:not(.is-raw) > svg {
   visibility: hidden;
 }
 
 .about-journey.is-pinned .about-journey__thumb:not(.is-raw) > svg:not(.about-journey__sheet-svg),
-.about-journey.is-pinned:not(:has(.is-raw)) .about-journey__aside {
+.about-journey.is-pinned:not(:has(.is-raw)) .about-journey__art {
   content-visibility: hidden;
+}
+
+/* Until detail.js measures the journey (no mode class yet) nothing of the drawings shows: skipping them from the start saves their
+   first layout and paint, and pinning no longer hides them all in one task (card #1698). They keep their 1.1 box. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not(.motion-fallback) .about-journey:not(.is-pinned, .is-carousel, .is-armed) :is(.about-journey__art, .about-journey__thumb > svg) {
+    content-visibility: hidden;
+  }
+
+  html:not(.motion-fallback) .about-journey:not(.is-pinned, .is-carousel, .is-armed) .about-journey__thumb > svg {
+    visibility: hidden;
+    aspect-ratio: 1.1;
+  }
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -1703,8 +1717,18 @@
     display: none;
   }
 
+  /* The display each orientation pins with, so pinning keeps the boxes (card #1698); one column either way until then. */
   .about-journey__item {
+    display: flex;
+    flex-direction: column;
     min-height: 0;
+  }
+
+  @media (orientation: landscape) {
+    .about-journey__item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .about-journey__thumb {
