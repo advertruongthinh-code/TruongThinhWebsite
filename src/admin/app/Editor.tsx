@@ -4,6 +4,7 @@ import { session } from "../drafts.js";
 import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { Checks } from "../panels/Checks.tsx";
+import { Content, rowMove } from "../panels/Content.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
@@ -12,11 +13,14 @@ import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Gate, gateMessage } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, EmptyPanel, Panel } from "./Panel.tsx";
-import { content, mountPanels } from "./panel-hosts.ts";
+import { mountPanels } from "./panel-hosts.ts";
 import { onStorage, openRecord, saveRecord } from "./record.ts";
 import { followSession, store, toast, useApp } from "./store.ts";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
+
+// A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
+const open = (type: string, id: string) => void openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
@@ -42,15 +46,12 @@ export function Editor() {
 
   useEffect(() => {
     if (!user) return;
-    // A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
-    const open = (type: string, id: string) => openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
     mountPanels({ role: user.role, open, toast, setTitle: setPanelTitle, reveal: focusPanel });
     const stops = [
       followSession(store, session, state),
       startDock(root.current!, store.set),
       listenKeys(keymap({
         dialogOpen: () => document.querySelector("dialog[open]") !== null,
-        rowMenu: content!.menu,
         maximized,
         maximize: () => maximize(),
         switchEdge,
@@ -60,7 +61,7 @@ export function Editor() {
         undoLayout,
         redoLayout,
         pinTab: () => pinTab(),
-        row: content!.row,
+        rowMove,
       })),
     ];
     // Colour scheme (R10): the top bar sets light, dark or system; the dock takes its matching theme.
@@ -99,6 +100,7 @@ export function Editor() {
         </Boundary>
       )}
       {user && <>
+        <Panel id="content"><Content open={open} /></Panel>
         <Panel id="props"><PageProps /></Panel>
         <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
         {user.role !== "owner" && <EmptyPanel id="settings" title="Cài đặt" text="Giao diện, bố cục đã lưu và bảng phím tắt của bạn sẽ ở đây." />}
