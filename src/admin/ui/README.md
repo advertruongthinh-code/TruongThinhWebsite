@@ -12,7 +12,9 @@ Token và các bộ phận nhỏ của giao diện admin. Dock và thanh trên d
 - `Menu.tsx:MenuButton({ items, ...Button })`: nút và menu của nó. `Menu({ label, items, at, onClose })`: gắn vào trang là mở, `at` là phần tử hoặc `{ x, y }`. `MenuEntry` là `{ label, keys, run }`, `{ label, keys, items }` (menu con) hoặc `null` (vạch chia). `openAtPointer(event, open)`: dùng trong `onContextMenu`.
 - `Tooltip.tsx:Tooltips()`: đặt một lần ở gốc trang; hiện `data-tip`, `data-tip-keys` của bất kỳ phần tử nào. `Help({ about, children })`: icon giải thích, dạng duy nhất của chữ hướng dẫn.
 - `Segmented.tsx:Segmented({ label, options, value, onChange })`: nút chọn một trong vài, chỉ có icon; mỗi lựa chọn là `{ id, label, icon }`.
+- `Confirm.tsx:Confirm({ text, stay, go, onGo, onClose })`: hộp hỏi trước việc khó lùi; Esc và nút `stay` (nhận focus đầu tiên) không làm gì.
 - `Badge.tsx:Badge({ tone, icon, children })`: `tone` là `ok`, `warn`, `danger` hoặc bỏ trống.
+- `Field.tsx:Field({ label, name, value, error, alert, help, type, rows, options, onInput })`: ô nhập có nhãn và dòng lỗi; `rows` thành ô nhiều dòng, `options` thành danh sách chọn, `help` là icon giải thích cạnh nhãn, `name` là `data-field`, `alert` cho trình đọc màn hình đọc lỗi ngay khi hiện. Nơi gọi giữ `value` và trả lại đúng chữ `onInput` vừa đưa; `value` khác chữ đó thì ô được tạo mới, để Ctrl+Z của trình duyệt không trộn chữ cũ.
 - `place.ts:place`, `pointBox`: đặt lớp nổi cạnh phần tử neo, lật và giữ trong cửa sổ.
 
 ## Invariants

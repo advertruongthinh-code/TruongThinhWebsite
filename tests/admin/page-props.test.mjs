@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import test, { before } from "node:test";
+import { build } from "esbuild";
+import { parseHTML } from "linkedom";
+
+// The Thuộc tính and Kiểm tra hiển thị panels without a server: what they draw from the open record and what an edit does to it.
+let ui;
+let session;
+let counts;
+let revealed;
+const root = () => globalThis.document.body;
+const field = (name) => root().querySelector(`[data-field="${name}"]`);
+const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+const type = async (input, value) => {
+  input.value = value;
+  input.dispatchEvent(new globalThis.window.Event("input", { bubbles: true }));
+  await settle();
+};
+
+before(async () => {
+  const { window, document } = parseHTML("<!doctype html><html><body><div id=app></div></body></html>");
+  Object.assign(globalThis, { window, document, CSS: { escape: (text) => text }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, fetch: () => Promise.reject(new Error("offline")) });
+  const { outputFiles: [bundle] } = await build({
+    stdin: {
+      contents: `import { createRoot } from "react-dom/client";
+        import { createPortal, flushSync } from "react-dom";
+        import { panelHost } from "../app/panel-hosts.ts";
+        import { Checks } from "./Checks.tsx";
+        import { PageProps } from "./props/PageProps.tsx";
+        export { session, setView, startPageProps } from "./props/page.ts";
+        export { selectBlock } from "../state.js";
+        export { LAYOUTS } from "../../cms/layouts.ts";
+        export { PROJECT_TYPES } from "../../../scripts/site/block-pages.mjs";
+        export const draw = (reveal) => {
+          document.getElementById("app").before(panelHost("props"));
+          flushSync(() => createRoot(document.getElementById("app")).render(<>{createPortal(<PageProps />, panelHost("props"))}<Checks reveal={reveal} /></>));
+        };`,
+      loader: "tsx", resolveDir: path.resolve("src/admin/panels"),
+    },
+    bundle: true, write: false, format: "esm", platform: "browser", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, logLevel: "silent",
+  });
+  ui = await import(`data:text/javascript;base64,${Buffer.from(bundle.contents).toString("base64")}`);
+  session = ui.session;
+  counts = [];
+  revealed = [];
+  ui = { ...ui, api: ui.startPageProps({ onCount: (count) => counts.push(count), reveal: (id) => revealed.push(id) }) };
+  ui.draw((id) => revealed.push(id));
+  const media = Array.from({ length: 4 }, (_, index) => ({ image: { mediaId: `anh-${index}` } }));
+  Object.assign(session.state, {
+    record: { type: "news", id: "bai", status: "published", version: 1 },
+    data: { id: "bai", title: { vi: "Tên", en: "Name" }, description: { vi: "", en: "" }, slugVi: "bai", slugEn: "post", layout: "news-2-5", blocks: [{ id: "p-1", type: "paragraph", text: { vi: "Chữ", en: "Text" } }] },
+    media, mediaById: new Map(), changes: 0,
+  });
+  session.events.dispatchEvent(new Event("open"));
+  await settle();
+});
+
+test("typing keeps the input, a value from elsewhere gets a new one", async () => {
+  const input = field("title").querySelector("input");
+  await type(input, "Tên mới");
+  assert.equal(session.state.data.title.vi, "Tên mới");
+  assert.equal(field("title").querySelector("input"), input);
+  session.undo();
+  await settle();
+  assert.equal(field("title").querySelector("input").value, "Tên");
+  assert.notEqual(field("title").querySelector("input"), input, "the browser's own undo must not mix the two texts");
+});
+
+test("a missing English text is told at the English input and as a chip; every problem is counted", async () => {
+  const missing = { level: "full", message: "news bai.title: missing EN text" };
+  assert.equal(ui.api.showErrors([missing, missing]), undefined, "app/record.ts then opens the Kiểm tra hiển thị panel");
+  await settle();
+  assert.equal(counts.at(-1), 1, "the same problem twice is one");
+  assert.equal(field("title").querySelector(".field__error"), null);
+  const input = field("title.en").querySelector("input");
+  assert.equal(input.getAttribute("aria-invalid"), "true");
+  assert.equal(globalThis.document.getElementById(input.getAttribute("aria-describedby")).textContent, "Chưa có chữ tiếng Anh.");
+  assert.equal(root().querySelector(".chip").textContent, "EN: Tên");
+});
+
+test("show opens a tab and its panel", async () => {
+  ui.api.show("checks");
+  ui.api.show("media");
+  await settle();
+  assert.deepEqual(revealed, ["checks", "props"]);
+  assert.equal(root().querySelectorAll(".media-row").length, 4);
+});
+
+test("the Layout tab names what each layout takes and closes those that do not fit", async () => {
+  ui.setView({ tab: "layout" });
+  await settle();
+  const rows = [...root().querySelectorAll(".layout")].map((row) => [row.querySelector("strong").textContent, ...[...row.querySelectorAll(".layout__key")].map((key) => key.textContent), row.disabled]);
+  assert.deepEqual(rows.slice(0, 2), [["2 tới 5 media", "2–5 ảnh", false], ["6 tới 11 media", "4–6 ảnh", "2–5 ảnh slider", true]]);
+});
+
+test("the chosen block shows its texts in both languages; a problem in a block chooses that block", async () => {
+  assert.equal(root().querySelector(".block-fields"), null);
+  ui.setView({ tab: "media", problems: [{ text: "Chưa có chữ tiếng Anh.", block: 0, field: null, chip: "EN: Khối 1, chữ", level: "full" }] });
+  await settle();
+  root().querySelector(".chip").click();
+  await settle();
+  assert.match(root().querySelector(".block-fields h3").textContent, /^Khối 1: Đoạn chữ/);
+  const [vi, en] = root().querySelectorAll(".block-fields textarea");
+  assert.deepEqual([vi, en].map((area) => area.closest(".field").dataset.field), ["blocks.0.text", "blocks.0.text.en"]);
+  await type(en, "New text");
+  assert.equal(session.state.data.blocks[0].text.en, "New text");
+});
+
+test("the quote switch is there only for a layout that takes a quote", async () => {
+  ui.setView({ tab: "layout" });
+  await settle();
+  assert.equal(root().querySelector(".switch"), null);
+  const [id, { min }] = Object.entries(ui.LAYOUTS).find(([name, { chain }]) => name.startsWith("news-") && chain.some(({ optional }) => optional));
+  session.setMedia(Array.from({ length: min }, (_, index) => ({ image: { mediaId: `anh-${index}` } })), id);
+  await settle();
+  assert.equal(root().querySelector(".switch").textContent, "Có trích dẫn");
+});
+
+const mediaIds = () => session.state.media.map(({ image }) => image.mediaId).join(" ");
+const threeMedia = async () => {
+  session.setMedia(["a", "b", "c"].map((mediaId) => ({ image: { mediaId } })), "news-2-5");
+  await settle();
+};
+
+test("a media row moves by button and by drag, goes away, and ignores a drop from another panel", async () => {
+  await threeMedia();
+  ui.setView({ tab: "media" });
+  await settle();
+  const row = (index) => root().querySelectorAll(".media-row")[index];
+  const drop = async (index, text) => {
+    row(index).dispatchEvent(Object.assign(new globalThis.window.Event("drop", { bubbles: true, cancelable: true }), { dataTransfer: { getData: () => text } }));
+    await settle();
+  };
+  row(0).querySelector(".media-row__down").click();
+  await settle();
+  assert.equal(mediaIds(), "b a c");
+  await drop(0, "2");
+  assert.equal(mediaIds(), "c b a");
+  for (const foreign of ["2-mau-bang-hieu", "", "7"]) await drop(0, foreign);
+  assert.equal(mediaIds(), "c b a");
+  row(1).querySelector(".media-row__remove").click();
+  await settle();
+  assert.equal(mediaIds(), "c a");
+});
+
+const choose = async (name, value) => {
+  const select = field(name).querySelector("select");
+  select.querySelector(`option[value="${value}"]`).selected = true;
+  select.dispatchEvent(new globalThis.window.Event("input", { bubbles: true }));
+  await settle();
+};
+
+test("the cover is one of the page's media; a chip without a block goes to its own input", async () => {
+  await threeMedia();
+  ui.setView({ tab: "info", problems: [{ text: "Chưa có chữ tiếng Anh.", block: null, field: "title", chip: "EN: Tên", level: "full" }] });
+  await settle();
+  await choose("cover", "1");
+  assert.equal(session.state.data.cover.mediaId, "b");
+  ui.setView({ tab: "media", problems: [{ text: "Chưa có chữ tiếng Anh.", block: null, field: "title", chip: "EN: Tên", level: "full" }] });
+  await settle();
+  const focused = [];
+  let owner = root(); // the prototype that has focus()
+  while (!Object.hasOwn(owner, "focus")) owner = Object.getPrototypeOf(owner);
+  const { focus } = owner;
+  owner.focus = function note() { focused.push(this.closest(".field")?.dataset.field); };
+  root().querySelector(".chip").click();
+  owner.focus = focus;
+  assert.deepEqual(focused, ["title.en"]);
+  assert.equal(revealed.at(-1), "props");
+});
+
+test("another sector takes a type of that sector", async () => {
+  const [first, second] = [...new Set(Object.values(ui.PROJECT_TYPES).map(({ sector }) => sector))];
+  const typeIn = (sector) => Object.keys(ui.PROJECT_TYPES).find((id) => ui.PROJECT_TYPES[id].sector === sector);
+  Object.assign(session.state.record, { type: "project" });
+  Object.assign(session.state.data, { sector: first, type: typeIn(first) });
+  ui.setView({ tab: "info" });
+  await settle();
+  await choose("sector", second);
+  assert.deepEqual([session.state.data.sector, session.state.data.type], [second, typeIn(second)]);
+});

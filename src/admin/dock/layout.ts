@@ -261,6 +261,17 @@ export function takeBack(popouts: readonly Popout[], id: string): { index: numbe
   return { index, rest };
 }
 
+/** What a named layout keeps (cms-account R4): the edges with their panels and sizes, not the tabs of the workspace. */
+export interface Frame { v: number; dockview: string; outer: { grid: SerializedDockview["grid"] }; edges: Edges }
+export const frameOf = ({ outer: { grid }, edges }: { outer: SerializedDockview; edges: Edges }): Frame => ({ v: VERSION, dockview: DOCKVIEW, outer: { grid }, edges });
+
+/** A frame around the tabs of `inner`, as a value for readWorkspace. null, or a frame of another version, is Mặc định. */
+export function framed(frame: unknown, inner: SerializedDockview, canvas: Workspace["canvas"]) {
+  const { v, dockview, outer, edges } = objectOf(frame);
+  const known = v === VERSION;
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: known && dockview === DOCKVIEW ? outer : null, inner }, edges: known ? edges : null, canvas };
+}
+
 /** The value to save, or null when the server would refuse its length. `outer` and `inner` are the `toJSON()` of the two docks. */
 export function writeWorkspace({ outer, inner, edges, canvas, popouts = [] }: Workspace["layout"] & Pick<Workspace, "edges" | "canvas"> & { popouts?: Popout[] }): Workspace | null {
   const kept = structuredClone(inner);

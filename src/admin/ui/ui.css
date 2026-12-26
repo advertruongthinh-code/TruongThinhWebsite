@@ -92,6 +92,11 @@ kbd { height: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius
 .ui-tip { max-width: 260px; padding: 3px var(--space-3); border-radius: var(--radius-chip); box-shadow: var(--ring), var(--shadow-tip); font: var(--type-control); font-weight: 400; overflow-wrap: anywhere; }
 .ui-tip > kbd { display: inline-block; margin-left: var(--space-3); }
 
+/* A question before something that is hard to undo (R8). */
+.ui-confirm { width: min(440px, calc(100vw - 32px)); padding: 20px 20px var(--space-5); }
+.ui-confirm p { margin: 0 0 var(--space-5); }
+.ui-confirm__actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
+
 /* Help icon (R8): keeps its place, shows itself while the pointer or the focus is in the row, title or item that holds it. */
 .ui-help { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--muted); cursor: help; transition: opacity 120ms ease-out; }
 .ui-help:hover { background: var(--hover); color: var(--ink); }

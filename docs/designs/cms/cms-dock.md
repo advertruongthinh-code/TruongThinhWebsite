@@ -5,7 +5,7 @@ source:
   - src/admin/panels/preview.js
 tests:
   - tests/admin/editor.e2e.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS dock
@@ -98,7 +98,7 @@ Mỗi tab xem trước là một bản ghi; tên tab là tên bản ghi (owner 2
 - Tab có thay đổi chưa lưu hiện chấm tròn thay dấu đóng (rê chuột lên chấm thì thành dấu đóng). Nút Lưu và Hoàn tác trên thanh trên tác động bản ghi của tab đang chọn; không có "Lưu tất cả" vì mỗi lần lưu là lên staging.
 - Đóng tab chưa lưu không hỏi: nháp vẫn còn ([editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột)), mở lại bản ghi là thấy.
 - Cài đặt mở từ nút bánh răng (hoặc Ctrl+,) và là tab giữ của workspace như tab bản ghi.
-- Danh sách tab, cách chia, tab đang chọn và mốc cỡ, ngôn ngữ, zoom của từng nhóm lưu cùng bố cục trong `tt-cms-layout` (sau [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục) thì lưu theo tài khoản trên server); mở lại CMS thì về đúng như cũ. Tab của bản ghi đã bị xóa hẳn hoặc tài khoản không còn quyền thì không mở lại.
+- Danh sách tab, cách chia, tab đang chọn và mốc cỡ, ngôn ngữ, zoom của từng nhóm lưu cùng bố cục, theo tài khoản trên server ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)); mở lại CMS thì về đúng như cũ. Tab của bản ghi đã bị xóa hẳn hoặc tài khoản không còn quyền thì không mở lại.
 
 ```gherkin
 Given workspace có tab giữ "Trang chủ"
@@ -148,7 +148,7 @@ Then cụm ngữ cảnh hiện nút Đậm, Nghiêng, Chỉ số trên, Link, Xu
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | File | `src/admin/dock/` | Dock đang chạy, theo [bố cục CMS](cms-layout.md#giao-diện-và-dữ-liệu) |
-| Data | `params.pinned`, `params.transient` của panel; `edgeGroups`, mốc cỡ, ngôn ngữ, zoom từng nhóm, mép và trạng thái thu của toolbar trong `tt-cms-layout`, sau này trong `account_prefs.workspace` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Lưu cùng bố cục (R1, R5, R6) |
+| Data | `params.pinned`, `params.transient` của panel; `edgeGroups`, mốc cỡ, ngôn ngữ, zoom từng nhóm, mép và trạng thái thu của toolbar trong `account_prefs.workspace` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Lưu cùng bố cục (R1, R5, R6) |
 
 ## UI
 

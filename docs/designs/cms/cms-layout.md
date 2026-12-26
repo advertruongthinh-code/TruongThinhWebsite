@@ -6,7 +6,7 @@ source:
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/dock-model.test.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS bố cục
@@ -502,9 +502,9 @@ Then mép trái thu về dải và focus về group workspace đang chọn
 | File | `src/admin/dock/popout.ts` | Mở, đưa về và đồng bộ theme cửa sổ rời (R12) |
 | File | `src/admin/dock/rules.ts` | Phần quyết định không cần DOM: cỡ tối thiểu, chỗ thả và nửa được phép (R4, R15), đổi trạng thái mép (R5), ngưỡng và độ mờ khi kéo để ẩn (R15), thứ tự và việc đóng tab ghim (R6) |
 | File | `src/admin/dock/history.ts` | Các bước của lịch sử bố cục, nhận bản chụp bố cục (R11) |
-| File | `src/admin/dock/controller.ts` | Nối `rules.ts`, `history.ts`, `layout.ts` vào hai dock: luật thả (R4), ba trạng thái của mép (R5), chia mép và kéo để ẩn (R15), tab ghim (R6), phóng to chỉ cho group workspace (R8), lịch sử bố cục (R11). Bố cục đang lưu ở `localStorage` `tt-cms-workspace`, tới khi lưu trên server (R14) |
+| File | `src/admin/dock/controller.ts` | Nối `rules.ts`, `history.ts`, `layout.ts` vào hai dock: luật thả (R4), ba trạng thái của mép (R5), chia mép và kéo để ẩn (R15), tab ghim (R6), phóng to chỉ cho group workspace (R8), lịch sử bố cục (R11). Nhận bố cục đã lưu từ người gọi và báo bố cục mới sau mỗi thay đổi (R14); `src/admin/app/prefs.ts` gửi lên server |
 | Component | `src/admin/dock/Dock.tsx` | Khung quanh hai dock: dải icon, dãy tab của mép dưới đang thu, vùng mép khi mép tắt hẳn, vùng thả ở mép trống, tab, menu chuột phải (R4, R5, R10) |
-| File | `src/admin/dock/layout.ts` | Bố cục mặc định, đọc và ghi dạng lưu (R14) |
+| File | `src/admin/dock/layout.ts` | Bố cục mặc định, đọc và ghi dạng lưu, khung của bố cục có tên (R14) |
 | File | `src/admin/dock/tab-menu.ts` | Mục menu chuột phải theo chỗ bấm và `kind`, bỏ mục không áp dụng được (R10) |
 | Component | `src/admin/dock/TabList.tsx` | Một danh sách tab có ô tìm, vẽ bằng `ui/Menu.tsx`; phạm vi một group (tràn tab) hoặc mọi group (chuyển tab nhanh); thứ tự trên dãy tab hoặc mới dùng trước (R7) |
 | Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true` (R5) |
@@ -557,7 +557,7 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 | R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử) |
 | R12 | chưa có test; cần e2e mở cửa sổ rời rồi đóng thì tab về chỗ cũ, mở cửa sổ rời rồi tải lại thì tab ở group cũ, kéo tab khác vào cửa sổ rời không nhận |
 | R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở) |
-| R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài); `tests/admin/editor.e2e.mjs` (giữ sau khi tải lại, panel ở mép không được phép về mép mặc định, dữ liệu hỏng); cần e2e `prefs-set` trả lỗi thì bố cục đang dùng không đổi |
+| R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài, khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (giữ sau khi tải lại, panel ở mép không được phép về mép mặc định, dữ liệu hỏng, `prefs-set` trả lỗi thì bố cục trên màn hình không đổi) |
 | R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 3 nhóm, ngưỡng sắp ẩn, độ mờ); `tests/admin/editor.e2e.mjs` kéo bằng chuột thật: chia mép trái, mép phải không chia, mốc 40% và 20px, bật về cỡ tối thiểu, gộp tab khi ẩn một nhóm, mũi tên và Shift+Mũi tên trên vạch, giảm chuyển động. Chạy lại cả file này mỗi khi nâng Dockview |
 
 ## Gate còn mở
@@ -565,10 +565,9 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 - Dòng CẦN LÀM RÕ ở R7 đóng bằng một lần thử tay trên Chrome, khi làm cửa sổ rời.
 - Chưa thử cùng nhau: hoàn tác bố cục trên cả hai dock khi có cửa sổ rời đang mở. Thử ở bước dựng khung bố cục.
 - Chưa có code: thẻ nổi của dải (R5), danh sách tab và chuyển tab nhanh (R7), tab group (R9), các mục còn lại của menu chuột phải
-  (R10), cửa sổ rời (R12), lưu bố cục trên server và bố cục có tên (R14), nhiều tab Bài (R2). Tới khi có R7, tab thừa mở bằng
+  (R10), cửa sổ rời (R12), nhiều tab Bài (R2). Tới khi có R7, tab thừa mở bằng
   danh sách có sẵn của Dockview. Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
-- Watermark (R13) mới có ba dòng Nội dung, Nháp, Cài đặt; dòng khác thêm cùng thứ nó mở. Cài đặt (R2) mới có phần Tài khoản của
-  owner. Dải icon trái giữ chỗ cả khi mép trái không còn panel nào, vì nút Cài đặt nằm ở đó (suy luận của agent).
+- Watermark (R13) mới có ba dòng Nội dung, Nháp, Cài đặt; dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt. Dải icon trái giữ chỗ cả khi mép trái không còn panel nào, vì nút Cài đặt nằm ở đó (suy luận của agent).
 
 ## Chú thích thuật ngữ
 

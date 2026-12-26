@@ -1,6 +1,9 @@
 // Admin commands from the editor (cms-data R7, CMS plan E12): call(command, { query, body, upload }) never throws and
 // returns { status, error, data }. Reads are GET; a body is sent as JSON, an upload as the file's bytes.
-// An Access session that expired answers with a redirect to the login page instead of JSON: "session" (status 0).
+// This page no longer works for the account: the caller gets "session", and window hears SESSION_EVENT with the reason in `detail`.
+// "session": the Access session expired and answers with a redirect to the login page instead of JSON (status 0); "signed-out": the
+// account was signed out everywhere (401); "moved": the CMS is in use at another place (409). A `quiet` call does not tell window: what
+// the page saves by itself may fail without closing the CMS. `keepalive` lets a request outlive its page.
 export const SESSION_EVENT = "tt-cms-session";
 export const MESSAGES = {
   session: "Phiên đăng nhập hết hạn. Tải lại trang.",
@@ -8,11 +11,15 @@ export const MESSAGES = {
   unavailable: "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau.",
 };
 
-export async function call(command, { query, body, upload } = {}) {
+// The id of this page as an editing place (cms-account R3), sent with every command once app/session.ts has it.
+let client = "";
+export const setClient = (id) => { client = id; };
+
+export async function call(command, { query, body, upload, quiet, keepalive } = {}) {
   const search = query ? `?${new URLSearchParams(Object.entries(query).filter(([, value]) => value != null && value !== ""))}` : "";
-  const init = { redirect: "manual", headers: {} };
-  if (upload) Object.assign(init, { method: "POST", body: upload, headers: { "Content-Type": upload.type || "application/octet-stream" } });
-  else if (body !== undefined) Object.assign(init, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  const init = { redirect: "manual", keepalive, headers: client ? { "X-CMS-Client": client } : {} };
+  if (upload) Object.assign(init, { method: "POST", body: upload }).headers["Content-Type"] = upload.type || "application/octet-stream";
+  else if (body !== undefined) Object.assign(init, { method: "POST", body: JSON.stringify(body) }).headers["Content-Type"] = "application/json";
   let response;
   try {
     response = await fetch(`/api/admin/${command}${search}`, init);
@@ -20,11 +27,12 @@ export async function call(command, { query, body, upload } = {}) {
     return { status: 0, error: "offline", data: {} };
   }
   const json = (response.headers.get("Content-Type") ?? "").includes("application/json");
-  if (response.type === "opaqueredirect" || response.status === 401 || !json) {
-    window.dispatchEvent(new Event(SESSION_EVENT));
+  const data = json ? await response.json().catch(() => ({})) : {};
+  const gone = ["signed-out", "moved"].includes(data?.error);
+  if (gone || response.type === "opaqueredirect" || response.status === 401 || (!json && response.status < 500)) {
+    if (!quiet) window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: gone ? data.error : "session" }));
     return { status: response.status, error: "session", data: {} };
   }
-  const data = await response.json().catch(() => ({}));
   if (response.ok) return { status: response.status, error: null, data };
   const error = response.status === 403 ? "forbidden" : response.status === 429 || response.status >= 500 ? "unavailable" : data?.error ?? "error";
   return { status: response.status, error, data: data ?? {} };

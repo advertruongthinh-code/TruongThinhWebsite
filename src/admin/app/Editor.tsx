@@ -1,19 +1,23 @@
 import { useEffect, useRef } from "react";
-import { call, MESSAGES, SESSION_EVENT } from "../api.js";
 import { session } from "../drafts.js";
 import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
+import { Checks } from "../panels/Checks.tsx";
+import { Content, rowMove } from "../panels/Content.tsx";
+import { PageProps } from "../panels/props/PageProps.tsx";
+import { Settings } from "../panels/settings/Settings.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
+import { Confirm } from "../ui/Confirm.tsx";
 import { Tooltips } from "../ui/Tooltip.tsx";
+import { place, prefs, startAccount } from "./account.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
-import { Gate, gateMessage } from "./Gate.tsx";
+import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
-import { Content, rowMove } from "../panels/Content.tsx";
 import { Boundary, EmptyPanel, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
 import { onStorage, openRecord, saveRecord } from "./record.ts";
-import { followSession, store, toast, useApp } from "./store.ts";
+import { followSession, store, useApp } from "./store.ts";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
 
@@ -22,32 +26,23 @@ const open = (type: string, id: string) => void openRecord(type, id).then((opene
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
-  const { user, gate, conflict, name } = useApp();
+  const { user, gate, conflict, losing, name } = useApp();
   const root = useRef<HTMLElement>(null);
   const theme = useRef<ReturnType<typeof initTheme>>(null);
+  const setTheme = (pref: string) => theme.current?.set(pref);
 
-  useEffect(() => {
-    const expired = () => store.set({ gate: MESSAGES.session });
-    window.addEventListener(SESSION_EVENT, expired);
-    let here = true;
-    call("whoami").then(({ error, data }) => {
-      if (!here) return;
-      if (error) return store.set({ gate: gateMessage(error) });
-      state.user = data;
-      store.set({ user: data });
-    });
-    return () => {
-      here = false;
-      window.removeEventListener(SESSION_EVENT, expired);
-    };
-  }, []);
+  useEffect(() => void startAccount(), []);
 
   useEffect(() => {
     if (!user) return;
-    mountPanels({ role: user.role, open, toast, setTitle: setPanelTitle, reveal: focusPanel });
+    mountPanels({ open, setTitle: setPanelTitle, reveal: focusPanel });
     const stops = [
       followSession(store, session, state),
-      startDock(root.current!, store.set),
+      startDock(root.current!, {
+        workspace: user.prefs?.workspace ?? null,
+        firstUse: user.firstUse,
+        onLayout: (workspace) => prefs.set("workspace", workspace),
+      }),
       listenKeys(keymap({
         dialogOpen: () => document.querySelector("dialog[open]") !== null,
         maximized,
@@ -62,7 +57,7 @@ export function Editor() {
         rowMove,
       })),
     ];
-    // Colour scheme (R10): the top bar sets light, dark or system; the dock takes its matching theme.
+    // Colour scheme (R10): the top bar and Cài đặt set light, dark or system; the dock takes its matching theme.
     theme.current = initTheme({
       // Reading `localStorage` itself throws when site data is blocked, so access stays inside the calls initTheme guards.
       storage: { getItem: (key: string) => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) },
@@ -71,8 +66,10 @@ export function Editor() {
       onChange: (resolved: string, pref: string) => {
         setDockTheme(resolved);
         store.set({ pref });
+        prefs.set("theme", pref);
       },
     });
+    if (user.prefs) theme.current.set(user.prefs.theme); // the account's choice wins over the one this browser kept for the first paint
     window.addEventListener("storage", onStorage);
     const { type, id } = lastOpen();
     openRecord(type, id);
@@ -86,7 +83,7 @@ export function Editor() {
 
   return (
     <>
-      <TopBar onTheme={(pref) => theme.current?.set(pref)} />
+      <TopBar onTheme={setTheme} />
       <Dock ref={root} hidden={gate !== ""} />
       <Tooltips />
       <Gate message={gate} />
@@ -97,9 +94,15 @@ export function Editor() {
           <ConflictDialog current={conflict.current} />
         </Boundary>
       )}
+      {losing > 0 && (
+        <Confirm text={`Còn ${losing} nháp chưa lên server. Đăng xuất bây giờ sẽ mất phần đó.`} stay="Ở lại" go="Vẫn đăng xuất"
+          onGo={() => place.leave(false)} onClose={() => store.set({ losing: 0 })} />
+      )}
       {user && <>
         <Panel id="content"><Content open={open} /></Panel>
-        {user.role !== "owner" && <EmptyPanel id="settings" title="Cài đặt" text="Giao diện, bố cục đã lưu và bảng phím tắt của bạn sẽ ở đây." />}
+        <Panel id="props"><PageProps /></Panel>
+        <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
+        <Panel id="settings"><Settings user={user} onTheme={setTheme} /></Panel>
         <EmptyPanel id="media-picker" title="Media chọn nhanh" text="Ảnh và video để kéo vào trường ảnh của Thuộc tính sẽ ở đây." />
         <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />
         <EmptyPanel id="log" title="Nhật ký" text="Ai đã sửa gì, lúc nào, sẽ ở đây." />

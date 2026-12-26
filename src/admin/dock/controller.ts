@@ -4,12 +4,11 @@ import { useSyncExternalStore } from "react";
 import { createDockview, LocalSelectionTransfer, PanelTransfer, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel } from "dockview";
 import { panelHost } from "../app/panel-hosts.ts";
 import { createHistory } from "./history.ts";
-import { DOCKVIEW, EDGE_SIZE, readWorkspace, savedSizes, VERSION, WORKSPACE, writeWorkspace, type Edges, type Workspace } from "./layout.ts";
+import { DOCKVIEW, EDGE_SIZE, framed, frameOf, readWorkspace, savedSizes, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, type Edge } from "./panels.ts";
 import { canClose, canDrop, canSplit, closeEdge, EDGE_MIN, EDGE_SPLIT, edgeMax, HALF_SHARE, hiddenEdge, pinnedFirst, toggleEdge, WORKSPACE_MIN, type EdgeState, type Half } from "./rules.ts";
 import { dragToHide, pullEdge } from "./sash.ts";
 
-const KEY = "tt-cms-workspace";
 const RECORD_TAB = "record:open"; // shortcut: one tab for the open record, until several records open side by side (cms-dock R5)
 const BOTTOM_STRIP = 28;
 const RESIZED_MS = 150; // a window that has kept its size this long is done changing it
@@ -31,7 +30,7 @@ let sashes: ReturnType<typeof dragToHide>[] = [];
 let edges: Edges;
 let canvas: Workspace["canvas"] = {};
 let history: ReturnType<typeof createHistory<ReturnType<typeof snapshot>>>;
-let onHistory: (can: { canUndoLayout: boolean; canRedoLayout: boolean }) => void;
+let save: (workspace: Workspace | null) => void;
 let dragged: IDockviewPanel | null = null;
 let busy = false; // a load or a sash drag: what the docks say meanwhile is no change of the user yet
 let queued = false;
@@ -384,11 +383,7 @@ function commit() {
   keep(now);
 }
 function keep(now: ReturnType<typeof snapshot>) {
-  const value = writeWorkspace({ ...now, canvas });
-  try {
-    if (value) localStorage.setItem(KEY, JSON.stringify(value));
-  } catch { /* storage full or blocked: the layout lasts until the page goes */ }
-  onHistory({ canUndoLayout: history.canUndo(), canRedoLayout: history.canRedo() });
+  save(writeWorkspace({ ...now, canvas }));
   changed();
 }
 
@@ -425,20 +420,26 @@ function travel(to: ReturnType<typeof snapshot> | undefined) {
 }
 export const undoLayout = () => travel(history.undo());
 export const redoLayout = () => travel(history.redo());
-/** "Bố cục mặc định" puts every edge back and keeps the workspace's tabs (cms-account R4). */
-export function resetLayout() {
-  load(asSaved({ outer: null, inner: inner.toJSON() }, null));
+/** The frame to save under a name (cms-account R4). */
+export function frameNow() {
+  rest();
+  return frameOf(snapshot());
+}
+/** Puts the edges as in a named layout, or in Mặc định (null); the workspace keeps its tabs (cms-account R4). */
+export function applyFrame(frame: Frame | null) {
+  load(framed(frame, inner.toJSON(), canvas));
   queue();
 }
 export const setDockTheme = (scheme: string) => [outer, inner].forEach((dock) => dock.updateOptions({ theme: theme(scheme === "dark" ? "dark" : "light") }));
 
 // ---------- Start ----------
 
-export function startDock(main: HTMLElement, onHistoryChange: typeof onHistory) {
+/** `workspace` is the saved one, or null; `onLayout` gets the one of now after every change, or null when it is too long to save. */
+export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLayout }: { workspace: unknown; firstUse: boolean; onLayout: typeof save }) {
   const gone = new AbortController();
   const { signal } = gone;
   root = main;
-  onHistory = onHistoryChange;
+  save = onLayout;
   const box = root.querySelector<HTMLElement>(".dock-outer")!;
   const middle = document.createElement("div");
   middle.className = "dock-centre";
@@ -474,12 +475,8 @@ export function startDock(main: HTMLElement, onHistoryChange: typeof onHistory) 
   });
   bottom.init(null);
 
-  let saved: unknown = null;
-  try {
-    saved = JSON.parse(localStorage.getItem(KEY)!);
-  } catch { /* broken or blocked: as on the first visit */ }
   load(saved);
-  if (saved === null) focusPanel("record"); // only the first visit opens a record by itself (R13)
+  if (firstUse) focusPanel("record"); // only the account's first visit opens a record by itself (R13)
 
   const start = () => { busy = true; };
   const settled = () => {
@@ -526,10 +523,15 @@ export function startDock(main: HTMLElement, onHistoryChange: typeof onHistory) 
     }, signal),
   ];
   history = createHistory(snapshot());
-  keep(snapshot());
+  if (firstUse) keep(snapshot());
+  else changed(); // not saved: a narrow window folded edges that the account's other machines have room for
 
   for (const dock of [outer, inner]) {
-    dock.onDidLayoutChange(() => { if (!busy) queue(); });
+    dock.onDidLayoutChange(({ reasons }) => {
+      if (busy) return;
+      if (reasons.size === 1 && reasons.has("panelTitle")) changed(); // a record that opened, not a change of the user
+      else queue();
+    });
     dock.onWillDragGroup(({ nativeEvent }) => nativeEvent.preventDefault()); // tabs move one by one
   }
   outer.onWillDragPanel(({ panel }) => startDrag(panel));

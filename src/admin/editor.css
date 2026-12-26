@@ -16,18 +16,17 @@ button:disabled { cursor: default; opacity: 0.5; }
 .topbar { display: flex; align-items: center; gap: var(--space-4); height: var(--bar); padding: 0 var(--space-4) 0 var(--space-5); border-bottom: 1px solid var(--line); background: var(--card); container-type: inline-size; }
 .topbar__brand { flex: none; margin: 0; font: var(--type-title); white-space: nowrap; }
 .topbar__actions { display: flex; flex: none; align-items: center; gap: var(--space-1); }
-.topbar__record { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.topbar__name { overflow: hidden; text-overflow: ellipsis; }
-.topbar__presence { flex: none; width: 300px; overflow: hidden; }
+.topbar__presence { flex: none; width: 300px; margin-left: auto; overflow: hidden; }
 @container (width < 1100px) { .topbar .ui-btn--both { --pad: 0; --label: none; } .topbar__presence { width: 200px; } }
 @container (width < 800px) { .topbar__brand { display: none; } .topbar__presence { width: 64px; } }
 
 .is-primary { border-color: transparent !important; background: var(--primary) !important; color: var(--on-primary) !important; }
 .is-primary:not(:disabled):hover { background: color-mix(in srgb, var(--primary) 90%, transparent) !important; }
 
-.gate { position: absolute; inset: var(--bar) 0 0 0; display: grid; place-items: center; padding: 24px; background: var(--paper); }
+.gate { position: absolute; inset: var(--bar) 0 0 0; display: grid; place-content: center; justify-items: center; gap: var(--space-4); padding: 24px; background: var(--paper); }
 .gate p { max-width: 420px; margin: 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); text-align: center; }
 .gate[hidden] { display: none; }
+.gate__actions { display: flex; gap: var(--space-3); }
 .narrow { display: none; margin: 0; padding: 24px; font-size: 24px; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; }
 /* PC only (owner 2026-11-28): a touch-first device (phone, tablet, iPad with a keyboard) or any window under 600px gets the note.
    A touch laptop keeps its mouse or trackpad as the primary pointer, so it stays allowed, as does a low-resolution PC screen. */
@@ -48,10 +47,16 @@ button:disabled { cursor: default; opacity: 0.5; }
 /* The accent is under 4.5:1 on the card ground (R2): there it draws the underline, on paper also the text. */
 .link { padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline var(--accent); text-underline-offset: 2px; }
 .field { display: grid; gap: 4px; margin: 0 0 12px; }
-.field > span { color: var(--muted); font: var(--type-caption); }
-.field > span:has(> .ui-help) { display: flex; align-items: center; height: 16px; }
+.field > :is(span, label) { color: var(--muted); font: var(--type-caption); }
+/* A help icon stands right after the label (ui/Field.tsx) and adds no height to its line. */
+.field:has(> .ui-help) { grid-template-columns: auto 1fr; }
+.field > .ui-help { margin: -4px 0; }
+.field:has(> .ui-help) > :not(label, .ui-help) { grid-column: 1 / -1; }
 .field > small { color: var(--muted); font: var(--type-caption); }
 .field input, .field select, .field textarea, .acc-row select, .search { width: 100%; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
+.field textarea { height: auto; padding: 6px 10px; resize: vertical; }
+.field > .field__error { color: var(--danger); }
+.field--error :is(input, select, textarea) { border-color: var(--danger); }
 ::placeholder { color: var(--muted); opacity: 1; }
 
 /* Empty panels of later steps: quiet, centred, never louder than the content panel. */
@@ -67,7 +72,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .segs { display: flex; padding: 1px; border-radius: var(--radius); background: var(--hover); }
 .seg { flex: 1; height: 26px; padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--muted); font: var(--type-control); white-space: nowrap; }
 .seg:hover { color: var(--ink); }
-.seg[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.seg:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .content__groups { flex: 1; min-height: 0; padding: 4px 0 16px; overflow: auto; }
 .group + .group { border-top: 1px solid var(--line-soft); }
 .group__head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 4px; }
@@ -77,9 +82,6 @@ button:disabled { cursor: default; opacity: 0.5; }
 .group__toggle:hover, .sub__toggle:hover { background: var(--hover); }
 .group__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { margin-left: auto; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
-.group__create { flex: none; height: var(--control-s); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }
-.group__create::before { content: "+"; margin-right: 4px; }
-.group__create:hover { background: var(--hover); }
 .group__body { padding: 0 8px 6px; }
 .group__note, .group__empty, .group__hint { margin: 2px 8px 8px; color: var(--muted); font: var(--type-caption); }
 .group__hint { padding: 6px 8px; border-radius: var(--radius); background: var(--hover); }
@@ -113,15 +115,22 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .dialog__error { margin: 0 0 12px; color: var(--danger); }
 .dialog__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 
-/* Accounts panel (cms-editor-ops.md R6) */
+/* Settings panel (cms-account R4): Cá nhân as label and value pairs, then the accounts (cms-editor-ops.md R6) */
+.settings-me dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: center; margin: 0 0 var(--space-6); }
+.settings-me dt { display: flex; align-items: center; color: var(--muted); font: var(--type-caption); }
+.settings-me dt:has(> .ui-help) { align-self: start; height: var(--control); }
+.settings-me dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.settings-layouts { margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.settings-layouts li { display: flex; align-items: center; justify-content: space-between; max-width: 320px; border-radius: var(--radius); }
+.settings-layouts li:hover { background: var(--hover); }
+.settings-layouts li > :first-child { flex: 1; min-width: 0; justify-content: start; }
 .acc-add { display: grid; gap: 10px; margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .acc-add .field { margin: 0; }
 .acc-add > button { justify-self: start; height: var(--control); padding: 0 12px; border: 1px solid; border-radius: var(--radius); font: var(--type-control); }
 .acc-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
 .acc-roles legend { margin-bottom: 4px; color: var(--muted); font: var(--type-caption); }
 .acc-role { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
-.acc-role input { grid-row: span 2; margin: 2px 0 0; }
-.acc-role small { color: var(--muted); font: var(--type-caption); }
+.acc-role input { margin: 2px 0 0; }
 .acc-role:has(input:checked) { background: var(--selected); }
 .acc-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .panel--settings > * { max-width: 760px; }
