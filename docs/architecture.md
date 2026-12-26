@@ -41,6 +41,7 @@ flowchart LR
 | Hosting public | Đang dùng | `pnpm deploy:demo` đẩy `.site-output/` lên bản thử staging, `pnpm release:site` lên `truongthinhads.vn`, cùng Workers static assets qua `wrangler.static.toml`; Worker script chỉ cho `/api/*` ([tìm kiếm](designs/site/advertising-search.md)) |
 | Admin Worker | Đang dùng | `src/worker/` là admin Worker `truong-thinh-admin` (`wrangler.toml`): API admin, Cron gọi `ci.yml` dựng lại staging; job `deploy-admin` deploy từ `main` |
 | Admin UI | Đang dùng, còn phát triển | `src/admin/` là giao diện CMS private ở `cms.truongthinhads.vn`, không copy vào public output |
+| HUD staging | Đang dùng | `src/staging-hud/`, gom thành `staging-hud.js` chỉ trong bản dựng staging (`TT_STAGING_HUD=1`); bản thật không có ([HUD staging](designs/cms/cms-staging-hud.md)) |
 | CMS data | Đang dùng | D1 `truong-thinh-cms`, R2 media gốc và media public, Access (Google, mã PIN email dự phòng) |
 
 ## Tech stack

@@ -137,6 +137,12 @@ test("deploy-demo.yml: test products are on for staging only", () => {
     ["${{ (inputs.target || 'staging') == 'staging' && '1' || '' }}"]);
 });
 
+test("deploy-demo.yml: the HUD is on for staging only", () => {
+  const { jobs } = workflow("deploy-demo.yml");
+  assert.deepEqual([...jobs.deploy.text.matchAll(/TT_STAGING_HUD: (.*)/g)].map(([, value]) => value),
+    ["${{ (inputs.target || 'staging') == 'staging' && '1' || '' }}"]);
+});
+
 test("release.yml: the release waits for check-main, which reads static-release on the commit", () => {
   const { jobs } = workflow("release.yml");
   assert.equal(jobs.release.needs, "check-main");
