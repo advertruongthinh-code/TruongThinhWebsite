@@ -1,11 +1,14 @@
 // Staging build from the CMS snapshot (docs/designs/cms/cms-data.md R6, cms-plan P5): reads the paged snapshot, writes the projected
-// content files over a copy of src/site/content/, and tells the workflow whether staging already runs this commit and snapshot.
+// content files over a copy of src/site/content/, and tells the workflow whether staging already runs this commit and snapshot,
+// compared with the release that is live now (cms-staging-hud.md R4).
 // Usage: node scripts/cms/fetch-snapshot.mjs [--out <dir>]. Any failure exits 1; there is no fallback to the repo files.
 import { appendFileSync, cpSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { collectSnapshot } from "../../src/cms/collect-snapshot.ts";
 import { snapshotId, snapshotToFiles } from "../../src/cms/projection.ts";
 import { siteRoot } from "../site/lib.mjs";
+import { liveBaseline } from "./live-baseline.mjs";
 
 const env = process.env;
 const outArg = process.argv.indexOf("--out");
@@ -39,7 +42,9 @@ try {
   }
   console.log(`held: ${JSON.stringify(snapshot.held ?? [])}`);
   const deployed = await stagingBuild();
-  const skip = Boolean(env.TT_BUILD_COMMIT) && deployed.commit === env.TT_BUILD_COMMIT && deployed.snapshotId === id;
+  let skip = Boolean(env.TT_BUILD_COMMIT) && deployed.commit === env.TT_BUILD_COMMIT && deployed.snapshotId === id;
+  // After a release the HUD needs a build with the new baseline. A live site that does not answer is no reason to build.
+  if (skip) skip = await liveBaseline().then((live) => isDeepStrictEqual(live, deployed.diffBaseline), () => true);
   if (skip) console.log("staging already runs this commit and snapshot: skip");
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `content_dir=${out}\nsnapshot_id=${id}\nsnapshot_at=${snapshot.takenAt}\nskip=${skip}\n`);
 } catch (error) {

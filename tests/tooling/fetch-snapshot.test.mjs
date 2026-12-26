@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { PUBLIC_ORIGIN } from "../../scripts/site/lib-pure.mjs";
 import { filesToRecords, recordsToSnapshot, snapshotId, snapshotToFiles } from "../../src/cms/projection.ts";
 import { repoFiles } from "../cms/seed.mjs";
 
@@ -36,14 +37,17 @@ async function serve({ status = 200, buildInfo = null } = {}) {
   return { origin: `http://127.0.0.1:${server.address().port}`, requests, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-async function run(origin, extraEnv = {}) {
+// `live` is the build-info.json of the live site; null: it does not answer.
+async function run(origin, extraEnv = {}, live = null) {
   const dir = mkdtempSync(path.join(tmpdir(), "fetch-snapshot-"));
   const out = path.join(dir, "content");
   const outputFile = path.join(dir, "github-output");
   writeFileSync(outputFile, "");
   const env = { PATH: process.env.PATH, CMS_SNAPSHOT_URL: `${origin}/api/admin/snapshot`, CMS_ACCESS_CLIENT_ID: "test-id", CMS_ACCESS_CLIENT_SECRET: "test-secret", CMS_MEDIA_ORIGIN: "https://media.example", GITHUB_OUTPUT: outputFile, TT_BUILD_COMMIT: COMMIT, ...extraEnv };
+  const preload = `const real = globalThis.fetch;
+    globalThis.fetch = async (url, options) => String(url).startsWith(${JSON.stringify(PUBLIC_ORIGIN)}) ? ${live ? `Response.json(${JSON.stringify(live)})` : "new Response(null, { status: 503 })"} : real(url, options);`;
   const result = await new Promise((resolve) => {
-    execFile(process.execPath, [SCRIPT, "--out", out], { env }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
+    execFile(process.execPath, ["--import", `data:text/javascript,${encodeURIComponent(preload)}`, SCRIPT, "--out", out], { env }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
   });
   const outputs = Object.fromEntries(readFileSync(outputFile, "utf8").split("\n").filter(Boolean).map((line) => line.split(/=(.*)/s).slice(0, 2)));
   return { ...result, out, outputs };
@@ -89,6 +93,20 @@ test("staging already running the same commit and snapshot gives skip=true", asy
     assert.equal(newCode.outputs.skip, "false");
     assert.ok(server.requests.some(({ path: url, id: client }) => url === "/build-info.json" && client === "test-id"));
   } finally { await server.close(); }
+});
+
+// The skip would leave the HUD comparing with the release before (docs/designs/cms/cms-staging-hud.md R4).
+test("the same commit and snapshot build again once the live site changed", async () => {
+  const id = await snapshotId(JSON.stringify(snapshot));
+  const live = { commit: "c".repeat(40), snapshotId: "1", snapshotAt: "2026-12-26T00:00:00.000Z" };
+  const baseline = { state: "ok", commit: live.commit, snapshotAt: live.snapshotAt };
+  for (const [diffBaseline, now, skip] of [[baseline, live, "true"], [{ state: "no-cms", commit: live.commit }, live, "false"], [undefined, live, "false"], [baseline, null, "true"]]) {
+    const server = await serve({ buildInfo: { commit: COMMIT, snapshotId: id, diffBaseline } });
+    try {
+      const { outputs } = await run(server.origin, { STAGING_ORIGIN: server.origin }, now);
+      assert.equal(outputs.skip, skip, JSON.stringify([diffBaseline, now]));
+    } finally { await server.close(); }
+  }
 });
 
 test("same commit with another snapshot, a non-JSON or a redirecting build-info gives skip=false", async () => {

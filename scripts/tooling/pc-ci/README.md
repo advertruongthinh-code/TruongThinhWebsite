@@ -52,7 +52,7 @@ fallback đã bật thì sang tháng vẫn bị xóa (xóa luôn `CI_RUNNER_SINC
   `gh variable set STAGING_DEPLOY --body batched` (lượt 6 giờ một lần), tắt bằng `gh variable delete STAGING_DEPLOY`.
 - Admin (`deploy-admin.yml`): mỗi đêm và khi dispatch. PR đổi code CMS mà owner cần dùng ngay thì sau merge thread chạy
   `gh workflow run deploy-admin.yml`; merge vào `main` vốn là đồng ý deploy ([phát hành tĩnh R11](../../../docs/designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)).
-- Release (`release.yml`): job `check-main` đòi lượt `static-release` mới nhất của commit xanh; đỏ thì chờ CI xong rồi chạy lại.
+- Release (`release.yml`): job `check-main` đòi lượt `static-release` mới nhất của commit xanh; đỏ thì chờ CI xong rồi chạy lại. Phát hành từ CMS chỉ đòi một lượt xanh ([dữ liệu CMS R6](../../../docs/designs/cms/cms-data.md#r6-đường-dựng-trong-ci)).
 
 ## Secret
 

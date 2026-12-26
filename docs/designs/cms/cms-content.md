@@ -6,7 +6,7 @@ source:
   - scripts/site/**
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # Nội dung CMS
@@ -38,6 +38,9 @@ là bộ file này, qua cùng validator với build (một module dùng chung, k
 
 Định danh: `id` khớp `^[a-z0-9][a-z0-9-]{0,79}$`, không đổi sau khi tạo. `slugVi`, `slugEn` kebab-case theo
 [SEO media](../site/media-seo.md); đổi slug sau khi đăng thì bản dựng thêm redirect 301 từ slug cũ. Khóa slot của `page-copy` đặt lại bằng `data-slot` cố định, và `page-copy` có bốn bản ghi cố định, mỗi trang chuẩn một bản ghi ([editor R6](cms-editor.md#r6-trang-chuẩn)).
+
+Thêm kiểu, trường, khối hay sửa luật kiểm làm đổi `contract` của bản dựng ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)):
+nội dung soạn theo luật mới chưa dựng được bằng code cũ của site chính, tới khi code đó được phát hành.
 
 ```gherkin
 Given bản chụp có một bài news thiếu cover.width

@@ -1,7 +1,7 @@
 name: Deploy demo
 
-# Deploy staging, or the live site from release.yml (docs/designs/shared/static-release.md R11). Reading build-info.json, the snapshot
-# and deploy markers are staging only. Two paths, picked by the repository variable CI_RUNNER (scripts/tooling/pc-ci/README.md):
+# Deploy staging, or the live site from release.yml (docs/designs/shared/static-release.md R11). A CMS release names the commit to
+# build, which can be weeks older than this file (docs/designs/cms/cms-data.md R6): every step must run on the commit the live site runs. Two paths, picked by the repository variable CI_RUNNER (scripts/tooling/pc-ci/README.md):
 # - unset: ci.yml calls this workflow (jobs deploy-demo, content-deploy) after CI is green on main; the push, schedule and
 #   dispatch runs below skip their deploy job;
 # - set (CI on the PC): a push to main that changes a site file deploys here on GitHub's runner, a weekly run ships lockfile
@@ -39,6 +39,13 @@ on:
       content:
         type: boolean
         default: false
+      # A CMS release (release.yml): the commit to build and the snapshot it must find. Production only.
+      commit:
+        type: string
+        default: ""
+      snapshot_id:
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -104,15 +111,18 @@ jobs:
       TARGET: ${{ inputs.target || 'staging' }}
       # Test products for the owner, staging only (src/site/advertising-products/media-manifest.mjs); the build also refuses them for production.
       TT_TEST_CARDS: ${{ (inputs.target || 'staging') == 'staging' && '1' || '' }}
-      STAGING_ORIGIN: ${{ vars.STAGING_ORIGIN }}
-      CMS_SNAPSHOT_URL: ${{ (inputs.target || 'staging') == 'staging' && vars.CMS_SNAPSHOT_URL || '' }}
+      # Staging only: a build of the live site is never skipped because staging already runs the same one.
+      STAGING_ORIGIN: ${{ (inputs.target || 'staging') == 'staging' && vars.STAGING_ORIGIN || '' }}
+      CMS_SNAPSHOT_URL: ${{ ((inputs.target || 'staging') == 'staging' || inputs.snapshot_id != '') && vars.CMS_SNAPSHOT_URL || '' }}
       CMS_MEDIA_ORIGIN: ${{ vars.CMS_MEDIA_ORIGIN }}
     steps:
       - env:
           CONTENT: ${{ inputs.content }}
+          RELEASE: ${{ inputs.commit }}${{ inputs.snapshot_id }}
         run: |
           case "$TARGET" in staging|production) ;; *) echo "bad target"; exit 1 ;; esac
           if [ "$TARGET" = production ] && [ "$CONTENT" = true ]; then echo "content runs deploy to staging only"; exit 1; fi
+          if [ "$TARGET" != production ] && [ -n "$RELEASE" ]; then echo "a CMS release deploys to production only"; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
@@ -120,6 +130,7 @@ jobs:
       - id: ref
         env:
           CONTENT: ${{ inputs.content }}
+          RELEASE_COMMIT: ${{ inputs.commit }}
           CMS_ACCESS_CLIENT_ID: ${{ secrets.CMS_ACCESS_CLIENT_ID }}
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
         run: |
@@ -129,6 +140,9 @@ jobs:
             commit=$(bash scripts/ci/staging-commit.sh)
             # Empty: staging has no build-info.json yet, so there is no commit known to have passed CI.
             [ -n "$commit" ] || { echo "::error::staging has no build-info.json; deploy code first (CI on main without content)"; exit 1; }
+          elif [ -n "$RELEASE_COMMIT" ]; then
+            [[ "$RELEASE_COMMIT" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$RELEASE_COMMIT" origin/main || { echo "::error::commit is not on main"; exit 1; }
+            commit="$RELEASE_COMMIT"
           fi
           git checkout --detach "$commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
@@ -145,6 +159,14 @@ jobs:
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
         run: node scripts/cms/fetch-snapshot.mjs
+      # Someone saved after the release was asked for: stop, the live site keeps its build. The CMS reads the step name.
+      - name: snapshot-changed
+        if: inputs.snapshot_id != ''
+        env:
+          WANTED: ${{ inputs.snapshot_id }}
+          FOUND: ${{ steps.snapshot.outputs.snapshot_id }}
+        run: |
+          [ "$FOUND" = "$WANTED" ] || { echo "::error::snapshot changed: wanted $WANTED, found ${FOUND:-none}"; exit 1; }
       # The Cloudflare token reaches only the search index (Workers AI) and the deploy (#1357 PR-0).
       - if: steps.snapshot.outputs.skip != 'true'
         env:
@@ -190,7 +212,7 @@ jobs:
           fi
           if [ "$TARGET" = production ]; then env_flag="--env=production"; else env_flag="--env="; fi
           pnpm demo:wrangler deploy --config wrangler.static.toml "$env_flag" 2>&1 | tee .tmp/deploy.log
-      - if: (inputs.target || 'staging') == 'staging' && steps.snapshot.outputs.skip != 'true'
+      - if: steps.snapshot.outputs.skip != 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_PUBLIC_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_PUBLIC_SECRET_ACCESS_KEY }}
@@ -202,4 +224,4 @@ jobs:
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
           TT_SNAPSHOT_ID: ${{ steps.snapshot.outputs.snapshot_id }}
           TT_SNAPSHOT_AT: ${{ steps.snapshot.outputs.snapshot_at }}
-        run: node scripts/cms/write-deploy-marker.mjs .tmp/deploy.log
+        run: node scripts/cms/write-deploy-marker.mjs ${{ inputs.target == 'production' && 'releases' || '' }} .tmp/deploy.log

@@ -1,0 +1,88 @@
+// The checks of a release from the CMS (docs/designs/cms/cms-data.md R6): the shell steps of release.yml and deploy-demo.yml, run
+// with a fake curl and gh. The admin Worker reads the step names as the reason of a stop.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { findBash } from "./find-bash.mjs";
+import { gitRepo } from "./git-fixture.mjs";
+
+const read = (file) => readFileSync(new URL(`../../.github/workflows/${file}`, import.meta.url), "utf8");
+// The run block of the step that starts with `head`.
+function script(file, head) {
+  const step = read(file).split(/\n {6}- /).find((text) => text.startsWith(head));
+  assert.ok(step, `${file}: ${head}`);
+  return step.split("run: |\n")[1].split(/\n(?= {0,8}\S)/)[0];
+}
+const bash = (code, env, options = {}) => {
+  const { status, stdout } = spawnSync(findBash(), ["-eo", "pipefail", "-c", code], { env: { PATH: process.env.PATH, ...env }, encoding: "utf8", ...options });
+  return { ok: status === 0, stdout };
+};
+const [CODE, OLD_CODE, OTHER] = ["a", "b", "c"].map((letter) => letter.repeat(40));
+const [CONTENT, NEW_CONTENT] = ["1", "2"].map((digit) => digit.repeat(64));
+
+test("inputs: both or none, well formed, and none only while the live site is built from the repo", () => {
+  const inputs = (COMMIT, SNAPSHOT_ID, CMS_SNAPSHOT_URL) => bash(script("release.yml", "name: inputs\n"), { COMMIT, SNAPSHOT_ID, CMS_SNAPSHOT_URL }).ok;
+  assert.equal(inputs("", "", ""), true);
+  assert.equal(inputs("", "", "https://cms/snapshot"), false, "a repo build would put old content over the CMS content");
+  assert.equal(inputs(CODE, CONTENT, "https://cms/snapshot"), true);
+  assert.equal(inputs(CODE, CONTENT, ""), false, "no snapshot to build from");
+  for (const [commit, snapshot] of [[CODE, ""], ["", CONTENT], ["main", CONTENT], [`${CODE}; id`, CONTENT], [CODE, "x"], [`${CODE}\nx`, CONTENT]]) {
+    assert.equal(inputs(commit, snapshot, "https://cms/snapshot"), false, `${commit} ${snapshot}`);
+  }
+});
+
+test("staging-changed: the snapshot of staging, on the code of staging or of the live site", () => {
+  const check = (COMMIT, SNAPSHOT_ID, staging, live) => bash(`curl() { case "\${@: -1}" in https://staging/*) printf %s "$STAGING";; *) [ -n "$LIVE" ] && printf %s "$LIVE";; esac; }\n${script("release.yml", "name: staging-changed\n")}`,
+    { COMMIT, SNAPSHOT_ID, STAGING_ORIGIN: "https://staging", CMS_ACCESS_CLIENT_ID: "id", CMS_ACCESS_CLIENT_SECRET: "secret", STAGING: JSON.stringify(staging), LIVE: live ? JSON.stringify(live) : "" }).ok;
+  const staging = { commit: CODE, snapshotId: CONTENT };
+  const live = { commit: OLD_CODE, snapshotId: null };
+  assert.equal(check(CODE, CONTENT, staging, null), true, "content and code; the live site is not asked");
+  assert.equal(check(OLD_CODE, CONTENT, staging, live), true, "content only");
+  assert.equal(check(OTHER, CONTENT, staging, live), false, "code nobody runs");
+  assert.equal(check(OLD_CODE, CONTENT, staging, null), false, "the live site does not answer");
+  assert.equal(check(CODE, NEW_CONTENT, staging, live), false, "staging shows other content");
+  assert.equal(check(CODE, CONTENT, { commit: CODE, snapshotId: null }, live), false, "staging is built from the repo");
+});
+
+test("ci-red: one green run is enough for a CMS release, the latest must be green without inputs", () => {
+  const check = (COMMIT, conclusions) => {
+    const answer = JSON.stringify({ check_runs: conclusions.map((conclusion, id) => ({ id, app: { slug: "github-actions" }, conclusion })) });
+    return bash(`gh() { echo "$2" >&2; printf %s "$ANSWER" | jq -r "\${@: -1}"; }\n${script("release.yml", "name: ci-red\n")}`, { COMMIT, ANSWER: answer, GITHUB_REPOSITORY: "o/r", GITHUB_SHA: OTHER });
+  };
+  for (const [conclusions, latest, once] of [[["success"], true, true], [["success", "failure"], false, true], [["failure", "success"], true, true],
+    [["success", "skipped"], true, true], [["success", null], false, true], [["failure"], false, false], [["skipped"], false, false], [[], false, false]]) {
+    assert.equal(check("", conclusions).ok, latest, `no input: ${conclusions}`);
+    assert.equal(check(CODE, conclusions).ok, once, `input: ${conclusions}`);
+  }
+  assert.match(check(CODE, ["success"]).stdout, new RegExp(`static-release on ${CODE}`));
+  assert.match(check("", ["success"]).stdout, new RegExp(`static-release on ${OTHER}`));
+});
+
+test("deploy-demo.yml: a release builds the named commit of main, stops on other content, and never goes to staging", (t) => {
+  const repo = gitRepo(t, "tt-release-");
+  const old = repo.run("rev-parse", "HEAD");
+  repo.commit("a.txt", "a", "new code");
+  repo.run("update-ref", "refs/remotes/origin/main", "HEAD");
+  const side = repo.run("commit-tree", "HEAD^{tree}", "-m", "not on main");
+  const head = repo.run("rev-parse", "HEAD");
+  const ref = (RELEASE_COMMIT) => {
+    repo.run("checkout", "-q", "--detach", head);
+    const { ok } = bash(script("deploy-demo.yml", "id: ref\n"), { RELEASE_COMMIT, CONTENT: "false", GITHUB_SHA: head, GITHUB_OUTPUT: "/dev/null" }, { cwd: repo.dir });
+    return ok && repo.run("rev-parse", "HEAD");
+  };
+  assert.equal(ref(""), head);
+  assert.equal(ref(old), old);
+  assert.equal(ref(side), false);
+  assert.equal(ref("HEAD"), false);
+
+  const same = (WANTED, FOUND) => bash(script("deploy-demo.yml", "name: snapshot-changed\n"), { WANTED, FOUND }).ok;
+  assert.equal(same(CONTENT, CONTENT), true);
+  assert.equal(same(CONTENT, NEW_CONTENT), false);
+  assert.equal(same(CONTENT, ""), false, "no snapshot was read");
+
+  const target = (TARGET, CONTENT_RUN, RELEASE) => bash(script("deploy-demo.yml", "env:\n          CONTENT: ${{ inputs.content }}\n          RELEASE:"), { TARGET, CONTENT: CONTENT_RUN, RELEASE }).ok;
+  assert.equal(target("production", "false", CODE), true);
+  assert.equal(target("staging", "false", CODE), false);
+  assert.equal(target("staging", "true", ""), true);
+});

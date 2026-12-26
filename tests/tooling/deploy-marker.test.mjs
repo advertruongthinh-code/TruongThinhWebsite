@@ -28,7 +28,7 @@ test("the signer reproduces the get-vanilla case of AWS's SigV4 test suite", () 
 });
 
 // Runs the script against a local server that records the request and answers `status`.
-async function run(log, status = 200) {
+async function run(log, status = 200, args = []) {
   const requests = [];
   const server = createServer((req, res) => {
     let body = "";
@@ -44,7 +44,7 @@ async function run(log, status = 200) {
     R2_ENDPOINT: `http://127.0.0.1:${port}`, AWS_ACCESS_KEY_ID: "AKIDTEST", AWS_SECRET_ACCESS_KEY: "secret", AWS_DEFAULT_REGION: "auto",
   };
   const started = Date.now();
-  const child = spawn(process.execPath, [SCRIPT, path.join(dir, "deploy.log")], { env });
+  const child = spawn(process.execPath, [SCRIPT, ...args, path.join(dir, "deploy.log")], { env });
   let stderr = "";
   child.stderr.on("data", (chunk) => { stderr += chunk; });
   const code = await new Promise((resolve) => child.on("close", resolve));
@@ -67,6 +67,13 @@ test("a deploy log with a version id PUTs deploys/<reverse ms>-<run id>.json, si
   const marker = JSON.parse(request.body);
   assert.deepEqual({ ...marker, at: undefined }, { versionId: VERSION, commit: "c".repeat(40), snapshotId: null, snapshotAt: null, runId: "42", at: undefined });
   assert.equal(9999999999999 - Number(key[1]), Date.parse(marker.at));
+});
+
+test("a release PUTs the same marker under releases/", async () => {
+  const { status, requests } = await run(`Current Version ID: ${VERSION}\n`, 200, ["releases"]);
+  assert.equal(status, 0);
+  assert.match(requests[0].url, /^\/pub\/releases\/\d{13}-42\.json$/);
+  assert.equal(JSON.parse(requests[0].body).versionId, VERSION);
 });
 
 test("a refused upload fails with the status", async () => {

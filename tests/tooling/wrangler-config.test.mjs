@@ -17,13 +17,15 @@ test("deploy scripts keep their environment flags", () => {
   assert.ok(scripts["release:site"].endsWith("--env production"), scripts["release:site"]);
 });
 
-// The live site builds from the repo with no marker until part 2 adds publishing (docs/designs/cms/cms-data.md R6).
-test("the snapshot and the deploy marker run only for the staging target", () => {
+// The live site reads the snapshot only in a CMS release; without inputs it builds from the repo (docs/designs/cms/cms-data.md R6).
+test("the snapshot is read for staging and for a CMS release, and every deploy leaves its marker", () => {
   const workflow = read(".github/workflows/deploy-demo.yml");
   // A push or schedule run has no inputs: the target falls back to staging (scripts/tooling/pc-ci/README.md).
-  assert.match(workflow, /CMS_SNAPSHOT_URL: \$\{\{ \(inputs\.target \|\| 'staging'\) == 'staging' && vars\.CMS_SNAPSHOT_URL \|\| '' \}\}/);
+  assert.match(workflow, /CMS_SNAPSHOT_URL: \$\{\{ \(\(inputs\.target \|\| 'staging'\) == 'staging' \|\| inputs\.snapshot_id != ''\) && vars\.CMS_SNAPSHOT_URL \|\| '' \}\}/);
   assert.match(workflow, /- id: snapshot\n\s+if: env\.CMS_SNAPSHOT_URL != ''/);
-  assert.match(workflow, /- if: \(inputs\.target \|\| 'staging'\) == 'staging' && steps\.snapshot\.outputs\.skip != 'true'\n(?:\s+.*\n)+?\s+run: node scripts\/cms\/write-deploy-marker\.mjs/);
+  assert.match(workflow, /- if: steps\.snapshot\.outputs\.skip != 'true'\n(?:\s+.*\n)+?\s+run: node scripts\/cms\/write-deploy-marker\.mjs \$\{\{ inputs\.target == 'production' && 'releases' \|\| '' \}\} \.tmp\/deploy\.log/);
+  // Else a release would be skipped because staging already runs the same build.
+  assert.match(workflow, /STAGING_ORIGIN: \$\{\{ \(inputs\.target \|\| 'staging'\) == 'staging' && vars\.STAGING_ORIGIN \|\| '' \}\}/);
   assert.match(workflow, /group: deploy-\$\{\{ inputs\.target \|\| 'staging' \}\}/);
 });
 

@@ -1,9 +1,17 @@
 name: Release site
 
-# Manual production deploy of truongthinhads.vn from main, run only after the owner says "ok phát hành"
-# (docs/designs/shared/static-release.md R11). Staging deploys itself (deploy-demo.yml).
+# Production deploy of truongthinhads.vn (docs/designs/shared/static-release.md R11). Without inputs: main from the repo, only after
+# the owner says "ok phát hành". With both inputs: a release from the CMS (docs/designs/cms/cms-data.md R6), dispatched by the admin
+# Worker, which reads the names of the steps below as the reason of a stop. Staging deploys itself (deploy-demo.yml).
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        type: string
+        default: ""
+      snapshot_id:
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -16,26 +24,58 @@ defaults:
     shell: bash
 
 jobs:
-  # Once CI runs on the PC the check after a merge can still be running or waiting for the PC: release only a commit whose
-  # latest static-release run on main is green (scripts/tooling/pc-ci/README.md). Skipped runs (a CMS content build) do not count.
   check-main:
     if: github.ref == 'refs/heads/main'
     runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 3
     permissions:
       checks: read
+    env:
+      COMMIT: ${{ inputs.commit }}
+      SNAPSHOT_ID: ${{ inputs.snapshot_id }}
     steps:
-      - env:
+      # From the day CMS_SNAPSHOT_URL is set the live site is built from the CMS: a build from the repo would put old content over it.
+      - name: inputs
+        env:
+          CMS_SNAPSHOT_URL: ${{ vars.CMS_SNAPSHOT_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$COMMIT$SNAPSHOT_ID" ]; then
+            [ -z "$CMS_SNAPSHOT_URL" ] || { echo "::error::CMS đã bật, phát hành bằng nút trong CMS"; exit 1; }
+          else
+            [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$SNAPSHOT_ID" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::commit hoặc snapshot_id sai dạng"; exit 1; }
+            [ -n "$CMS_SNAPSHOT_URL" ] || { echo "::error::CMS chưa bật: biến CMS_SNAPSHOT_URL còn rỗng"; exit 1; }
+          fi
+      # The content is what staging shows; the code is what staging runs, or what the live site already runs (a content release).
+      - name: staging-changed
+        if: inputs.commit != ''
+        env:
+          STAGING_ORIGIN: ${{ vars.STAGING_ORIGIN }}
+          CMS_ACCESS_CLIENT_ID: ${{ secrets.CMS_ACCESS_CLIENT_ID }}
+          CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          staging=$(curl -sS --fail -A "tt-cms-ci" -H "CF-Access-Client-Id: $CMS_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CMS_ACCESS_CLIENT_SECRET" "$STAGING_ORIGIN/build-info.json")
+          [ "$(jq -r .snapshotId <<< "$staging")" = "$SNAPSHOT_ID" ] || { echo "::error::staging changed: another snapshot"; exit 1; }
+          if [ "$(jq -r .commit <<< "$staging")" != "$COMMIT" ]; then
+            live=$(curl -sS --fail -A "tt-cms-ci" https://truongthinhads.vn/build-info.json)
+            [ "$(jq -r .commit <<< "$live")" = "$COMMIT" ] || { echo "::error::staging changed: neither staging nor the live site runs $COMMIT"; exit 1; }
+          fi
+      # Skipped static-release runs (a CMS content build) do not count. Without inputs the latest run must be green: once CI runs on
+      # the PC the check after a merge can still be waiting (scripts/tooling/pc-ci/README.md). A CMS release takes a commit that was
+      # green once: that let it onto staging, and the nightly run on the same commit is often red.
+      - name: ci-red
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=static-release&filter=all&per_page=100" \
-            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != "skipped")] | sort_by(.id) | last | .conclusion // "none"')
-          echo "static-release on $GITHUB_SHA: $latest"
-          if [ "$latest" != success ]; then
-            echo "::error::CI trên main chưa xanh cho commit này; chờ PC chạy xong rồi chạy lại"
-            exit 1
-          fi
+          sha="${COMMIT:-$GITHUB_SHA}"
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=static-release&filter=all&per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != "skipped")] | sort_by(.id) | map(.conclusion // "none") | join(" ")')
+          echo "static-release on $sha: ${runs:-none}"
+          if [ -n "$COMMIT" ]; then [[ " $runs " == *" success "* ]] && exit 0; elif [ "${runs##* }" = success ]; then exit 0; fi
+          echo "::error::CI trên main chưa xanh cho commit này; chờ CI chạy xong rồi chạy lại"
+          exit 1
 
   release:
     needs: check-main
@@ -43,4 +83,21 @@ jobs:
     uses: ./.github/workflows/deploy-demo.yml
     with:
       target: production
+      commit: ${{ inputs.commit }}
+      snapshot_id: ${{ inputs.snapshot_id }}
     secrets: inherit
+
+  # A new staging build: after a release the HUD compares with the new live site (cms-staging-hud R4); after a stop at
+  # snapshot-changed staging gets the new content, so the next release can pass. Runs on a red release too, never on a red check.
+  refresh-staging:
+    needs: [check-main, release]
+    if: ${{ !cancelled() && needs.check-main.result == 'success' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref=main -F "inputs[content]=true"
