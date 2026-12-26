@@ -32,7 +32,7 @@ const enabled = (name, fallback) => (typeof CONFIG.modules?.[name] === 'boolean'
 // Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check and setup/backup.mjs for the
 // files a backup leaves out. .credentials.json (Claude Code), oauth_creds.json (Gemini) and .git-credentials are secret
 // wherever they sit; auth.json and hosts.yml only under their own parent folder (.codex/auth.json, gh/hosts.yml, and
-// GitHub CLI/hosts.yml, where gh keeps its login on Windows), so src/worker/auth.mjs or a hosts.yml elsewhere stay
+// GitHub CLI/hosts.yml, where gh keeps its login on Windows), so src/worker/auth.ts or a hosts.yml elsewhere stay
 // readable. mcp-oauth* and the tool backup folder are secret with every path inside them (design 13, plan_notes 12
 // R1-feas-10: in place before the backup of the tool cleanup), except the backup of 2026-11-29, made before this guard,
 // that the owner still restores from.

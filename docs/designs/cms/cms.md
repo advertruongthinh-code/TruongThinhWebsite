@@ -236,6 +236,7 @@ And test so HTML preview và HTML build của cùng dữ liệu trả kết qu�
 | --- | --- | --- |
 | Data | `src/site/content/*.json` | File chiếu ([nội dung CMS](cms-content.md)); build tĩnh đọc như hiện tại |
 | Module | `src/cms/*.ts` | Hợp đồng và luật dùng chung cho Worker, bản dựng site và admin; không import `node:`, gói ngoài hay code Worker, admin |
+| Module | `src/worker/**/*.ts` | Admin Worker: `index.ts` là lối vào, `router.ts` giữ bảng lệnh R5, mỗi file trong `commands/` là một lệnh; Wrangler gói thẳng từ TypeScript, Node chạy test không cần bước dựng |
 | File sinh | `.admin-output/admin/app.js` | Code admin gom thành một file từ `src/admin/main.ts` ([editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)) |
 | File sinh | `.admin-output/admin/editor.css` | CSS admin gom từ `src/admin/editor.css` và các file `src/admin/ui/*.css` nó nạp; font hoặc file từ nguồn khác làm build dừng |
 | Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT` (`[[ratelimits]]`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |

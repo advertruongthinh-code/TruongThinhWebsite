@@ -1,6 +1,6 @@
 // Seeded D1 and a route() caller shared by the E11 command tests.
 import { seedSql } from "../../scripts/cms/seed.mjs";
-import { route } from "../../src/worker/router.mjs";
+import { route } from "../../src/worker/router.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 
 const SEED = await seedSql({ now: "2026-11-22T00:00:00.000Z" });

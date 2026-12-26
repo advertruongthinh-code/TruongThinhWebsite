@@ -9,7 +9,7 @@ import test from "node:test";
 import { seedSql } from "../../scripts/cms/seed.mjs";
 import { snapshotToFiles } from "../../src/cms/projection.ts";
 import { collectSnapshot } from "../../src/cms/collect-snapshot.ts";
-import snapshot from "../../src/worker/commands/snapshot.mjs";
+import snapshot from "../../src/worker/commands/snapshot.ts";
 import { createD1 } from "../worker/d1-fake.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));

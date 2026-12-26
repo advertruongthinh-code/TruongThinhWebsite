@@ -1,7 +1,7 @@
 // whoami and the ADMIN_ORIGIN write check (cms-editor R1, CMS plan E12).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { route } from "../../src/worker/router.mjs";
+import { route } from "../../src/worker/router.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 
 const SCHEMA = MIGRATIONS;

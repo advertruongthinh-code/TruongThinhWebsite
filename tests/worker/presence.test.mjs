@@ -2,8 +2,8 @@
 // the other accounts are rows, because it always is one email.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { route } from "../../src/worker/router.mjs";
-import { LEASE_SECONDS, nowSeconds } from "../../src/worker/session.mjs";
+import { route } from "../../src/worker/router.ts";
+import { LEASE_SECONDS, nowSeconds } from "../../src/worker/session.ts";
 import { seededEnv } from "./worker-env.mjs";
 
 const ORIGIN = "http://127.0.0.1:8787";

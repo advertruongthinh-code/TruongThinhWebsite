@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 import { accountPrefix, createDraftSync } from "../../src/admin/app/draft-sync.ts";
 import { createSession } from "../../src/cms/draft-session.ts";
-import { route } from "../../src/worker/router.mjs";
+import { route } from "../../src/worker/router.ts";
 import { seededEnv } from "../worker/worker-env.mjs";
 
 const ME = "0123456789abcdef";

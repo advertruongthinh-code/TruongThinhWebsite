@@ -1,9 +1,9 @@
 // Variants settle and workflow dispatch (CMS plan P3 item 6, Q6 step 4, Q8).
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { runCron } from "../../src/worker/cron.mjs";
-import { dispatchVariants, dispatchWorkflow } from "../../src/worker/dispatch.mjs";
-import { settleVariants } from "../../src/worker/variants.mjs";
+import { runCron } from "../../src/worker/cron.ts";
+import { dispatchVariants, dispatchWorkflow } from "../../src/worker/dispatch.ts";
+import { settleVariants } from "../../src/worker/variants.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 import { createR2 } from "./r2-fake.mjs";
 
