@@ -2,7 +2,7 @@
 
 ## Overview
 
-React giữ khung trang của admin: thanh trên, trang chặn, thông báo, hộp thoại xung đột, bảng phím và phần tử chứa của từng panel. Dock ở `../dock/`; các panel cũ vẫn là JavaScript thuần, chạy bên trong khung này. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (R1, R8, R9, R10); phiên và đăng xuất ở [cms-account.md](../../../docs/designs/cms/cms-account.md) (R1 tới R3); đích của bảng phím ở [cms-keymap.md](../../../docs/designs/cms/cms-keymap.md).
+React giữ khung trang của admin: thanh trên, trang chặn, thông báo, hộp thoại xung đột, bảng phím và phần tử chứa của từng panel. Dock ở `../dock/`; panel Nội dung cũng là React, các panel cũ còn lại là JavaScript thuần, chạy bên trong khung này. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (R1, R8, R9, R10); phiên và đăng xuất ở [cms-account.md](../../../docs/designs/cms/cms-account.md) (R1 tới R3); đích của bảng phím ở [cms-keymap.md](../../../docs/designs/cms/cms-keymap.md).
 
 ## Interface
 
