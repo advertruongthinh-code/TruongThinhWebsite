@@ -14,16 +14,20 @@ const MOST = 8;
 
 // Which icon of a strip has its card open (cms-layout R5). It opens after a rest on the icon and never while a menu is open.
 export function usePeekCard(folded: boolean) {
-  const [card, setCard] = useState<{ id: string; icon: HTMLElement } | null>(null);
+  const [card, setCard] = useState<string | null>(null); // the panel
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stay = () => clearTimeout(timer.current);
-  const close = () => {
+  const show = (next: typeof card) => {
+    peekCard.close(); // while it is still in the page: the browser gives back a focus that was inside
     stay();
-    setCard(null);
+    setCard(next);
   };
+  const close = () => show(null);
+  const closed = (id: string) => setCard((now) => (now === id ? null : now)); // not the card that opened in its place
   const turn = (next: typeof card, wait: number) => {
     stay();
-    timer.current = setTimeout(() => setCard(document.querySelector(".ui-menu:popover-open:not(.dock-peek)") ? null : next), wait);
+    if (next && next === card) return;
+    timer.current = setTimeout(() => show(document.querySelector(".ui-menu:popover-open:not(.dock-peek)") ? null : next), wait);
   };
   useEffect(() => close, [folded]);
 
@@ -31,15 +35,15 @@ export function usePeekCard(folded: boolean) {
   const blur = ({ relatedTarget }: FocusEvent) => { if (!relatedTarget?.closest(".dock-peek")) leave(); };
   return {
     card,
-    close,
+    closed,
     onCard: { onPointerEnter: stay, onPointerLeave: leave, onBlur: blur },
     onIcon: (id: string) => ({
-      onPointerEnter: ({ currentTarget: icon, pointerType, buttons }: PointerEvent<HTMLElement>) => { if (pointerType !== "touch" && !buttons) turn({ id, icon }, card ? REST : DELAY); },
+      onPointerEnter: ({ pointerType, buttons }: PointerEvent<HTMLElement>) => { if (pointerType !== "touch" && !buttons) turn(id, card ? REST : DELAY); },
       onPointerLeave: leave,
       onPointerDown: close,
-      // The keyboard came here by itself: not a focus that an edge gives back as it folds, nor the one a closed card gives back.
+      // The keyboard came here by itself: not a focus that an edge gives back as it folds, nor the one of a closed card, menu or dialog.
       onFocus: ({ currentTarget: icon, relatedTarget: from }: FocusEvent<HTMLElement>) => {
-        if (from && !from.closest("[inert], .dock-peek") && icon.matches(":focus-visible")) turn({ id, icon }, card ? REST : DELAY);
+        if (from && !from.closest("[inert], .ui-menu, dialog") && icon.matches(":focus-visible")) turn(id, card ? REST : DELAY);
       },
       onBlur: blur,
     }),
@@ -54,25 +58,29 @@ export const peekCard = {
 
 // The card itself, right after its icons in the page, so Tab goes from the icon into it. Mounted means open. The browser's popover closes it
 // on a press outside, opens one at a time and gives the focus back.
-export function EdgePeek({ id, edge, icon, title, usePeek, onClose, ...events }: { id: string; edge: Edge; icon: HTMLElement; title: string; usePeek: () => Peek; onClose: () => void } & ReturnType<typeof usePeekCard>["onCard"]) {
+export function EdgePeek({ id, edge, panel, title, usePeek, onClose, ...events }: { id: string; edge: Edge; panel: string; title: string; usePeek: () => Peek; onClose: (panel: string) => void } & ReturnType<typeof usePeekCard>["onCard"]) {
   const node = useRef<HTMLDivElement>(null);
   const { rows, empty } = usePeek();
   useLayoutEffect(() => node.current!.showPopover(), []);
   useLayoutEffect(() => {
-    const at = icon.getBoundingClientRect();
-    const strip = icon.closest(".dock-strip")!.getBoundingClientRect();
+    const box = node.current!.closest(".dock-strip")!;
+    const at = box.querySelector(`[data-tab-panel-id="${panel}"]`)!.getBoundingClientRect(); // looked up each time: a layout change draws the icon anew
+    const strip = box.getBoundingClientRect();
     if (edge === "bottom") place(node.current!, { left: at.left, right: at.right, top: strip.top, bottom: strip.bottom }, "below");
     else place(node.current!, { left: strip.left, right: strip.right, top: at.top, bottom: at.bottom }, "beside");
   });
   useEffect(() => {
     const gone = new AbortController();
     // A press inside the preview iframe only reaches this window as a blur (cms-layout R10).
-    for (const type of ["blur", "resize"]) window.addEventListener(type, onClose, { signal: gone.signal });
-    return () => gone.abort();
+    for (const type of ["blur", "resize"]) window.addEventListener(type, () => node.current!.hidePopover(), { signal: gone.signal });
+    return () => {
+      gone.abort();
+      onClose(panel); // a layout change took the icon away from under the pointer: no pointerleave comes
+    };
   }, []);
 
   return (
-    <div ref={node} id={id} className="ui-menu dock-peek" popover="auto" role="group" aria-label={title} tabIndex={-1} onToggle={({ newState }) => newState === "closed" && onClose()} {...events}>
+    <div ref={node} id={id} className="ui-menu dock-peek" popover="auto" role="group" aria-label={title} tabIndex={-1} onToggle={({ newState }) => newState === "closed" && onClose(panel)} {...events}>
       <header><h2>{title}</h2><kbd>{DOCK_KEYS[edge]}</kbd></header>
       {rows.length === 0 && <p>{empty}</p>}
       <ul>

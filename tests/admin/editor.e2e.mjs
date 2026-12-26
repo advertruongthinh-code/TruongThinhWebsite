@@ -974,6 +974,9 @@ try {
       await card.getByRole("button").nth(1).hover();
       await settled(page);
       assert.equal(await card.count(), 1, "the pointer may go on to the card");
+      await edgeTab(page, "Nội dung").hover();
+      await page.waitForTimeout(500);
+      assert.equal(await card.count(), 1, "and back to the icon");
       await card.getByRole("button").nth(1).click();
       await nameIs(page, names[1]);
       await settled(page);
@@ -1024,6 +1027,34 @@ try {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(700);
       assert.deepEqual([await card.count(), await focusAt()], [0, "content"]);
+      // Tab goes in from an icon whose panel is not the shown one of its group too, and a pointer that leaves drops no focus.
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await edgeIs("left", "open", 280);
+      await press("Control+b");
+      await page.waitForTimeout(400);
+      await edgeTab(page, "Media chọn nhanh").focus();
+      await page.keyboard.press("ArrowUp");
+      await card.waitFor();
+      await card.getByRole("button").first().hover();
+      await page.keyboard.press("Tab");
+      assert.equal(await card.getByRole("button").first().evaluate((node) => node === globalThis.document.activeElement), true);
+      await page.mouse.move(700, 450);
+      await card.waitFor({ state: "detached" });
+      assert.equal(await focusAt(), "content");
+    },
+    "a layout change under an open card leaves the page standing": async () => {
+      await drag(page, edgeTab(page, "Media chọn nhanh"), { x: 190, y: 800 });
+      await press("Control+b");
+      const at = await edgeTab(page, "Media chọn nhanh").boundingBox();
+      await drag(page, edgeTab(page, "Nội dung"), { x: at.x + at.width / 2, y: at.y + at.height - 4 });
+      assert.ok((await layoutOf(page)).includes("left[dải]: Media chọn nhanh,Nội dung"));
+      const card = page.locator(".dock-peek");
+      await edgeTab(page, "Nội dung").hover();
+      await card.waitFor();
+      await press("Control+Alt+z");
+      assert.deepEqual((await layoutOf(page)).filter((line) => line.startsWith("left")), ["left[dải]: Media chọn nhanh", "left[dải]: Nội dung"]);
+      await card.waitFor({ state: "detached" });
     },
     "the cards of the bottom and the right strip do what their panels do": async () => {
       const row = page.locator('.group[data-group="news"] .row').first();

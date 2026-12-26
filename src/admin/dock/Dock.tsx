@@ -104,7 +104,7 @@ function Tab({ panel }: { panel: DockviewPanelApi }) {
 function Strip({ edge, peeks }: { edge: Edge; peeks: Peeks }) {
   const dock = useDock();
   const folded = dock?.edges[edge].state === "strip";
-  const { card, close, onIcon, onCard } = usePeekCard(folded);
+  const { card, closed, onIcon, onCard } = usePeekCard(folded);
   const cardId = useId();
   const [mark, setMark] = useState<{ group: string; index: number } | null>(null);
   const side = edge !== "bottom";
@@ -137,24 +137,26 @@ function Strip({ edge, peeks }: { edge: Edge; peeks: Peeks }) {
   return (
     <div className={`dock-strip dock-strip--${edge}`} data-takes={takes || undefined} onDragOver={over} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setMark(null); }}
       onDrop={(event) => { if (!mark) return; event.preventDefault(); setMark(null); dropOn(edge, mark.group, mark.index); }}>
-      {groups.map((group, at) => (
-        <Fragment key={group.id}>
+      {groups.map((group, at) => {
+        // Tab stops at the icon whose card is open, so that it goes on into the card.
+        const stop = group.tabs.find(({ id }) => id === card)?.id ?? group.active ?? group.tabs[0].id;
+        return <Fragment key={group.id}>
           <div role="tablist" aria-orientation={side ? "vertical" : "horizontal"} aria-label={EDGE_NAMES[edge] + (groups.length > 1 ? `, nhóm ${at + 1}` : "")} onKeyDown={keys}>
             {group.tabs.map(({ id, title }, index) => {
               const shown = dock!.edges[edge].state === "open" && group.active === id;
               return (
-                <button key={id} type="button" role="tab" aria-selected={shown} aria-label={title} tabIndex={(group.active ?? group.tabs[0].id) === id ? 0 : -1} draggable data-tab-panel-id={id}
+                <button key={id} type="button" role="tab" aria-selected={shown} aria-label={title} tabIndex={stop === id ? 0 : -1} draggable data-tab-panel-id={id}
                   data-tip={hasCard(id) ? undefined : title} data-tip-keys={DOCK_KEYS[edge]} data-mark={mark?.group !== group.id ? undefined : mark.index === index ? "before" : mark.index === index + 1 && index === group.tabs.length - 1 ? "after" : undefined}
-                  aria-details={card?.id === id ? cardId : undefined} {...(hasCard(id) && onIcon(id))}
+                  aria-details={card === id ? cardId : undefined} {...(hasCard(id) && onIcon(id))}
                   onDragStart={(event) => dragIcon(id, event.dataTransfer)} onClick={() => pressTab(id)}>
                   {side ? <Icon name={panelOf(id)!.icon} /> : title}
                 </button>
               );
             })}
           </div>
-          {group.tabs.map(({ id, title }) => folded && card?.id === id && <EdgePeek key={id} id={cardId} edge={edge} icon={card.icon} title={title} usePeek={peeks[id]} onClose={close} {...onCard} />)}
-        </Fragment>
-      ))}
+          {group.tabs.map(({ id, title }) => folded && card === id && <EdgePeek key={id} id={cardId} edge={edge} panel={id} title={title} usePeek={peeks[id]} onClose={closed} {...onCard} />)}
+        </Fragment>;
+      })}
       {edge === "left" && <Foot />}
     </div>
   );

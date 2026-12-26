@@ -22,7 +22,7 @@ export function useCheckRows(reveal: Reveal): Peek {
   const problems = isPage(view) ? view.problems.toSorted((a, b) => Number(!a.chip) - Number(!b.chip)) : [];
   return {
     rows: problems.map((problem) => ({ text: problem.chip ? `Còn trống ${problem.chip}` : (problem.level === "shape" ? "Lỗi: " : "") + lineOf(problem), run: () => jump(problem, reveal) })),
-    empty: noneOf(view),
+    empty: view.record ? noneOf(view) : "Chưa mở bài nào.",
   };
 }
 
