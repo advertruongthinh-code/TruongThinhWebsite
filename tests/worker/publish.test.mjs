@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { seedSql } from "../../scripts/cms/seed.mjs";
-import { runCron } from "../../src/worker/cron.mjs";
-import buildStatus from "../../src/worker/commands/build-status.mjs";
-import snapshot from "../../src/worker/commands/snapshot.mjs";
-import { dispatchBuild } from "../../src/worker/dispatch.mjs";
-import { route } from "../../src/worker/router.mjs";
+import { runCron } from "../../src/worker/cron.ts";
+import buildStatus from "../../src/worker/commands/build-status.ts";
+import snapshot from "../../src/worker/commands/snapshot.ts";
+import { dispatchBuild } from "../../src/worker/dispatch.ts";
+import { route } from "../../src/worker/router.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 import { createR2 } from "./r2-fake.mjs";
 

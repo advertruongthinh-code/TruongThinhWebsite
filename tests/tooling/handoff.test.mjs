@@ -47,6 +47,7 @@ test("HK23: a heavy-tier edit waits for a saved note of its branch; an automatic
   const repo = project(t);
   const gate = (file) => gateReason(file, repo.dir, isHeavyFile);
   assert.match(gate("scripts/ci/x.mjs"), /scripts\/ci\/x\.mjs is heavy tier and branch claude\/x has no handoff note/);
+  assert.match(gate("src/worker/auth.ts"), /heavy tier/);
   assert.match(gate(join(repo.dir, ".github", "workflows", "ci.yml")), /heavy tier/);
   assert.equal(gate("src/site/app.js"), null, "not heavy");
   save(repo.dir, { auto: true });

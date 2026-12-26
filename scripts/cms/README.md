@@ -20,7 +20,7 @@ Ba lớp ([cms.md](../../docs/designs/cms/cms.md) R6):
 | Lớp | Chạy | Giữ | Nơi |
 | --- | --- | --- | --- |
 | D1 Time Travel | Cloudflare tự làm | 7 ngày (D1 Free) | Trong D1 |
-| Export hằng ngày | Cron Worker admin, `src/worker/backup.mjs` | 30 ngày | Bucket private `truong-thinh-media-originals`, key `backups/d1/<YYYY-MM-DD>.sql` |
+| Export hằng ngày | Cron Worker admin, `src/worker/backup.ts` | 30 ngày | Bucket private `truong-thinh-media-originals`, key `backups/d1/<YYYY-MM-DD>.sql` |
 | Bản sao tuần | Task Scheduler trên PC owner, `scripts/cms/backup-pull.ps1` (chép thêm, không xóa) | Theo ổ PC và NAS | `E:\TruongThinhBackup\cms\originals`, rồi `<NAS>\cms-originals` |
 
 `GET /api/admin/build-status` trả `backupAt`; quá 2 ngày là export hỏng: xem Workers Logs của `truong-thinh-admin`, dòng

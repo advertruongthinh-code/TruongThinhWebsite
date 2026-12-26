@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { seedSql } from "../../scripts/cms/seed.mjs";
 import { variantKey } from "../../src/cms/media-ref.ts";
-import { dispatchVariants } from "../../src/worker/dispatch.mjs";
-import worker from "../../src/worker/index.js";
+import { dispatchVariants } from "../../src/worker/dispatch.ts";
+import worker from "../../src/worker/index.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 import { createR2 } from "./r2-fake.mjs";
 

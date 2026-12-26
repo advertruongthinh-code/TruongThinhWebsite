@@ -3,15 +3,15 @@ title: CMS tài khoản, phiên và cài đặt
 status: live
 source:
   - src/db/migrations/0003_account_settings.sql
-  - src/worker/session.mjs
-  - src/worker/commands/account-signout.mjs
-  - src/worker/commands/account-delete.mjs
-  - src/worker/commands/claim.mjs
-  - src/worker/commands/presence.mjs
-  - src/worker/commands/prefs-set.mjs
-  - src/worker/commands/draft-put.mjs
-  - src/worker/commands/draft-delete.mjs
-  - src/worker/commands/draft-list.mjs
+  - src/worker/session.ts
+  - src/worker/commands/account-signout.ts
+  - src/worker/commands/account-delete.ts
+  - src/worker/commands/claim.ts
+  - src/worker/commands/presence.ts
+  - src/worker/commands/prefs-set.ts
+  - src/worker/commands/draft-put.ts
+  - src/worker/commands/draft-delete.ts
+  - src/worker/commands/draft-list.ts
   - src/admin/app/session.ts
   - src/admin/app/account.ts
   - src/admin/app/prefs.ts
@@ -62,7 +62,7 @@ And bấm "Ở lại" thì giữ nguyên; có mạng lại thì nháp tự gửi
 
 ### R2. Đá phiên
 
-Server có code (`account-signout.mjs`, `session.mjs`), nút "Đăng xuất khỏi mọi máy" của chính mình có code (`src/admin/panels/settings/`), nút ở từng dòng người dùng chưa có. Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
+Server có code (`account-signout.ts`, `session.ts`), nút "Đăng xuất khỏi mọi máy" của chính mình có code (`src/admin/panels/settings/`), nút ở từng dòng người dùng chưa có. Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
 chỉ cho chính mình (người khác thì 403 `role`), email không có trong `accounts` thì 404. Cùng một batch ghi
 `account_session.signed_out_before` bằng giờ hiện tại (giây Unix), xóa `active_client`, đặt `revoke_pending = 1` và
 một dòng nhật ký; sau batch gọi Cloudflare `POST /accounts/{account_id}/access/organizations/revoke_user` với `{ email }`
@@ -100,7 +100,7 @@ Then lệnh kế tiếp của X bị từ chối, X về trang đăng nhập, t�
 
 ### R3. Một nơi sửa một lúc
 
-Có code: server ở `claim.mjs`, `presence.mjs`, kiểm ở `router.mjs`; client ở `src/admin/app/session.ts`. Một nơi là một trang CMS đang mở, có `clientId`
+Có code: server ở `claim.ts`, `presence.ts`, kiểm ở `router.ts`; client ở `src/admin/app/session.ts`. Một nơi là một trang CMS đang mở, có `clientId`
 (`crypto.randomUUID()`) trong `sessionStorage` `tt-cms-client`, gửi bằng header `X-CMS-Client` ở mọi lệnh; tab nhân bản dò bằng
 `BroadcastChannel` và tạo id mới; cửa sổ tách ra (R4) dùng cùng id. Nơi đang giữ là `account_session.active_client`,
 còn sống khi `active_at` cách hiện tại dưới 180 giây. `whoami` trả `active: { mine, free, at }`; `mine` hoặc `free` thì

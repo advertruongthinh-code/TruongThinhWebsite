@@ -1,7 +1,7 @@
 # Local CMS run: use only with `pnpm cms:dev`, never deploy this file.
 # D1 and R2 are emulated in `.wrangler/`, no real Cloudflare resources.
 name = "truong-thinh-cms-local"
-main = "../../src/worker/index.js"
+main = "../../src/worker/index.ts"
 compatibility_date = "2026-07-31"
 
 [assets]

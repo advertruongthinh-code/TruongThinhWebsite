@@ -24,7 +24,7 @@ const browser = () => {
     return channel;
   };
 };
-// The server of session.mjs: one holder, alive until `sleeps`.
+// The server of session.ts: one holder, alive until `sleeps`.
 const server = () => {
   const held = { by: null, alive: false, calls: [] };
   const active = (client) => ({ mine: held.by === client, free: !held.alive });
