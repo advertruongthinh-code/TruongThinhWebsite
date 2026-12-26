@@ -265,6 +265,9 @@ export function focusPanel(id: string) {
     panel.api.setActive();
     const edge = edgeOf(panel.group)!;
     if (!isOpen(edge)) openEdge(edge);
+    // Now, not with the next frame, when Dockview shows the panel: the caller may move the focus into it.
+    panelHost(id).inert = false;
+    panel.view.content.element.closest<HTMLElement>(".dv-render-overlay")!.style.visibility = "";
     return;
   }
   const open = inner.getPanel(tabId(id));
@@ -548,9 +551,10 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
 
   window.addEventListener("resize", () => {
     if (resizing === undefined) {
-      const pending = queued;
-      rest(); // a sash drag measures in the old size, and going back to its start is no step
-      if (pending) commit(); // the user's last change still is one
+      // A sash drag measures in the old size, and going back to its start is no step. The user's last change still is one, also a sash
+      // that had let go. `queued` first: stopping a drag queues too.
+      const pending = [queued, ...sashes.map(({ stop }) => stop())].includes(true);
+      if (pending) commit();
     }
     clearTimeout(resizing);
     resizing = setTimeout(rest, RESIZED_MS);

@@ -7,7 +7,7 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 ## Interface
 
 - `main.tsx`: gắn `Editor` vào `#app` của `../index.html`.
-- `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; hiệu ứng nào cũng có hàm gỡ.
+- `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; `PEEKS` nối dòng của từng panel vào thẻ nổi của dải; hiệu ứng nào cũng có hàm gỡ.
 - `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`, `DraftDialog.tsx` (hai hộp chọn một trong hai bản, chung khung `Choice.tsx`): từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md). `ThemePicker`: cụm chọn giao diện, panel Cài đặt cũng dùng.
 - `session.ts:createPlace`: trang này là một nơi sửa của tài khoản: id của tab, `claim`, `presence`, bị thay chỗ, đăng xuất. Kho lưu, `BroadcastChannel` và điều hướng do người gọi truyền vào, nên test chạy bằng bản giả.
 - `prefs.ts:createPrefs`: lịch lưu giao diện và bố cục lên server: 3 giây sau thay đổi cuối, chỉ gửi giá trị đã đổi, mỗi lúc một lệnh; `stop` thì thôi gửi.

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { discardDraft } from "../app/record.ts";
 import type { DraftRow } from "../app/draft-sync.ts";
+import type { Peek } from "../dock/EdgePeek.tsx";
 import { SYNC } from "../app/store.ts";
 import { drafts, loadDrafts } from "../drafts.js";
 import { Badge } from "../ui/Badge.tsx";
@@ -15,8 +16,17 @@ const subscribe = (listener: () => void) => {
 };
 const kindOf = (type: string) => GROUPS.find(({ types }) => types.includes(type))?.title ?? type;
 
-export function Drafts({ open }: { open: (type: string, id: string) => void }) {
-  const { rows, failed } = useSyncExternalStore(subscribe, drafts.list);
+const useDrafts = () => useSyncExternalStore(subscribe, drafts.list);
+type Open = (type: string, id: string) => void;
+
+/** The same rows for the card of the strip icon (cms-layout R5). */
+export function useDraftRows(open: Open): Peek {
+  const { rows, failed } = useDrafts();
+  return { rows: rows.map((row) => ({ text: nameOf(row.type, row), run: () => open(row.type, row.id) })), empty: failed ? "Chưa tải được danh sách nháp trên server." : "Chưa có nháp" };
+}
+
+export function Drafts({ open }: { open: Open }) {
+  const { rows, failed } = useDrafts();
   const name = useId();
   const panel = useRef<HTMLDivElement>(null);
   const dropped = useRef<number | null>(null); // the place of the row that "Bỏ nháp" takes away

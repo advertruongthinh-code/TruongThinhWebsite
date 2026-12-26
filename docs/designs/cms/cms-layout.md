@@ -175,8 +175,13 @@ tắt hẳn (owner 2026-12-25, theo số đo trên claude.ai).
   của chúng (R15).
 - Rê hoặc focus icon ở dải thì hiện tooltip tên panel và phím của mép.
 - Khi mép đang thu về dải, panel có `peek: true` (R3) hiện thẻ nổi thay cho tooltip: thẻ nằm cạnh dải, đè lên workspace, không đẩy bố cục. Đầu thẻ
-  là tên panel và phím của mép; dưới là tối đa 8 dòng đầu của panel, đọc từ store của panel (agent đề xuất). Bấm một dòng thì làm như bấm dòng
+  là tên panel và phím của mép; dưới là tối đa 8 dòng đầu đang hiện trong panel, đọc từ dữ liệu của chính panel (agent đề xuất); không có dòng
+  nào thì là một câu trạng thái, ví dụ "Chưa có nháp". Bấm một dòng thì làm như bấm dòng
   đó trong panel. Thẻ đóng khi chuột rời cả icon lẫn thẻ, khi nhấn Esc hoặc bấm ra ngoài; mỗi lúc chỉ một thẻ.
+  Panel `peek: true` chưa có nội dung (Nhật ký, Thùng rác) vẫn hiện tooltip.
+- Thẻ nổi mở sau 500 ms như tooltip. Đang có thẻ mở thì đổi sang icon khác hoặc đóng sau 200 ms, nên chuột lướt qua các icon hay đi
+  chéo vào thẻ không làm thẻ nhấp nháy. Có menu đang mở thì thẻ không mở. Bằng phím: focus vào icon thì thẻ mở, Tab đi từ icon vào các
+  dòng, Esc đóng thẻ và trả focus về icon; icon nhận focus vì mép vừa thu thì không mở thẻ (agent đề xuất).
 - Bấm icon ở dải thì mép mở với panel đó. Chọn panel phụ ở chuyển tab nhanh (R7) cũng mở mép, kể cả khi mép tắt hẳn.
 - Mép dưới làm như mép trái, phải: dạng thu là dãy tab của nó; thẻ nổi hiện phía trên dãy tab.
 - Luật "mở một mép mà workspace quá hẹp thì mép bên kia tự thu" của dock R3 đưa mép bên kia về dải.
@@ -507,7 +512,7 @@ Then mép trái thu về dải và focus về group workspace đang chọn
 | File | `src/admin/dock/layout.ts` | Bố cục mặc định, đọc và ghi dạng lưu, khung của bố cục có tên (R14) |
 | File | `src/admin/dock/tab-menu.ts` | Mục menu chuột phải theo chỗ bấm và `kind`, bỏ mục không áp dụng được (R10) |
 | Component | `src/admin/dock/TabList.tsx` | Một danh sách tab có ô tìm, vẽ bằng `ui/Menu.tsx`; phạm vi một group (tràn tab) hoặc mọi group (chuyển tab nhanh); thứ tự trên dãy tab hoặc mới dùng trước (R7) |
-| Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true` (R5) |
+| Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true` (R5); dòng của thẻ do từng panel đưa ra, `src/admin/app/Editor.tsx` nối theo id panel |
 | Component | `src/admin/dock/EdgeHeader.tsx` | Đầu panel mép: tên panel, nút riêng của panel, nút "Thu mép" (R5) |
 | Component | `src/admin/dock/Watermark.tsx` | Watermark (R13) |
 | File | `src/admin/popout.html`, `src/admin/dock/PopoutBar.tsx` | Trang của cửa sổ rời và dải đầu của nó (R12) |
@@ -549,14 +554,14 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 | --- | --- |
 | R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
 | R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trên dải, "Chuyển tới", tên vạch chia) |
-| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px); `tests/admin/editor.e2e.mjs` (kéo để ẩn thì về dải, 21px và 20px cách cạnh cửa sổ, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, nút "Thu mép", cửa sổ 768px); cần e2e thẻ nổi không đổi bề rộng workspace và Esc đóng thẻ |
+| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px); `tests/admin/editor.e2e.mjs` (kéo để ẩn thì về dải, 21px và 20px cách cạnh cửa sổ, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, nút "Thu mép", cửa sổ 768px; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím, thẻ của mép dưới nằm trên dãy tab, Nhật ký giữ tooltip); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
 | R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab"); cần thêm: tab cửa sổ rời không ghim được, "Đóng tất cả" bỏ qua tab ghim |
 | R7 | chưa có test; cần e2e nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, phím chuyển tab nhanh tới panel phụ |
 | R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về) |
 | R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép chỉ có "Chuyển tới"); cần e2e tạo và thu tab group, menu của tab đầu không có "Sang trái", nhấn chữ tắt khi menu mở thì chạy mục, "Chia phải" mở thêm tab cùng bản ghi, bấm vào khung xem thử thì menu đóng |
-| R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử) |
+| R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử, cửa sổ đổi cỡ lúc vạch đang bật về vẫn giữ bước đó) |
 | R12 | chưa có test; cần e2e mở cửa sổ rời rồi đóng thì tab về chỗ cũ, mở cửa sổ rời rồi tải lại thì tab ở group cũ, kéo tab khác vào cửa sổ rời không nhận |
-| R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở) |
+| R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở, "Tạo bài mới" mở hộp thoại tạo bài News) |
 | R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài, khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (giữ sau khi tải lại, panel ở mép không được phép về mép mặc định, dữ liệu hỏng, `prefs-set` trả lỗi thì bố cục trên màn hình không đổi) |
 | R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 3 nhóm, ngưỡng sắp ẩn, độ mờ); `tests/admin/editor.e2e.mjs` kéo bằng chuột thật: chia mép trái, mép phải không chia, mốc 40% và 20px, bật về cỡ tối thiểu, gộp tab khi ẩn một nhóm, mũi tên và Shift+Mũi tên trên vạch, giảm chuyển động. Chạy lại cả file này mỗi khi nâng Dockview |
 
@@ -564,10 +569,10 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 
 - Dòng CẦN LÀM RÕ ở R7 đóng bằng một lần thử tay trên Chrome, khi làm cửa sổ rời.
 - Chưa thử cùng nhau: hoàn tác bố cục trên cả hai dock khi có cửa sổ rời đang mở. Thử ở bước dựng khung bố cục.
-- Chưa có code: thẻ nổi của dải (R5), danh sách tab và chuyển tab nhanh (R7), tab group (R9), các mục còn lại của menu chuột phải
+- Chưa có code: danh sách tab và chuyển tab nhanh (R7), tab group (R9), các mục còn lại của menu chuột phải
   (R10), cửa sổ rời (R12), nhiều tab Bài (R2). Tới khi có R7, tab thừa mở bằng
   danh sách có sẵn của Dockview. Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
-- Watermark (R13) mới có ba dòng Nội dung, Nháp, Cài đặt; dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt. Dải icon trái giữ chỗ cả khi mép trái không còn panel nào, vì nút Cài đặt nằm ở đó (suy luận của agent).
+- Watermark (R13) mới có bốn dòng Nội dung, Nháp, Cài đặt, Tạo bài mới (tạo bài News); dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt. Dải icon trái giữ chỗ cả khi mép trái không còn panel nào, vì nút Cài đặt nằm ở đó (suy luận của agent).
 
 ## Chú thích thuật ngữ
 
