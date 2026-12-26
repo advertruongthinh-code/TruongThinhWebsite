@@ -145,6 +145,8 @@ Then menu con chỉ có "Mép trái"
   2026-12-26: "Chính tab trượt theo chuột"). Tab ghim giữ chỗ đầu dãy: tab khác không vào trước nó được. Hình và nhịp theo dòng
   "Sắp lại tab", "Tab đang kéo" của [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); người dùng bật giảm
   chuyển động thì các tab đổi chỗ tức thì ([design system R11](cms-ui-system.md#r11-trạng-thái-focus-và-chuyển-động)).
+- Dãy tab dài hơn chỗ của nó: đưa tab đang kéo tới gần một đầu dãy (32px) thì dãy tự cuộn về phía đó, càng sát đầu càng nhanh,
+  từ 120 tới 900px mỗi giây (agent đề xuất). Bấm Esc thì dãy cuộn về chỗ lúc bắt đầu kéo.
 
 ```gherkin
 Given bố cục mặc định
@@ -301,6 +303,9 @@ Người dùng tự gom tab, tự đặt tên và màu (owner chọn phương á
 - Tab ghim không vào tab group (R6).
 - Tab group lưu cùng bố cục (R14).
 
+- "Sang trái", "Sang phải" (R10) đi từng ô: trong tab group thì đổi chỗ với tab bên cạnh, ở đầu hoặc cuối nhóm thì ra khỏi
+  nhóm; tab ngoài nhóm đi qua cả tab group trong một bước, không vào nhóm (agent đề xuất).
+- Phím mũi tên trên dãy tab bỏ qua các tab của tab group đã thu.
 - Kéo tab vào tab group: thả giữa hai tab của nhóm, hoặc ngay sau chip. Thả lên chip hay sau tab cuối của nhóm thì tab ở
   ngoài nhóm (giới hạn của Dockview bản miễn phí). Kéo tab ra khỏi nhóm thì tab rời nhóm.
 - Chọn một tab đang nằm trong tab group đã thu (chuyển tab nhanh, mở lại bản ghi) thì tab group mở ra.
@@ -356,7 +361,7 @@ Then menu đóng và các khung xem thử của tab đó tải lại
 - Mỗi thay đổi bố cục là một bước: thêm, đóng, di chuyển, sắp lại, ghim tab, chia, ẩn một nhóm mép (R15), mở, thu về dải hoặc tắt hẳn một mép,
   kéo đổi cỡ, tạo, sửa, bỏ tab group, áp "Bố cục mặc định" hoặc một bố cục có tên.
 - Thay đổi cách nhau dưới 400 ms gộp thành một bước. Giữ tối đa 25 bước.
-- Không tạo bước: đổi tab hoặc group đang chọn, đổi tên tab, phóng to, mở hoặc đóng thẻ nổi của dải, mở hoặc đưa về cửa
+- Không tạo bước: đổi tab hoặc group đang chọn, đổi tên tab, thu hoặc mở một tab group, phóng to, mở hoặc đóng thẻ nổi của dải, mở hoặc đưa về cửa
   sổ rời, đổi cỡ cửa sổ. Vì vậy ghim và tab group mà tab mất khi đưa ra cửa sổ rời (R6, R9) không về khi hoàn tác.
 - Hoàn tác và làm lại bố cục chỉ qua phím của [bảng phím](cms-keymap.md#r2-bảng-phím); khác hoàn tác nội dung.
 - Hoàn tác không mở hay đóng cửa sổ rời; panel đang ở cửa sổ rời đứng yên.
@@ -568,12 +573,12 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
-| R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, Esc khi đang kéo, "Chuyển tới", tên vạch chia) |
+| R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, Esc khi đang kéo, "Chuyển tới", tên vạch chia, dãy tự cuộn khi giữ tab ở đầu dãy và Esc trả lại chỗ cuộn) |
 | R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px và 100px, mép phải và mép dưới không có dải); `tests/admin/editor.e2e.mjs` (ba bậc của mép trái ngay trong lúc kéo, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm dòng của panel đang hiện không thu mép, nút ở thanh trên, mép phải và mép dưới ẩn hẳn, cửa sổ 768px; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
-| R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab"); cần thêm: tab cửa sổ rời không ghim được, "Đóng tất cả" bỏ qua tab ghim |
-| R7 | chưa có test; cần e2e nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, phím chuyển tab nhanh tới panel phụ |
+| R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab", "Đóng các tab khác" bỏ qua tab ghim, tab ghim giữ kiểu ghim sau khi tải lại); cần thêm: tab cửa sổ rời không ghim được |
+| R7 | `tests/admin/editor.e2e.mjs` (nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, đóng một dòng thì danh sách vẫn mở, hết tràn thì hết nút, phím chuyển tab nhanh tới panel phụ, tab mới dùng đứng trước) |
 | R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về) |
-| R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép chỉ có "Chuyển tới"); cần e2e tạo và thu tab group, menu của tab đầu không có "Sang trái", nhấn chữ tắt khi menu mở thì chạy mục, "Chia phải" mở thêm tab cùng bản ghi, bấm vào khung xem thử thì menu đóng |
+| R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép chỉ có "Chuyển tới"; tạo, đặt tên, thêm, thu, bỏ tab group; thả tab vào và kéo tab ra khỏi nhóm; phím dời tab đi qua nhóm; menu của tab đầu không có "Sang trái"; chữ tắt N); `tests/admin/dock-model.test.mjs` (chỗ thả nào vào nhóm, từng ô khi dời, tên và màu nhóm mới); cần e2e "Chia phải" mở thêm tab cùng bản ghi, bấm vào khung xem thử thì menu đóng |
 | R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử, cửa sổ đổi cỡ lúc vạch đang bật về vẫn giữ bước đó) |
 | R12 | chưa có test; cần e2e mở cửa sổ rời rồi đóng thì tab về chỗ cũ, mở cửa sổ rời rồi tải lại thì tab ở group cũ, kéo tab khác vào cửa sổ rời không nhận |
 | R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở, "Tạo bài mới" mở hộp thoại tạo bài News) |
@@ -584,10 +589,9 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 
 - Dòng CẦN LÀM RÕ ở R7 đóng bằng một lần thử tay trên Chrome, khi làm cửa sổ rời.
 - Chưa thử cùng nhau: hoàn tác bố cục trên cả hai dock khi có cửa sổ rời đang mở. Thử ở bước dựng khung bố cục.
-- Chưa có code: danh sách tab và chuyển tab nhanh (R7), tab group (R9), các mục còn lại của menu chuột phải
-  (R10), cửa sổ rời (R12), nhiều tab Bài (R2). Tới khi có R7, tab thừa mở bằng
-  danh sách có sẵn của Dockview. Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
-- Watermark (R13) mới có bốn dòng Nội dung, Nháp, Cài đặt, Tạo bài mới (tạo bài News); dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt. Mép trái không còn panel nào thì giữ dải icon, vì nút Cài đặt nằm ở đó (suy luận của agent).
+- Chưa có code: ba mục menu "Làm mới", "Chia phải", "Chia dưới" (R10), cửa sổ rời (R12) cùng mục "Mở thành cửa sổ riêng", nhiều
+  tab Bài (R2). Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
+- Watermark (R13) mới có năm dòng Nội dung, Nháp, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh; dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt. Mép trái không còn panel nào thì giữ dải icon, vì nút Cài đặt nằm ở đó (suy luận của agent).
 
 ## Chú thích thuật ngữ
 

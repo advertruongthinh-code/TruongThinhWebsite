@@ -34,6 +34,7 @@ const initial = {
   sync: undefined as Sync | null | undefined, // of the open record's draft; null: it has none
   clash: null as Clash | null, // like `conflict`, for two drafts of one account; it is asked first
   presence: NOBODY,
+  finding: false, // the list of every tab is open (cms-layout R7)
   losing: 0, // drafts that Đăng xuất would drop, while it asks
 };
 export type App = typeof initial;
