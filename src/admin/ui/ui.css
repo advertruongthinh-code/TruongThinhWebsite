@@ -52,7 +52,7 @@ kbd { height: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius
 .ui-btn:not(:disabled, [aria-disabled]):active, .ui-btn:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--selected); color: var(--ink); }
 .ui-btn--primary:not(:disabled, [aria-disabled]):hover { background: color-mix(in srgb, var(--primary) 90%, transparent); }
 .ui-btn--primary:not(:disabled, [aria-disabled]):active, .ui-btn--primary[aria-expanded="true"] { background: color-mix(in srgb, var(--primary) 80%, transparent); color: var(--on-primary); }
-.ui-btn:disabled { cursor: default; opacity: 0.5; }
+.ui-btn:is(:disabled, [aria-disabled]:not([aria-busy])) { cursor: default; opacity: 0.5; }
 .ui-btn[aria-busy] { cursor: default; }
 /* A text button has no icon to replace: the spinner covers the text, which still holds the width. */
 .ui-btn--text[aria-busy] > .ui-spin { position: absolute; }

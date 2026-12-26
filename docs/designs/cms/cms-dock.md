@@ -34,10 +34,9 @@ Dock có đúng hai loại vùng (owner 2026-11-28):
 | Vùng | Chứa | Chia, kéo |
 | --- | --- | --- |
 | Workspace (một vùng duy nhất ở giữa) | Panel chính: tab xem trước bản ghi ([R5](#r5-tab-bản-ghi-trong-workspace)) và Cài đặt | Chia thành nhiều nhóm con như Dockview: kéo tab ra cạnh một nhóm, hoặc chuột phải tab chọn "Chia phải", "Chia dưới" |
-| Nhóm mép trái, phải, dưới | Panel phụ: Nội dung, Media, Thuộc tính, Nháp, Còn thiếu, Trạng thái, Nhật ký, Thùng rác; không có nút đóng và không có "Đóng tab" ở menu chuột phải (owner 2026-11-29) | Không chia trong mép: mỗi mép là một dãy tab, mỗi lúc hiện một panel. Kéo tab để đổi thứ tự trong mép hoặc chuyển sang mép khác |
+| Nhóm mép trái, phải | Panel phụ: Nội dung, Media chọn nhanh, Nháp, Trạng thái, Nhật ký, Thùng rác ở mép trái; Thuộc tính, Kiểm tra hiển thị ở mép phải ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)); không có nút đóng và không có "Đóng tab" ở menu chuột phải (owner 2026-11-29) | Kéo để đổi thứ tự trong mép, không chuyển sang mép kia (owner 2026-12-26). Chỉ mép phải chia được, thành hai nhóm trên dưới ([bố cục R15](cms-layout.md#r15-chia-mép-phải-và-kéo-để-ẩn)) |
 
 - Panel của nhóm mép không thả được vào workspace; tab của workspace không thả được vào nhóm mép. Khi kéo, chỉ những chỗ thả hợp lệ sáng lên.
-- Tab ở mép trái, phải chỉ có icon (rê chuột hiện tên trong `title`, có `aria-label`); tab ở mép dưới là chữ. Kéo một panel từ mép bên xuống mép dưới thì tab đổi sang chữ và ngược lại.
 - Nhóm mép rỗng không chiếm chỗ; dải icon trái luôn còn vì có nút bánh răng và nút Đăng xuất ([editor R1](cms-editor.md#r1-khung-làm-việc)); Ctrl+B thu mép trái, không ẩn dải icon.
 - Nhóm con của workspace tối thiểu 320px rộng, 200px cao; kéo đường chia không cho nhỏ hơn. Đóng tab cuối của một nhóm con thì nhóm đó gộp vào nhóm bên cạnh.
 
@@ -45,8 +44,8 @@ Dock có đúng hai loại vùng (owner 2026-11-28):
 Given bố cục mặc định ở cửa sổ 1440px
 When kéo tab Media từ mép trái thả vào giữa workspace
 Then không có chỗ thả nào sáng trong workspace và Media về lại mép trái
-When kéo tab Media xuống mép dưới
-Then Media thành tab chữ "Media" ở mép dưới, mép trái còn tab icon Nội dung
+When kéo Media sang mép phải
+Then không có chỗ thả nào sáng ở mép phải và Media về lại mép trái
 ```
 
 ### R3. Mở, thu và đổi cỡ nhóm mép
@@ -57,7 +56,6 @@ nhóm thu về dải. Kiểu trượt đè lên lưới và nút "Tự ẩn" c�
 | Ngưỡng | Giá trị |
 | --- | --- |
 | Mép trái, phải kéo hẹp dưới ngưỡng thì tự thu về dải | 170px |
-| Mép dưới kéo thấp dưới ngưỡng thì tự thu về dải | 120px |
 | Mở lại nhóm đã tự thu | Về cỡ trước lần kéo hẹp |
 | Cửa sổ hẹp hơn mốc này thì mép trái, phải mở đầu ở dạng thu (lần đầu và Bố cục mặc định) | 1024px |
 | Mở một mép mà nhóm con hẹp nhất của workspace sẽ dưới 320px | Mép bên kia tự thu |
@@ -84,7 +82,7 @@ Mỗi thay đổi bố cục (thêm, đóng, di chuyển, ghim, chia, thu, mở 
 
 ```gherkin
 Given bố cục mặc định
-When kéo tab Media sang mép phải rồi chia workspace thành hai nhóm
+When kéo Media lên đầu mép trái rồi chia workspace thành hai nhóm
 Then Ctrl+Alt+Z hai lần đưa về bố cục mặc định
 ```
 
@@ -94,8 +92,8 @@ Mỗi tab xem trước là một bản ghi; tên tab là tên bản ghi (owner 2
 
 - Bấm một lần một dòng ở panel Nội dung mở bản ghi ở tab tạm, tên nghiêng; bấm bản ghi khác thì tab tạm đổi sang bản ghi đó, không thêm tab. Bấm đúp dòng, bấm đúp tab tạm hoặc bắt đầu sửa thì tab tạm thành tab giữ (tên thẳng). Mỗi nhóm con có tối đa một tab tạm.
 - Mở bản ghi đã có tab thì chọn tab đó, không mở tab thứ hai. Muốn xem cùng bản ghi ở hai nhóm thì chia tab ("Chia phải", "Chia dưới" hoặc kéo ra cạnh); khi đó mỗi nhóm có mốc cỡ, ngôn ngữ và zoom riêng ([R6](#r6-toolbar-trong-panel-xem-trước)), cùng một nháp: sửa ở nhóm này thì nhóm kia cập nhật ngay.
-- Panel Thuộc tính, Nháp, Còn thiếu và thanh đáy theo tab đang chọn của nhóm đang chọn.
-- Tab có thay đổi chưa lưu hiện chấm tròn thay dấu đóng (rê chuột lên chấm thì thành dấu đóng). Nút Lưu và Hoàn tác trên thanh trên tác động bản ghi của tab đang chọn; không có "Lưu tất cả" vì mỗi lần lưu là lên staging.
+- Panel Thuộc tính, Kiểm tra hiển thị theo bài đang làm: bài được chọn gần nhất trong các bài còn trên màn hình ([bố cục R5](cms-layout.md#r5-ba-trạng-thái-của-mép), owner 2026-12-26).
+- Tab có thay đổi chưa lưu hiện chấm tròn thay dấu đóng (rê chuột lên chấm thì thành dấu đóng). Nút Lưu và Hoàn tác trên thanh trên tác động bài đang làm; không có "Lưu tất cả" vì mỗi lần lưu là lên staging.
 - Đóng tab chưa lưu không hỏi: nháp vẫn còn ([editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột)), mở lại bản ghi là thấy.
 - Cài đặt mở từ nút bánh răng (hoặc Ctrl+,) và là tab giữ của workspace như tab bản ghi.
 - Danh sách tab, cách chia, tab đang chọn và mốc cỡ, ngôn ngữ, zoom của từng nhóm lưu cùng bố cục, theo tài khoản trên server ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)); mở lại CMS thì về đúng như cũ. Tab của bản ghi đã bị xóa hẳn hoặc tài khoản không còn quyền thì không mở lại.

@@ -137,17 +137,16 @@
 @media (forced-colors: active) { .dock-list__row[data-now] { outline: 2px solid Highlight; outline-offset: -2px; } }
 
 /* ---------- Edges ---------- */
-.dockview-theme-tt .dv-groupview:is([data-edge="left"], [data-edge="right"], [data-edge="bottom"]) { --dv-group-view-background-color: var(--card); --dv-tabs-and-actions-container-background-color: var(--card); }
-/* A left group has a row for each panel at its head, the last one also the foot (R5). controller.ts sets --rows and the attributes. */
+.dockview-theme-tt .dv-groupview:is([data-edge="left"], [data-edge="right"]) { --dv-group-view-background-color: var(--card); --dv-tabs-and-actions-container-background-color: var(--card); }
+/* The left edge has a row for each panel at its head, and the foot (R5). controller.ts sets --rows and the attributes. */
 .dv-groupview[data-edge="left"] > .dv-tabs-and-actions-container { height: calc(var(--rows) * 34px + 11px); padding: 6px; }
 .dv-groupview[data-edge="left"] > .dv-tabs-and-actions-container > :is(.dv-scrollable, .dv-tabs-container, .dv-left-actions-container, .dv-right-actions-container) { display: none; }
 .dv-groupview[data-edge="left"] .dv-void-container { flex: none; }
 .dockview-theme-tt .dv-groupview[data-edge="left"] .dv-pre-actions-container { flex: 1; min-width: 0; }
 .dv-groupview:not([data-edge="left"]) .dv-pre-actions-container { display: none; }
 .dock-head { width: 100%; }
-.dv-groupview[data-foot] { position: relative; }
-.dv-groupview[data-foot] > .dv-content-container { margin-bottom: 77px; }
-.dv-groupview:not([data-foot]) > .dock-foot { display: none; }
+.dv-groupview[data-edge="left"] { position: relative; }
+.dv-groupview[data-edge="left"] > .dv-content-container { margin-bottom: 77px; }
 
 .dock-strip { display: flex; flex: none; flex-direction: column; width: 52px; padding: 6px 0 8px; overflow: hidden auto; border-right: 1px solid var(--line-soft); background: var(--card); scrollbar-width: none; }
 /* The buttons themselves, not the rows of a card. */
@@ -157,7 +156,6 @@
 :is(.dock-tabs > div, .dock-foot) > button:focus-visible { outline-offset: -2px; }
 :is(.dock-tabs, .dock-foot) button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dock-tabs > [role="tablist"] { display: grid; gap: 2px; }
-.dock-strip > .dock-tabs { display: grid; gap: 14px; }
 .dock-strip :is(.dock-tabs > div, .dock-foot) { justify-items: center; }
 .dock-strip :is(.dock-tabs > div, .dock-foot) > button { justify-content: center; width: 32px; padding: 0; }
 .dock-foot { display: grid; gap: 2px; margin-top: auto; }
@@ -236,13 +234,6 @@
 .dock-drop { position: fixed; z-index: 1002; transition: left var(--tab-move), top var(--tab-move), width var(--tab-move), height var(--tab-move); }
 .dock-drop::before { content: ""; position: absolute; inset: 4px; border: 1.5px solid var(--resize); border-radius: var(--radius); background: var(--drop); }
 @keyframes dock-drop { from { opacity: 0; } }
-/* An edge that shows nothing: its icon in the middle of the side where it takes the tab. */
-.dock-room { position: absolute; z-index: 1001; display: grid; place-items: center; pointer-events: none; }
-.dock-room[data-edge="left"] { justify-items: start; }
-.dock-room[data-edge="right"] { justify-items: end; }
-.dock-room[data-edge="bottom"] { align-items: end; }
-.dock-room > span { display: grid; place-items: center; width: 40px; height: 40px; margin: 12px; border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); color: var(--ink); transition: opacity 120ms ease-out; }
-.dock-room[data-over] > span { opacity: 0; }
 
 /* ---------- Empty workspace (cms-layout R13) ---------- */
 .dock-watermark { height: 100%; }

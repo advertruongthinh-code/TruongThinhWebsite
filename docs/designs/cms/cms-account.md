@@ -164,7 +164,7 @@ Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải 
 panel Nội dung để mở"; tải lại vẫn trống; chỉ lần đầu tài khoản dùng CMS (`firstUse`) mới tự mở Trang chủ.
 
 ```gherkin
-Given owner xếp mép trái chỉ còn Nội dung và chuyển Media xuống mép dưới
+Given owner kéo Nháp lên đầu mép trái và chia mép phải thành hai nhóm
 When ở Cài đặt, phần Cá nhân, bấm "Lưu thành...", đặt tên "Viết bài", rồi chọn "Mặc định", rồi chọn lại "Viết bài"
 Then chọn "Mặc định" đưa panel phụ về chỗ gốc, các tab trang vẫn mở
 And chọn "Viết bài" đưa khung về như đã lưu
@@ -212,11 +212,11 @@ mỗi cửa sổ tách. Owner 2026-11-29 thay quyết định "Không thêm phí
 | Zoom xem trước | Ctrl+lăn chuột | Trên bản xem trước |
 | Hoàn tác, làm lại bố cục | Ctrl+Alt+Z, Ctrl+Alt+Y | Mọi lúc |
 | Ghim, bỏ ghim tab | Ctrl+Shift+Enter | Tab panel chính |
-| Thu mở mép trái, phải, dưới | Ctrl+B, Ctrl+Alt+B, Ctrl+J | Mọi lúc |
+| Thu mở mép trái, phải | Ctrl+B, Ctrl+Alt+B | Mọi lúc |
 | Mở Cài đặt | Ctrl+, | Mọi lúc |
 | Đóng tab đang chọn | Ctrl+Alt+W | Tab panel chính |
 
-Phím nào Chrome không cho trang chặn thì đổi trước khi chốt PR 3 `[CẦN LÀM RÕ: Ctrl+B, Ctrl+J, Ctrl+S, Ctrl+, trên
+Phím nào Chrome không cho trang chặn thì đổi trước khi chốt PR 3 `[CẦN LÀM RÕ: Ctrl+B, Ctrl+S, Ctrl+, trên
 Chrome; Playwright kiểm ở PR 3]`. Ctrl+Alt+W thay Ctrl+W vì Ctrl+W nhiều khả năng bị Chrome giữ (suy luận, chưa kiểm).
 
 ```gherkin

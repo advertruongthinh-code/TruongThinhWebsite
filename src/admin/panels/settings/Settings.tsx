@@ -31,7 +31,7 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
           <dd>{ROLES[user.role as keyof typeof ROLES]}</dd>
           <dt>Giao diện</dt>
           <dd><ThemePicker onTheme={onTheme} /></dd>
-          <dt>Bố cục<Help about="Bố cục">Bố cục giữ chỗ, cỡ và trạng thái mở hay thu của các panel ở ba mép. Áp bố cục không đóng tab nào đang mở.</Help></dt>
+          <dt>Bố cục<Help about="Bố cục">Bố cục giữ chỗ, cỡ và trạng thái mở hay thu của các panel ở hai mép. Áp bố cục không đóng tab nào đang mở.</Help></dt>
           <dd><Layouts saved={user.prefs?.layouts ?? []} /></dd>
           <dt>Phiên đăng nhập</dt>
           <dd><Button label="Đăng xuất khỏi mọi máy" onClick={() => setAsking(true)} /></dd>

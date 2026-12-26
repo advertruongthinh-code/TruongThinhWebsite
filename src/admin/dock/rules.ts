@@ -5,29 +5,24 @@ import type { Edge, Panel } from "./panels.ts";
 export interface Size { width: number; height: number }
 
 export const WORKSPACE_MIN: Size = { width: 320, height: 200 };
-/** Smallest size of an open edge: its width, or its height for the bottom edge. */
-export const EDGE_MIN: Record<Edge, number> = { left: 200, right: 280, bottom: 120 };
-export const edgeMax = (edge: Edge, windowHeight: number): number => (edge === "bottom" ? windowHeight * 0.6 : 560);
+/** Width of an open edge. */
+export const EDGE_MIN: Record<Edge, number> = { left: 200, right: 280 };
+export const EDGE_MAX = 560;
 
 export type Half = "top" | "bottom" | "left" | "right";
-/** How an edge splits (R15); `min` is the smallest group along the split. */
-export const EDGE_SPLIT: Record<Edge, { halves: readonly Half[]; groups: number; min: number }> = {
-  left: { halves: ["top", "bottom"], groups: 3, min: 120 },
-  right: { halves: [], groups: 1, min: 0 },
-  bottom: { halves: ["left", "right"], groups: 3, min: 170 },
-};
+/** The left edge is one column; the right one splits into an upper and a lower group (R15), each at least this high. */
+export const EDGE_GROUPS: Record<Edge, number> = { left: 1, right: 2 };
+export const GROUP_MIN = 120;
 /** A half reaches this share of the group in from each side; the rest is the centre (R4). */
 export const HALF_SHARE = 0.3;
 
 /** May the panel become a tab there? `edge` is null for a workspace group. */
-export const canDrop = (panel: Panel, edge: Edge | null): boolean => (edge ? panel.edges.includes(edge) : panel.kind === "main");
+export const canDrop = (panel: Panel, edge: Edge | null): boolean => (edge ? panel.edge === edge : panel.kind === "main");
 
 /** May the panel take that half of a group? `groups` counts the groups the edge has now. */
 export function canSplit(panel: Panel, edge: Edge | null, half: Half, group: Size, groups: number): boolean {
   if (!canDrop(panel, edge)) return false;
-  if (!edge) return true;
-  const split = EDGE_SPLIT[edge];
-  return split.halves.includes(half) && groups < split.groups && (edge === "bottom" ? group.width : group.height) >= split.min * 2;
+  return !edge || ((half === "top" || half === "bottom") && groups < EDGE_GROUPS[edge] && group.height >= GROUP_MIN * 2);
 }
 
 /** The place in a row that a dragged tab has reached, counted among the others: past the middle of one it takes that one's place. `lead`
@@ -45,9 +40,9 @@ export function slotAt(lead: number, sizes: readonly number[], gap: number): num
 // ---------- Edge states (R5) ----------
 
 export type Closed = "strip" | "off";
-/** How an edge folds. Only the left one has a strip of icons; the others go away and leave their button in the top bar. */
-export const FOLDED: Record<Edge, Closed> = { left: "strip", right: "off", bottom: "off" };
-/** `closed` is the closed state the user chose last: the edge's key goes back to it. */
+/** How an edge folds. Only the left one has a strip of icons; the right one goes away and leaves its button in the top bar. */
+export const FOLDED: Record<Edge, Closed> = { left: "strip", right: "off" };
+/** What the user chose; the right edge also goes away by itself, which changes nothing here. `closed` is the closed state the user chose last: the edge's key goes back to it. */
 export interface EdgeState { state: "open" | Closed; closed: Closed }
 
 /** The user closes an edge this way. An edge closed to make room for the other one keeps its own `closed` instead. */

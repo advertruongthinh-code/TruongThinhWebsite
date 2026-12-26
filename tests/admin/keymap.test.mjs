@@ -66,11 +66,11 @@ test("undo, layout and pin keys, with Ctrl or Cmd and any letter case", () => {
   assert.equal(ran.length, 6);
 });
 
-test("dock keys: the three edges, Cài đặt, maximize; Esc in a field stays there while a group is maximized", () => {
+test("dock keys: the two edges, Cài đặt, maximize; Esc in a field stays there while a group is maximized", () => {
   const { ran, table, open } = setup({ maximized: true });
-  for (const event of [press("b", { ctrlKey: true }), press("b", { ctrlKey: true, altKey: true }), press("j", { ctrlKey: true }), press(",", { ctrlKey: true }), press("m", { ctrlKey: true, altKey: true }),
+  for (const event of [press("b", { ctrlKey: true }), press("b", { ctrlKey: true, altKey: true }), press(",", { ctrlKey: true }), press("m", { ctrlKey: true, altKey: true }),
     press("Escape", { target: { matches: () => true } })]) handleKey(table, event);
-  assert.deepEqual([ran, open.maximized], [["left", "right", "bottom", "settings", "maximize"], true]);
+  assert.deepEqual([ran, open.maximized], [["left", "right", "settings", "maximize"], true]);
 });
 
 test("Ctrl+S saves, also from a field; behind a dialog it only keeps the browser's Save page away", () => {
