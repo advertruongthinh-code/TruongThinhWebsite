@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mediaRefs } from "../../src/cms/media-ref.ts";
-import { isStagingBehind } from "../../src/worker/commands/build-status.mjs";
-import { COMMANDS } from "../../src/worker/router.mjs";
+import { isStagingBehind } from "../../src/worker/commands/build-status.ts";
+import { COMMANDS } from "../../src/worker/router.ts";
 import { seededEnv } from "./worker-env.mjs";
 
 const key = (char) => char.repeat(32);

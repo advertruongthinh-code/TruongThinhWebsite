@@ -219,7 +219,7 @@ test("write puts panels of their own windows back and refuses what the server wo
   const size = JSON.stringify(writeWorkspace({ outer, inner, edges, canvas: { x: "" } })).length;
   assert.ok(writeWorkspace({ outer, inner, edges, canvas: { x: "x".repeat(MAX_CHARS - size) } }));
   assert.equal(writeWorkspace({ outer, inner, edges, canvas: { x: "x".repeat(MAX_CHARS - size + 1) } }), null);
-  const limit = /MAX_WORKSPACE = ([\d_]+);/.exec(readFileSync("src/worker/commands/prefs-set.mjs", "utf8"))[1];
+  const limit = /MAX_WORKSPACE = ([\d_]+);/.exec(readFileSync("src/worker/commands/prefs-set.ts", "utf8"))[1];
   assert.equal(MAX_CHARS, Number(limit.replaceAll("_", "")), "same limit as the server");
   assert.ok(EDGE_IDS.every((id) => Object.hasOwn(value.layout.outer.panels, id)));
 });

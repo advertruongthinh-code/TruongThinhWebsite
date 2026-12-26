@@ -237,7 +237,7 @@ And request www.truongthinhads.vn hoặc http:// trả 301 về https://truongth
 
 ### R12. Ranh giới với CMS
 
-`wrangler.toml` là admin Worker `truong-thinh-admin` của CMS (`main = "src/worker/index.js"`, chỉ chạy Worker cho
+`wrangler.toml` là admin Worker `truong-thinh-admin` của CMS (`main = "src/worker/index.ts"`, chỉ chạy Worker cho
 `/api/*`), do job `deploy-admin` của `ci.yml` deploy từ `main`; trong `package.json`, `token:*` đặt secret cho nó và
 `cms:dev` chạy bản local `scripts/cms/wrangler.local.toml`. Build chỉ chép `src/site/`, không lấy `src/worker/`, `src/admin/`, `src/db/`.
 Redirect `/` sang `/vi/` và redirect `projects-products` không chuyển sang static assets (owner 2026-11-22: giữ

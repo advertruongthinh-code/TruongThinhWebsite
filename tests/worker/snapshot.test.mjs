@@ -1,10 +1,10 @@
 // Snapshot command (CMS plan Q2): string-joined records, held records and redirects.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { route } from "../../src/worker/router.mjs";
-import snapshot, { PAGE_SIZE } from "../../src/worker/commands/snapshot.mjs";
+import { route } from "../../src/worker/router.ts";
+import snapshot, { PAGE_SIZE } from "../../src/worker/commands/snapshot.ts";
 import { collectSnapshot } from "../../src/cms/collect-snapshot.ts";
-import { HttpError } from "../../src/worker/http.mjs";
+import { HttpError } from "../../src/worker/http.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 
 const SCHEMA = MIGRATIONS;

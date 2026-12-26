@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { seedSql } from "../../scripts/cms/seed.mjs";
-import { COMMANDS, route } from "../../src/worker/router.mjs";
+import { COMMANDS, route } from "../../src/worker/router.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 
 const SCHEMA = MIGRATIONS;

@@ -1,4 +1,4 @@
-// Puts the paged admin snapshot (src/worker/commands/snapshot.mjs) back into one { schema, takenAt, records, redirects, held }
+// Puts the paged admin snapshot (src/worker/commands/snapshot.ts) back into one { schema, takenAt, records, redirects, held }
 // for snapshotToFiles. get(query) returns the parsed JSON of /api/admin/snapshot?<query> and throws on a non-2xx answer.
 // A write between two calls changes
 // the stamp; then every page is read again, at most `tries` times.

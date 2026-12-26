@@ -6,7 +6,7 @@ import { build } from "esbuild";
 
 test("the Worker bundle has no node: import and stays under 1 MB", async () => {
   const result = await build({
-    entryPoints: [fileURLToPath(new URL("../../src/worker/index.js", import.meta.url))],
+    entryPoints: [fileURLToPath(new URL("../../src/worker/index.ts", import.meta.url))],
     bundle: true,
     write: false,
     format: "esm",

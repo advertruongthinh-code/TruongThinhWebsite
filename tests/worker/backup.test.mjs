@@ -1,8 +1,8 @@
 // Daily D1 export, retention and cron schedule (CMS plan Q11, task S5 item 6).
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { exportDatabase, latestBackupAt, pruneBackups } from "../../src/worker/backup.mjs";
-import { runCron } from "../../src/worker/cron.mjs";
+import { exportDatabase, latestBackupAt, pruneBackups } from "../../src/worker/backup.ts";
+import { runCron } from "../../src/worker/cron.ts";
 import { createR2 } from "./r2-fake.mjs";
 
 const env = () => ({ CF_ACCOUNT_ID: "acc", D1_DATABASE_ID: "db", D1_EXPORT_TOKEN: "t", MEDIA_ORIGINALS: createR2() });

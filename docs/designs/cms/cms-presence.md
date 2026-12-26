@@ -2,7 +2,7 @@
 title: CMS báo người khác đang sửa
 status: live
 source:
-  - src/worker/commands/presence.mjs
+  - src/worker/commands/presence.ts
   - src/admin/app/presence.ts
   - src/admin/app/PresenceSlot.tsx
 tests:

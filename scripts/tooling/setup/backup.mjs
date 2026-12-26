@@ -20,7 +20,7 @@ import { BACKUP_PREFIX, OTHER_SPELLING, SECRET_FILE } from '../pre-tool-guard.mj
 import { mainCheckout } from './mcp.mjs';
 import { inside, realPath } from './paths.mjs';
 
-// Login, token and session files the guard does not block everywhere (it would block src/worker/auth.mjs or any
+// Login, token and session files the guard does not block everywhere (it would block src/worker/auth.ts or any
 // hosts.yml), left out by name at any depth, file or folder. .npmrc can carry a registry token.
 const LOGIN_NAME = /^(auth\.json|hosts\.yml|\.npmrc|mcp-oauth.*|.*(token|oauth|credential|secret|password|session|cookie).*)$/i;
 // Text that looks like a credential: a bearer or Basic authorization, an API key, client secret, AWS secret, token,
