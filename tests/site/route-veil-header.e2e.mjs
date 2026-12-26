@@ -11,12 +11,13 @@ const browser = await chromium.launch({ headless: true, executablePath: process.
 // Site shell R7: on direct load the veil opens onto a usable header; the intro ends at the restored scroll state.
 const cases = [
   { route: "/advertising-products/", viewport: { width: 1440, height: 900 }, scrollY: 0 },
-  { route: "/residential/", viewport: { width: 390, height: 844 }, scrollY: 1500 },
+  // Mid-page the header shows on a touch phone only; with a mouse it has left with the page (R3, owner 2026-12-26).
+  { route: "/residential/", viewport: { width: 390, height: 844 }, touch: true, scrollY: 1500 },
 ];
 
 try {
-  for (const { route, viewport, scrollY } of cases) {
-    const page = await browser.newPage({ viewport });
+  for (const { route, viewport, touch = false, scrollY } of cases) {
+    const page = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch });
     try {
       await page.goto(`${origin}${route}`);
       await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));

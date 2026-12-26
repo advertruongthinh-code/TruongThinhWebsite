@@ -165,6 +165,8 @@ try {
   await page.waitForFunction(() => location.pathname === "/advertising-products/bien-van-phong/");
   await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
   await page.waitForFunction(() => window.TruongThinhMotion.getLogicalScroll() > 300);
+  // The PC header has left with the page (site-shell R3): the mouse at the top edge calls it back.
+  await page.mouse.move(0, 0);
   await page.locator('[data-site-header] .desktop-nav a[href="/advertising-products/"]').click();
   await page.waitForFunction(() => location.pathname === "/advertising-products/"
     && window.TruongThinhMotion.getLogicalScroll() < 1);

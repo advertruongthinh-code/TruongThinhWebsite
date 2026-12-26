@@ -3661,10 +3661,11 @@ async function runHistoryNavigationChecks() {
         await expectScroll(0, "Normal residential entry");
         await traverseHistory(page, "back", homeRoute);
         await expectScroll(900, "Back to saved homepage");
+        // 900px is past the hero picture, and a mouse is there to call the header back: it has left with the picture (R3, owner 2026-12-26).
         const restoredHome = await readHeaderState();
         assert(
           restoredHome.classes.includes("is-collapsed") &&
-            !restoredHome.classes.includes("is-hidden"),
+            restoredHome.classes.includes("is-hidden"),
           `Back did not derive sticky homepage header from restored scroll: ${JSON.stringify(restoredHome)}`,
         );
         await page.evaluate(() => {
@@ -3677,7 +3678,7 @@ async function runHistoryNavigationChecks() {
         assert(
           pageshowHome.scrollY >= 899 &&
             pageshowHome.classes.includes("is-collapsed") &&
-            !pageshowHome.classes.includes("is-hidden"),
+            pageshowHome.classes.includes("is-hidden"),
           `Persisted pageshow retained stale homepage navbar state: ${JSON.stringify(pageshowHome)}`,
         );
 
@@ -3725,8 +3726,8 @@ async function runHistoryNavigationChecks() {
         const header = page.locator("[data-site-header]");
         const expectAutoHidden = async (label) => {
           await page.mouse.move(100, 700);
-          // Shell R3 hides only past 0.5 x viewport; smooth scroll moves ~43px per 100px wheel step.
-          for (let index = 0; index < 20; index += 1) {
+          // The header leaves with the hero picture's bottom edge (R3), up to 900px down; smooth scroll moves ~43px per 100px wheel step.
+          for (let index = 0; index < 30; index += 1) {
             await page.mouse.wheel(0, 100);
             await page.waitForTimeout(70);
           }
@@ -8955,6 +8956,8 @@ async function runMotionAbortFailOpenChecks() {
         (await page.evaluate(() => window.__ttLateFilterLayoutEvents)) === 1,
         "Slow motion mounted duplicate filter listeners",
       );
+      // The filter moved the page to the grid, so the PC header has left with it (R3, owner 2026-12-26): the mouse at the top edge calls it back.
+      await page.mouse.move(0, 0);
       await page.locator("[data-menu-open]").click();
       await waitForMenuState(page, true);
       await page.locator("[data-menu-close]").click();
@@ -12738,6 +12741,7 @@ async function runP13NavbarChecks() {
 
           await setLogicalScroll(page, 700);
           const pointerBefore = await readNavigationState(page);
+          await page.mouse.move(0, 0); // calls the header back mid-page (R3)
           await link.click();
           await waitForLogicalTop(page);
           const pointerAfter = await readNavigationState(page);
@@ -12784,6 +12788,7 @@ async function runP13NavbarChecks() {
       const link = await findRouteLink(page, "[data-site-header]", route);
       await setLogicalScroll(page, 700);
       const before = await readNavigationState(page);
+      await page.mouse.move(0, 0); // calls the header back mid-page (R3)
       await link.click();
       // masonry R3: when in a group, the Advertising navbar adds a history entry back to All, dropping group and tag, in the same document.
       await page.waitForFunction(() => !new URL(location.href).searchParams.has("category"));

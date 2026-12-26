@@ -6242,6 +6242,20 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     margin: 8px 0;
     font-size: 0.875rem;
   }
+
+  /* Each number stays on one line, and all four lines stay under the header with the picture. */
+  .detail-place__contacts {
+    font-size: 0.8125rem;
+  }
+
+  .detail-place__contacts a {
+    grid-template-columns: 5.6em 1fr;
+    padding: 3px 0;
+  }
+
+  .detail-place__contacts li:first-child a {
+    margin-top: -3px;
+  }
 }
 
 /* Supplier logos under the materials note (detail-pages 7a): one full-width looping row like the home client logos, no frames,

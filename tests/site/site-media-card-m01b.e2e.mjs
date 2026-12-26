@@ -509,7 +509,9 @@ test("M01b a newer swipe keeps its click guard past an older timeout", async () 
       window.__m01bBubbledClicks = 0;
       node.addEventListener("click", () => { window.__m01bBubbledClicks += 1; });
     });
-    await page.clock.install();
+    // Stopped, not only faked: a slow machine's real time would run out the newer swipe's 400ms before the click.
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1_000);
     assert.equal(await pointerSwipe(link, point.x1, point.x2, point.y, 51), videoId);
     await page.clock.runFor(280);
     assert.equal(await pointerSwipe(link, point.x2, point.x1, point.y, 52), fixtureId);
