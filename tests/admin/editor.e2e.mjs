@@ -1206,7 +1206,7 @@ try {
   await page.click("#save");
   await asked.waitFor();
   await page.keyboard.press("Escape");
-  await asked.waitFor({ state: "detached" });
+  await page.locator("dialog.conflict").waitFor({ state: "detached" }); // it closes first and leaves the page a moment later
   assert.equal(await title.inputValue(), "Gõ khi đang lưu");
   await title.fill("Gõ sau khi đóng");
   await asked.waitFor();
