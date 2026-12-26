@@ -1,6 +1,11 @@
 // Shared editor state (CMS plan E12): the signed-in user and the open record. Panels listen to "open" on `state`.
 const OPEN_KEY = "tt-cms-open";
-export const state = Object.assign(new EventTarget(), { user: null, open: null, block: null, previewError: "" });
+export const state = Object.assign(new EventTarget(), {
+  user: /** @type {import("./app/store.ts").User | null} */ (null),
+  open: /** @type {{ type: string, id: string } | null} */ (null),
+  block: null,
+  previewError: "",
+});
 
 // record: { type, id, name, status, version, data } as `get` returns it.
 export function setOpen(record) {

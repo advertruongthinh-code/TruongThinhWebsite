@@ -49,6 +49,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .link { padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline var(--accent); text-underline-offset: 2px; }
 .field { display: grid; gap: 4px; margin: 0 0 12px; }
 .field > span { color: var(--muted); font: var(--type-caption); }
+.field > span:has(> .ui-help) { display: flex; align-items: center; height: 16px; }
 .field > small { color: var(--muted); font: var(--type-caption); }
 .field input, .field select, .field textarea, .acc-row select, .search { width: 100%; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
 ::placeholder { color: var(--muted); opacity: 1; }
@@ -59,20 +60,20 @@ button:disabled { cursor: default; opacity: 0.5; }
 .empty__title { color: var(--ink); font: var(--type-title); }
 .panel--record { background: var(--stage); }
 
-/* Content panel (R2): sticky search and filters, groups with a count and Tạo, two-line rows with text labels. */
-.panel--content { display: flex; flex-direction: column; padding: 0; }
-.content__tools { position: sticky; top: 0; z-index: 1; display: grid; gap: 8px; padding: 12px 12px 10px; border-bottom: 1px solid var(--line-soft); background: var(--card); }
+/* Content panel (R2): search and filters, then the groups, which scroll by themselves so that nothing covers a row with the focus. */
+.panel--content { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.content__tools { display: grid; gap: 8px; padding: 12px 12px 10px; border-bottom: 1px solid var(--line-soft); background: var(--card); }
 .search { padding-left: 32px; background: var(--pop) var(--search-icon) no-repeat 10px 50%; }
 .segs { display: flex; padding: 1px; border-radius: var(--radius); background: var(--hover); }
 .seg { flex: 1; height: 26px; padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--muted); font: var(--type-control); white-space: nowrap; }
 .seg:hover { color: var(--ink); }
 .seg[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.content__groups { flex: 1; padding: 4px 0 16px; }
+.content__groups { flex: 1; min-height: 0; padding: 4px 0 16px; overflow: auto; }
 .group + .group { border-top: 1px solid var(--line-soft); }
 .group__head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 4px; }
 .group__toggle { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; border: 0; border-radius: var(--radius); background: none; font: var(--type-title); text-align: left; }
-.group__toggle::before, .sub__toggle::before { content: ""; flex: none; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 120ms ease; }
-.group__toggle[aria-expanded="true"]::before, .sub__toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+:is(.group__toggle, .sub__toggle) > .ui-icon { color: var(--muted); }
+:is(.group__toggle, .sub__toggle)[aria-expanded="true"] > .ui-icon { transform: rotate(90deg); }
 .group__toggle:hover, .sub__toggle:hover { background: var(--hover); }
 .group__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { margin-left: auto; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
@@ -84,48 +85,33 @@ button:disabled { cursor: default; opacity: 0.5; }
 .group__hint { padding: 6px 8px; border-radius: var(--radius); background: var(--hover); }
 .rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
 .rows__more { padding: 6px 8px; color: var(--muted); font: var(--type-caption); }
-.row { position: relative; display: grid; grid-template-columns: 1fr; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
+.row { position: relative; display: grid; width: 100%; padding: 6px 12px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
 .row:hover { background: var(--hover); }
 .row[aria-current="true"] { background: var(--selected); }
-.row[draggable="true"] { grid-template-columns: 10px 1fr; padding-left: 4px; }
-.row__handle { align-self: stretch; width: 10px; background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 0 50% / 5px 5px; opacity: 0; cursor: grab; }
+.row__handle { position: absolute; inset: 6px auto 6px 1px; width: 10px; background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 0 50% / 5px 5px; opacity: 0; cursor: grab; }
 .row:hover .row__handle, .row:focus-visible .row__handle { opacity: 1; }
 .row.is-dragging { opacity: 0.45; }
 .row.is-drop-before { box-shadow: inset 0 2px 0 var(--resize); }
 .row.is-drop-after { box-shadow: inset 0 -2px 0 var(--resize); }
-.row__main { display: grid; min-width: 0; }
 .row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row__meta { display: flex; min-width: 0; overflow: hidden; color: var(--muted); font: var(--type-caption); white-space: pre; }
 .row__who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .row__when { flex: none; }
 .row__line { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.row__line > .badge { flex: none; }
-.row__meta { min-width: 0; }
-.badge { padding: 1px 8px; border-radius: var(--radius-chip); background: var(--hover); font: var(--type-caption); white-space: nowrap; }
-.badge--error { background: var(--danger-soft); color: var(--danger); }
-.badge--unsaved { background: var(--warn-soft); color: var(--warn-text); }
 .sub { margin: 2px 0 6px; }
 .sub__cluster { margin: 8px 8px 2px; color: var(--muted); font: var(--type-caption); }
 .sub__toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
 .sub__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub--product > .rows { margin-left: 14px; padding-left: 4px; border-left: 1px solid var(--line-soft); }
 
-/* Row context menu and dialogs. */
-.ctx-menu { position: fixed; z-index: 2100; display: grid; min-width: 180px; padding: 6px; border-radius: var(--radius-pop); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); }
-.ctx-menu[hidden] { display: none; }
-.ctx-menu > * { padding: 4px 10px; border: 0; border-radius: var(--radius); background: none; color: inherit; text-align: left; text-decoration: none; }
-.ctx-menu > :not(:disabled):hover, .ctx-menu > :focus-visible { background: var(--hover); }
+/* Dialogs. */
 dialog { border: 0; border-radius: var(--radius-pop); background: var(--pop); color: var(--ink); box-shadow: var(--ring), var(--shadow-pop); }
 dialog::backdrop { background: var(--scrim); }
 .dialog { width: min(440px, calc(100vw - 32px)); padding: 0; }
 .dialog__form { padding: 20px 20px 16px; }
 dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .dialog__error { margin: 0 0 12px; color: var(--danger); }
-.dialog__error:empty { display: none; }
 .dialog__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
-.dialog__actions button { height: var(--control); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }
-.dialog__actions button:not(:disabled):hover { background: var(--hover); }
-.dialog__reason { flex: 1; margin: 0; color: var(--muted); font: var(--type-caption); }
 
 /* Accounts panel (cms-editor-ops.md R6) */
 .acc-add { display: grid; gap: 10px; margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -163,5 +149,5 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 @media (forced-colors: active) {
   :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .layout.is-current, .props__tabs [aria-selected="true"], .dock-strip [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
-  :is(.row[aria-current="true"], .layout.is-current) :is(.row__meta, .badge, small) { background: none; color: inherit; }
+  :is(.row[aria-current="true"], .layout.is-current) :is(.row__meta, .ui-badge, small) { background: none; color: inherit; }
 }
