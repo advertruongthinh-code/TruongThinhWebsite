@@ -9,6 +9,7 @@ Markdown structurally with no LLM, so a Markdown change here rebuilds the graph 
 written.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -16,12 +17,22 @@ from pathlib import Path
 NAMES = {
     "graphify.watch": ("_batch_triggers_rebuild", "_notify_only", "_rebuild_code", "watch"),
     "graphify.extract": ("_get_extractor",),
+    "watchdog.events": ("FileSystemEventHandler",),
 }
+# Folders the graph never reads. Windows watches the whole tree, and upstream resolves each path before its ignore check:
+# the node_modules of one new worktree kept a core busy for minutes and slowed the session hooks (2026-12-26).
+SKIP = {".claude", ".git", ".site-output", ".tmp", ".tooling", ".wrangler", "graphify-out", "node_modules"}
+
+
+def skipped(path: str, root: str) -> bool:
+    """True for a path inside a SKIP folder below root; by its text alone, no file system call."""
+    return bool(path) and not SKIP.isdisjoint(os.path.relpath(path, root).split(os.sep)[:-1])
 
 
 def watch() -> None:
     import graphify.watch as w
     from graphify.extract import _get_extractor
+    from watchdog.events import FileSystemEventHandler
 
     upstream = w._batch_triggers_rebuild
 
@@ -38,6 +49,15 @@ def watch() -> None:
         flag.unlink(missing_ok=True)
         return result
 
+    base = str(root.resolve())
+    dispatch = FileSystemEventHandler.dispatch
+
+    def filtered(self, event):
+        paths = [os.path.join(base, os.fsdecode(p)) for p in (event.src_path, getattr(event, "dest_path", "")) if p]
+        if not all(skipped(p, base) for p in paths):
+            dispatch(self, event)
+
+    FileSystemEventHandler.dispatch = filtered
     w._batch_triggers_rebuild = triggers
     w._notify_only = lambda watch_path: None
     w._rebuild_code = rebuild_and_clear
