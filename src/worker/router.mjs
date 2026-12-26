@@ -2,7 +2,7 @@
 // one audit row, except a 429 of a quiet command (background writes) and the 401 of a kicked session.
 import { hasAllowedOrigin, requireActor } from "./auth.mjs";
 import { auditStatement, HttpError, json } from "./http.mjs";
-import { alive, clientOf } from "./session.mjs";
+import { clientOf } from "./session.mjs";
 import accountAdd from "./commands/account-add.mjs";
 import accountDelete from "./commands/account-delete.mjs";
 import accountList from "./commands/account-list.mjs";
@@ -96,10 +96,10 @@ export async function route(request, env, ctx) {
       if (!handler.upload && !(request.headers.get("Content-Type") ?? "").startsWith("application/json")) return refuse(415, "415");
       if (!(await env.ADMIN_WRITE_LIMIT.limit({ key: actor.email })).success) return refuse(429, "429");
       if (handler.upload && !(await env.ADMIN_UPLOAD_LIMIT.limit({ key: actor.email })).success) return refuse(429, "429");
-      // One editing place per account (cms-account R3). Until the UI PR, a write without the header still passes (old admin, temp pages).
+      // One editing place per account, also after 180 seconds of silence: a page that lost its place claims before it writes (cms-account R3). Until the UI PR, a write without the header still passes (old admin, temp pages).
       const client = clientOf(request);
       if (client === false || (handler.client && !client)) return refuse(400, "400 client", "client");
-      if (!handler.anyPlace && client && alive(actor.session) && actor.session.activeClient !== client) return refuse(409, "409 moved", "moved");
+      if (!handler.anyPlace && client && actor.session?.activeClient && actor.session.activeClient !== client) return refuse(409, "409 moved", "moved");
     }
     if (handler.owner && actor.role !== "owner") return refuse(403, "403 role");
     try {

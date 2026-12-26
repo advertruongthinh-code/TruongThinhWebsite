@@ -58,9 +58,10 @@ test("a place older than 180 seconds is free, and claiming a free place writes n
   const seen = (await call("whoami", { client: B })).body.active;
   assert.equal(seen.free, true);
   assert.equal(seen.mine, false);
-  assert.equal((await call("prefs-set", { body: { theme: "dark" }, client: B })).status, 200);
+  assert.equal((await call("prefs-set", { body: { theme: "dark" }, client: B })).status, 409, "free to claim, not to write: B may be a page that slept while A took over");
   await call("claim", { body: {}, client: B });
-  assert.deepEqual(audits(), []);
+  assert.equal((await call("prefs-set", { body: { theme: "dark" }, client: B })).status, 200);
+  assert.deepEqual(audits(), ["prefs-set 409 moved"]);
   // presence of the holder refreshes active_at; presence of another place does not.
   DB.sqlite.prepare("UPDATE account_session SET active_at = active_at - 100").run();
   assert.equal((await call("presence", { body: {}, client: B })).body.active.mine, true);

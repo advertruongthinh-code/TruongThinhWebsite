@@ -16,9 +16,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .topbar { display: flex; align-items: center; gap: var(--space-4); height: var(--bar); padding: 0 var(--space-4) 0 var(--space-5); border-bottom: 1px solid var(--line); background: var(--card); container-type: inline-size; }
 .topbar__brand { flex: none; margin: 0; font: var(--type-title); white-space: nowrap; }
 .topbar__actions { display: flex; flex: none; align-items: center; gap: var(--space-1); }
-.topbar__record { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.topbar__name { overflow: hidden; text-overflow: ellipsis; }
-.topbar__presence { flex: none; width: 300px; overflow: hidden; }
+.topbar__presence { flex: none; width: 300px; margin-left: auto; overflow: hidden; }
 @container (width < 1100px) { .topbar .ui-btn--both { --pad: 0; --label: none; } .topbar__presence { width: 200px; } }
 @container (width < 800px) { .topbar__brand { display: none; } .topbar__presence { width: 64px; } }
 
@@ -117,15 +115,22 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .dialog__error { margin: 0 0 12px; color: var(--danger); }
 .dialog__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 
-/* Accounts panel (cms-editor-ops.md R6) */
+/* Settings panel (cms-account R4): Cá nhân as label and value pairs, then the accounts (cms-editor-ops.md R6) */
+.settings-me dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: center; margin: 0 0 var(--space-6); }
+.settings-me dt { display: flex; align-items: center; color: var(--muted); font: var(--type-caption); }
+.settings-me dt:has(> .ui-help) { align-self: start; height: var(--control); }
+.settings-me dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.settings-layouts { margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.settings-layouts li { display: flex; align-items: center; justify-content: space-between; max-width: 320px; border-radius: var(--radius); }
+.settings-layouts li:hover { background: var(--hover); }
+.settings-layouts li > :first-child { flex: 1; min-width: 0; justify-content: start; }
 .acc-add { display: grid; gap: 10px; margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .acc-add .field { margin: 0; }
 .acc-add > button { justify-self: start; height: var(--control); padding: 0 12px; border: 1px solid; border-radius: var(--radius); font: var(--type-control); }
 .acc-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
 .acc-roles legend { margin-bottom: 4px; color: var(--muted); font: var(--type-caption); }
 .acc-role { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
-.acc-role input { grid-row: span 2; margin: 2px 0 0; }
-.acc-role small { color: var(--muted); font: var(--type-caption); }
+.acc-role input { margin: 2px 0 0; }
 .acc-role:has(input:checked) { background: var(--selected); }
 .acc-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .panel--settings > * { max-width: 760px; }

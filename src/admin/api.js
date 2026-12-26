@@ -2,7 +2,8 @@
 // returns { status, error, data }. Reads are GET; a body is sent as JSON, an upload as the file's bytes.
 // This page no longer works for the account: the caller gets "session", and window hears SESSION_EVENT with the reason in `detail`.
 // "session": the Access session expired and answers with a redirect to the login page instead of JSON (status 0); "signed-out": the
-// account was signed out everywhere (401); "moved": the CMS is in use at another place (409).
+// account was signed out everywhere (401); "moved": the CMS is in use at another place (409). A `quiet` call does not tell window: what
+// the page saves by itself may fail without closing the CMS. `keepalive` lets a request outlive its page.
 export const SESSION_EVENT = "tt-cms-session";
 export const MESSAGES = {
   session: "Phiên đăng nhập hết hạn. Tải lại trang.",
@@ -14,9 +15,9 @@ export const MESSAGES = {
 let client = "";
 export const setClient = (id) => { client = id; };
 
-export async function call(command, { query, body, upload } = {}) {
+export async function call(command, { query, body, upload, quiet, keepalive } = {}) {
   const search = query ? `?${new URLSearchParams(Object.entries(query).filter(([, value]) => value != null && value !== ""))}` : "";
-  const init = { redirect: "manual", headers: client ? { "X-CMS-Client": client } : {} };
+  const init = { redirect: "manual", keepalive, headers: client ? { "X-CMS-Client": client } : {} };
   if (upload) Object.assign(init, { method: "POST", body: upload }).headers["Content-Type"] = upload.type || "application/octet-stream";
   else if (body !== undefined) Object.assign(init, { method: "POST", body: JSON.stringify(body) }).headers["Content-Type"] = "application/json";
   let response;
@@ -29,7 +30,7 @@ export async function call(command, { query, body, upload } = {}) {
   const data = json ? await response.json().catch(() => ({})) : {};
   const gone = ["signed-out", "moved"].includes(data?.error);
   if (gone || response.type === "opaqueredirect" || response.status === 401 || (!json && response.status < 500)) {
-    window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: gone ? data.error : "session" }));
+    if (!quiet) window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: gone ? data.error : "session" }));
     return { status: response.status, error: "session", data: {} };
   }
   if (response.ok) return { status: response.status, error: null, data };

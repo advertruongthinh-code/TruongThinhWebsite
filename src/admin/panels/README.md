@@ -13,6 +13,7 @@ Các panel dock của editor: Nội dung và Kiểm tra hiển thị (React), Nh
 - `drafts.js:mountDrafts(root, { open })`: panel Nháp, liệt kê bản nháp trên máy này, có "Mở" và "Bỏ nháp".
 - `preview.js:mountPreview(root)`: panel Bài, vẽ trang đang mở trong iframe, HTML do `src/cms/preview-data.ts` dựng. Tab bị đóng thì iframe bỏ `src`; mở lại thì dựng lại, tải đúng một lần.
 - `Checks.tsx:Checks({ reveal })`: panel Kiểm tra hiển thị (React), chỗ còn thiếu của bài đang mở; bấm một mục thì chọn khối hoặc tới đúng ô. Dữ liệu ở `props/page.ts`.
+- `settings/Settings.tsx:Settings({ user, onTheme })`: panel Cài đặt, phần Cá nhân (email, vai trò, giao diện, bố cục có tên ở `settings/Layouts.tsx`, "Đăng xuất khỏi mọi máy") và phần Tài khoản cho owner ([../ops](../ops/README.md)); theo [cms-account.md](../../../docs/designs/cms/cms-account.md) R4.
 - Thư mục con: [./props/README.md](./props/README.md) - panel Thuộc tính của bài News và dự án.
 
 ## Invariants

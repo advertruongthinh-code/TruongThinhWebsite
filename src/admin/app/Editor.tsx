@@ -5,18 +5,19 @@ import { Dock } from "../dock/Dock.tsx";
 import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove } from "../panels/Content.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
+import { Settings } from "../panels/settings/Settings.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
 import { Confirm } from "../ui/Confirm.tsx";
 import { Tooltips } from "../ui/Tooltip.tsx";
-import { place, startAccount } from "./account.ts";
+import { place, prefs, startAccount } from "./account.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, EmptyPanel, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
 import { onStorage, openRecord, saveRecord } from "./record.ts";
-import { followSession, store, toast, useApp } from "./store.ts";
+import { followSession, store, useApp } from "./store.ts";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
 
@@ -28,15 +29,20 @@ export function Editor() {
   const { user, gate, conflict, losing, name } = useApp();
   const root = useRef<HTMLElement>(null);
   const theme = useRef<ReturnType<typeof initTheme>>(null);
+  const setTheme = (pref: string) => theme.current?.set(pref);
 
   useEffect(() => void startAccount(), []);
 
   useEffect(() => {
     if (!user) return;
-    mountPanels({ role: user.role, open, toast, setTitle: setPanelTitle, reveal: focusPanel });
+    mountPanels({ open, setTitle: setPanelTitle, reveal: focusPanel });
     const stops = [
       followSession(store, session, state),
-      startDock(root.current!, store.set),
+      startDock(root.current!, {
+        workspace: user.prefs?.workspace ?? null,
+        firstUse: user.firstUse,
+        onLayout: (workspace) => prefs.set("workspace", workspace),
+      }),
       listenKeys(keymap({
         dialogOpen: () => document.querySelector("dialog[open]") !== null,
         maximized,
@@ -51,7 +57,7 @@ export function Editor() {
         rowMove,
       })),
     ];
-    // Colour scheme (R10): the top bar sets light, dark or system; the dock takes its matching theme.
+    // Colour scheme (R10): the top bar and Cài đặt set light, dark or system; the dock takes its matching theme.
     theme.current = initTheme({
       // Reading `localStorage` itself throws when site data is blocked, so access stays inside the calls initTheme guards.
       storage: { getItem: (key: string) => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) },
@@ -60,8 +66,10 @@ export function Editor() {
       onChange: (resolved: string, pref: string) => {
         setDockTheme(resolved);
         store.set({ pref });
+        prefs.set("theme", pref);
       },
     });
+    if (user.prefs) theme.current.set(user.prefs.theme); // the account's choice wins over the one this browser kept for the first paint
     window.addEventListener("storage", onStorage);
     const { type, id } = lastOpen();
     openRecord(type, id);
@@ -75,7 +83,7 @@ export function Editor() {
 
   return (
     <>
-      <TopBar onTheme={(pref) => theme.current?.set(pref)} />
+      <TopBar onTheme={setTheme} />
       <Dock ref={root} hidden={gate !== ""} />
       <Tooltips />
       <Gate message={gate} />
@@ -94,7 +102,7 @@ export function Editor() {
         <Panel id="content"><Content open={open} /></Panel>
         <Panel id="props"><PageProps /></Panel>
         <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
-        {user.role !== "owner" && <EmptyPanel id="settings" title="Cài đặt" text="Giao diện, bố cục đã lưu và bảng phím tắt của bạn sẽ ở đây." />}
+        <Panel id="settings"><Settings user={user} onTheme={setTheme} /></Panel>
         <EmptyPanel id="media-picker" title="Media chọn nhanh" text="Ảnh và video để kéo vào trường ảnh của Thuộc tính sẽ ở đây." />
         <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />
         <EmptyPanel id="log" title="Nhật ký" text="Ai đã sửa gì, lúc nào, sẽ ở đây." />

@@ -18,7 +18,7 @@ async function open(role, fake) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   // The local Worker signs everyone in as owner; the staff case answers whoami as staff in the page.
-  if (role !== "owner") await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { email: "staff@example.com", role, stagingOrigin: null, active: { mine: false, free: true, at: null } } }));
+  if (role !== "owner") await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { email: "staff@example.com", role, stagingOrigin: null, active: { mine: false, free: true, at: null }, prefs: null, firstUse: true } }));
   await page.route("**/api/admin/account-*", async (route) => {
     const command = new URL(route.request().url()).pathname.split("/").pop();
     if (role !== "owner") return route.fulfill({ status: 403, json: { error: "Forbidden" } });
@@ -102,13 +102,10 @@ try {
   assert.deepEqual(errors, []);
 
   const staffView = await open("staff", fake);
-  await staffView.page.click("#panels");
-  await staffView.page.getByRole("menuitem", { name: "Nội dung" }).waitFor();
-  assert.equal(await staffView.page.getByRole("menuitem", { name: /Tài khoản|Cài đặt/ }).count(), 0);
-  await staffView.page.keyboard.press("Escape");
   await staffView.page.locator(".dock-settings").click();
-  await staffView.page.locator(".panel--settings").waitFor();
-  assert.equal(await staffView.page.locator(".panel--settings :is(form, input, .acc-row)").count(), 0);
+  await staffView.page.locator(".panel--settings").getByText("Nhân viên", { exact: true }).waitFor();
+  await staffView.page.waitForTimeout(400);
+  assert.equal(await staffView.page.locator(".panel--settings :is(.acc-add, .acc-row)").count(), 0);
   console.log("accounts e2e ok");
 } finally {
   localWorker.stop();

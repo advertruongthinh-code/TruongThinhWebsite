@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createHistory } from "../../src/admin/dock/history.ts";
-import { defaultWorkspace, DOCKVIEW, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
+import { defaultWorkspace, DOCKVIEW, framed, frameOf, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
 import { EDGES, panelOf, PANELS } from "../../src/admin/dock/panels.ts";
 import { canClose, canDrop, canSplit, closeEdge, fade, hiddenEdge, isHiding, pinnedFirst, toggleEdge } from "../../src/admin/dock/rules.ts";
 
@@ -252,6 +252,23 @@ test("reading a written layout again changes nothing", () => {
   // Only a branch that is gone turns the grid: [gone, [b, c]] becomes b above c.
   const { grid } = read(saved({ inner: dock(branch(leaf(["gone"]), branch(leaf(["b"]), leaf(["c"]))), mains("b", "c")) })).layout.inner;
   assert.deepEqual([grid.orientation, groupsOf(grid.root)], ["VERTICAL", [["b"], ["c"]]]);
+});
+
+test("a named layout keeps the edges and never the tabs; Mặc định and a frame of another version are the first edges (R14)", () => {
+  const { edges } = defaultWorkspace(DOCK, WINDOW);
+  const mine = read(saved({ outer: outerWith(leaf(["content"]), leaf(["media-picker", "checks"]), leaf(["props"])), inner: dock(leaf(["a"]), mains("a")) }, { edges: { ...edges, right: closeEdge("off") } }));
+  const frame = JSON.parse(JSON.stringify(frameOf({ outer: mine.layout.outer, edges: mine.edges })));
+  assert.doesNotMatch(JSON.stringify(frame), /Bài a/);
+  const tabs = dock(leaf(["b", "c"]), mains("b", "c"));
+  const canvas = { news: { zoom: 1 } };
+  const back = read(framed(frame, tabs, canvas));
+  assert.deepEqual([edgesOf(back), back.edges, innerOf(back), back.canvas], [edgesOf(mine), mine.edges, [["b", "c"]], canvas]);
+  const other = { ...frame, dockview: "1.0" };
+  assert.deepEqual(read(framed(other, tabs, canvas)).edges, mine.edges, "the states do not depend on Dockview");
+  for (const value of [null, other, { ...frame, v: VERSION + 1 }, "x"]) {
+    const first = read(framed(value, tabs, canvas));
+    assert.deepEqual([edgesOf(first), innerOf(first), first.canvas], [DEFAULT_EDGES, [["b", "c"]], canvas]);
+  }
 });
 
 function historyAt(first) {
