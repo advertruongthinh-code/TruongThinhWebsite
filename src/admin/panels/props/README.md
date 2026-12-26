@@ -6,12 +6,15 @@ Panel Thuộc tính của bài News và trang dự án trong editor CMS, gồm c
 
 ## Interface
 
-- `page.js:mountPageProps(root, { missingRoot, onCount, reveal })`: dựng panel vào `root`; danh sách của panel Kiểm tra hiển thị vẽ vào `missingRoot`, `onCount` nhận số mục còn thiếu, `reveal` mở lại panel.
+- `PageProps.tsx:PageProps`: panel, dải tab và tab Thông tin (kèm chữ của khối đang chọn). `MediaTab.tsx`, `LayoutTab.tsx`: hai tab kia.
+- `page.ts:startPageProps({ onCount, reveal })`: nghe phiên nháp, kiểm bài sau mỗi thay đổi; `onCount` nhận số mục còn thiếu, `reveal` mở panel. Trả `{ show, showErrors }` cho `../../app/record.ts`.
+- `page.ts:useView`, `setView`, `edit`, `inputOf`: bản chép của phiên nháp mà hai panel đọc, và cách sửa một giá trị.
 
 ## Invariants
 
-- Logic bố cục và media của trang nằm ở `src/cms/page-model.ts`; file này chỉ vẽ giao diện và gọi phiên nháp.
-- Chữ đi vào DOM qua `h()` của `../../dom.js`, không dùng `innerHTML`.
+- Logic bố cục và media của trang nằm ở `src/cms/page-model.ts`; các file này chỉ vẽ giao diện và gọi phiên nháp.
+- Phiên nháp sửa dữ liệu tại chỗ, nên React chỉ biết có thay đổi qua `setView`.
+- Khi lưu xong, phiên nháp mở lại bản ghi rồi mới đặt lại chữ gõ thêm; `page.ts` chờ cả hai bước mới vẽ, nếu không ô đang gõ mất con trỏ.
 
 ## Side Effects
 

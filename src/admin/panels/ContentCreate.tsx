@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ID } from "../../cms/contract.ts";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
@@ -6,7 +6,7 @@ import { NEWS_GROUPS } from "../../../scripts/site/blocks.mjs";
 import { call, MESSAGES } from "../api.js";
 import { slugOf } from "../slug.mjs";
 import { Button } from "../ui/Button.tsx";
-import { Help } from "../ui/Tooltip.tsx";
+import { Field } from "../ui/Field.tsx";
 import { CREATE_TITLE, newRecord, projectTypes, SECTORS, type Creatable } from "./content-records.ts";
 
 const RULE = "chỉ gồm chữ thường không dấu, số và gạch ngang, tối đa 80 ký tự.";
@@ -48,7 +48,7 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Creatable; on
     <dialog className="dialog" ref={dialog} aria-labelledby={title} onClose={onClose}>
       <form className="dialog__form" onSubmit={submit} onInput={() => setRefused({})}>
         <h2 id={title}>{CREATE_TITLE[type]}</h2>
-        <TextField label="Tên tiếng Việt" required value={name ?? ""} onChange={(event) => setName(event.target.value)} error={name !== undefined && !name.trim() && "Nhập tên tiếng Việt."} />
+        <Field alert label="Tên tiếng Việt" autoComplete="off" required value={name ?? ""} onInput={setName} error={name !== undefined && !name.trim() ? "Nhập tên tiếng Việt." : undefined} />
         {type === "news" && <Select label="Nhóm" name="group">{Object.entries(NEWS_GROUPS).map(([key, group]) => <option key={key} value={key}>{group.vi}</option>)}</Select>}
         {type === "project" && <>
           <Select label="Mảng" name="sector" value={sector} onChange={(event) => setSector(event.target.value)}>{SECTORS.map(({ id: key, label }) => <option key={key} value={key}>{label}</option>)}</Select>
@@ -63,9 +63,9 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Creatable; on
             ))}
           </Select>
         )}
-        <TextField label="Định danh" help={<Help about="định danh">Tự sinh từ tên, không đổi được sau khi tạo.</Help>} spellCheck={false} value={id} onChange={(event) => setOwnId(event.target.value)}
+        <Field alert label="Định danh" help="Tự sinh từ tên, không đổi được sau khi tạo." autoComplete="off" spellCheck={false} value={id} onInput={setOwnId}
           error={wrong(id, ownId) ? `Định danh ${RULE}` : refused.id} />
-        {page && <TextField label="Link tiếng Việt" spellCheck={false} value={slug} onChange={(event) => setOwnSlug(event.target.value)} error={wrong(slug, ownSlug) ? `Link ${RULE}` : refused.slug} />}
+        {page && <Field alert label="Link tiếng Việt" autoComplete="off" spellCheck={false} value={slug} onInput={setOwnSlug} error={wrong(slug, ownSlug) ? `Link ${RULE}` : refused.slug} />}
         {refused.other && <p className="dialog__error" role="alert">{refused.other}</p>}
         <div className="dialog__actions">
           <Button label="Hủy" onClick={() => dialog.current!.close()} />
@@ -78,14 +78,3 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Creatable; on
 }
 
 const Select = ({ label, ...select }: ComponentProps<"select"> & { label: string }) => <label className="field"><span>{label}</span><select {...select} /></label>;
-
-function TextField({ label, help, error, ...input }: ComponentProps<"input"> & { label: string; help?: ReactNode; error?: string | false }) {
-  const id = useId();
-  return (
-    <div className={error ? "field field--error" : "field"}>
-      <span><label htmlFor={id}>{label}</label>{help}</span>
-      <input id={id} type="text" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} {...input} />
-      {error && <small id={`${id}-error`} className="field__error" role="alert">{error}</small>}
-    </div>
-  );
-}

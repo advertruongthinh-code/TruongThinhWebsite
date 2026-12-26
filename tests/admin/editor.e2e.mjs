@@ -261,7 +261,7 @@ try {
 
   // R4 Gherkin: with 4 media the 6 to 11 layout is dimmed with its note; adding two opens it and the chain follows.
   await tabs("Layout").click();
-  const six = page.locator(".layout", { hasText: "6 tới 11 ảnh" });
+  const six = page.locator(".layout", { hasText: "6 tới 11 media" });
   assert.equal(await six.isDisabled(), true);
   assert.match(await six.textContent(), /thêm 2 media để mở/);
   await shot(page, "8-layout");
@@ -271,7 +271,7 @@ try {
   for (const id of free) {
     await page.locator(".picker .search").fill(id);
     await page.locator(".picker__tile").first().waitFor();
-    await page.locator(".picker__tile", { hasText: id.slice(0, 6) }).first().click();
+    await page.locator(".picker__tile", { hasText: id.slice(0, 11) }).first().click();
   }
   assert.equal(await page.locator(".media-row").count(), 6);
   await settle();
@@ -280,6 +280,13 @@ try {
   await six.click();
   await frame.locator("[data-block-index]").nth(chain).waitFor();
   assert.ok((await blocks()) > chain, "the 6 to 11 chain has more blocks");
+  // The quote is the one block the author may add and take away.
+  const quote = page.locator(".switch", { hasText: "Có trích dẫn" }).locator("input");
+  const without = await blocks();
+  await quote.check();
+  await frame.locator("[data-block-index]").nth(without).waitFor();
+  await quote.uncheck();
+  await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
   await shot(page, "5-bai-news");
 
   // R8: save with the new empty blocks is a 400 that keeps the draft and lists what is missing; the request carries only mediaId and crop.
@@ -1165,6 +1172,21 @@ try {
   await page.locator("#toast", { hasText: "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau." }).waitFor();
   await page.locator("#save:enabled:not([aria-disabled])").waitFor();
   await page.unroute("**/api/admin/save");
+
+  // A save that succeeds while the author types leaves the field, its caret and the new letters alone.
+  await page.route("**/api/admin/save", (route) => { answer = () => route.continue(); });
+  await title.focus();
+  await page.keyboard.press("Control+s");
+  await page.locator("#save[aria-disabled]").waitFor();
+  await title.evaluate((input) => { globalThis.__title = input; input.setSelectionRange(2, 2); });
+  await page.keyboard.type("XY");
+  answer();
+  await page.locator("#toast", { hasText: /^Đã lưu/ }).waitFor();
+  await page.locator("#save:enabled:not([aria-disabled])").waitFor();
+  await page.keyboard.type("Z");
+  assert.deepEqual(await title.evaluate((input) => [input === globalThis.__title, input.value, input.selectionStart]), [true, "GõXYZ khi đang lưu", 5]);
+  await page.unroute("**/api/admin/save");
+  await title.fill("Gõ khi đang lưu");
 
   // Ctrl+S is the Lưu button, from a field and from inside the preview; while a save is out or a dialog is open it sends nothing.
   await preview.locator("h1", { hasText: "Gõ khi đang lưu" }).waitFor();

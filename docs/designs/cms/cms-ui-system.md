@@ -9,7 +9,7 @@ tests:
   - tests/admin/tokens.test.mjs
   - tests/admin/admin-colors.test.mjs
   - tests/admin/ui-kit.e2e.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS design system
@@ -392,8 +392,8 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | File | `src/admin/ui/tokens.css` | Token của R1 tới R5 cho hai theme. Cỡ của dock (dãy tab 44px, dải 52px) là biến của file theme Dockview |
 | File | `src/admin/ui/ui.css` | Kiểu của thành phần dùng chung, vòng focus, thanh cuộn; `editor.css` nạp hai file này bằng `@import`, build gom thành một file |
 | File | `src/admin/ui/dockview-theme.css` | Class `dockview-theme-tt`: đủ biến nền của Dockview, biến của R9 và selector của R10. File theme duy nhất |
-| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx`, `Segmented.tsx` | Thành phần dùng chung của R8 đã có |
-| Component | `src/admin/ui/Field.tsx`, `DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
+| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx`, `Segmented.tsx`, `Field.tsx` | Thành phần dùng chung của R8 đã có |
+| Component | `src/admin/ui/DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
 | Component | watermark, đầu panel mép, tab ghim, tràn tab, thẻ nổi của dải, vùng mép khi mép tắt hẳn, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
@@ -412,7 +412,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 | R1, R2 | `tests/admin/tokens.test.mjs` (tương phản từng cặp chữ và nền, viền ô nhập, vòng focus ở hai theme), `tests/admin/admin-colors.test.mjs` (không mã màu ngoài `tokens.css`); `tests/admin/editor.e2e.mjs` (đổi theme) |
 | R3, R4 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab |
 | R6 | `tests/admin/ui-kit.e2e.mjs`: nút rút về chỉ icon khi vùng chứa hẹp mà vẫn có tên, nút đang chạy không bấm được và giữ bề rộng; `tests/admin/editor.e2e.mjs`: nút thanh trên rút về icon ở 1024px |
-| R5, R8 | `tests/admin/ui-kit.e2e.mjs`: menu (phím, menu con, chữ tắt, trả focus, bấm ra ngoài, bấm vào khung, không ra khỏi cửa sổ), tooltip (rê, focus, trễ, Esc, rê lên tooltip, icon giải thích). Cần thêm: soát bóng đổ khi không có lớp nổi, ô nhập lỗi có dòng chữ lỗi |
+| R5, R8 | `tests/admin/ui-kit.e2e.mjs`: menu (phím, menu con, chữ tắt, trả focus, bấm ra ngoài, bấm vào khung, không ra khỏi cửa sổ), tooltip (rê, focus, trễ, Esc, rê lên tooltip, icon giải thích); `tests/admin/page-props.test.mjs`: ô nhập lỗi có dòng chữ lỗi. Cần thêm: soát bóng đổ khi không có lớp nổi |
 | R7 | kiểu `IconName` buộc `dock/panels.ts` chỉ dùng icon có trong `icons.ts`; cần e2e soát không còn icon mặc định của Dockview |
 | R9, R10 | `tests/admin/editor.e2e.mjs` (một class theme cho hai giao diện, dock đổi màu theo; kéo panel vào mép không được phép; viên "Ẩn" hiện và tắt đúng mốc); cần e2e đọc màu của tab, vạch kéo, menu ở hai theme |
 | R11 | `tests/admin/editor.e2e.mjs`: tên dài, nhãn chưa lưu, lúc đang lưu và chữ trong ô báo không làm phần nào của thanh trên đổi chỗ; cần thêm e2e đi bằng phím Tab và kiểm viền focus |
@@ -420,7 +420,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 ## Gate còn mở
 
 - Dòng CẦN LÀM RÕ còn lại của R10 (cỡ danh sách tràn tab) đóng khi dựng phần đó.
-- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích, badge và nút chọn một trong vài của R8. R10 còn thiếu chip tab group,
+- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích, badge, ô nhập và nút chọn một trong vài của R8. R10 còn thiếu chip tab group,
   tràn tab, chuyển tab nhanh, thẻ nổi của dải, tab tạm và cửa sổ rời. Nút của các panel cũ chưa dùng `src/admin/ui/`.
 - R9 đặt vạch chia giữa hai vùng là `--line`, dòng "Vạch kéo" của R10 ghi `--line-soft`; code theo R9 và mockup.
 - Icon giải thích cạnh tên mục trong menu (R8, dòng Chữ giải thích) chưa có trong `Menu.tsx`: chưa menu nào ở

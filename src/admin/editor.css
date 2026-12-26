@@ -49,10 +49,16 @@ button:disabled { cursor: default; opacity: 0.5; }
 /* The accent is under 4.5:1 on the card ground (R2): there it draws the underline, on paper also the text. */
 .link { padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline var(--accent); text-underline-offset: 2px; }
 .field { display: grid; gap: 4px; margin: 0 0 12px; }
-.field > span { color: var(--muted); font: var(--type-caption); }
-.field > span:has(> .ui-help) { display: flex; align-items: center; height: 16px; }
+.field > :is(span, label) { color: var(--muted); font: var(--type-caption); }
+/* A help icon stands right after the label (ui/Field.tsx) and adds no height to its line. */
+.field:has(> .ui-help) { grid-template-columns: auto 1fr; }
+.field > .ui-help { margin: -4px 0; }
+.field:has(> .ui-help) > :not(label, .ui-help) { grid-column: 1 / -1; }
 .field > small { color: var(--muted); font: var(--type-caption); }
 .field input, .field select, .field textarea, .acc-row select, .search { width: 100%; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
+.field textarea { height: auto; padding: 6px 10px; resize: vertical; }
+.field > .field__error { color: var(--danger); }
+.field--error :is(input, select, textarea) { border-color: var(--danger); }
 ::placeholder { color: var(--muted); opacity: 1; }
 
 /* Empty panels of later steps: quiet, centred, never louder than the content panel. */
@@ -68,7 +74,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .segs { display: flex; padding: 1px; border-radius: var(--radius); background: var(--hover); }
 .seg { flex: 1; height: 26px; padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--muted); font: var(--type-control); white-space: nowrap; }
 .seg:hover { color: var(--ink); }
-.seg[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.seg:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .content__groups { flex: 1; min-height: 0; padding: 4px 0 16px; overflow: auto; }
 .group + .group { border-top: 1px solid var(--line-soft); }
 .group__head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 4px; }
@@ -78,9 +84,6 @@ button:disabled { cursor: default; opacity: 0.5; }
 .group__toggle:hover, .sub__toggle:hover { background: var(--hover); }
 .group__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { margin-left: auto; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
-.group__create { flex: none; height: var(--control-s); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }
-.group__create::before { content: "+"; margin-right: 4px; }
-.group__create:hover { background: var(--hover); }
 .group__body { padding: 0 8px 6px; }
 .group__note, .group__empty, .group__hint { margin: 2px 8px 8px; color: var(--muted); font: var(--type-caption); }
 .group__hint { padding: 6px 8px; border-radius: var(--radius); background: var(--hover); }

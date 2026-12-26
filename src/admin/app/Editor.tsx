@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import { session } from "../drafts.js";
 import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
+import { Checks } from "../panels/Checks.tsx";
+import { Content, rowMove } from "../panels/Content.tsx";
+import { PageProps } from "../panels/props/PageProps.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
 import { Confirm } from "../ui/Confirm.tsx";
@@ -10,7 +13,6 @@ import { place, startAccount } from "./account.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
-import { Content, rowMove } from "../panels/Content.tsx";
 import { Boundary, EmptyPanel, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
 import { onStorage, openRecord, saveRecord } from "./record.ts";
@@ -90,6 +92,8 @@ export function Editor() {
       )}
       {user && <>
         <Panel id="content"><Content open={open} /></Panel>
+        <Panel id="props"><PageProps /></Panel>
+        <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
         {user.role !== "owner" && <EmptyPanel id="settings" title="Cài đặt" text="Giao diện, bố cục đã lưu và bảng phím tắt của bạn sẽ ở đây." />}
         <EmptyPanel id="media-picker" title="Media chọn nhanh" text="Ảnh và video để kéo vào trường ảnh của Thuộc tính sẽ ở đây." />
         <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />
