@@ -7,7 +7,7 @@ Dock của editor: hai dock Dockview lồng nhau, dock ngoài giữ ba mép quan
 ## Interface
 
 - `controller.ts:startDock(main, onHistoryChange)`: dựng hai dock trong phần tử của `Dock`, nạp bố cục đã lưu, trả hàm gỡ. `focusPanel(id)`, `setPanelTitle(id, title)` nhận id của `panels.ts`; `switchEdge`, `openEdge`, `collapseEdge`, `moveToEdge`, `pinTab`, `closeTab`, `maximize`, `resetLayout`, `undoLayout`, `redoLayout`, `setDockTheme` tác động dock đang chạy; `useDock()` cho component đọc trạng thái.
-- `Dock.tsx:Dock({ ref, hidden })`: khung quanh hai dock; vẽ dải icon, tab, vùng mép, vùng thả, menu của tab. `EdgeHeader.tsx`, `Watermark.tsx`: đầu nhóm mép và workspace trống. `tab-menu.ts:tabMenu(panel)`: mục menu chuột phải.
+- `Dock.tsx:Dock({ ref, hidden })`: khung quanh hai dock; vẽ dải icon (đáy dải trái có Cài đặt và Đăng xuất), tab, vùng mép, vùng thả, menu của tab. `EdgeHeader.tsx`, `Watermark.tsx`: đầu nhóm mép và workspace trống. `tab-menu.ts:tabMenu(panel)`: mục menu chuột phải.
 - `sash.ts:dragToHide(box, dock, rules, signal)`: kéo để ẩn, tên và phím của mọi vạch chia trong một dock; `pullEdge`: kéo một mép đang tắt hẳn ra.
 - `panels.ts:PANELS`, `panelOf(id)`, `EDGES`, `EDGE_NAMES`: bảng panel duy nhất; mép được phép, mép mặc định, việc ra cửa sổ rời đọc từ dòng của panel; `icon` là tên trong `../ui/icons.ts`.
 - `rules.ts:canDrop`, `canSplit`: panel có vào được mép hoặc workspace, có chia được một nửa của group không. `closeEdge`, `toggleEdge`, `hiddenEdge`: đổi trạng thái mép. `isHiding`, `fade`: kéo để ẩn. `pinnedFirst`, `canClose`: tab ghim. Các cỡ: `WORKSPACE_MIN`, `EDGE_MIN`, `edgeMax`, `EDGE_SPLIT`, `HALF_SHARE`.

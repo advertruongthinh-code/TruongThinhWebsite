@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { DockviewPanelApi, IDockviewPanel } from "dockview";
+import { signOut } from "../app/account.ts";
 import { DOCK_KEYS } from "../app/keymap.ts";
 import { STATUS, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
@@ -145,16 +146,21 @@ function Strip({ edge }: { edge: Edge }) {
           })}
         </div>
       ))}
-      {edge === "left" && <Settings />}
+      {edge === "left" && <Foot />}
     </div>
   );
 }
 
-// Foot of the left strip (cms-editor R1): Cài đặt, and who is signed in until Đăng xuất has its own button.
-function Settings() {
+// Foot of the left strip (cms-account R1): Cài đặt, and Đăng xuất, whose tooltip says who is signed in.
+function Foot() {
   const { user } = useApp();
   if (!user) return null;
-  return <button type="button" className="dock-settings" aria-label="Cài đặt" data-tip={`Cài đặt · ${user.email}`} data-tip-keys={DOCK_KEYS.settings} onClick={() => focusPanel("settings")}><Icon name="settings" /></button>;
+  return (
+    <div className="dock-foot">
+      <button type="button" className="dock-settings" aria-label="Cài đặt" data-tip="Cài đặt" data-tip-keys={DOCK_KEYS.settings} onClick={() => focusPanel("settings")}><Icon name="settings" /></button>
+      <button type="button" className="dock-sign-out" aria-label="Đăng xuất" data-tip={`Đăng xuất (${user.email})`} onClick={signOut}><Icon name="log-out" /></button>
+    </div>
+  );
 }
 
 // An edge that is off (R5): a press opens it, a drag opens it at the dragged size.
