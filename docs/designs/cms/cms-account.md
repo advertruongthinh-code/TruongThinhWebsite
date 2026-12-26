@@ -113,7 +113,7 @@ Router kiểm sau rate limit, trước vai trò: header sai dạng thì 400 `cli
 kể cả khi nơi giữ đã im quá 180 giây (trang vừa ngủ dậy phải `claim` trước khi ghi), có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`); `claim`, `presence` thiếu header thì 400 `client`. Lệnh khác thiếu header thì cho qua:
 hai trang tạm `records.*`, `status.*` không gửi header và router không biết lệnh đến từ trang nào; xóa hai trang đó thì bỏ quy tắc này. Nơi cũ bị thay (owner 2026-11-29) thì tự đăng
 xuất: hiện "CMS đã mở ở nơi khác, máy này đăng xuất" khoảng 3 giây rồi làm bước xóa khóa và điều hướng của R1, không hỏi
-về nháp, không có chế độ chỉ xem; phần sửa vài giây cuối chưa lên server bị mất. Nơi thay là một tab khác của cùng trình duyệt
+về nháp, không có chế độ chỉ xem; phần sửa vài giây cuối chưa lên server vẫn ở máy đó, đăng nhập lại đúng tài khoản sẽ thấy (owner 2026-12-26). Nơi thay là một tab khác của cùng trình duyệt
 thì tab cũ không đăng xuất, vì hai tab chung một phiên Access và tab mới sẽ bị đăng xuất theo: tab cũ bỏ dock, chỉ còn dòng
 "CMS đang mở ở nơi khác" và nút "Dùng ở đây"; tab mới báo cho nó qua `BroadcastChannel` (owner 2026-12-26). Các tab của một trình duyệt gửi `claim` lần lượt (`navigator.locks`), nên tab
 được báo cuối đúng là tab server ghi nhận. Nơi cũ đã đóng hoặc máy đã ngủ quá 3
