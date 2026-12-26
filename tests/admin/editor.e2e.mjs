@@ -755,6 +755,31 @@ try {
         assert.deepEqual(away, [], edge);
       }
     },
+    // R1: the workspace fills its place in every frame of a fast drag, also under a frame that comes late.
+    "no gap beside the workspace while an edge is resized": async () => {
+      await press("Control+j");
+      await page.evaluate(() => {
+        const { document, requestAnimationFrame } = globalThis;
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        globalThis.gaps = [];
+        globalThis.frames = 0;
+        globalThis.addEventListener("pointermove", () => requestAnimationFrame(() => {
+          const [group, right, bottom] = [box(".dock-inner .dv-groupview"), box('.dv-groupview[data-edge="right"]'), box('.dv-groupview[data-edge="bottom"]')];
+          const gap = [right.left - group.right, bottom.top - group.bottom].map(Math.round);
+          globalThis.frames += 1;
+          if (gap.some(Boolean)) globalThis.gaps.push(gap);
+        }));
+      });
+      for (const [edge, points] of [["left", [500, 120, 480, 330]], ["bottom", [500, 800, 450, 660]]]) {
+        await sash(page, edge, []);
+        for (const at of points) await page.mouse.move(...(edge === "bottom" ? [700, at] : [at, 450]), { steps: 3 });
+        await page.mouse.up();
+        await settled(page);
+      }
+      const { frames, gaps } = await page.evaluate(() => ({ frames: globalThis.frames, gaps: globalThis.gaps }));
+      assert.ok(frames > 10, `${frames} frames`);
+      assert.deepEqual(gaps, []);
+    },
     "a key during the spring back": async () => {
       await sash(page, "left", [180]);
       await page.mouse.up();
@@ -1396,13 +1421,13 @@ try {
   let now = await scheme();
   // One theme class for both schemes (cms-ui-system R9): the dock's own colours follow the tokens.
   assert.deepEqual([now.pref, now.pressed, now.themes], ["system", ["system"], ["dockview-theme-tt"]]);
-  const darkDock = now.dock;
+  const [darkDock, darkPage] = [now.dock, now.bg];
   await shot(page, "theme-1-he-thong-toi");
   await page.click('.topbar [value="light"]');
   now = await scheme();
   assert.deepEqual([now.pref, now.pressed, now.themes], ["light", ["light"], ["dockview-theme-tt"]]);
   assert.notEqual(now.dock, darkDock);
-  assert.notEqual(now.bg, "rgb(25, 25, 25)");
+  assert.notEqual(now.bg, darkPage);
   await shot(page, "theme-2-sang");
   await page.reload();
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
@@ -1411,7 +1436,7 @@ try {
   assert.notEqual(now.dock, darkDock);
   await page.click('.topbar [value="dark"]');
   now = await scheme();
-  assert.deepEqual([now.pref, now.dock, now.bg], ["dark", darkDock, "rgb(25, 25, 25)"]);
+  assert.deepEqual([now.pref, now.dock, now.bg], ["dark", darkDock, darkPage]);
   await shot(page, "theme-3-toi");
   await page.click('.topbar [value="system"]');
   await page.emulateMedia({ colorScheme: "light" });

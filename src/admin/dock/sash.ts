@@ -13,8 +13,6 @@ export interface SashRules {
   canHide: (groups: Groups) => boolean;
   name: (groups: Groups) => string;
   start: () => void;
-  /** The sash moved. */
-  moved: () => void;
   /** The area goes; `into` is what lies on the other side of the sash. No pointer: hidden with the keyboard. */
   hide: (groups: Groups, into: Groups, pointer: PointerEvent | null) => void;
   settled: () => void;
@@ -124,7 +122,6 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
     const gives = (from: Area, to: Area) => sizeOf(from.view, wide) > (from.canHide ? 0 : from.min) && sizeOf(to.view, wide) < rules.max(to.groups, wide);
 
     const paint = (event?: PointerEvent) => {
-      rules.moved();
       for (const area of areas) {
         const { view, groups, min } = area;
         const size = sizeOf(view, wide);

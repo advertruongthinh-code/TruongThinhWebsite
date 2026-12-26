@@ -35,6 +35,7 @@ let dragged: IDockviewPanel | null = null;
 let busy = false; // a load or a sash drag: what the docks say meanwhile is no change of the user yet
 let queued = false;
 let resizing: ReturnType<typeof setTimeout> | undefined; // the window changes its size: what moves now is no step
+let filling = 0;
 let fitted = { width: 0, height: 0 }; // the room the workspace's groups needed when the edges last made way for them
 let held: { node: Element; id: string | undefined; inPanel: boolean } | null = null; // what had the keyboard focus in the dock
 let made = 0;
@@ -175,11 +176,17 @@ function show(loading = false) {
   }
 }
 const resize = (dock: DockviewApi, width: number, height: number) => { if (dock.width !== width || dock.height !== height) dock.layout(width, height); };
-/** The workspace takes its size from the group around it: Dockview moves the element a frame later, and a size that comes late would
-    look like a change of the user. */
+/** The workspace takes its size from the group around it, at every change of that one: a size that comes late would look like a change
+    of the user. Dockview's own observer cannot be turned off, and gives the size of the frame before at the start of the next one:
+    the second call, asked for before Dockview asks to place the panels, takes that back before anything is drawn. */
 function layOutInner() {
-  const { width, height } = centre()!.api;
-  resize(inner, width, height - (edges.bottom.state === "strip" && groupsOf("bottom").length ? BOTTOM_STRIP : 0));
+  const fill = () => {
+    const middle = centre();
+    if (middle) resize(inner, middle.api.width, middle.api.height - (edges.bottom.state === "strip" && groupsOf("bottom").length ? BOTTOM_STRIP : 0));
+  };
+  cancelAnimationFrame(filling);
+  filling = requestAnimationFrame(fill);
+  fill();
 }
 /** Both docks at the size they have now. */
 function layOut() {
@@ -470,7 +477,9 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   };
   outer = createDockview(box, {
     ...shared,
-    createComponent: ({ name }) => ({ element: name === WORKSPACE ? middle : panelHost(name), init() {} }),
+    createComponent: ({ name }) => (name === WORKSPACE
+      ? { element: middle, init: ({ api }) => { api.onDidDimensionsChange(layOutInner); } }
+      : { element: panelHost(name), init() {} }),
     createPrefixHeaderActionComponent: (group) => part(() => ({ kind: "title", group })),
   });
   inner = createDockview(workspace, {
@@ -492,7 +501,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   };
   sashes = [
     dragToHide(box, outer, {
-      start, settled, moved: layOutInner, // at once: left to its observer, the page in the workspace trails the sash by a frame
+      start, settled,
       min: (group, wide) => {
         const edge = edgeOf(group);
         if (!edge) return wide ? Math.min(least().width, group.api.width) : Math.min(least().height, group.api.height);
@@ -517,7 +526,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
       },
     }, signal),
     dragToHide(workspace, inner, {
-      start, settled, moved: () => {},
+      start, settled,
       min: (_, wide) => (wide ? WORKSPACE_MIN.width : WORKSPACE_MIN.height),
       max: () => Infinity,
       canHide: () => true,
@@ -571,6 +580,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
 
   return () => {
     gone.abort();
+    cancelAnimationFrame(filling);
     clearTimeout(resizing);
     resizing = undefined;
     held = null;
