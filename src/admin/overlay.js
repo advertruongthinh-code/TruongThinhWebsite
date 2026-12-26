@@ -1,17 +1,20 @@
-// Overlay inside the preview iframe (cms-editor R3, CMS plan E13): select a block by click, outline hover and selection, show a
+// Overlay inside the preview iframe (cms-editor R3, CMS plan E13): select a block or a slot by click, outline hover and selection, show a
 // media that has no variant yet by its original with the crop applied in CSS, and keep links from leaving the page.
 // The parent loads this file into the iframe after each render; it talks to window.parent.TTPreview.
 (() => {
   const parent = window.parent?.TTPreview;
   if (!parent) return;
-  const blockOf = (node) => node.closest?.("[data-block-index]");
+  const PLACES = "[data-block-index], [data-slot]";
+  // A slot may lie under the link of its card: then the one below the pointer counts.
+  const blockOf = ({ target, clientX, clientY }) => target.closest?.(PLACES) ?? document.elementsFromPoint(clientX, clientY).find((node) => node.matches("[data-slot]"));
+  const idOf = ({ dataset }) => (dataset.blockIndex === undefined ? dataset.slot : Number(dataset.blockIndex));
   let hovered = null;
 
   const mark = (node, name, on) => node?.classList.toggle(name, on);
   document.addEventListener("pointerover", (event) => {
     if (!parent.editMode()) return;
     mark(hovered, "tt-hover", false);
-    hovered = blockOf(event.target);
+    hovered = blockOf(event);
     mark(hovered, "tt-hover", true);
   });
   // Capture phase: in edit mode a click selects and never navigates; in view mode only links that leave the page are stopped.
@@ -20,8 +23,8 @@
     if (parent.editMode()) {
       event.preventDefault();
       event.stopPropagation();
-      const block = blockOf(event.target);
-      parent.select(block ? Number(block.dataset.blockIndex) : null);
+      const block = blockOf(event);
+      parent.select(block ? idOf(block) : null);
     } else if (link && !link.getAttribute("href").startsWith("#")) {
       event.preventDefault();
       parent.blocked(link.getAttribute("href"));
@@ -40,7 +43,7 @@
   window.TTOverlay = {
     select(index, { scroll = false } = {}) {
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
-      const node = index === null ? null : document.querySelector(`[data-block-index="${index}"]`);
+      const node = index === null ? null : document.querySelector(typeof index === "string" ? `[data-slot="${index}"]` : `[data-block-index="${index}"]`);
       mark(node, "tt-selected", true);
       if (!node || !scroll) return;
       const { top, height } = node.getBoundingClientRect();

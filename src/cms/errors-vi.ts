@@ -3,7 +3,9 @@
 // the page field the Thông tin tab marks (null for neither), chip names an empty VI or EN field ("EN: Mô tả", cms-editor R4) or is
 // null. Anything not listed reads "Chưa hợp lệ: <message>".
 import type { RecordError } from "./contract.ts";
+import { CTA_NAMES, slotName } from "./site-model.ts";
 
+const GROUP = /nhóm (\d+)(?:, mục (\d+))?/;
 const BY_CODE: Record<string, (error: RecordError) => string> = {
   "layout-locked": (error) => `Layout này cần thêm ${error.missing} media.`,
   "media-min": (error) => `Cần thêm ${error.missing} media cho layout này.`,
@@ -24,19 +26,31 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
   "card-product": () => "Chưa chọn sản phẩm chính.",
   "pool-dup": (error) => `Có media đã dùng ở card ${/by card (\S+)/.exec(error.message)?.[1] ?? "khác"}.`,
   "pool-min": () => "Cụm sản phẩm này sẽ thiếu một kiểu khung (đứng, vuông, ngang hoặc rất dài). Giữ khung cũ, hoặc thêm card khác có khung đó trước.",
-  "link-target": () => "Một link trong chữ trỏ tới trang không có.",
+  "link-target": ({ message }) => (message.startsWith("menu: ") ? `Mục lớn ${GROUP.exec(message)?.[1]}: có link trỏ tới trang không còn.` : "Một link trong chữ trỏ tới trang không có."),
+  "menu-shape": ({ message }) => {
+    const [, group, item] = GROUP.exec(message) ?? [];
+    return item ? `Mục lớn ${group}, mục con ${item}: cần tên cả hai tiếng và một link đúng.` : `Mục lớn ${group}: cần tên cả hai tiếng và một link đúng.`;
+  },
+  "contact-href": ({ message }) => (/(hotline|office)\.href/.test(message) ? "Số điện thoại chỉ có chữ số, có thể bắt đầu bằng dấu +." : "Link phải bắt đầu bằng https://."),
   "card-min": () => "Card công trình cần ít nhất 2 media.",
-  "card-foreign": () => "Media của card phải nằm trong media của bài.",
+  "card-foreign": () => "Card đang dùng media không còn trong bài. Gỡ nó ở tab Card, hoặc thêm lại vào bài.",
   "marks-mismatch": () => "Dấu định dạng tiếng Việt và tiếng Anh không khớp.",
   "list-mismatch": () => "Danh sách tiếng Việt và tiếng Anh không khớp.",
 };
 const BY_TEXT: [RegExp, string][] = [
   [/seoTitle: missing VI text/, "Tiêu đề SEO chưa có chữ tiếng Việt."],
   [/seoTitle: missing EN text/, "Tiêu đề SEO chưa có chữ tiếng Anh."],
+  [/^home-projects: need/, "Dải cần từ 3 tới 5 công trình."],
+  [/^home-projects\[/, "Có công trình trong dải không còn trên site."],
+  [/altVi and altEn must both/, "Mô tả ảnh cần đủ hai tiếng, hoặc để trống cả hai."],
+  [/logo cần tên \(alt\)/, "Chưa có tên tiếng Việt."],
+  [/logo cần tên EN/, "Chưa có tên tiếng Anh."],
   [/missing VI text/, "Chưa có chữ tiếng Việt."],
   [/missing EN text/, "Chưa có chữ tiếng Anh."],
   [/paragraph counts differ/, "Số đoạn tiếng Việt và tiếng Anh khác nhau."],
   [/missing alt(Vi|En)/, "Media thiếu mô tả (alt)."],
+  [/card\.media must have at least one image/, "Card công trình cần ít nhất 2 media."],
+  [/khác tỷ lệ khung thẻ/, "Các media chưa cùng khung card. Chọn lại một khung ở tab Card."],
   [/card\.media\[\d+\] is missing src, altVi or altEn/, "Media của card thiếu ảnh hoặc mô tả (alt)."],
   [/missing slugVi/, "Chưa có link tiếng Việt."],
   [/missing slugEn/, "Chưa có link tiếng Anh."],
@@ -56,6 +70,19 @@ const BY_TEXT: [RegExp, string][] = [
   [/requires altVi and altEn/, "Media thiếu mô tả (alt)."],
   [/mark/i, "Dấu định dạng trong chữ chưa đúng."],
 ];
+const SLOT = /^(?:home|residential|commercial|about)(?:\.|: )([a-z0-9-]+\.[a-z0-9-]+): /;
+// Shared records (cms-editor R7) and standard pages (R6): the slot, the group of the menu, the channel or the button.
+const siteField = (message: string) => {
+  const slot = SLOT.exec(message);
+  if (slot) return `${slot[1]}${/missing (EN|altEn)/.test(message) ? ".en" : ""}`;
+  if (/altVi and altEn must both|logo cần tên EN/.test(message)) return "en";
+  if (/logo cần tên \(alt\)/.test(message)) return "vi";
+  if (/: card(?:\.|:| công trình)/.test(message)) return "card";
+  const [, group] = /^menu: nhóm (\d+)/.exec(message) ?? [];
+  if (group) return `groups.${Number(group) - 1}`;
+  const [, channel, cta] = /^contact: (?:(\w+)\.|cta (\S+) )/.exec(message) ?? [];
+  return channel ? `channels.${channel}` : cta ? `cta.${cta}` : null;
+};
 const FIELDS = /(?:\.|: |missing )(title|description|cover|slugVi|slugEn|published|group|sector|type|seoTitle)\b/;
 // Fields of a card that are no single text: the part of the panel to go to.
 const CARD_FIELDS: [RegExp, string][] = [[/main product/, "productIds"], [/tagIds/, "tagIds"], [/ratio must match the card| missing \S+ ratio$/, "frame"], [/mediaItems|coverMediaId|share alt|media requires|requires altVi|used by card/, "mediaItems"]];
@@ -64,6 +91,9 @@ const CARD_FIELDS: [RegExp, string][] = [[/main product/, "productIds"], [/tagId
 const PLACES: Record<string, string> = { title: "Tên", description: "Mô tả", seoTitle: "Tiêu đề SEO" };
 const BLOCK_FIELDS: Record<string, string> = { text: "chữ", title: "tiêu đề", caption: "chú thích", label: "nhãn", author: "tác giả", tagline: "dòng", hrefVi: "link", hrefEn: "link", image: "ảnh" };
 function chipOf(message: string) {
+  const slot = SLOT.exec(message);
+  const side = slot && /missing (?:alt)?(vi|en)\b/i.exec(message);
+  if (side) return `${side[1].toUpperCase()}: ${slotName(slot[1])}`;
   const slug = /missing slug(Vi|En)\b/.exec(message);
   if (slug) return `${slug[1].toUpperCase()}: Link`;
   const alt = /missing alt(Vi|En)\b/.exec(message);
@@ -87,9 +117,10 @@ function chipOf(message: string) {
 export function explain(error: RecordError): { text: string; block: number | null; field: string | null; chip: string | null } {
   const message = String(error?.message ?? "");
   const block = /blocks\[(\d+)\]/.exec(message);
-  const field = block ? null : FIELDS.exec(message)?.[1] ?? CARD_FIELDS.find(([pattern]) => pattern.test(message))?.[1] ?? null;
+  const field = block ? null : siteField(message) ?? FIELDS.exec(message)?.[1] ?? CARD_FIELDS.find(([pattern]) => pattern.test(message))?.[1] ?? null;
   // An error without a code finds no entry and falls through to its text.
-  const text = BY_CODE[error?.code as string]?.(error) ?? BY_TEXT.find(([pattern]) => pattern.test(message))?.[1] ?? `Chưa hợp lệ: ${message}`;
+  const cta = /^contact: cta (\S+) (points to)?/.exec(message);
+  const text = BY_CODE[error?.code as string]?.(error) ?? (cta && `${CTA_NAMES[cta[1]]}: ${cta[2] ? "kênh chưa có link nên nút sẽ hiện mờ." : "cần chữ cả hai tiếng."}`) ?? BY_TEXT.find(([pattern]) => pattern.test(message))?.[1] ?? `Chưa hợp lệ: ${message}`;
   return { text, block: block ? Number(block[1]) : null, field, chip: chipOf(message) };
 }
 

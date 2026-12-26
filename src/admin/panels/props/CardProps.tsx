@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { addCardMedia, frameOf, setCardFrame, setCardMedia, setCardProducts } from "../../../cms/card-model.ts";
 import type { CardData, CardMedia, Media } from "../../../cms/contract.ts";
-import { CARD_RATIOS, ratioLabel } from "../../../cms/ratios.ts";
+import { CARD_RATIOS, ratioLabel, type Ratio } from "../../../cms/ratios.ts";
 import { ADVERTISING_TAG_REGISTRY } from "../../../site/advertising-products/photo-tags.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../../site/advertising-products/taxonomy.mjs";
 import { call } from "../../api.js";
@@ -48,7 +48,7 @@ export function CardProps({ card }: { card: Card }) {
   );
 }
 
-const Part = ({ title, name, help, error, children }: { title: string; name: string; help?: string; error?: string; children: ReactNode }) => (
+export const Part = ({ title, name, help, error, children }: { title: string; name: string; help?: string; error?: string; children: ReactNode }) => (
   <section className="block-fields" data-field={name}>
     <h3>{title}{help && <Help about={title.toLowerCase()}>{help}</Help>}</h3>
     {children}
@@ -57,7 +57,7 @@ const Part = ({ title, name, help, error, children }: { title: string; name: str
 );
 
 // A choice and the button that adds it: a select alone would add on every arrow key.
-function Adder({ label, children, onAdd }: { label: string; children: ReactNode; onAdd: (id: string) => void }) {
+export function Adder({ label, children, onAdd }: { label: string; children: ReactNode; onAdd: (id: string) => void }) {
   const [chosen, setChosen] = useState("");
   return (
     <form className="adder field" onSubmit={(event) => { event.preventDefault(); if (chosen) onAdd(chosen); setChosen(""); }}>
@@ -100,14 +100,17 @@ function Tags({ data, error }: { data: CardData; error?: string }) {
   );
 }
 
+export const Frames = ({ current, disabled, onChoose }: { current?: Ratio; disabled?: boolean; onChoose: (ratio: Ratio) => void }) => (
+  <div className="frames">{CARD_RATIOS.map((ratio) => (
+    <button key={ratioLabel(ratio)} type="button" className="chip" aria-pressed={ratio === current} disabled={disabled} onClick={() => onChoose(ratio)}>{ratioLabel(ratio)}</button>
+  ))}</div>
+);
+
 function Frame({ data, error }: { data: CardData; error?: string }) {
   const items = data.mediaItems ?? [];
-  const current = frameOf(items);
   return (
     <Part title="Khung card" name="frame" help="Mọi media của card dùng chung một khung. Đổi khung thì mọi media về vùng cắt lớn nhất ở giữa." error={error}>
-      <div className="frames">{CARD_RATIOS.map((ratio) => (
-        <button key={ratioLabel(ratio)} type="button" className="chip" aria-pressed={ratio === current} disabled={!items.length} onClick={() => change((draft, mediaById) => setCardFrame(draft, ratio, mediaById))}>{ratioLabel(ratio)}</button>
-      ))}</div>
+      <Frames current={frameOf(items)} disabled={!items.length} onChoose={(ratio) => change((draft, mediaById) => setCardFrame(draft, ratio, mediaById))} />
       {!items.length && <p className="note">Thêm media trước rồi chọn khung.</p>}
     </Part>
   );
@@ -149,7 +152,7 @@ const libraryRow = async (id: string): Promise<{ id: string; version: number; us
   (await call("media-list", { query: { q: id } })).data?.items?.find((row: { id: string }) => row.id === id);
 
 // The alt belongs to the media, not to the draft of the card: saving it changes every place that shows the media (R1).
-function Alt({ media }: { media: Media }) {
+export function Alt({ media }: { media: Media }) {
   const [typed, setTyped] = useState<Partial<Pick<Media, "altVi" | "altEn">>>({});
   const [uses, setUses] = useState<number>();
   const [busy, setBusy] = useState(false);

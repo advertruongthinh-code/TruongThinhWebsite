@@ -1,7 +1,7 @@
 // Page model of the News and project editor (cms-editor R4, CMS plan E13): which media a page holds, which layouts that count
 // opens, and how the block chain is rebuilt when the layout or the media list changes. Pure module: the editor and tests import it.
 import { LAYOUTS, expandLayout } from "./layouts.ts";
-import type { Block, BlockVideo, PageData, RecordData, RecordType, Text } from "./contract.ts";
+import type { Block, BlockVideo, Media, PageData, RecordData, RecordType, Text } from "./contract.ts";
 import type { LayoutMisfit, LayoutPlan, PageKind } from "./layouts.ts";
 import type { Crop, Loose, MediaById, MediaRef } from "./media-ref.ts";
 import type { Ratio } from "./ratios.ts";
@@ -96,6 +96,13 @@ export function relayout(_kind: PageKind, page: Pick<PageData, "blocks">, layout
   return { blocks };
 }
 
+/** The largest centred crop of a media at a ratio (width / height), whole pixels. */
+export function cropTo(media: Pick<Media, "width" | "height">, ratio: number): Crop {
+  const width = Math.min(media.width, Math.round(media.height * ratio));
+  const height = Math.min(media.height, Math.round(media.width / ratio));
+  return media.width / media.height > ratio ? [Math.round((media.width - width) / 2), 0, width, media.height] : [0, Math.round((media.height - height) / 2), media.width, height];
+}
+
 // Placements the page just got (no crop that fits their frame) get the largest centred crop at the allowed ratio nearest to the
 // media's own (E16 lets the owner move it). A seeded placement and the whole frame of a repo media are exempt like ratioErrors.
 // Mutates `data`; mediaById holds the media records. The two images of an equal pair share one ratio.
@@ -109,9 +116,7 @@ export function fitCrops(type: RecordType, data: RecordData, mediaById: MediaByI
     const own = media.width / media.height;
     const [w, h] = pairs.get(pair) ?? ratios.toSorted((a, b) => Math.abs(Math.log(own / (a[0] / a[1]))) - Math.abs(Math.log(own / (b[0] / b[1]))))[0];
     if (pair !== undefined) pairs.set(pair, [w, h]);
-    const width = Math.min(media.width, Math.round((media.height * w) / h));
-    const height = Math.min(media.height, Math.round((media.width * h) / w));
-    ref.crop = own > w / h ? [Math.round((media.width - width) / 2), 0, width, media.height] : [0, Math.round((media.height - height) / 2), media.width, height];
+    ref.crop = cropTo(media, w / h);
   }
 }
 

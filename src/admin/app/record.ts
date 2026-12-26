@@ -1,7 +1,7 @@
 // Commands on records (cms-editor R1, R8): open, save, drop a draft, and the answers of the two dialogs.
 import type { RecordType } from "../../cms/contract.ts";
 import { recordKey } from "../../cms/draft-session.ts";
-import { MESSAGES } from "../api.js";
+import { call, MESSAGES } from "../api.js";
 import { drafts, session as draftSession } from "../drafts.js";
 import { refreshContext } from "../site-context.js";
 import { selectBlock, setOpen, state } from "../state.js";
@@ -70,6 +70,21 @@ export async function resolveDraft(choice: "take" | "keep") {
   if (result?.error) toast("Chưa lấy được bản trên server. Nháp vẫn ở máy này, thử lại sau.");
   else if (choice === "take") selectBlock(null);
   sync();
+}
+
+// Why the server keeps a record (cms-editor-ops R4), as what has to happen first.
+const KEPT: Record<string, string> = { "last-slide": "Trang phải còn ít nhất một ảnh hero. Thêm ảnh khác trước.", forbidden: MESSAGES.forbidden };
+/** Puts the open record in the trash, its draft included, and opens the page that showed it. */
+export async function trashRecord(page: string) {
+  const { type, id } = session.state.record!;
+  const result = await call("trash", { body: { type, id } });
+  if (result.error) return toast(KEPT[result.error] ?? "Chưa gỡ được. Thử lại sau.");
+  session.discard();
+  void drafts.flush();
+  refreshContext();
+  state.dispatchEvent(new CustomEvent("trashed", { detail: type })); // the Nội dung panel lists again
+  toast("Đã gỡ. Bản này nằm trong thùng rác 30 ngày.");
+  await openRecord("page-copy", page);
 }
 
 /** "Bỏ nháp" of the Nháp panel; the open record shows its saved text again. The server hears it at once: a drop is not kept for a reload. */

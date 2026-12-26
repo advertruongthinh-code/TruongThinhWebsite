@@ -3,7 +3,7 @@ const OPEN_KEY = "tt-cms-open";
 export const state = Object.assign(new EventTarget(), {
   user: /** @type {import("./app/store.ts").User | null} */ (null),
   open: /** @type {{ type: string, id: string } | null} */ (null),
-  block: null,
+  block: /** @type {number | string | null} */ (null),
   previewError: "",
 });
 
@@ -24,7 +24,7 @@ export function lastOpen() {
   return { type: "page-copy", id: "home" };
 }
 
-// The block selected on the preview (index into the page's blocks) or null; the Thông tin tab shows its text fields.
+// What is selected on the preview: a block (index into the page's blocks), a slot of a standard page (its id) or null. Thuộc tính shows its fields.
 export function selectBlock(index) {
   state.block = index;
   state.dispatchEvent(new Event("block"));

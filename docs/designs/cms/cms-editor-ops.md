@@ -151,7 +151,7 @@ Then site chính chạy bản trước, staging không đổi, tự đăng lên 
 
 ### R4. Thùng rác
 
-"Đưa vào thùng rác" (panel Nội dung, chi tiết media) gọi `trash`. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
+"Đưa vào thùng rác" (panel Nội dung, chi tiết media), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (panel Thuộc tính, đã có code) gọi `trash`. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
 bản ghi đang `published`, câu "Trang này sẽ biến mất khỏi staging ở lần dựng sau, và khỏi site chính ở lần phát hành
 sau." Kết quả có `referencedBy` thì editor liệt kê chỗ bị ảnh hưởng (menu, dải công trình trang chủ). Các mã 409
 (`in-use`, `home-projects-min`, `last-slide`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.
@@ -237,7 +237,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; cần: e2e hộp thoại; một lần phát hành thật ở task bật hẳn |
 | R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; cần: e2e hai danh sách; diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
-| R4, R5 | cần: e2e thùng rác (khôi phục, xóa hẳn gõ tên), nhật ký theo vai trò |
+| R4, R5 | `tests/admin/editor.e2e.mjs` (gỡ logo, gỡ ảnh hero cuối bị từ chối); cần: e2e thùng rác (khôi phục, xóa hẳn gõ tên), nhật ký theo vai trò |
 
 ## Gate còn mở
 

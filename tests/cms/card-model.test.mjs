@@ -1,8 +1,8 @@
 // Edits of an Advertising card (cms-editor-media R6): node --test tests/cms/card-model.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addCardMedia, centredCrop, frameOf, setCardFrame, setCardMedia, setCardProducts } from "../../src/cms/card-model.ts";
-import { fullErrors, shapeErrors } from "../../src/cms/contract.ts";
+import { addProjectMedia, projectFrame, setProjectFrame, addCardMedia, centredCrop, frameOf, setCardFrame, setCardMedia, setCardProducts } from "../../src/cms/card-model.ts";
+import { fullErrors, pageMediaIds, shapeErrors } from "../../src/cms/contract.ts";
 import { wireData } from "../../src/cms/draft-session.ts";
 import { explain } from "../../src/cms/errors-vi.ts";
 import { materialize } from "../../src/cms/media-ref.ts";
@@ -96,4 +96,26 @@ test("a main product of another cluster takes the card there; one of the same cl
   assert.equal(card.category, category);
   setCardProducts(card, ["mobile-retail/carts"]);
   assert.equal(card.category, undefined);
+});
+
+// cms-editor-media R7
+test("a project card made of its page's media passes the contract; its old photos leave with their frame", async () => {
+  const { ctx: context, find } = seed();
+  const page = find("project", "can-ho-go-soi");
+  const card = async () => {
+    const { data } = await materialize("project", wireData("project", page), context.mediaById);
+    return [...await shapeErrors("project", data, context), ...await fullErrors("project", data, context)].map((error) => explain(error)).filter(({ field }) => field === "card").map(({ text }) => text);
+  };
+  assert.deepEqual(projectFrame(page.card), [16, 9]);
+  const media = [...pageMediaIds(page)].map((id) => context.mediaById.get(id));
+  page.card = addProjectMedia(page.card, media[0]);
+  assert.equal(page.card.media.length, 3);
+  assert.deepEqual(await card(), [], "a new photo fits the frame of the old ones");
+  page.card = setProjectFrame(page.card, [2, 3], pageMediaIds(page), context.mediaById);
+  assert.deepEqual(page.card.media.map(({ mediaId }) => mediaId), [media[0].id]);
+  assert.deepEqual(await card(), ["Card công trình cần ít nhất 2 media."]);
+  page.card = addProjectMedia(page.card, media[1]);
+  assert.deepEqual(await card(), []);
+  page.card = addProjectMedia(undefined, media[0]);
+  assert.ok(projectFrame(page.card), "the first photo of a new card chooses the nearest frame");
 });

@@ -57,19 +57,21 @@ const GROUP_MS = 800; // typing in one field inside this gap is one undo step
 const UNDO_MAX = 100;
 const RETRY = "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau.";
 
-// What the Worker gets: a placement is only its media and crop (the Worker writes src, size and alt itself); a seeded one stays as is.
-// A media of a card is more than its placement (id, kind, origin, its own name and products): only what the Worker writes goes.
-const WRITTEN = ["src", "legacySrc", "width", "height", "altVi", "altEn"];
+// What the Worker gets: a placement inside a record is only its media and crop (the Worker writes src, size and alt itself); a seeded one stays as is.
+// A media of a card is more than its placement (id, kind, origin, its own name and products), and a hero slide or a logo is its placement:
+// there only what the Worker writes goes.
+const WHOLE: RecordType[] = ["advertising-card", "hero-slide", "client-logo"];
+const WRITTEN = ["src", "legacySrc", "width", "height", "altVi", "altEn", "viewBox"];
 export function wireData<T extends RecordData>(type: RecordType, data: T): T {
   const copy = structuredClone(data);
   for (const ref of mediaRefs(type, copy)) {
     if (isLegacy(ref)) continue;
-    for (const key of Object.keys(ref) as (keyof typeof ref)[]) if (type === "advertising-card" ? WRITTEN.includes(key) : key !== "mediaId" && key !== "crop") delete ref[key];
+    for (const key of Object.keys(ref) as (keyof typeof ref)[]) if (WHOLE.includes(type) ? WRITTEN.includes(key) : key !== "mediaId" && key !== "crop") delete ref[key];
   }
   return copy;
 }
 
-export const draftName = (data: { title?: { vi?: string }; titleVi?: string } | null | undefined, id: string) => data?.title?.vi || data?.titleVi || id;
+export const draftName = (data: { title?: { vi?: string }; titleVi?: string; name?: string } | null | undefined, id: string) => data?.title?.vi || data?.titleVi || data?.name || id;
 // What a save sends, as text: tells whether a draft was edited since.
 const content = ({ data, media }: Pick<StoredDraft, "data" | "media">) => JSON.stringify([data, media]);
 

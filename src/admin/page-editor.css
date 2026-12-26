@@ -8,9 +8,10 @@
 .preview__bar .preview__staging[aria-disabled="true"] { color: var(--muted); pointer-events: none; text-decoration: none; }
 .preview__note { margin: 0; padding: 8px 12px; background: var(--warn-soft); color: var(--warn-text); }
 .preview__note[hidden] { display: none; }
-.preview__stage { flex: 1; min-height: 0; overflow: hidden; padding: 12px; }
+/* clip, not hidden: a hidden box still scrolls, and focus or a click inside the frame scrolls every box around it. */
+.preview__stage { flex: 1; min-height: 0; overflow: clip; padding: 12px; }
 /* The page keeps the public site's white ground in both schemes (R1). */
-.preview__fit { margin: 0 auto; overflow: hidden; border-radius: var(--radius-s); background: Canvas; color-scheme: light; }
+.preview__fit { margin: 0 auto; overflow: clip; border-radius: var(--radius-s); background: Canvas; color-scheme: light; }
 .preview__frame { display: block; border: 0; background: Canvas; transform-origin: 0 0; }
 .preview__frame[hidden] { display: none; }
 
@@ -28,6 +29,7 @@
 .media-list, .problems, .drafts > ul { margin: 0 0 12px; padding: 0; list-style: none; }
 .media-row { display: grid; grid-template-columns: 20px 44px minmax(0, 1fr) repeat(3, 28px); align-items: center; column-gap: 4px; padding: 4px; border-radius: var(--radius); }
 .media-row:hover { background: var(--hover); }
+.media-row--text > .media-row__name { grid-column: 2 / 4; }
 .media-row__up { grid-column: 4; }
 .media-row__down { grid-column: 5; }
 .media-row__remove { grid-column: 6; }
@@ -35,8 +37,30 @@
 .media-row__n { color: var(--muted); font: var(--type-caption); text-align: center; }
 .media-row__thumb { display: grid; place-items: center; width: 44px; height: 33px; border-radius: var(--radius-s); background: var(--hover); object-fit: cover; font: var(--type-caption); }
 .media-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.media-row__name { min-height: 28px; padding: 0 4px; border: 0; border-radius: var(--radius-s); background: none; color: inherit; font: inherit; text-align: left; }
+li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--type-caption); }
 .media-row__more { display: grid; justify-items: start; gap: 4px; padding: 4px 4px 8px 28px; }
 .media-row__more > .field { justify-self: stretch; margin: 0 0 4px; }
+.media-row__more .media-list { justify-self: stretch; }
+/* A standard page (cms-editor R6): its sections, one open at a time, and the slots of that one. */
+.slots { border-top: 1px solid var(--line-soft); }
+.slots__toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 4px; border: 0; border-radius: var(--radius-s); background: none; color: inherit; font: var(--type-control); text-align: left; }
+.slots__toggle:hover, button.media-row__name:hover { background: var(--hover); }
+.slots__toggle[aria-expanded="true"] { font-weight: 600; }
+.slots__toggle > .media-row__name { flex: 1; min-width: 0; }
+.slots__toggle > .field__error { color: var(--danger); font: var(--type-caption); }
+.slots__slot { padding: 4px 0 8px 12px; border-left: 2px solid var(--line-soft); }
+.slots__slot:focus-within { border-left-color: var(--resize); }
+.slots__label { margin: 0; color: var(--muted); font: var(--type-caption); }
+.media-row--slot { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 4px 0; }
+/* A hero slide and a client logo (cms-editor R7). The photo shows the point it keeps, and where a pan ends. */
+.focal { position: relative; margin-bottom: 12px; border-radius: var(--radius-s); overflow: clip; cursor: crosshair; }
+.focal > img { display: block; width: 100%; height: auto; }
+.focal__point { position: absolute; width: 18px; height: 18px; margin: -9px; border: 2px solid Canvas; border-radius: 50%; background: var(--resize); box-shadow: 0 0 0 1px CanvasText; color-scheme: light; pointer-events: none; }
+.focal__point--end { background: none; }
+.slide__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.logo-thumb { display: block; width: 100%; height: 96px; margin-bottom: 12px; padding: 12px; border-radius: var(--radius-s); object-fit: contain; background: Canvas; color-scheme: light; }
+.field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--resize); }
 /* An Advertising card (cms-editor-media R6): its products and tags, and the frame. */
 .picks { margin: 0 0 8px; padding: 0; list-style: none; }
 .picks > li { display: flex; align-items: center; gap: 4px; min-height: 28px; }
