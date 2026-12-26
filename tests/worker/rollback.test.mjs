@@ -38,7 +38,7 @@ async function setup({ status = 204, markers = 12 } = {}) {
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), method: init.method ?? "GET", body: init.body });
     if (init.method === "POST") return new Response(null, { status });
-    return new Response(JSON.stringify({ workflow_runs: [{ id: 7, status: "completed", conclusion: "cancelled", created_at: "2026-11-23T12:00:00Z", html_url: "https://x/7", extra: 1 }] }), { status: 200 });
+    return new Response(JSON.stringify({ workflow_runs: [{ id: 7, status: "completed", conclusion: "cancelled", created_at: "2026-11-23T12:00:00Z", html_url: "https://x/7", extra: 1 }, { id: 8, display_title: "Rollback production" }] }), { status: 200 });
   };
   const waits = [];
   const ctx = { waitUntil: (promise) => waits.push(promise) };
@@ -95,7 +95,7 @@ test("resume-publish clears the pause and dispatches a content build", async () 
   assert.equal(t.calls[0].body, '{"ref":"main","inputs":{"content":"true"},"return_run_details":true}');
 });
 
-test("build-status lists the three latest rollback runs with five fields, or null when GitHub fails", async () => {
+test("build-status lists the latest staging rollback runs with five fields, or null when GitHub fails", async () => {
   const t = await setup();
   const { body } = await t.call("build-status");
   assert.deepEqual(body.rollbackRuns, [{ id: 7, status: "completed", conclusion: "cancelled", created_at: "2026-11-23T12:00:00Z", html_url: "https://x/7" }]);
@@ -134,11 +134,31 @@ test("the live site: not the running release, not a staging version, not one pas
   for (const id of [version(101), version(2), version(111)]) assert.deepEqual(await t.call("rollback", { versionId: id, target: "production" }), { status: 400, body: { error: "version" } });
   assert.deepEqual(await t.call("rollback", { versionId: version(102), target: "live" }), { status: 400, body: { error: "shape" } });
   assert.deepEqual(await t.call("rollback", { versionId: version(102) }), { status: 400, body: { error: "version" } }, "without target it is staging");
-  assert.equal(t.calls.length, 0);
+  assert.equal(t.calls.filter(({ method }) => method === "POST").length, 0);
   // After a rollback the newest marker is not what runs, so it can be chosen again.
   const back = await liveSetup({ live: { commit: CODE, snapshotId: t.content(2) } });
   assert.equal((await back.to(2)).status, 400);
   assert.equal((await back.to(1)).status, 202);
+});
+
+test("the live site: 409 while a release runs, from the CMS or started by hand; 202 once it is over or GitHub is silent", async () => {
+  const status = async ({ job, run, latest }) => {
+    const t = await liveSetup();
+    if (job) t.env.DB.sqlite.prepare("INSERT INTO settings VALUES ('live_job', ?)").run(JSON.stringify({ kind: "release", scope: "all", commit: CODE, snapshotId: t.content(1), versionId: null, by: "a", at: new Date().toISOString(), runId: 5 }));
+    const dispatch = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => {
+      if (init.method === "POST") return dispatch(url, init);
+      if (String(url).endsWith("/actions/runs/5")) return Response.json({ status: run, conclusion: null, created_at: "2026-11-23T12:00:00Z", html_url: "https://x/5" });
+      assert.ok(String(url).endsWith("/workflows/release.yml/runs?per_page=1"));
+      return latest ? Response.json({ workflow_runs: [{ status: latest }] }) : new Response("no", { status: 500 });
+    };
+    return (await t.to(2)).status;
+  };
+  assert.equal(await status({ job: true, run: "in_progress", latest: "completed" }), 409);
+  assert.equal(await status({ job: true, run: "completed", latest: "completed" }), 202, "a bad release that is over can be rolled back at once");
+  assert.equal(await status({ latest: "queued" }), 409);
+  assert.equal(await status({ latest: "completed" }), 202);
+  assert.equal(await status({}), 202);
 });
 
 test("a rollback works while the live site does not answer, and to a release built from the repo", async () => {

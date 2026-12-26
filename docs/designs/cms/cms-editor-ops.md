@@ -136,7 +136,11 @@ quay site chính về bản trước, dòng Site chính ghi "Đã quay về bả
 site chính. Nhân viên thấy hai danh sách nhưng không có nút. Mọi lần deploy site chính đều ghi dấu phát hành, kể cả
 lần dựng từ repo trước khi CMS bật, nên lần phát hành đầu từ CMS vẫn có bản để quay về.
 
-Đang phát hành thì chưa quay site chính về được (409 `release-running`): chờ xong, hoặc hủy run ở link của nó rồi bấm lại. Danh sách
+Đang phát hành, từ CMS hay chạy tay trên GitHub, thì chưa quay site chính về được (409 `release-running`): chờ xong, hoặc hủy run ở
+link của nó rồi bấm lại. Khi GitHub không trả lời lúc bấm thì không có link và khóa giữ 30 phút; gấp thì owner chạy workflow
+`Rollback` trên GitHub Actions với `target: production`. Lần quay về ghi `cancelled` (một lần phát hành chạy tay chen vào hàng đợi) thì bấm lại.
+Workflow chỉ nhận bản nằm trong 10 deployment gần nhất của Cloudflare, mà mỗi lần quay về cũng là một deployment không có dấu mới,
+nên bản cũ nhất trong danh sách có thể bị từ chối; chọn bản mới hơn. Danh sách
 của site chính là `releases`, bản đang chạy là `live` của `build-status`; tiến độ xem ở `liveJob` (`kind` là `rollback`).
 
 ```gherkin

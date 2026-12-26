@@ -99,14 +99,16 @@ test("deploy-demo.yml: a release builds the named commit of main, stops on other
 test("rollback.yml: staging or the live site, only one of its latest deployments, and no re-run on the live site", () => {
   const VERSION = "00000001-aaaa-4bbb-8ccc-000000000001";
   const rollback = (TARGET, GITHUB_RUN_ATTEMPT = "1", VERSION_ID = VERSION) => {
-    const fake = `mkdir() { :; }; pnpm() { shift; [ "$1" = deployments ] && echo "{\\"id\\":\\"${VERSION}\\"}" || echo "ran $*"; }; cd "$(mktemp -d)"; command mkdir .tmp\n`;
-    return bash(fake + script("rollback.yml", "shell: bash\n"), { TARGET, GITHUB_RUN_ATTEMPT, VERSION_ID });
+    const fake = `mkdir() { :; }; pnpm() { shift; if [ "$1" != deployments ]; then echo "ran $*"; elif [[ "$*" == *" --env=$WORKER --json" ]]; then echo "{\\"id\\":\\"${VERSION}\\"}"; fi; }; cd "$(mktemp -d)"; command mkdir .tmp\n`;
+    return bash(fake + script("rollback.yml", "shell: bash\n"), { TARGET, GITHUB_RUN_ATTEMPT, VERSION_ID, WORKER: TARGET === "production" ? "production" : "" });
   };
   assert.equal(rollback("staging").stdout, `ran rollback ${VERSION} --config wrangler.static.toml --env= --message CMS rollback\n`);
   assert.equal(rollback("production").stdout, `ran rollback ${VERSION} --config wrangler.static.toml --env=production --message CMS rollback\n`);
   assert.equal(rollback("staging", "2").ok, true);
   for (const refused of [rollback("production", "2"), rollback("live"), rollback("production", "1", VERSION.replace("1", "2")), rollback("production", "1", "x")]) assert.deepEqual([refused.ok, refused.stdout.includes("ran")], [false, false]);
   const file = read("rollback.yml");
+  assert.ok(file.includes("          TARGET: ${{ inputs.target || 'staging' }}\n"));
+  assert.ok(file.includes("\nrun-name: Rollback ${{ inputs.target || 'staging' }}\n"), "build-status tells the two sites apart by it");
   // The live site shares the queue of release.yml and waits; staging takes the place of a running deploy.
   assert.ok(file.includes("  group: ${{ inputs.target == 'production' && 'release-site' || 'deploy-staging' }}\n  cancel-in-progress: ${{ inputs.target != 'production' }}\n"));
   assert.match(file, /\n {2}refresh-staging:\n {4}needs: rollback\n {4}if: inputs\.target == 'production'\n/);
