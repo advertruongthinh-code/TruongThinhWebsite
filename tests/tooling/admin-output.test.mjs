@@ -26,7 +26,7 @@ test("build-admin writes .admin-output with the editor bundle and no service wor
   assert.match(readFileSync(path.join(ADMIN_OUTPUT, "_redirects"), "utf8"), /^\/admin \/ 301\n\/admin\/ \/ 301\n/);
   for (const file of ["admin/app.js", "admin/app.js.map", "admin/editor.css", "admin/page-editor.css", "admin/overlay.js", "admin/overlay.css",
     "admin/records.html", "admin/records.js", "admin/status.html", "admin/status.js", "admin/preview.html", "admin/head-inline.js",
-    "admin/pages/hero-order-inline.js", "admin/pages/standard/home.html", "admin/pages/standard/residential.html", "admin/pages/standard/commercial.html", "admin/pages/standard/about.html",
+    "admin/pages/hero-order-inline.js", "admin/pages/advertising.json", "admin/pages/standard/home.html", "admin/pages/standard/residential.html", "admin/pages/standard/commercial.html", "admin/pages/standard/about.html",
     "admin/repo-files.json", "admin/pages/frames/about.html", "admin/pages/frames/residential.html", "admin/pages/frames/commercial.html",
     "admin/vendor/dockview/dockview.css"]) {
     assert.equal(existsSync(path.join(ADMIN_OUTPUT, file)), true, file);

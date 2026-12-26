@@ -35,6 +35,19 @@
 .media-row__n { color: var(--muted); font: var(--type-caption); text-align: center; }
 .media-row__thumb { display: grid; place-items: center; width: 44px; height: 33px; border-radius: var(--radius-s); background: var(--hover); object-fit: cover; font: var(--type-caption); }
 .media-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-row__more { display: grid; justify-items: start; gap: 4px; padding: 4px 4px 8px 28px; }
+.media-row__more > .field { justify-self: stretch; margin: 0 0 4px; }
+/* An Advertising card (cms-editor-media R6): its products and tags, and the frame. */
+.picks { margin: 0 0 8px; padding: 0; list-style: none; }
+.picks > li { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.picks > li > span:first-child { flex: 1; min-width: 0; }
+.adder { display: flex; align-items: center; gap: 8px; }
+.adder > select { flex: 1; min-width: 0; }
+.adder > .ui-btn { flex: none; }
+.frames { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.frames > .chip { border-color: var(--line); background: none; }
+.frames > .chip[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
+.block-fields > .field__error { margin: 4px 0 0; color: var(--danger); font: var(--type-caption); }
 .picker { margin-top: 10px; }
 .picker__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; max-height: 320px; margin-top: 8px; overflow: auto; }
 .picker__tile { display: grid; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); background: none; text-align: left; }

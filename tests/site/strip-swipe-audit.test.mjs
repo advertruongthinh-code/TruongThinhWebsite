@@ -31,3 +31,10 @@ test("every lane of a strip starts with the first one that starts", async () => 
   await new Promise(setImmediate);
   assert.equal(late.startTime, 40, "a media hidden under its wait layer does not trail the strip");
 });
+
+test("a lane that turns ready in the same frame with a later start time joins the first one", async () => {
+  const lane = (startTime) => ({ animate: () => ({ get ready() { return Promise.resolve(this); }, pending: false, startTime }) });
+  const animations = moveStrip([{ nodes: [lane(40)], slot: 0 }, { nodes: [lane(56.7), lane(40)], slot: 1 }], 300, 0, -300, {});
+  await new Promise(setImmediate);
+  assert.deepEqual(animations.map(({ startTime }) => startTime), [40, 40, 40], "no lane trails the strip (#1844)");
+});

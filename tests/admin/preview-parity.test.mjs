@@ -4,12 +4,15 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { previewContext, previewPath, renderPreview, renderStandardPreview, standardPageOf, viewData } from "../../src/cms/preview-data.ts";
+import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, viewData } from "../../src/cms/preview-data.ts";
 import { KINDS, pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { siteRoot } from "../../scripts/site/lib.mjs";
 import { headInlineSource } from "../../scripts/site/head-inline-source.mjs";
 import { contact, readFrameSource, readShellSource } from "../../scripts/site/sync-site-menu.mjs";
+import { buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
+import { validateMasonryCards } from "../../src/site/masonry/layout.mjs";
+import { renderAdvertisingTemplate } from "../../scripts/site/advertising-template.mjs";
 import { SLOT_PAGES } from "../../scripts/site/slots.mjs";
 import { repoPageCopy } from "../../scripts/cms/seed.mjs";
 import { filesToRecords } from "../../src/cms/projection.ts";
@@ -97,4 +100,52 @@ test("an unsaved change of a shared record is on its page", async () => {
   const [first, ...rest] = context.shared["home-projects"][0].ids;
   const strip = await edited("home-projects", undefined, (data) => { data.ids = [...rest, first]; });
   assert.notEqual(strip, await edited("home-projects", undefined, () => {}));
+});
+
+const artifact = buildAdvertisingArtifact();
+const advertising = { ...renderAdvertisingTemplate(readShellSource("advertising-products/index.html")), pages: artifact.pages };
+const cardPreview = async (data, options) => renderCardPreview(await viewData("advertising-card", data, ctx.mediaById), advertising, context, options);
+
+test("a card previews as its built page, with its own entry of the built catalog", { skip: !existsSync(path.join(out, "index.html")) && "site not built" }, async () => {
+  const finish = { hasFile: (url) => existsSync(path.join(out, url)), mediaOrigin: "", headInline: `<script>\n${headInlineSource()}</script>` };
+  const cards = published("advertising-card");
+  // One card of each number of photos stands for the others; the catalog entry is checked for all.
+  const shown = new Set(new Map(cards.map((card) => [card.mediaItems.length, card])).values());
+  for (const card of cards) {
+    const { catalog } = await cardPreview(card, { finish: { hasFile: () => false, mediaOrigin: "", headInline: "" } });
+    const built = artifact.cards.find(({ id }) => id === card.id);
+    const patched = catalog(artifact).cards;
+    assert.deepEqual({ ...patched.find(({ id }) => id === card.id), related: built.related }, built, card.id);
+    assert.equal(patched.length, artifact.cards.length);
+    if (shown.has(card)) for (const locale of ["vi", "en"]) {
+      const { html } = await cardPreview(card, { locale, finish });
+      const href = previewPath("advertising-card", card, locale);
+      assert.equal(html.replace(/<script>window\.__TT_ADVERTISING_ARTIFACT__.*?<\/script>/, ""), readFileSync(path.join(out, href, "index.html"), "utf8"), href);
+    }
+  }
+  assert.ok(shown.size > 4, `${shown.size} pages compared`);
+});
+
+test("an unsaved card change is on its page and in the catalog; a new card goes last in its cluster, one without media has no page", async () => {
+  const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
+  const [card] = published("advertising-card");
+  const { html, catalog } = await cardPreview({ ...card, titleVi: "ChữVừaGõ" }, { finish });
+  assert.ok(html.includes("ChữVừaGõ"));
+  assert.equal(catalog(artifact).cards.find(({ id }) => id === card.id).titleVi, "ChữVừaGõ");
+  const fresh = { id: "card-moi", productIds: card.productIds, titleVi: "Card mới" };
+  assert.equal(await cardPreview(fresh, { finish }), null);
+  const [photo] = card.mediaItems;
+  const added = await cardPreview({ ...fresh, mediaItems: [{ ...photo, id: "card-moi" }] }, { finish }); // no EN, no description yet
+  assert.ok(added.html.includes(photo.src));
+  // The page refuses a catalog that is not ranked as the build ranks it.
+  const categoryOrder = artifact.categories.map(({ slug }) => slug);
+  const orderOf = ({ cards }, id) => {
+    validateMasonryCards(cards, { categoryOrder });
+    const { category } = cards.find((entry) => entry.id === id);
+    return cards.filter((entry) => entry.category === category).map((entry) => entry.id);
+  };
+  assert.equal(orderOf(added.catalog(artifact), "card-moi").at(-1), "card-moi");
+  assert.equal(added.catalog(artifact).cards.length, artifact.cards.length + 1);
+  const moved = await cardPreview({ ...card, productIds: ["mobile-retail/carts"] }, { finish });
+  assert.equal(orderOf(moved.catalog(artifact), card.id).at(-1), card.id);
 });

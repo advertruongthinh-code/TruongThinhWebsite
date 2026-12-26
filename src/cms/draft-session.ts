@@ -58,11 +58,13 @@ const UNDO_MAX = 100;
 const RETRY = "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau.";
 
 // What the Worker gets: a placement is only its media and crop (the Worker writes src, size and alt itself); a seeded one stays as is.
+// A media of a card is more than its placement (id, kind, origin, its own name and products): only what the Worker writes goes.
+const WRITTEN = ["src", "legacySrc", "width", "height", "altVi", "altEn"];
 export function wireData<T extends RecordData>(type: RecordType, data: T): T {
   const copy = structuredClone(data);
   for (const ref of mediaRefs(type, copy)) {
     if (isLegacy(ref)) continue;
-    for (const key of Object.keys(ref) as (keyof typeof ref)[]) if (key !== "mediaId" && key !== "crop") delete ref[key];
+    for (const key of Object.keys(ref) as (keyof typeof ref)[]) if (type === "advertising-card" ? WRITTEN.includes(key) : key !== "mediaId" && key !== "crop") delete ref[key];
   }
   return copy;
 }
@@ -193,6 +195,12 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
     // A media record picked in the library: kept so the draft can be validated and previewed with it.
     addMediaRecord(record: Media) {
       s.mediaById.set(record.id, record);
+    },
+    // The library has saved a media record with other alts: a draft kept with the old one shows the new too.
+    mediaSaved(record: Media) {
+      this.addMediaRecord(record);
+      persist();
+      emit("change");
     },
     discard() {
       s.record = { ...s.record }; // a save that is out finds no edits of its own here

@@ -23,8 +23,10 @@ import { KINDS, newsListPages, newsListSource, pageSource, renderBlockPage, rend
 import { legacyRedirects, redirectsFile } from "./redirects.mjs";
 import { buildProjectArtifact, projectListPages, projectListSource, renderProjectListPage, renderRedirectPage } from "./project-list.mjs";
 import { linkContext, renderStandardPage } from "./page-source.mjs";
+import { advertisingCrumbs, cardUrl, field, mediaImage, pageHref, pageLink, renderCardPage, sloganPatch } from "./advertising-card-page.mjs";
+import { renderAdvertisingTemplate } from "./advertising-template.mjs";
 import { embedVietnameseText, finishPage } from "./page-finish.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, descriptionPatch, emit, escapeHtml, homePath, languageLinks, localeHtml, localized, localizedLd, ogImageTag, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, replaceCounted, routeLocale, siteRoot as sourceRoot, titleTag } from "./lib.mjs";
+import { PUBLIC_ORIGIN, alternateLinks, cardHref, collectionLd, descriptionPatch, emit, escapeHtml, languageLinks, localeHtml, localized, localizedLd, ogImageTag, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, replaceCounted, routeLocale, siteRoot as sourceRoot, titleTag } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
 import { addStagingHud } from "./staging-hud.mjs";
 
@@ -187,48 +189,23 @@ for (const category of ADVERTISING_LEGACY_CATEGORIES) {
   await emit(path.join(outputRoot, "advertising-products", category.slug, "index.html"), renderCompatibilityPage(category, ADVERTISING_CATEGORIES.find(({ legacySlug }) => legacySlug === category.slug)), { flush: true });
 }
 
-// Two-tier rail generated from taxonomy.mjs (taxonomy R3): clusters link to cluster pages; product chip rows that meet the chip threshold (R5) come with
-// the image count of each cluster pre-hidden, and the runtime shows the row of the selected cluster. data-en-href is the EN slug URL.
-const productLink = (chip) =>
-  `<a class="rail-chip" href="/advertising-products/${chip.vi}" data-en-href="/en/advertising-products/${chip.en}" data-masonry-product="${chip.filter}">${localized("span", { vi: chip.labelVi, en: chip.labelEn })}<sup>${chip.count}</sup></a>`;
 const advertisingIndexPath = path.join(outputRoot, "advertising-products", "index.html");
-// The runtime only learns its child modules after it loads, and the artifact only loads after detail.js: modulepreload
-// folds three network rounds into one (static-release R1). The list is read from the runtime's static imports, so adding or
-// removing a module needs no HTML change. As markup the 230 KB would share the line with the render-blocking CSS (first paint 1.6s instead
-// of 1.0s on a 1.6 Mbps phone), so a script right after the stylesheets inserts the links: it cannot run before the CSS above it has loaded.
-const runtimeSource = await readFile(path.join(sourceRoot, "masonry", "runtime.mjs"), "utf8");
-const preloadModules = ["/masonry/runtime.mjs", "/advertising-products/catalog-artifact.mjs",
-  ...new Set([...runtimeSource.matchAll(/from "(\.{1,2}\/[\w/-]+\.mjs)"/g)].map(([, specifier]) => path.posix.join("/masonry", specifier)))];
-await Promise.all(preloadModules.map((href) => readFile(path.join(outputRoot, href))));
-const modulePreloads = preloadModules.map((href) => `<link rel="modulepreload" href="${href}">`).join("");
-const advertisingTemplate = [
-  ["</head>", (anchor) => `<script>document.head.insertAdjacentHTML("beforeend",'${modulePreloads}')</script>${anchor}`, "module preloads"],
-  ["<!-- advertising-cluster-filters -->", ADVERTISING_CATEGORIES.map(({ slug, slugVi, slugEn, titleVi, titleEn }) =>
-    localized("a", { vi: titleVi, en: titleEn }, ` class="project-filter" href="/advertising-products/${slugVi}/" data-en-href="/en/advertising-products/${slugEn}/" data-masonry-filter="${slug}"`)).join("\n            "), "cluster filters"],
-  ["<!-- advertising-product-chips -->", ADVERTISING_CATEGORIES.map(({ slug, titleVi, titleEn }) =>
-    `<div class="rail-chips" role="group" aria-label="${escapeHtml(titleVi)}" data-en-aria-label="${escapeHtml(titleEn)}" data-masonry-chips="${slug}" hidden>`
-    + `${ADVERTISING_PRODUCT_CHIPS.filter(({ cluster }) => cluster === slug).map(productLink).join("")}</div>`).join("\n          "), "product chips"],
-].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), await readFile(advertisingIndexPath, "utf8"));
+const { modules, template: advertisingTemplate } = renderAdvertisingTemplate(readPageSource("advertising-products/index.html"));
+await Promise.all(modules.map((href) => readFile(path.join(outputRoot, href))));
 // The marker stays in the template: each cluster and product page gets its own filter, the root page gets "all", card pages none.
 // Advertising list pages (root, cluster, product) as CollectionPage: the cards of that filter, the first cover as share image.
 const cardsOf = (filter) => ADVERTISING_CARDS.filter((card) => filter === "all" || card.clusterIds.includes(filter) || card.productIds.includes(filter));
 const ADVERTISING_LIST_ITEMS = 30;
-// Path of an Advertising list page; the root page has an empty slug.
-const pageHref = (locale, page) => `${localePrefix(locale)}/advertising-products/${page[locale] ? `${page[locale]}/` : ""}`;
 const clusterPageOf = (cluster) => ADVERTISING_PAGES.find((entry) => entry.filter === cluster);
-// Locale field of a catalog entry: "label" gives labelVi or labelEn.
-const field = (entry, name, locale) => entry[`${name}${locale === "vi" ? "Vi" : "En"}`];
-// Breadcrumb trail down to a list page: home, the root page, the cluster of a product page, the page itself.
-const advertisingCrumbs = (locale, page) => [["Trường Thịnh", homePath(locale)],
-  ...[ADVERTISING_ROOT_PAGE, ...(page.filter !== "all" && page.filter !== page.cluster ? [clusterPageOf(page.cluster)] : []), ...(page.filter === "all" ? [] : [page])]
-    .map((entry) => [field(entry, "label", locale), pageHref(locale, entry)])];
+// Pages above a list page, and the page itself: the root page, the cluster of a product page.
+const trailOf = (page) => (page.filter === "all" ? [page] : [ADVERTISING_ROOT_PAGE, ...(page.filter !== page.cluster ? [clusterPageOf(page.cluster)] : []), page]);
 const advertisingListHead = (page) => {
   const cards = cardsOf(page.filter);
   return [
     ...alternateLinks(pageHref("vi", page), pageHref("en", page)),
     ogImageTag(cards[0].media.src),
     localizedLd((locale) => collectionLd({ path: pageHref(locale, page), name: field(page, "label", locale), description: field(page, "description", locale) ?? field(page, "label", locale),
-      items: cards.slice(0, ADVERTISING_LIST_ITEMS).map((card) => [field(card, "title", locale), cardHref(locale, card)]), crumbs: advertisingCrumbs(locale, page) })),
+      items: cards.slice(0, ADVERTISING_LIST_ITEMS).map((card) => [field(card, "title", locale), cardHref(locale, card)]), crumbs: advertisingCrumbs(locale, trailOf(page)) })),
   ];
 };
 // The root and every cluster and product page carry the phone packs of their own filter (masonry-live-layout R3); card pages none.
@@ -237,11 +214,8 @@ await writeFile(advertisingIndexPath, withPhonePacks(replaceCounted(advertisingT
 
 // Cluster and product pages (taxonomy R4): the root page template, changing title, meta, canonical, hreflang, the selected rail item and
 // noscript (intro, links to every page). The source file is written to both locale directories; the ROUTES loop below translates.
-const pageLink = (page) => localized("a", { vi: page.labelVi, en: page.labelEn }, ` href="${pageHref("vi", page)}" data-en-href="${pageHref("en", page)}"`);
 const pageLinks = ADVERTISING_PAGES.map((page) =>
   `<li>${pageLink(page)}</li>`).join("");
-// The slogan becomes p.hero-title keeping its look (owner 2026-11-08); the h1 is the page's keyword name (media-seo R6).
-const sloganPatch = [/<h1 id="page-title"([^>]*)>([\s\S]*?)<\/h1>/, '<p id="page-title" class="hero-title"$1>$2</p>', "slogan"];
 const renderAdvertisingPage = (page) => [
   [/<title\b[^>]*>[\s\S]*?<\/title>/, () => [titleTag({ vi: page.titleVi, en: page.titleEn }, ""), ...advertisingListHead(page)].join("\n    "), "title"],
   descriptionPatch({ vi: page.descriptionVi, en: page.descriptionEn }),
@@ -261,63 +235,9 @@ for (const page of ADVERTISING_PAGES) {
   for (const locale of ["vi", "en"]) await emit(path.join(outputRoot, localePrefix(locale), "advertising-products", page[locale], "index.html"), html);
 }
 
-// Card page (media-seo R1, R2, R4, R6): the root page template carrying the name, description, all card media in HTML (AI bots do not
-// run JS), JSON-LD and absolute URLs on the real domain so Google Images and AI bots lead back to the right card. The script right after the
-// static block hides it when JS is on because the runtime builds detail with the same content by path.
-const cardUrl = (locale, card) => `${PUBLIC_ORIGIN}${cardHref(locale, card)}`;
-const coverOf = (card) => card.mediaItems.find(({ id }) => id === card.coverMediaId) ?? card.mediaItems[0];
-const mediaImage = (item) => (item.kind === "video" ? item.posterSrc : item.src);
-const mediaSize = (item) => (item.kind === "video" ? [item.posterWidth, item.posterHeight] : [item.width, item.height]);
-// Meta and JSON-LD descriptions take the opening paragraph only; the bullets below it are page copy (media-seo R7).
-const openingOf = (text) => text.split(/\n\s*\n/)[0].trim();
-const renderCardStatic = (card) => {
-  const pages = [...new Set([...card.clusterIds, ...card.productIds])]
-    .map((id) => ADVERTISING_PAGES.find(({ filter }) => filter === id)).filter(Boolean);
-  return [
-    '<article class="masonry-card-static" data-masonry-card-static>',
-    localized("h1", { vi: card.titleVi, en: card.titleEn }),
-    localized("p", { vi: card.descriptionVi, en: card.descriptionEn }),
-    ...card.mediaItems.map((item) => {
-      const [width, height] = mediaSize(item);
-      return `<figure><img src="${mediaImage(item)}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${escapeHtml(item.altVi)}" data-en-alt="${escapeHtml(item.altEn)}" /></figure>`;
-    }),
-    `<p>${pages.map(pageLink).join(" ")}</p>`,
-    "</article>",
-    "<script>document.currentScript.previousElementSibling.hidden = true;</script>",
-  ].join("");
-};
-// Every image is an ImageObject (video takes its poster); creator and creditText suffice for Google Image metadata.
-// ponytail: no VideoObject yet because video media has no real publish date (uploadDate is required); add the field to the media contract when real video exists.
-const cardJsonLd = (card) => localizedLd((locale) => {
-  const url = cardUrl(locale, card);
-  const owner = { "@type": "Organization", name: "Trường Thịnh", url: `${PUBLIC_ORIGIN}/` };
-  return [
-    { "@type": "WebPage", "@id": url, url, name: field(card, "title", locale), description: openingOf(field(card, "description", locale)), inLanguage: locale,
-      primaryImageOfPage: { "@id": absoluteSrc(mediaImage(coverOf(card)), PUBLIC_ORIGIN) } },
-    breadcrumbLd([...advertisingCrumbs(locale, card.clusterIds.length ? clusterPageOf(card.clusterIds[0]) : ADVERTISING_ROOT_PAGE), [field(card, "title", locale), cardHref(locale, card)]]),
-    ...card.mediaItems.map((item) => ({
-      "@type": "ImageObject", "@id": absoluteSrc(mediaImage(item), PUBLIC_ORIGIN), contentUrl: absoluteSrc(mediaImage(item), PUBLIC_ORIGIN),
-      name: field(item, "alt", locale), creator: owner, creditText: "Trường Thịnh",
-    })),
-  ];
-});
-// A direct card page keeps the grid hidden; its cache waits until the grid is needed (runtime preloadMasonry).
-const renderCardPage = (card) => [
-  [/<title\b[^>]*>[\s\S]*?<\/title>/, () => [
-    titleTag({ vi: card.titleVi, en: card.titleEn }),
-    ...alternateLinks(cardHref("vi", card), cardHref("en", card)),
-    ogImageTag(mediaImage(coverOf(card))),
-    cardJsonLd(card),
-  ].join("\n    "), "title"],
-  descriptionPatch({ vi: openingOf(card.descriptionVi), en: openingOf(card.descriptionEn) }),
-  // h1 is the card name in the static block.
-  sloganPatch,
-  ['<main id="noi-dung">', () => `<main id="noi-dung">${renderCardStatic(card)}`, "card static"],
-  ...languageLinks("/advertising-products/", cardHref("vi", card), cardHref("en", card)),
-  ['data-barba-namespace="advertising-products"', 'data-barba-namespace="advertising-products" data-search-off', "namespace"],
-].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), advertisingTemplate);
+const catalogPages = [ADVERTISING_ROOT_PAGE, ...ADVERTISING_PAGES];
 for (const card of ADVERTISING_CARDS) {
-  const html = renderCardPage(card);
+  const html = renderCardPage(card, advertisingTemplate, catalogPages);
   for (const locale of ["vi", "en"]) await emit(path.join(outputRoot, localePrefix(locale), "advertising-products", "p", card.id, "index.html"), html);
 }
 // Project pages and News articles built from blocks (projects R3, news R3): content-contract already checked the data in the fast suite.
