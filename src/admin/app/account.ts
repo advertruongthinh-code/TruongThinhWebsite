@@ -8,14 +8,13 @@ import { createPlace } from "./session.ts";
 import { store, toast } from "./store.ts";
 
 const FLUSH_MS = 10_000; // the longest that Đăng xuất waits for the last save (R1)
-const setPrefs = (body: object, keepalive = false) => call("prefs-set", { body, quiet: true, keepalive });
 
 export const prefs = createPrefs({
-  send: setPrefs,
+  send: (body, keepalive) => call("prefs-set", { body, quiet: true, keepalive }),
   refused: () => toast("Chưa lưu được bố cục và giao diện lên server. Màn hình vẫn giữ nguyên."),
 });
-/** Replaces the named layouts on the server; false: it did not take them. */
-export const saveLayouts = async (layouts: Layout[]) => !(await setPrefs({ layouts })).error;
+/** Replaces the named layouts on the server; false: it did not take them. The person asked for it, so a lost session shows its gate. */
+export const saveLayouts = async (layouts: Layout[]) => !(await call("prefs-set", { body: { layouts } })).error;
 
 /** Every gate goes up through here: behind it this page no longer saves its layout. */
 function showGate(gate: string) {
@@ -59,21 +58,17 @@ export async function startAccount() {
   store.set({ user });
 }
 
-/** The Đăng xuất button: asks first while a draft would go with it. An edit under way to the server or refused by a full storage counts as one. */
-export function signOut() {
+const saved = () => Promise.race([prefs.flush(), new Promise((resolve) => setTimeout(resolve, FLUSH_MS))]);
+
+/** The Đăng xuất button, once the last layout is on the server: asks first while a draft would go with it. An edit under way to the server or refused by a full storage counts as one. */
+export async function signOut() {
+  await saved(); // before the count: the page can still be edited meanwhile
   const drafts = Math.max(listDrafts(localStorage).length, session.state.changes > 0 || session.saving() ? 1 : 0);
   if (drafts) store.set({ losing: drafts });
-  else void leave(false);
+  else place.leave(false);
 }
 
-const saved = () => Promise.race([prefs.flush(), new Promise((resolve) => setTimeout(resolve, FLUSH_MS))]);
-/** Signs this browser out once the last layout is on the server. */
-export async function leave(keepDrafts: boolean) {
-  await saved();
-  place.leave(keepDrafts);
-}
-
-/** "Đăng xuất khỏi mọi máy" (R2). The drafts of this machine stay: nobody was asked about them. */
+/** "Đăng xuất khỏi mọi máy" (R2). The drafts of this machine stay; the question before it says so. */
 export async function signOutEverywhere(email: string) {
   await saved();
   const { error } = await call("account-signout", { body: { email } });

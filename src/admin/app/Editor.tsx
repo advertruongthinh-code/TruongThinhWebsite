@@ -10,7 +10,7 @@ import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
 import { Confirm } from "../ui/Confirm.tsx";
 import { Tooltips } from "../ui/Tooltip.tsx";
-import { leave, prefs, startAccount } from "./account.ts";
+import { place, prefs, startAccount } from "./account.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
@@ -96,7 +96,7 @@ export function Editor() {
       )}
       {losing > 0 && (
         <Confirm text={`Còn ${losing} nháp chưa lên server. Đăng xuất bây giờ sẽ mất phần đó.`} stay="Ở lại" go="Vẫn đăng xuất"
-          onGo={() => void leave(false)} onClose={() => store.set({ losing: 0 })} />
+          onGo={() => place.leave(false)} onClose={() => store.set({ losing: 0 })} />
       )}
       {user && <>
         <Panel id="content"><Content open={open} /></Panel>

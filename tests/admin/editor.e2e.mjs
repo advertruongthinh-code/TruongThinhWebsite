@@ -1475,6 +1475,17 @@ try {
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   await page.waitForURL(LOGOUT);
   await page.context().close();
+  // Text typed while the last layout is on its way up counts as a draft too.
+  await signIn();
+  let received;
+  await page.route("**/api/admin/prefs-set", (route) => { received = () => route.fulfill({ json: {} }); });
+  await page.keyboard.press("Control+j");
+  await settled(page);
+  await Promise.all([page.waitForRequest("**/api/admin/prefs-set"), page.getByRole("button", { name: "Đăng xuất" }).click()]);
+  await change();
+  await received();
+  await page.getByText("Còn 1 nháp chưa lên server.").waitFor();
+  await page.context().close();
   // R2: "Đăng xuất khỏi mọi máy" asks, ends every session of the account, then signs this browser out; its drafts stay.
   await signIn();
   await change();
@@ -1485,7 +1496,7 @@ try {
   });
   await page.locator(".dock-settings").click();
   await page.getByRole("button", { name: "Đăng xuất khỏi mọi máy" }).click();
-  await page.getByRole("alertdialog").getByText("Mọi máy, kể cả máy này, phải đăng nhập lại.").waitFor();
+  await page.getByRole("alertdialog").getByText(/Mọi máy, kể cả máy này, phải đăng nhập lại\..* 1 nháp vẫn ở máy này/).waitFor();
   assert.equal(ended, undefined);
   await page.getByRole("alertdialog").getByRole("button", { name: "Đăng xuất khỏi mọi máy" }).click();
   await page.waitForURL(LOGOUT);

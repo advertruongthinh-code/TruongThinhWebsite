@@ -4,10 +4,6 @@ import { call } from "../api.js";
 import { h, time } from "../dom.js";
 
 export const ROLES = { owner: "Owner", staff: "Nhân viên" };
-const ROLE_NOTE = {
-  owner: "Toàn quyền: thêm người, khóa, xóa hẳn, quay về bản trước.",
-  staff: "Soạn, lưu, upload, phát hành; không quản lý tài khoản.",
-};
 const ERRORS = {
   access: "Chưa đổi được quyền đăng nhập, thử lại sau.",
   "last-owner": "Phải còn ít nhất một owner đang mở.",
@@ -17,11 +13,11 @@ const ERRORS = {
 
 const api = (command, body) => call(command, { body });
 
-// Returns false for staff (403): the editor then leaves the panel out of the menu.
+// Fills `root`, the part "Tài khoản" of the settings panel; its heading and help text are in panels/settings/Settings.tsx.
 export async function mountAccounts(root, { toast }) {
   const state = { items: [], me: "", drift: null, unsynced: new Set(), error: "" };
   const first = await api("account-list");
-  if (first.status === 403) return false;
+  if (first.status === 403) return;
 
   const message = h("p", { className: "warn", role: "alert" });
   const email = h("input", { type: "email", placeholder: "ten@gmail.com", autocomplete: "off", required: true, ariaLabel: "Email Google" });
@@ -30,7 +26,7 @@ export async function mountAccounts(root, { toast }) {
   const form = h("form", { className: "acc-add", onsubmit: add },
     h("label", { className: "field" }, h("span", {}, "Email Google"), email),
     h("fieldset", { className: "acc-roles" }, h("legend", {}, "Vai trò"),
-      roleInputs.map((input) => h("label", { className: "acc-role" }, input, h("strong", {}, ROLES[input.value]), h("small", {}, ROLE_NOTE[input.value])))),
+      roleInputs.map((input) => h("label", { className: "acc-role" }, input, h("strong", {}, ROLES[input.value])))),
     addButton);
   const list = h("ul", { className: "acc-list" });
   const drift = h("p", { className: "warn" });
@@ -41,8 +37,6 @@ export async function mountAccounts(root, { toast }) {
         h("button", { value: "cancel" }, "Hủy"),
         h("button", { value: "ok", className: "is-danger" }, "Khóa"))));
   root.replaceChildren(
-    h("h2", {}, "Tài khoản"),
-    h("p", { className: "meta" }, "Người có trong danh sách đăng nhập CMS bằng email Google. Khóa thì người đó bị chặn ngay."),
     drift, form, message, h("h3", {}, "Người dùng"), list, dialog);
 
   function show(result) {

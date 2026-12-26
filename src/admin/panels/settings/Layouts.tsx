@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { saveLayouts } from "../../app/account.ts";
 import type { Layout } from "../../app/prefs.ts";
 import { toast } from "../../app/store.ts";
@@ -21,19 +22,30 @@ export function Layouts({ saved }: { saved: Layout[] }) {
   const [removing, setRemoving] = useState<Layout | null>(null);
   const add = useRef<HTMLButtonElement>(null);
 
-  async function keep(next: Layout[]) {
-    const kept = await saveLayouts(next);
-    if (kept) setLayouts(next);
-    return kept;
+  // One change at a time, each on the list that the one before left on the server.
+  const server = useRef(saved);
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+  function keep(change: (list: Layout[]) => Layout[]) {
+    const turn = last.current.then(async () => {
+      const next = change(server.current);
+      if (!await saveLayouts(next)) return false;
+      server.current = next;
+      flushSync(() => setLayouts(next));
+      return true;
+    });
+    last.current = turn;
+    return turn;
   }
   function saveAs(name: string) {
     const layout = { name, frame: frameNow(), updatedAt: Date.now() };
-    const at = layouts.findIndex((other) => keyOf(other.name) === keyOf(name));
-    return keep(at < 0 ? [...layouts, layout] : layouts.with(at, layout));
+    return keep((list) => {
+      const at = list.findIndex((other) => keyOf(other.name) === keyOf(name));
+      return at < 0 ? [...list, layout] : list.with(at, layout);
+    });
   }
-  async function remove(layout: Layout) {
-    if (!await keep(layouts.filter((other) => other !== layout))) toast(FAILED);
-    else add.current?.focus(); // the button that had the focus went with its row
+  async function remove({ name }: Layout) {
+    if (!await keep((list) => list.filter((other) => other.name !== name))) toast(FAILED);
+    else if (document.activeElement === document.body) add.current?.focus(); // the button that had the focus went with its row
   }
 
   return (

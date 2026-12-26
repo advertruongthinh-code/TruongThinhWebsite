@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { signOutEverywhere } from "../../app/account.ts";
+import { listDrafts } from "../../drafts.js";
 import { toast, type User } from "../../app/store.ts";
 import { ThemePicker } from "../../app/TopBar.tsx";
 import { mountAccounts, ROLES } from "../../ops/accounts.js";
@@ -11,7 +12,8 @@ import { Layouts } from "./Layouts.tsx";
 // The settings panel (cms-account R4): the part "Cá nhân" is for everyone, the part "Tài khoản" is for the owner.
 export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string) => void }) {
   const [asking, setAsking] = useState(false);
-  const accounts = useRef<HTMLElement>(null);
+  const drafts = asking ? listDrafts(localStorage).length : 0;
+  const accounts = useRef<HTMLDivElement>(null);
   useEffect(() => { if (accounts.current) void mountAccounts(accounts.current, { toast }); }, []);
   return (
     <>
@@ -30,11 +32,16 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
           <dd><Button label="Đăng xuất khỏi mọi máy" onClick={() => setAsking(true)} /></dd>
         </dl>
         {asking && (
-          <Confirm text="Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên các máy đó cũng đăng xuất." stay="Ở lại" go="Đăng xuất khỏi mọi máy"
+          <Confirm text={`Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên các máy đó cũng đăng xuất.${drafts ? ` ${drafts} nháp vẫn ở máy này, người đăng nhập sau trên máy này thấy được.` : ""}`} stay="Ở lại" go="Đăng xuất khỏi mọi máy"
             onGo={() => void signOutEverywhere(user.email)} onClose={() => setAsking(false)} />
         )}
       </section>
-      {user.role === "owner" && <section ref={accounts} />}
+      {user.role === "owner" && (
+        <section>
+          <h2>Tài khoản<Help about="Tài khoản">Người có trong danh sách đăng nhập CMS bằng email Google. Owner toàn quyền; Nhân viên soạn, lưu, upload, phát hành, không quản lý tài khoản. Khóa thì người đó bị chặn ngay.</Help></h2>
+          <div ref={accounts} />
+        </section>
+      )}
     </>
   );
 }

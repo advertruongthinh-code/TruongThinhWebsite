@@ -82,6 +82,24 @@ test("saves go one by one, so the last layout is the one that stays", async () =
   assert.deepEqual(seen.bodies.map(({ workspace }) => workspace.edges.left), ["strip", "off"]);
 });
 
+test("a save sent while another is out, because the page may go away, goes once more when it stays", async () => {
+  const { prefs, seen } = page({ hold: true });
+  prefs.set("workspace", layout("strip"));
+  await after(3000);
+  prefs.set("workspace", layout("off"));
+  prefs.flush(true); // hidden
+  await settle();
+  assert.equal(seen.bodies.length, 2);
+  seen.release[1]();
+  seen.release[0](); // the server may have taken the older one last
+  await settle();
+  await after(3000);
+  seen.release[2]();
+  await settle();
+  await after(10_000);
+  assert.deepEqual(seen.bodies.map(({ workspace }) => workspace.edges.left), ["strip", "off", "off"]);
+});
+
 test("a page that lost its place sends nothing more, also when it goes away or its last save fails late", async () => {
   const { prefs, seen } = page({ answers: [{ status: 503, error: "unavailable" }], hold: true });
   prefs.set("workspace", layout("strip"));
@@ -140,7 +158,7 @@ test("no answer to a settings save opens the login gate; without a connection or
   prefs.start(null);
   prefs.set("theme", "dark");
   for (const last of [false, true, false, false]) await prefs.flush(last);
-  assert.deepEqual([heard, refused, fetched], [[], 0, [false, true, false, false]]);
+  assert.deepEqual([heard, refused, fetched], [[], 0, [true, true, true, true]]);
   await call("whoami").catch(() => {});
   globalThis.fetch = async () => Response.json({ error: "moved" }, { status: 409 });
   await call("save", { body: {} });

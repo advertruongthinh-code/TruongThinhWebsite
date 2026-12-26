@@ -523,7 +523,8 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     }, signal),
   ];
   history = createHistory(snapshot());
-  keep(snapshot());
+  if (firstUse) keep(snapshot());
+  else changed(); // not saved: a narrow window folded edges that the account's other machines have room for
 
   for (const dock of [outer, inner]) {
     dock.onDidLayoutChange(() => { if (!busy) queue(); });

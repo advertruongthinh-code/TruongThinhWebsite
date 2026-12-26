@@ -7,7 +7,7 @@ export type Layout = { name: string; frame: Frame; updatedAt: number };
 export type Prefs = { theme: string; workspace: object | null; layouts: Layout[] };
 
 const WAIT_MS = 3000;
-const KEEPALIVE_BYTES = 60_000; // the browser refuses a longer request of a page that goes away
+const KEEPALIVE_BYTES = 60_000; // a shorter request outlives its page; the browser refuses a longer one
 
 export function createPrefs({ send, refused }: {
   send: (body: object, keepalive: boolean) => Promise<{ status: number; error: string | null }>;
@@ -33,7 +33,8 @@ export function createPrefs({ send, refused }: {
     if (!open || !names.length) return;
     const body = Object.fromEntries(names.map((name) => [name, now[name]]));
     Object.assign(sent, texts);
-    const request = send(body, last && new Blob([JSON.stringify(body)]).size < KEEPALIVE_BYTES).then(({ status, error }) => {
+    const before = out;
+    const request = send(body, new Blob([JSON.stringify(body)]).size < KEEPALIVE_BYTES).then(({ status, error }) => {
       if (!error) {
         told = false;
         return;
@@ -42,9 +43,16 @@ export function createPrefs({ send, refused }: {
       for (const name of names) if (status !== 400 && sent[name] === texts[name]) delete sent[name];
       if (status > 0 && error !== "session") tell();
     });
-    out = request;
-    await request;
-    if (out === request) out = null;
+    // The page may be going away, so this one went without waiting: nobody knows which of the two the server took last. A page that is
+    // still there sends it once more.
+    const both = !before ? request : Promise.all([before, request]).then(() => {
+      for (const name of names) if (sent[name] === texts[name]) delete sent[name];
+      clearTimeout(timer);
+      if (open) timer = setTimeout(flush, WAIT_MS);
+    });
+    out = both;
+    await both;
+    if (out === both) out = null;
   }
 
   return {

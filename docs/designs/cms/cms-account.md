@@ -45,7 +45,7 @@ Có code ở `src/admin/app/session.ts`. Đáy dải icon trái có nút bánh r
 `/cdn-cgi/access/logout?returnTo=<gốc CMS>`. Còn nháp chưa lên server (R5) thì hỏi "Còn N nháp chưa lên server. Đăng
 xuất bây giờ sẽ mất phần đó." với "Ở lại" và "Vẫn đăng xuất". Phiên staging trên trình duyệt đó cũng hết, vì Access dùng
 chung một phiên. Tới G4c nháp chỉ nằm trên máy: chưa có gì để gửi nốt, N đếm mọi nháp trên máy, và chỉ "Vẫn đăng xuất" mới xóa
-nháp; phần được gửi nốt trong 10 giây đó là bố cục và giao diện (R4). Bị đăng xuất vì `moved` (R3) hoặc `signed-out` (R2) thì giữ nguyên các khóa `tt-cms-draft:*`, chỉ xóa khóa còn lại
+nháp; phần được gửi nốt trong 10 giây đó là bố cục và giao diện (R4), gửi xong mới đếm nháp vì trang vẫn sửa được trong lúc chờ. Bị đăng xuất vì `moved` (R3) hoặc `signed-out` (R2) thì giữ nguyên các khóa `tt-cms-draft:*`, chỉ xóa khóa còn lại
 của CMS; nháp giữ lại chưa ghi thuộc tài khoản nào, nên người đăng nhập sau trên trình duyệt đó thấy được và "Vẫn đăng xuất" của họ xóa luôn.
 Lúc trang rời đi thì xóa thêm một lần, vì lần lưu trả lời muộn có thể ghi lại nháp; bấm Back về trang CMS cũ thì trang tải lại từ đầu, không hiện
 lại nội dung cũ. Trang sau đăng xuất là trang đăng nhập Access (Google, mã PIN gửi qua email dự phòng) `[CẦN LÀM RÕ: returnTo có dẫn về trang đăng nhập
@@ -78,7 +78,7 @@ giờ; thành công thì `revoke_pending = 0` và một dòng nhật ký email `
 Lần thử lại thành công thu hồi cả phiên đăng nhập lại sau mốc, nên cảnh báo ghi "Khi thu hồi xong, mọi máy phải đăng
 nhập lại". Token `ACCESS_API_TOKEN` thêm quyền "Access: Organizations Revoke" qua `pnpm token:roll cms-access`, không tạo token
 thứ hai. Bấm "Đăng xuất khỏi mọi máy" thì máy này gửi nốt bố cục, gọi lệnh, rồi đăng xuất và giữ các khóa nháp trên máy
-(agent đề xuất: hộp xác nhận không nói tới nháp); lệnh lỗi thì hiện "Chưa đăng xuất được các máy. Thử lại sau." và ở lại. Client nhận 401 `signed-out` thì điều hướng tới trang logout như R1, không hỏi (đã có code).
+(agent đề xuất; còn nháp thì hộp xác nhận thêm "N nháp vẫn ở máy này, người đăng nhập sau trên máy này thấy được."); lệnh lỗi thì hiện "Chưa đăng xuất được các máy. Thử lại sau." và ở lại. Client nhận 401 `signed-out` thì điều hướng tới trang logout như R1, không hỏi (đã có code).
 
 ```gherkin
 Given owner đăng nhập CMS trên laptop A và PC B
@@ -107,8 +107,8 @@ trang gọi `claim` ngay, còn lại hỏi "CMS đang mở ở nơi khác. Dùng
 rồi trang tải lại bản ghi, nháp và bố cục. Nơi đang giữ gọi `presence` mỗi 60 giây kể cả khi trang ẩn hoặc thu nhỏ, và khi
 cửa sổ được focus lại; trường `watch` theo [báo người đang sửa](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào), trường lạ khác trong body bị bỏ qua.
 
-Router kiểm sau rate limit, trước vai trò: header sai dạng thì 400 `client`; lệnh POST khi nơi giữ khác header và còn
-sống thì 409 `moved`, có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`); `claim`, `presence` thiếu header thì 400 `client`. Lệnh khác thiếu header thì cho qua:
+Router kiểm sau rate limit, trước vai trò: header sai dạng thì 400 `client`; lệnh POST khi nơi giữ khác header thì 409 `moved`,
+kể cả khi nơi giữ đã im quá 180 giây (trang vừa ngủ dậy phải `claim` trước khi ghi), có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`); `claim`, `presence` thiếu header thì 400 `client`. Lệnh khác thiếu header thì cho qua:
 hai trang tạm `records.*`, `status.*` không gửi header và router không biết lệnh đến từ trang nào; xóa hai trang đó thì bỏ quy tắc này. Nơi cũ bị thay (owner 2026-11-29) thì tự đăng
 xuất: hiện "CMS đã mở ở nơi khác, máy này đăng xuất" khoảng 3 giây rồi làm bước xóa khóa và điều hướng của R1, không hỏi
 về nháp, không có chế độ chỉ xem; phần sửa vài giây cuối chưa lên server bị mất. Nơi thay là một tab khác của cùng trình duyệt
@@ -146,8 +146,8 @@ các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài kh
 `account_prefs` giữ `theme`, `workspace` (bố cục đang dùng) và `layouts` (bố cục có tên); `prefs-set` thay nguyên giá
 trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, ngôn ngữ và zoom từng
 nhóm xem trước; dạng lưu và luật đọc ở [bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu); tự lưu 3 giây sau
-thay đổi cuối khi khác lần gửi trước, gửi nốt khi trang ẩn, và lúc `pagehide` bằng `fetch` `keepalive` khi body dưới
-60.000 byte; trang đã mất chỗ (R3) thì không gửi nữa, kể cả lúc rời trang. Lần lưu lỗi hay về muộn không đổi bố cục trên màn hình và
+thay đổi cuối khi khác lần gửi trước, gửi nốt khi trang ẩn và lúc `pagehide`; mọi lần gửi dùng `fetch` `keepalive` khi body dưới
+60.000 byte; lần gửi nốt chồng lên lần đang gửi thì gửi lại một lần sau 3 giây nếu trang còn mở; bố cục lúc mở trang không lưu tới khi người dùng đổi gì, trừ lần đầu dùng CMS; trang đã mất chỗ (R3) thì không gửi nữa, kể cả lúc rời trang. Lần lưu lỗi hay về muộn không đổi bố cục trên màn hình và
 không hiện trang chặn; phần đó gửi lại ở lần lưu sau. Khác major.minor dockview thì dùng Mặc định. Bố cục có tên (tối đa 20, tên trim 1 tới 40 ký tự, không trùng
 không phân biệt hoa thường, khác "Mặc định") chỉ giữ khung: panel phụ ở mép nào, thứ tự, mở hay thu, cỡ mép, vị trí
 toolbar xem trước; áp không đóng tab. Lưu trùng tên có sẵn thì nút thành "Ghi đè"; danh sách trên màn hình chỉ đổi khi server đã nhận
@@ -273,9 +273,9 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | --- | --- |
 | R2 | `tests/worker/auth.test.mjs` (không có `iat` khi đã đá phiên thì 401, `iat` trước mốc 401, bằng mốc qua, khóa vẫn 403, dev bỏ qua); `tests/worker/accounts.test.mjs` (`account-signout` theo vai trò, 404, URL và body thu hồi, lỗi Cloudflare, Cron thử lại); `tests/tooling/tokens.test.mjs` (đủ hai nhóm quyền) |
 | R7 | `tests/worker/accounts.test.mjs` (`account-delete` xóa khỏi Access và D1 cùng phiên, cài đặt, nháp; nhật ký còn email; nhân viên đã khóa; xóa hai lần thì 404; thêm lại ngay và trống, có mốc đá phiên; owner 409, 404, 400, Access lỗi 502 không đổi gì, revoke lỗi vẫn xóa; `account-list` đếm `drafts`); `tests/worker/auth.test.mjs` (tài khoản bị xóa 403 ngay, JWT cũ sau khi thêm lại 401) |
-| R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
+| R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây thì nhận chỗ được mà chưa ghi được, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
 | R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, hai tab mở cùng lúc, `claim` lỗi, xóa thêm lần nữa khi trang rời đi, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa, "Đăng xuất khỏi mọi máy") |
-| R4 | `tests/admin/prefs.test.mjs` (đồng hồ giả: 3 giây, chỉ gửi giá trị đã đổi, gửi nốt và `keepalive`, lỗi thì gửi lại, mất chỗ thì thôi gửi); `tests/admin/dock-model.test.mjs` (khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (bố cục và giao diện về từ server, lưu, ghi đè, áp, xóa bố cục có tên, lưu lỗi không hiện trang chặn, trang mất chỗ không ghi đè) |
+| R4 | `tests/admin/prefs.test.mjs` (đồng hồ giả: 3 giây, chỉ gửi giá trị đã đổi, gửi nốt và `keepalive`, lỗi thì gửi lại, hai lần gửi chồng nhau, mất chỗ thì thôi gửi); `tests/admin/layouts.test.mjs` (hai lần đổi bố cục có tên liền nhau); `tests/admin/dock-model.test.mjs` (khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (bố cục và giao diện về từ server, lưu, ghi đè, áp, xóa bố cục có tên, lưu lỗi không hiện trang chặn, trang mất chỗ không ghi đè) |
 | R4 tới R7 | cần: e2e nháp trên server, phím trên Chrome, tách cửa sổ |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 

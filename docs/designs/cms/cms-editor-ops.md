@@ -7,7 +7,7 @@ source:
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/accounts.e2e.mjs
-updated: 2026-12-26
+updated: 2026-12-25
 ---
 
 # CMS editor: vận hành và phát hành
@@ -18,7 +18,7 @@ Phần vận hành của [editor](cms-editor.md): xem nội dung đã lên stagi
 trước, thùng rác, nhật ký, tài khoản và cảnh báo cho owner. Quyền, trạng thái và lệnh thuộc [CMS R2 tới R6](cms.md);
 đường dựng thuộc [dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci). Spec này định giao diện, thứ tự gọi lệnh và
 hợp đồng của chức năng "Phát hành". Mọi thao tác ở đây là lệnh chạy bằng code cố định; không bước nào cần agent hay
-AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`), là phần Tài khoản của panel Cài đặt (owner 2026-11-29, [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Trang tạm `/admin/status.html` của phần 1 sẽ bị thay bằng các
+AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`, mở thành tab trong workspace; owner 2026-11-29 chuyển nó thành phần Tài khoản của panel Cài đặt, chưa có code, [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Trang tạm `/admin/status.html` của phần 1 sẽ bị thay bằng các
 panel này.
 
 ## Hành vi
