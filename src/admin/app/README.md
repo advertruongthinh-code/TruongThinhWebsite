@@ -15,9 +15,9 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 - `prefs.ts:createPrefs`: lịch lưu giao diện và bố cục lên server: 3 giây sau thay đổi cuối, chỉ gửi giá trị đã đổi, mỗi lúc một lệnh; `stop` thì thôi gửi.
 - `draft-sync.ts:createDraftSync`: nháp của một tài khoản giữa `localStorage` và server: gửi, thử lại, so `rev`, hỏi khi có hai bản. API và kho lưu do người gọi truyền vào. `accountPrefix`: tiền tố khóa của một tài khoản.
 - `account.ts:place`, `prefs`, `startAccount`, `saveLayouts`: `createPlace` và `createPrefs` trên trình duyệt thật. `signOut` (còn nháp chưa lên server thì hỏi trước), `leave`, `signOutEverywhere`: gửi nốt bố cục và nháp rồi đăng xuất.
-- `store.ts:store`, `useApp`, `toast`: trạng thái khung đang hiện; `followSession`, `syncRecord` chép từ phiên nháp sang; `createStore` cho test.
+- `store.ts:store`, `useApp`, `toast`: trạng thái khung đang hiện; `finding` bật thì `Dock` hiện ô chuyển tab nhanh; `followSession`, `syncRecord` chép từ phiên nháp sang; `createStore` cho test.
 - `record.ts:openRecord`, `saveRecord` (nút Lưu và Ctrl+S; không có thay đổi hoặc đang lưu thì không làm gì), `resolveConflict`, `resolveDraft`: lệnh trên bản ghi đang mở (bảng R8). `discardDraft`: "Bỏ nháp" của một bản ghi bất kỳ.
-- `keymap.ts:keymap`, `listenKeys`: một bảng phím, một bộ nghe `keydown`; dòng đầu tiên khớp phím và đang bật thì chạy, nên thứ tự các dòng Esc là thứ tự đóng. `KEYS`: phím mà nút hoặc mục menu cũng hiện. `DOCK_KEYS`: phím của các lệnh dock, tooltip và menu đọc từ đây.
+- `keymap.ts:keymap`, `listenKeys`: một bảng phím, một bộ nghe `keydown`; dòng đầu tiên khớp phím và đang bật thì chạy, nên thứ tự các dòng Esc là thứ tự đóng. `KEYS`: phím mà nút hoặc mục menu cũng hiện. `DOCK_KEYS`: phím của các lệnh dock, tooltip và menu đọc từ đây. Dòng dời tab chỉ bật khi focus ở một tab, còn lại phím đi tiếp tới trình duyệt.
 - `panel-hosts.ts:panelHost(id)`, `mountPanels`: phần tử chứa của panel theo id của `../dock/panels.ts`, và việc gắn các panel cũ vào đó.
 - `Panel.tsx:Panel`, `EmptyPanel`: panel React vẽ vào phần tử chứa, có khung chặn lỗi riêng.
 
