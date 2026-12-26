@@ -1,6 +1,7 @@
 // The HUD of the staging site (docs/designs/cms/cms-staging-hud.md R1, R3). The preview is a build without the HUD, so the script and
 // its tag are added on the way to the browser by the functions the staging build uses, with a sample staging-diff.json.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { bundleHud, withHudTag } from "../../scripts/site/staging-hud.mjs";
 import { BASE_URL, VIEWPORTS, MOTION, assertHealthy, horizontalOverflow, isShown, launchBrowser, openPage, quietFor, scrollByDistance } from "./harness.mjs";
 
@@ -8,6 +9,28 @@ const script = await bundleHud();
 const CODE = [{ title: 'feat: <img src=x onerror="throw 1"> tìm kiếm', pr: 12 }, { title: "fix: sửa thẳng trên main", pr: null },
   ...Array.from({ length: 60 }, (_, index) => ({ title: `feat: việc ${index}`, pr: 100 + index }))];
 const DIFF = { baseline: { state: "no-cms", commit: "c" }, builtAt: "2026-12-26T00:00:00.000Z", truncated: false, pages: [], unplaced: [], code: CODE };
+
+// Every third card is new, every third edited, the rest unchanged, whatever the grid shows first.
+const item = (type, id, kind, name) => ({ type, id, name, kind, pending: false, by: "an", at: "2026-12-24T03:20:00.000Z" });
+const change = (index) => ["new", "edit", null][index % 3];
+const content = async (file) => JSON.parse(await readFile(new URL(`../../src/site/content/${file}.json`, import.meta.url), "utf8"));
+const kinds = (records) => records.flatMap(({ id }, index) => (change(index) ? [[id, change(index)]] : []));
+const projects = await content("projects");
+const cardChanges = kinds(await content("advertising-cards"));
+const projectChanges = kinds(projects);
+const changed = new Map([...cardChanges, ...projectChanges]);
+const CONTENT = {
+  ...DIFF, baseline: { state: "ok", commit: "c", snapshotAt: "2026-12-20T01:10:00.000Z" },
+  pages: [
+    { url: "/about/", urlEn: "/en/about/", name: "about", items: [item("page-copy", "about", "edit", "about")] },
+    ...cardChanges.map(([id, kind]) => ({ url: `/advertising-products/p/${id}/`, urlEn: `/en/advertising-products/p/${id}/`, name: id, items: [item("advertising-card", id, kind, `Card ${id}`)] })),
+    ...projectChanges.map(([id, kind]) => {
+      const { slugVi, slugEn } = projects.find((project) => project.id === id);
+      return { url: `/projects/${slugVi}/`, urlEn: `/en/projects/${slugEn}/`, name: id, items: [item("project", id, kind, id)] };
+    }),
+  ],
+  unplaced: [item("news", "tin-cu", "delete", "<b>Tin cũ</b>"), item("media", "m1", "edit", "m1")],
+};
 
 const browser = await launchBrowser();
 const open = async (viewport, diff, options = {}) => {
@@ -98,6 +121,82 @@ try {
     if (!rows) assert.doesNotMatch(await panel.innerText(), /thay đổi code/, "an unknown baseline never reads as no change");
     await context.close();
   }
+  // R2 and the two tabs of R3.
+  for (const [name, viewport] of [["desktop", VIEWPORTS.desktop], ["phone", VIEWPORTS.phone]]) {
+    const { context, page, health, panel, show, hide, unfold } = await open(viewport, CONTENT);
+    // The label is generated content of the card's link (or of the page), so it is read the way a screen reader gets it.
+    const label = async (locator) => /^(?:- link.*\n\s+- \/url.*\n\s+)?- text: (Mới|Sửa)\b/.exec(await locator.ariaSnapshot())?.[1] ?? "";
+    const pageLabel = () => label(page.locator("[data-barba='container']").last());
+    const mounted = () => page.locator(":is([data-masonry-card], [data-masonry-related-card]):visible");
+    const marks = async () => Promise.all((await mounted().all()).map(async (card) => [await card.evaluate((node) => node.dataset.masonryCard ?? node.dataset.masonryRelatedCard), await label(card.locator("> a"))]));
+    const word = { new: "Mới", edit: "Sửa" };
+    const tab = (text) => panel.getByRole("tab", { name: text });
+    const tableRows = panel.getByRole("table").getByRole("row");
+
+    await goto(page, "/advertising-products/");
+    await page.locator("[data-masonry-card]").first().waitFor();
+    await unfold.click();
+    assert.match(await panel.innerText(), new RegExp(`${CONTENT.pages.length} trang · ${CODE.length} thay đổi code`), name);
+    await tab(/^Trang này · [1-9]/).waitFor();
+    const assertMarks = async (where) => {
+      const cards = await marks();
+      assert.ok(cards.some(([id]) => changed.has(id)), `${name}: ${where} shows a changed card`);
+      assert.deepEqual(cards, cards.map(([id]) => [id, word[changed.get(id)] ?? ""]), `${name}: ${where}: each card has its own mark`);
+      return cards;
+    };
+    const cards = await assertMarks("the grid");
+    assert.ok(cards.some(([id]) => !changed.has(id)), `${name}: the grid also shows an unchanged card`);
+    assert.equal(await pageLabel(), "", `${name}: the grid page itself did not change`);
+    const listed = await panel.getByRole("tabpanel").getByRole("listitem").allInnerTexts();
+    for (const [id, text] of cards) assert.equal(listed.some((line) => line.includes(`Card ${id}\n`) && line.startsWith(text)), changed.has(id), `${name}: ${id} in the tab of this page`);
+
+    // The other tab, by keyboard: one row for each page and one for what has no page, whose names are plain text.
+    await tab(/^Trang này/).press("ArrowRight");
+    assert.equal(await tab(`Các trang có thay đổi · ${CONTENT.pages.length}`).getAttribute("aria-selected"), "true");
+    assert.equal(await tableRows.count(), CONTENT.pages.length + 2, `${name}: head, pages, no page`);
+    assert.match(await panel.getByRole("tabpanel").innerText(), /Xóa\s+News: <b>Tin cũ<\/b>/);
+
+    // Hidden: no mark is left; shown again: they are back.
+    await hide.click();
+    assert.match(await show.innerText(), new RegExp(`${CONTENT.pages.length + CONTENT.unplaced.length + CODE.length} thay đổi`));
+    assert.ok((await marks()).every(([, text]) => !text), `${name}: no mark while the HUD is hidden`);
+    await show.click();
+
+    // A card opened over the grid changes the URL without a load: its page is marked, and the tab follows.
+    const target = page.locator([...changed.keys()].map((id) => `[data-masonry-card="${id}"] > a`).join()).first();
+    const id = await target.evaluate((link) => link.parentElement.dataset.masonryCard);
+    // A new URL brings back the first tab, which also says that the HUD has seen the new page.
+    const leave = async (go) => { await tab(/^Các trang/).click(); await go(); await panel.getByRole("tab", { name: /^Trang này/, selected: true }).waitFor(); };
+    await leave(() => target.evaluate((link) => link.click()));
+    assert.equal(new URL(page.url()).pathname, `/advertising-products/p/${id}/`);
+    await panel.getByRole("tabpanel").getByRole("listitem").filter({ hasText: `Card ${id}` }).waitFor();
+    assert.equal(await pageLabel(), word[changed.get(id)], `${name}: the page of the card`);
+    await page.locator("[data-masonry-related-card]:visible").first().waitFor();
+    await assertMarks("the related cards");
+    await leave(() => page.goBack());
+    assert.equal(await pageLabel(), "", `${name}: back on the grid`);
+
+    // The open button goes to the page, where the panel shows the tab of that page.
+    await tab(/^Các trang/).click();
+    await panel.getByRole("link", { name: "Mở trang Trang: Giới thiệu" }).click();
+    await page.waitForURL("**/about/");
+    await panel.getByRole("tabpanel").getByRole("listitem").filter({ hasText: "Trang: Giới thiệu" }).waitFor();
+    assert.equal(await pageLabel(), "Sửa");
+    assert.equal(await horizontalOverflow(page), 0, `${name}: no sideways scroll`);
+    // A soft route leaves the mark behind.
+    await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready") && !document.documentElement.classList.contains("route-enter"));
+    await page.locator('a[href="/commercial/"]').first().evaluate((link) => link.click());
+    await tab("Trang này · 0").waitFor();
+    assert.equal(await pageLabel(), "", `${name}: soft route`);
+    // The grid of projects has the same marks.
+    await goto(page, "/projects/");
+    await page.locator("[data-masonry-card]").first().waitFor();
+    await tab(/^Trang này · [1-9]/).waitFor();
+    await assertMarks("the projects");
+    await assertHealthy(page, health);
+    await context.close();
+  }
+
   // R3: with the site's own scrolling on, at the top and in the pinned About journey, wheel, swipe and keys in the HUD move the
   // panel and never the page.
   for (const [name, viewport] of [["desktop", VIEWPORTS.desktop], ["phone", VIEWPORTS.phone]]) {
