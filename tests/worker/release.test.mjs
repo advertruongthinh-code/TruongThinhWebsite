@@ -160,7 +160,8 @@ test("GitHub errors are not sent again, except 429; a lost answer keeps the lock
     const { status } = await t.call("release", content);
     return [status, t.sent.length, t.setting("live_job") && JSON.parse(t.setting("live_job")).runId];
   };
-  assert.deepEqual(await tries(502), [502, 1, undefined], "GitHub may have started a run");
+  assert.deepEqual(await tries(500), [502, 1, undefined]);
+  for (const gateway of [502, 504]) assert.deepEqual(await tries(gateway), [202, 1, null], "GitHub may have started a run");
   assert.deepEqual(await tries(429, 200), [202, 2, 5]);
   assert.deepEqual(await tries(0), [202, 1, null]);
 });
