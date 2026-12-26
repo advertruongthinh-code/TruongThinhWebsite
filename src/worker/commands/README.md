@@ -10,17 +10,19 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 
 - Bản ghi: `list`, `get`, `create`, `save`, `trash`, `restore`, `purge` (owner), `reorder`, `context`.
 - Media: `upload-media` (upload), `update-media`, `media-list`, `media-file`, `media-original` (service), `retry-variant`.
-- Xuất bản: `build-status`, `rebuild`, `rollback` (owner), `resume-publish` (owner), `snapshot` (service, phân trang).
+- Xuất bản: `build-status`, `rebuild`, `release` (nhân viên chỉ `scope: "content"`, lệnh tự kiểm), `release-changes`, `rollback` (owner), `resume-publish` (owner), `snapshot` (service, phân trang).
 - Tài khoản và phiên: `whoami`, `account-list`, `account-add`, `account-update`, `account-delete` (đều owner), `account-signout` (`anyPlace`), `claim` và `presence` (`client`, `anyPlace`), `prefs-set`, `draft-put`, `draft-list`, `draft-delete`. `presence` nhận thêm `watch` (các bản ghi trang đang mở) và trả `editing` (người khác đang sửa, chỉ tên trước @) cùng `versions` ([cms-presence.md](../../../docs/designs/cms/cms-presence.md) R1).
 - Nhật ký: `audit-log`.
-- Export dùng lại: `account-add.ts:EMAIL`, `ROLES`; `build-status.ts:readDeployments`, `isStagingBehind`; `draft-put.ts:draftTarget`; `draft-delete.ts:dropDraft`; `reorder.ts:REORDER_TYPES`; `save.ts:writeStatements`, `prepare`; `snapshot.ts:PAGE_SIZE`, `LIVE_DATA_SQL`.
+- Export dùng lại: `account-add.ts:EMAIL`, `ROLES`; `build-status.ts:readMarkers`; `draft-put.ts:draftTarget`; `draft-delete.ts:dropDraft`; `reorder.ts:REORDER_TYPES`; `save.ts:writeStatements`, `prepare`; `snapshot.ts:PAGE_SIZE`, `LIVE_DATA_SQL`.
 
 ## Invariants
 
 - Lệnh không tự kiểm danh tính, Origin, giới hạn tần suất hay "một nơi soạn một tài khoản": router làm trước khi gọi `run`. Lệnh chỉ làm nghiệp vụ và ném `HttpError` để trả lỗi.
 - Ghi bản ghi là một batch D1 có điều kiện: các câu lệnh sau `UPDATE` đầu gắn `records.ts:guard` nên chỉ ghi khi `UPDATE` đó đã ghi (xem `save.ts:writeStatements`).
 - `save` và `draft-delete` có `draft` `{ rev, puts }` thì chỉ xóa đúng nháp mà trang biết; lệnh tới muộn không xóa nháp mới hơn.
-- Lệnh ghi bản ghi không gửi dispatch dựng site: chỉ đặt `build_wanted` (`dispatch.ts:wantBuildStatement`), Cron gửi workflow `ci.yml`. Ngoại lệ là dựng tay (`rebuild`, `resume-publish`); `rollback` gửi `rollback.yml`. Việc tạo variant ảnh/video (`dispatchVariants`, workflow `cms-variants.yml`) do `save`, `create`, `update-media`, `upload-media`, `retry-variant` gửi qua `ctx.waitUntil`.
+- Lệnh ghi bản ghi không gửi dispatch dựng site: chỉ đặt `build_wanted` (`dispatch.ts:wantBuildStatement`), Cron gửi workflow `ci.yml`. Ngoại lệ là dựng tay (`rebuild`, `resume-publish`); `rollback` gửi `rollback.yml`, `release` gửi `release.yml`.
+- `release` và `build-status` lấy lý do chặn từ cùng hàm `../release.ts:releaseBlock`. `settings.live_job` là khóa chung của mọi việc làm đổi site chính: lệnh chỉ ghi nó qua `../release.ts:startLiveJob` (câu có điều kiện "còn đúng giá trị đã đọc").
+- Việc tạo variant ảnh/video (`dispatchVariants`, workflow `cms-variants.yml`) do `save`, `create`, `update-media`, `upload-media`, `retry-variant` gửi qua `ctx.waitUntil`.
 - Lệnh `snapshot` đọc JSON dạng chuỗi và ghép lại, không parse, để nằm trong giới hạn CPU của Workers Free; `context` làm tương tự.
 - Thứ tự ghi tài khoản: `account-add`, `account-delete` và mở lại khóa trong `account-update` ghi Access policy trước, D1 sau; khóa trong `account-update` và `account-signout` ghi D1 trước rồi mới gọi Access (lỗi Access hoặc revoke được báo bằng `accessSynced: false` hoặc 502, xem đầu từng file).
 
@@ -28,7 +30,7 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 
 - Đọc và ghi D1 (`records`, `versions`, `variants`, `record_media`, `slug_history`, `settings`, `accounts`, `account_session`, `account_prefs`, `drafts`, `audit_log`).
 - `upload-media` ghi vào bucket R2 `MEDIA_ORIGINALS`; `media-file`, `media-original` đọc từ đó.
-- `account-*` gọi API Cloudflare Access; `rebuild`, `resume-publish`, `rollback`, `retry-variant` kích hoạt workflow GitHub Actions; `build-status` đọc dấu triển khai từ bucket `MEDIA_PUBLIC` (tiền tố `deploys/`) và các lần chạy CI từ GitHub.
+- `account-*` gọi API Cloudflare Access; `rebuild`, `resume-publish`, `rollback`, `release`, `retry-variant` kích hoạt workflow GitHub Actions; `build-status` đọc dấu từ bucket `MEDIA_PUBLIC` (tiền tố `deploys/`, `releases/`) và các lần chạy từ GitHub; `build-status`, `release`, `release-changes` đọc `build-info.json` của hai Worker site.
 
 ## Verification
 

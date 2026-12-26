@@ -74,7 +74,7 @@ test("a rollback pauses publishing, snapshot answers 423 and GitHub gets rollbac
   assert.equal(t.setting("publish_paused"), "1");
   assert.equal(t.calls.length, 1);
   assert.match(t.calls[0].url, /\/workflows\/rollback\.yml\/dispatches$/);
-  assert.equal(t.calls[0].body, `{"ref":"main","inputs":{"version_id":"${version(10)}"}}`);
+  assert.equal(t.calls[0].body, `{"ref":"main","inputs":{"version_id":"${version(10)}"},"return_run_details":true}`);
   await assert.rejects(COMMANDS.snapshot.run(new Request(`${ORIGIN}/api/admin/snapshot`), t.env, {}, { service: true }, new URL(`${ORIGIN}/api/admin/snapshot`)), (error) => error.status === 423);
   assert.deepEqual(t.audits(), [`rollback ${version(10)} ok`]);
 });
@@ -92,7 +92,7 @@ test("resume-publish clears the pause and dispatches a content build", async () 
   assert.deepEqual(await t.call("resume-publish", {}), { status: 200, body: { paused: false } });
   assert.equal(t.setting("publish_paused"), "0");
   assert.equal(t.calls.length, 1);
-  assert.equal(t.calls[0].body, '{"ref":"main","inputs":{"content":"true"}}');
+  assert.equal(t.calls[0].body, '{"ref":"main","inputs":{"content":"true"},"return_run_details":true}');
 });
 
 test("build-status lists the three latest rollback runs with five fields, or null when GitHub fails", async () => {

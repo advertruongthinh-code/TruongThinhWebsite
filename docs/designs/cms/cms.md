@@ -76,7 +76,8 @@ admin.
 | Khôi phục từ thùng rác | Có | Có |
 | Xóa hẳn: dọn thùng rác, hoặc xóa thẳng không qua thùng rác | Có | Không |
 | Trang tài khoản: thêm, xóa nhân viên, khóa, đá phiên người khác ([tài khoản CMS R2, R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) | Có | Không |
-| Phát hành bản staging lên site chính (owner 2026-11-22) | Có | Có |
+| Phát hành nội dung của staging lên site chính, trên code đang chạy (owner 2026-12-26) | Có | Có |
+| Phát hành cả nội dung và code của staging (owner 2026-12-26) | Có | Không |
 | Quay staging hoặc site chính về bản trước | Có | Không |
 | Xem nhật ký thao tác | Có | Chỉ thao tác của mình |
 
@@ -151,7 +152,7 @@ API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`
 | `account-add`, `account-update`, `account-delete` | Theo R2 (chỉ owner); xóa theo [tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản) | 403, 409 owner cuối, 409 `one-owner`, 409 `owner` |
 | `rollback`, `resume-publish` | Quay site về deployment trước; mở lại tự đăng (chỉ owner) | 403 |
 | `rebuild` | Dựng lại từ bản chụp hiện tại sau lần dựng lỗi | 409 khi đang tạm dừng tự đăng |
-| `release` | Đưa đúng bản staging đang chạy lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 409 khi staging chưa cập nhật xong, đã đổi, hoặc đang tạm dừng |
+| `release` | Đưa nội dung của staging, hoặc cả nội dung và code (chỉ owner), lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 403, 409 kèm mã lý do, 502, 503 |
 | `account-signout`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete` | Đá phiên, một nơi sửa, cài đặt và nháp theo [tài khoản CMS](cms-account.md); `presence` còn [báo người khác đang sửa](cms-presence.md) | 400 `client`, 403 `role`, 409 `moved`, 409 `stale` |
 | `reorder`, `retry-variant` | Xếp lại thứ tự bản ghi của một kiểu; gọi lại job biến thể lỗi | 409 danh sách đã đổi; 404 |
 

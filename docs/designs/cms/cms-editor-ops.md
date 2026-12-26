@@ -4,7 +4,12 @@ status: live
 source:
   - src/admin/ops/**
   - .github/workflows/release.yml
+  - src/worker/release.ts
+  - src/worker/changes.ts
+  - src/worker/commands/release.ts
+  - src/worker/commands/release-changes.ts
 tests:
+  - tests/worker/release.test.mjs
   - tests/admin/editor.e2e.mjs
   - tests/admin/accounts.e2e.mjs
 updated: 2026-12-26
@@ -30,9 +35,9 @@ Bên phải thanh trạng thái ở đáy editor ([editor R1](cms-editor.md#r1-k
 | Dòng | Giá trị | Nguồn (`build-status`) |
 | --- | --- | --- |
 | Staging | "Đã lên lúc <giờ>", "Đang dựng", "Đang chờ", "Lỗi: <lý do>", "Tạm dừng" | Run dựng gần nhất, dấu deployment mới nhất, `paused` |
-| Site chính | "Bản phát hành lúc <giờ>", thêm "· staging có thay đổi chưa phát hành" khi hai bên khác nhau | Dấu phát hành mới nhất so với dấu deployment mới nhất của staging |
+| Site chính | "Bản phát hành lúc <giờ>", thêm "· staging có thay đổi chưa phát hành" khi hai bên khác nhau | `live` so với `staging`: `build-info.json` của hai bản đang chạy. Dấu trong R2 chỉ là lịch sử: sau khi quay về bản trước, dấu mới nhất vẫn là bản lỗi |
 
-Staging "chậm hơn lần lưu cuối" (lần lưu `published` cuối mới hơn bản chụp của deployment đang chạy và đã quá 10 phút chưa được dựng) thì
+Staging "chậm hơn lần lưu cuối" (`stagingBehind`: gọi dựng bị lỗi, run dựng nội dung bị lỗi, hoặc run đã tạo quá 10 phút mà chưa xong) thì
 dòng Staging ghi thêm điều đó. Panel Trạng thái hiện đủ: 5 run dựng gần nhất kèm link sang GitHub, lý do lỗi của lần
 dựng hỏng (id bản ghi và trường lỗi khi validator chặn), nút "Dựng lại" (lệnh `rebuild`), danh sách bản ghi đang bị giữ
 lại vì media chưa xong (`held`), link "Mở staging". Editor hỏi lại `build-status` mỗi 15 giây khi tab đang mở và
@@ -48,40 +53,60 @@ Then thanh đáy ghi "Staging: Đã lên lúc <giờ>" và "Site chính: … · 
 
 ### R2. Phát hành lên site chính
 
-Lưu là lên staging ngay; người dùng xem staging thấy ổn thì bấm "Phát hành" để đưa đúng bản staging đang hiện lên site
-chính (owner 2026-11-22). Owner và nhân viên đều bấm được (owner 2026-11-22). Nút nằm trên thanh trên và trong panel
-Trạng thái, sáng khi đủ cả bốn điều kiện, không thì mờ kèm lý do:
+Lưu là lên staging ngay; người dùng xem staging thấy ổn thì bấm "Phát hành" (owner 2026-11-22). Nhân viên phát hành phần nội
+dung, owner phát hành được nội dung và cả code (owner 2026-12-26):
 
-| Điều kiện | Lý do ghi khi mờ |
-| --- | --- |
-| Staging đã lên bản mới nhất: không run dựng nào đang chờ, đang chạy, và không có lần lưu `published` nào mới hơn bản chụp đang chạy | "Chờ staging cập nhật xong" |
-| Run dựng gần nhất không lỗi | "Lần dựng gần nhất bị lỗi" |
-| Tự đăng không tạm dừng | "Đang tạm dừng sau khi quay về bản trước" |
-| Staging khác bản phát hành hiện tại | "Site chính đã là bản này" |
+| Kiểu (`scope`) | Ai bấm được | Lên site chính |
+| --- | --- | --- |
+| Nội dung (`content`) | Nhân viên và owner | Nội dung đang có trên staging, dựng bằng code site chính đang chạy. Code mới ở lại staging |
+| Nội dung và code (`all`) | Chỉ owner | Đúng bản staging đang hiện |
 
-Bấm nút mở hộp thoại xác nhận: giờ của bản staging, link "Mở staging", và danh sách thay đổi kể từ lần phát hành
-trước (các lệnh ghi thành công trong nhật ký sau thời điểm bản chụp của bản phát hành trước: tên bản ghi, lệnh,
-người, giờ; gộp theo bản ghi; quá 50 bản ghi thì ghi tổng số). Bấm "Phát hành lên site chính" gọi lệnh `release` với
-`commit` và `snapshotId` mà hộp thoại đang hiện.
+Nút nằm trên thanh trên và trong panel Trạng thái. Trường `releaseBlock` của `build-status` cho lý do chặn của từng kiểu,
+`null` thì nút sáng; nút mờ ghi lý do theo mã đầu tiên, cùng thứ tự với lệnh `release`:
+
+| Mã | Khi nào | Lý do ghi khi mờ |
+| --- | --- | --- |
+| `cms-not-live` | CMS chưa bật hẳn | "CMS chưa bật" |
+| `paused` | Tự đăng đang tạm dừng | "Đang tạm dừng sau khi quay về bản trước" |
+| `staging-unreadable` | Không đọc được bản staging đang chạy, hoặc bản đó chưa dựng từ CMS | "Chưa đọc được staging, thử lại sau" |
+| `staging-behind` | Một lần dựng nội dung đang chờ hoặc đang chạy. Lần đưa code lên staging không chặn: phát hành vẫn lấy đúng bản đang hiện | "Chờ staging cập nhật xong" |
+| `staging-failed` | Lần dựng nội dung gần nhất lỗi, và staging chưa có nội dung nào mới hơn lần đó | "Lần dựng gần nhất bị lỗi" |
+| `live-unreadable` | Chỉ kiểu nội dung: không đọc được bản site chính đang chạy | "Chưa đọc được site chính, thử lại sau" |
+| `already-released` | Site chính đang chạy đúng bản đích | Nội dung: "Site chính đã có nội dung mới nhất"; nội dung và code: "Site chính đã là bản này" |
+| `needs-code` | Chỉ kiểu nội dung: luật nội dung của hai bản khác nhau (`contract`, [dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)), hoặc site chính chưa từng dựng từ CMS | "Cần owner phát hành code mới trước" |
+| `release-running` | Một lần phát hành hoặc quay về của site chính chưa xong | "Đang phát hành" |
+
+Người khác lưu hoặc dựng lại liên tục, hay một run chờ máy quá lâu, có thể giữ nút của owner ở `staging-behind` hoặc `release-running`.
+Lối ra: hủy run ở link trong panel Trạng thái, hoặc khóa tài khoản đang bấm; mọi lần bấm đều có trong nhật ký.
+
+Bấm nút mở hộp thoại xác nhận: giờ của bản staging, link "Mở staging", và danh sách thay đổi từ lệnh `release-changes`
+([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging): nhãn Mới, Sửa, Xóa, tên bản ghi, người, giờ; gộp theo bản
+ghi; quá 50 bản ghi thì ghi tổng số). Hai bản khác code (`codeChanged`) thì hộp thoại ghi thêm "Kèm code mới của site" với kiểu
+nội dung và code, và "Code mới chưa lên lần này, trang có thể trông hơi khác staging" với kiểu nội dung. `since` trống thì ghi
+đây là lần phát hành đầu tiên từ CMS. Danh sách rỗng mà hai bản vẫn khác nhau thì ghi "Có thay đổi thứ tự hoặc ảnh vừa xử lý
+xong, danh sách này không hiện". Bấm "Phát hành lên site chính" gọi lệnh `release` với `scope`, và `commit`, `snapshotId` của bản
+staging mà hộp thoại đang hiện.
 
 Hợp đồng của `release`, để cùng đầu vào luôn cho cùng kết quả:
 
-1. Worker so `commit`, `snapshotId` nhận được với dấu deployment mới nhất của staging; khác thì 409 `staging-changed`,
-   không gọi gì. Còn run dựng đang chờ hoặc tự đăng đang tạm dừng thì 409 `staging-behind`, `paused`.
-2. Khớp thì Worker ghi nhật ký và gọi `workflow_dispatch` của `release.yml` với hai input đó; trả 202.
+1. Worker kiểm theo thứ tự bảng trên, dừng ở mã đầu tiên và không gọi gì; `staging-changed` (`snapshotId` khác bản staging
+   đang chạy, với kiểu nội dung và code thì cả `commit`) kiểm ngay sau `staging-unreadable`. Mã trả về và khóa chống bấm hai lần
+   ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin).
+2. Qua hết thì Worker ghi nhật ký và gọi `workflow_dispatch` của `release.yml` với `commit` của bản đích (Worker tự tính, người
+   gọi không chọn được) và `snapshotId`; trả 202.
 3. `release.yml` checkout đúng `commit`, lấy bản chụp, tính `snapshotId`. Khác input (có người vừa lưu) thì dừng trước
    khi build, site chính giữ bản cũ, run ghi `snapshot changed`. Bằng thì chạy đúng các bước kiểm và build của staging
    rồi deploy đích `production`, và ghi dấu phát hành `releases/<khóa>.json` cùng dạng dấu deployment.
 4. Hai lần `release` với cùng `commit` và `snapshotId` cho cùng một site; lần thứ hai bị chặn ở điều kiện thứ tư,
    Worker cũng trả 409 `already-released`.
 5. Phát hành dựng lại từ cùng `commit` và `snapshotId`, không chép bản dựng của staging: trang HTML giống staging,
-   riêng chỉ mục tìm kiếm có thể khác vì được dựng lại.
+   riêng chỉ mục tìm kiếm (được dựng lại), HUD staging, sản phẩm test và `build-info.json` khác nhau.
 
 Trước khi CMS bật hẳn, staging còn dựng từ repo nên nút mờ kèm "CMS chưa bật" và `release` trả 409 `cms-not-live`.
 
-Sau khi bấm, hộp thoại đổi thành tiến độ: "Đang phát hành" rồi "Đã lên site chính lúc <giờ>" kèm link mở site, hoặc
-"Phát hành lỗi: <lý do>" kèm "Thử lại". Lý do `snapshot changed` ghi là "Nội dung vừa có thay đổi mới. Chờ staging cập
-nhật rồi phát hành lại." Từ khi CMS bật hẳn, mọi lần phát hành, kể cả phát hành code mới, đi qua lệnh này; `release.yml`
+Sau khi bấm, hộp thoại đổi thành tiến độ theo `liveJob` của `build-status`: "Đang phát hành" (`running`) rồi "Đã lên site chính
+lúc <giờ>" (`done`) kèm link mở site, hoặc "Phát hành lỗi: <lý do>" (`failed`) kèm "Thử lại". Lý do `snapshot-changed` ghi là "Nội dung vừa có thay đổi mới. Chờ staging cập
+nhật rồi phát hành lại." Lý do `build` ghi là "Dựng hoặc deploy lỗi, thử lại; vẫn lỗi thì báo owner", vì bước lỗi có thể chỉ là mạng. Từ khi CMS bật hẳn, mọi lần phát hành, kể cả phát hành code mới, đi qua lệnh này; `release.yml`
 không còn chạy không kèm input.
 
 ```gherkin
@@ -91,6 +116,9 @@ Then nhật ký ghi lệnh release kèm email nhân viên, site chính có bài 
 Given hộp thoại xác nhận đang mở, một người khác vừa lưu một bài
 When bấm "Phát hành lên site chính"
 Then lệnh trả 409 hoặc run dừng với "snapshot changed"; site chính không đổi; hộp thoại ghi chờ staging cập nhật
+Given staging có cả code mới lẫn nội dung mới, luật nội dung của hai bản như nhau
+When nhân viên phát hành
+Then site chính có nội dung mới trên code cũ, code mới ở lại staging, nút của owner vẫn sáng
 ```
 
 ### R3. Quay về bản trước
@@ -186,7 +214,7 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 | --- | --- | --- |
 | File | `src/admin/ops/accounts.js` (Tài khoản); Trạng thái, Thùng rác, Nhật ký chưa có code | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
-| Workflow | `release.yml` (phần 2 thêm input `commit`, `snapshot_id`); `rollback.yml` với input `version_id` (chỉ staging) | R2, R3 |
+| Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id` (chỉ staging) | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
 
 ## UI
@@ -199,7 +227,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | R | Test hoặc command |
 | --- | --- |
 | R1, R7 | cần: e2e dải trạng thái đổi theo `build-status` giả; cảnh báo theo vai trò |
-| R2 | cần: đơn vị lệnh `release` (khớp dấu, 409 từng lý do, nhật ký); test workflow dừng khi `snapshotId` khác; một lần phát hành thật ở task bật hẳn |
+| R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; cần: e2e hộp thoại; một lần phát hành thật ở task bật hẳn |
 | R3 | cần: đơn vị `rollback` hai đích; diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
 | R4, R5 | cần: e2e thùng rác (khôi phục, xóa hẳn gõ tên), nhật ký theo vai trò |
@@ -209,7 +237,8 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 - Chưa code: lệnh và panel báo cáo tìm kiếm, theo spec con [Số liệu tìm kiếm trong CMS](cms-insights.md).
 - Chưa code, theo [HUD staging](cms-staging-hud.md): bản staging khác bản site chính thêm ở thẻ nạp HUD và
   `staging-diff.json` (R2 bước 5); hộp thoại Phát
-  hành và panel So sánh dùng chung hàm `changesSince`. Làm cùng lệnh Phát hành ([#1552](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1552)).
+  hành và panel So sánh dùng chung hàm `changesSince` (`src/worker/changes.ts`, đã có). Nút, hộp thoại và panel làm ở [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
 - Phát hành và rollback site chính chạm Cloudflare: task của phần 2 chạy sau gate owner duyệt như mọi task deploy.
+- [#1858](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1858) muốn GitHub đòi owner duyệt mọi lần deploy site chính. Đặt cho cả lần phát hành từ CMS thì nhân viên bấm xong vẫn phải chờ owner duyệt trên GitHub, trái R2 (owner 2026-12-26); chốt ở card đó trước khi CMS bật hẳn.
 - Tới khi CMS bật hẳn, site chính vẫn phát hành bằng "ok phát hành" theo [phát hành tĩnh](../shared/static-release.md).
-- `release.yml` đã nhận `commit`, `snapshot_id` của R2, ghi dấu phát hành và gọi dựng lại staging ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)); lệnh `release` của Worker chưa có.
+- `release.yml` đã nhận `commit`, `snapshot_id` của R2, ghi dấu phát hành và gọi dựng lại staging ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)); lệnh `release`, `release-changes` và trạng thái phát hành của `build-status` đã có, chưa có giao diện.

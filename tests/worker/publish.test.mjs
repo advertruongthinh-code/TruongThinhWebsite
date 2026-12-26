@@ -68,7 +68,7 @@ test("a save never calls GitHub; the next cron minute dispatches ci.yml once wit
   await cron("10:06");
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /\/workflows\/ci\.yml\/dispatches$/);
-  assert.equal(calls[0].body, '{"ref":"main","inputs":{"content":"true"}}');
+  assert.equal(calls[0].body, '{"ref":"main","inputs":{"content":"true"},"return_run_details":true}');
   assert.equal(calls[0].headers["User-Agent"], "tt-cms");
   await cron("10:07");
   assert.equal(calls.length, 1, "nothing new: no second dispatch");

@@ -5,6 +5,9 @@ export interface Env {
   MEDIA_ORIGINALS: R2Bucket;
   MEDIA_PUBLIC: R2Bucket;
   ASSETS: Fetcher;
+  // The two site Workers, read by release.ts; `pnpm cms:dev` has neither.
+  SITE_STAGING?: Fetcher;
+  SITE_LIVE?: Fetcher;
   ADMIN_WRITE_LIMIT: RateLimit;
   ADMIN_UPLOAD_LIMIT: RateLimit;
   // [vars]
