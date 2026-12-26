@@ -163,9 +163,11 @@
 .dv-view.is-short.is-before.is-wide > * { right: 0; }
 .dv-view.is-short.is-before:not(.is-wide) > * { bottom: 0; }
 .dv-render-overlay.is-short { clip-path: var(--cut) !important; opacity: var(--fade); }
-.dock-red, .dock-pill { position: fixed; z-index: 1002; opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.dock-red, .dock-pill { position: fixed; z-index: 1002; opacity: 0; pointer-events: none; }
 .dock-red { background: var(--danger-fill); }
 .dock-red.is-hiding { opacity: 0.1; }
+/* They fade in and go at once: fading out, they would stay behind while the area moves on. */
+.is-hiding:is(.dock-red, .dock-pill) { transition: opacity 120ms ease-out; }
 .dock-pill { padding: 2px 8px; border-radius: 999px; background: var(--danger-fill); color: var(--on-danger-fill); font: var(--type-body); white-space: nowrap; }
 .dock-pill.is-hiding { opacity: 1; }
 
@@ -202,6 +204,6 @@
   .dock-pill { border: 1px solid; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock-red, .dock-pill { transition: none; }
+  .is-hiding:is(.dock-red, .dock-pill) { transition: none; }
   .dockview-theme-tt, .dockview-theme-tt .dv-drop-target, .dockview-theme-tt .dv-drop-target-container { --dv-transition-duration: 0ms; }
 }

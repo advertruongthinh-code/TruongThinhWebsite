@@ -174,14 +174,18 @@ function show(loading = false) {
     root.dataset[edge] = loading || edge === "left" || groupsOf(edge).length ? edges[edge].state : "none";
   }
 }
-/** Both docks at the size they have now. The workspace takes its size from the group around it: Dockview moves the element a frame
-    later, and a size that comes late would look like a change of the user. */
-function layOut() {
-  const box = root.querySelector<HTMLElement>(".dock-outer")!;
-  const resize = (dock: DockviewApi, width: number, height: number) => { if (dock.width !== width || dock.height !== height) dock.layout(width, height); };
-  resize(outer, box.clientWidth, box.clientHeight);
+const resize = (dock: DockviewApi, width: number, height: number) => { if (dock.width !== width || dock.height !== height) dock.layout(width, height); };
+/** The workspace takes its size from the group around it: Dockview moves the element a frame later, and a size that comes late would
+    look like a change of the user. */
+function layOutInner() {
   const { width, height } = centre()!.api;
   resize(inner, width, height - (edges.bottom.state === "strip" && groupsOf("bottom").length ? BOTTOM_STRIP : 0));
+}
+/** Both docks at the size they have now. */
+function layOut() {
+  const box = root.querySelector<HTMLElement>(".dock-outer")!;
+  resize(outer, box.clientWidth, box.clientHeight);
+  layOutInner();
 }
 function setEdge(edge: Edge, next: EdgeState) {
   rest();
@@ -488,7 +492,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   };
   sashes = [
     dragToHide(box, outer, {
-      start, settled,
+      start, settled, moved: layOutInner, // at once: left to its observer, the page in the workspace trails the sash by a frame
       min: (group, wide) => {
         const edge = edgeOf(group);
         if (!edge) return wide ? Math.min(least().width, group.api.width) : Math.min(least().height, group.api.height);
@@ -513,7 +517,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
       },
     }, signal),
     dragToHide(workspace, inner, {
-      start, settled,
+      start, settled, moved: () => {},
       min: (_, wide) => (wide ? WORKSPACE_MIN.width : WORKSPACE_MIN.height),
       max: () => Infinity,
       canHide: () => true,

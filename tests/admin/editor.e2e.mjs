@@ -428,7 +428,7 @@ try {
   await drag(page, edgeTab(page, "Nháp"), { x: 1200, y: 800 });
   assert.equal((await edgesOf(page)).filter((line) => line.startsWith("right")).length, 1);
   await shot(page, "13-chia-mep");
-  // Between two groups: under 120px it fades and springs back, at 40% of it the group joins the other one.
+  // Between two groups: under 120px it fades and springs back, at half of it the group joins the other one.
   const between = async (height) => {
     const { bottom } = await boxOf(page, "left", 1);
     const { top } = await boxOf(page, "left", 1);
@@ -448,14 +448,12 @@ try {
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "the hidden group's tab joins the group above");
 
-  // R5, R15 with the numbers: 40% of 200px arms, 20px more disarms, an early release springs back to 200px.
-  await sash(page, "left", [52 + 81]);
+  // R5, R15 with the numbers: half of 200px arms, one pixel more disarms, an early release springs back to 200px.
+  await sash(page, "left", [52 + 101]);
   assert.equal(await hiding(page), 0);
-  await page.mouse.move(52 + 80, 450);
-  assert.equal(await hiding(page), 1, "armed at 80px");
-  await shot(page, "14-sap-an");
   await page.mouse.move(52 + 100, 450);
-  assert.equal(await hiding(page), 1, "still armed 20px above");
+  assert.equal(await hiding(page), 1, "armed at 100px");
+  await shot(page, "14-sap-an");
   await page.mouse.move(52 + 101, 450);
   assert.equal(await hiding(page), 0, "disarmed past that");
   await page.mouse.up();
@@ -511,8 +509,8 @@ try {
   await page.keyboard.press("Enter");
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "Enter on the icon opens the edge");
-  await sash(page, "right", [1388 - 112]);
-  assert.equal(await hiding(page), 1, "the right edge arms at 40% of 280px");
+  await sash(page, "right", [1388 - 140]);
+  assert.equal(await hiding(page), 1, "the right edge arms at half of 280px");
   await page.mouse.up();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`right[dải]: ${RIGHT}`));
@@ -524,8 +522,8 @@ try {
   assert.ok((await layoutOf(page)).includes(`bottom[dải]: ${BOTTOM}`), "the open tab closes the bottom edge");
   await page.keyboard.press("Control+j");
   await settled(page);
-  await sash(page, "bottom", [900 - 48]);
-  assert.equal(await hiding(page), 1, "the bottom edge arms at 40% of 120px");
+  await sash(page, "bottom", [900 - 60]);
+  assert.equal(await hiding(page), 1, "the bottom edge arms at half of 120px");
   await page.mouse.up();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`bottom[dải]: ${BOTTOM}`));
@@ -720,8 +718,45 @@ try {
       await press("Control+b");
       await edgeIs("left", "open", 280);
     },
+    // R15: the red and its word never lie where the area is not, on the way in, back out, or after the release.
+    "the red keeps to the area": async () => {
+      await press("Control+j");
+      for (const [edge, to, back] of [["left", 80, 330], ["right", 1360, 1010], ["bottom", 880, 660]]) {
+        await sash(page, edge, []);
+        await page.evaluate((name) => {
+          const { document, requestAnimationFrame, getComputedStyle } = globalThis;
+          const area = document.querySelector(`.dv-groupview[data-edge="${name}"]`).closest(".dv-view");
+          globalThis.redSeen = 0;
+          globalThis.redAway = [];
+          const look = () => {
+            const at = area.getBoundingClientRect();
+            for (const node of document.querySelectorAll(".dock-red, .dock-pill")) {
+              if (getComputedStyle(node).opacity === "0") continue;
+              const box = node.getBoundingClientRect();
+              const off = node.matches(".dock-red") ? ["left", "top", "right", "bottom"].some((side) => Math.abs(box[side] - at[side]) > 1) : box.top < at.top - 24 || box.left < at.left - 48;
+              globalThis.redSeen += 1;
+              if (off || !area.isConnected) globalThis.redAway.push([node.className, box.left, box.top, at.left, at.top]);
+            }
+            globalThis.redFrame = requestAnimationFrame(look);
+          };
+          look();
+        }, edge);
+        const move = (at) => page.mouse.move(...(edge === "bottom" ? [700, at] : [at, 450]), { steps: 20 });
+        await move(to);
+        await move(back);
+        await move(to);
+        await page.mouse.up();
+        await settled(page);
+        const { seen, away } = await page.evaluate(() => {
+          globalThis.cancelAnimationFrame(globalThis.redFrame);
+          return { seen: globalThis.redSeen, away: globalThis.redAway };
+        });
+        assert.ok(seen > 0, `${edge}: the red was there`);
+        assert.deepEqual(away, [], edge);
+      }
+    },
     "a key during the spring back": async () => {
-      await sash(page, "left", [150]);
+      await sash(page, "left", [180]);
       await page.mouse.up();
       await press("Control+b");
       await edgeIs("left", "strip");
@@ -755,7 +790,7 @@ try {
       }
     },
     "a second press during the spring back takes the sash": async () => {
-      await sash(page, "left", [150]);
+      await sash(page, "left", [180]);
       await page.mouse.up();
       await page.evaluate(() => {
         const node = globalThis.document.querySelector('.dv-sash[aria-label^="Đổi cỡ Nội dung"]');
@@ -967,7 +1002,7 @@ try {
       await edgeIs("left", "open", 280);
     },
     "a window resize while a sash springs back keeps the step": async () => {
-      await sash(page, "left", [150]);
+      await sash(page, "left", [180]);
       await page.evaluate(() => globalThis.addEventListener("mouseup", () => setTimeout(() => globalThis.dispatchEvent(new globalThis.Event("resize")), 50), { once: true }));
       await page.mouse.up();
       await page.waitForTimeout(800);

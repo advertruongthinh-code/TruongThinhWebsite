@@ -68,9 +68,8 @@ test("edge states: the key returns to the closed state chosen last (R5)", () => 
   assert.equal(toggleEdge(toggleEdge({ state: "strip", closed: "off" })).state, "off");
 });
 
-test("drag to hide: armed from 40% of the minimum, released 20px above it, content fades to 0.1 (R15)", () => {
-  assert.deepEqual([isHiding(80, 200, false), isHiding(81, 200, false)], [true, false]);
-  assert.deepEqual([isHiding(100, 200, true), isHiding(101, 200, true)], [true, false]);
+test("drag to hide: armed from half of the minimum, both ways, content fades to 0.1 (R15)", () => {
+  assert.deepEqual([isHiding(100, 200), isHiding(101, 200)], [true, false]);
   assert.deepEqual([fade(300, 200), fade(200, 200), fade(0, 200)], [1, 1, 0.1]);
   assert.ok(Math.abs(fade(100, 200) - 0.45) < 1e-9);
 });
