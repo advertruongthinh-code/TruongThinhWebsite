@@ -1,17 +1,19 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/trash (CMS plan P1, Q9, Q10): moves a list record to the trash after the cross-record checks.
 import { ID, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
 import { contentRevStatement, FIXED_TYPES, guard, referencedBy, trashRefusal } from "../records.ts";
+import type { Command } from "../command.ts";
+import type { RecordType } from "../../cms/contract.ts";
+import type { RecordRow } from "../rows.ts";
 
 export default {
   method: "POST",
-  async run(request, env, ctx, actor) {
-    const { type, id } = await readJson(request);
+  async run(request, env, _ctx, actor) {
+    const { type, id } = await readJson<{ type: RecordType; id: unknown }>(request);
     if (!OPEN_TYPES.includes(type) || FIXED_TYPES.includes(type) || typeof id !== "string" || !ID.test(id)) throw new HttpError(400, { error: "shape" });
     const target = { type, id };
-    const row = await env.DB.prepare("SELECT status, json_extract(data, '$.page') AS page FROM records WHERE type = ? AND id = ?").bind(type, id).first();
+    const row = await env.DB.prepare("SELECT status, json_extract(data, '$.page') AS page FROM records WHERE type = ? AND id = ?").bind(type, id).first<Pick<RecordRow, "status"> & { page: string | null }>();
     if (!row || row.status === "trashed") throw new HttpError(404, { error: "not-found" }, target);
     await trashRefusal(env, type, id, row, target);
     const writeId = crypto.randomUUID();
@@ -27,4 +29,4 @@ export default {
     if (update.meta.changes === 0) throw new HttpError(404, { error: "not-found" }, target);
     return json({ status: "trashed", referencedBy: await referencedBy(env, type, id) });
   },
-};
+} satisfies Command;

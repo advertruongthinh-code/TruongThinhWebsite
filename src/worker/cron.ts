@@ -1,4 +1,3 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // One Cron Trigger "* * * * *" (CMS plan Q11). runCron picks the jobs by the UTC hour and minute of event.scheduledTime:
 // | UTC minute | Job                                                       |
 // | every      | flushBuild (Q8): cron_at heartbeat; except daily job minutes, the wanted content build (a failed dispatch retries at minutes divisible by 5) and settleVariants (P3) |
@@ -13,12 +12,14 @@ import { exportDatabase, exportIfMissing, pruneBackups } from "./backup.ts";
 import { flushBuild } from "./dispatch.ts";
 import { retryRevokes } from "./session.ts";
 import { settleVariants } from "./variants.ts";
+import type { Ctx, Env } from "./env.ts";
 
-const DAILY = { "18:00": [exportDatabase], "18:05": [pruneBackups, checkAccessDrift] }; // later tasks add entries
-const jobsAt = (time) => DAILY[time] ?? (time.endsWith(":33") ? [exportIfMissing] : null);
+type Job = (env: Env) => Promise<void>;
+const DAILY: Record<string, Job[]> = { "18:00": [exportDatabase], "18:05": [pruneBackups, checkAccessDrift] }; // later tasks add entries
+const jobsAt = (time: string) => DAILY[time] ?? (time.endsWith(":33") ? [exportIfMissing] : null);
 
 // Awaited rather than handed to waitUntil, so the invocation stays alive for the whole export poll.
-export async function runCron(event, env, ctx) {
+export async function runCron(event: Pick<ScheduledController, "scheduledTime">, env: Env, ctx: Ctx) {
   const scheduled = new Date(event.scheduledTime);
   const time = scheduled.toISOString().slice(11, 16);
   // A daily job minute skips settleVariants and the build dispatch, so the export's fetches and the R2 reads never share one invocation's limits.

@@ -1,7 +1,8 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // GET /api/admin/audit-log?cursor=&email=&command= (CMS plan P1, Q9; part 2 K11): newest first, 100 rows a page.
 // Staff always see only their own rows: their email filter is forced, whatever the query says.
 import { HttpError, json } from "../http.ts";
+import type { Command } from "../command.ts";
+import type { AuditRow } from "../rows.ts";
 
 const PAGE = 100;
 
@@ -19,8 +20,8 @@ export default {
     const { results } = await env.DB
       .prepare(`SELECT seq, at, email, command, type, id, result FROM audit_log WHERE seq < ?${filters.map(([sql]) => ` AND ${sql}`).join("")} ORDER BY seq DESC LIMIT ?`)
       .bind(before, ...filters.map(([, value]) => value), PAGE + 1)
-      .all();
+      .all<AuditRow>();
     const rows = results.slice(0, PAGE);
-    return json({ items: rows, next: results.length > PAGE ? String(rows.at(-1).seq) : null });
+    return json({ items: rows, next: results.length > PAGE ? String(rows.at(-1)!.seq) : null });
   },
-};
+} satisfies Command;

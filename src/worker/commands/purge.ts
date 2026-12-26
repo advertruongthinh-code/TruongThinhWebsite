@@ -1,19 +1,21 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/purge (CMS plan P1, Q9; cms.md R5): owner only, deletes a record for good, from the trash or directly.
 // A record still live goes through the same cross-record rules as trash. R2 objects stay for P8.
 import { ID, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.ts";
 import { HttpError, json, readJson } from "../http.ts";
 import { FIXED_TYPES, referencedBy, trashRefusal } from "../records.ts";
+import type { Command } from "../command.ts";
+import type { RecordType } from "../../cms/contract.ts";
+import type { RecordRow } from "../rows.ts";
 
 export default {
   method: "POST",
   owner: true,
-  async run(request, env, ctx, actor) {
-    const { type, id, confirm } = await readJson(request);
+  async run(request, env, _ctx, actor) {
+    const { type, id, confirm } = await readJson<{ type: RecordType; id: unknown; confirm?: unknown }>(request);
     if (!OPEN_TYPES.includes(type) || FIXED_TYPES.includes(type) || typeof id !== "string" || !ID.test(id)) throw new HttpError(400, { error: "shape" });
     const target = { type, id };
-    const row = await env.DB.prepare("SELECT status, version, name, data, json_extract(data, '$.page') AS page FROM records WHERE type = ? AND id = ?").bind(type, id).first();
+    const row = await env.DB.prepare("SELECT status, version, name, data, json_extract(data, '$.page') AS page FROM records WHERE type = ? AND id = ?").bind(type, id).first<Pick<RecordRow, "status" | "version" | "name" | "data"> & { page: string | null }>();
     if (!row) throw new HttpError(404, { error: "not-found" }, target);
     if (confirm !== row.name) throw new HttpError(400, { error: "confirm" }, target);
     if (row.status !== "trashed" || type === "media") await trashRefusal(env, type, id, row, target);
@@ -30,4 +32,4 @@ export default {
     if (deleted.meta.changes !== 1) throw new HttpError(409, { error: "changed" }, target);
     return json({ referencedBy: await referencedBy(env, type, id) });
   },
-};
+} satisfies Command;

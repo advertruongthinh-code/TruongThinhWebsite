@@ -22,7 +22,8 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 - `auth.ts`: `requireActor`, `verifyAccessJwt`, `hasAllowedOrigin`, `bootstrapOwner` (chèn owner đầu tiên khi `accounts` còn trống).
 - `access.ts`: `readPolicyEmails`, `writePolicyEmails`, `addPolicyEmail`, `removePolicyEmail`, `revokeUser`, `checkAccessDrift` (đồng bộ chính sách Access với bảng `accounts`).
 - `session.ts`: `clientOf`, `alive`, `activeOf`, `readSession`, `retryRevokes`, `LEASE_SECONDS`.
-- `http.ts`: `json`, `HttpError`, `readJson`, `isPlainObject`, `auditStatement`.
+- `http.ts`: `json`, `HttpError`, `readJson`, `isPlainObject`, `auditStatement`; kiểu `Target`, `Guard`.
+- Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột của từng bảng D1).
 - `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`.
 - `media.ts`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`.
 - `dispatch.ts`: `dispatchWorkflow`, `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
@@ -30,10 +31,12 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 - `backup.ts`: `exportDatabase`, `exportIfMissing`, `pruneBackups`, `latestBackupAt`; bản dump nằm dưới `backups/d1/` của `MEDIA_ORIGINALS`.
 - `cron.ts:runCron`: một trigger `* * * * *`; các việc hằng ngày chọn theo giờ UTC (bảng ở đầu file).
 
-Cấu hình đọc từ `env`: binding trong `wrangler.toml` (`DB`, `MEDIA_ORIGINALS`, `MEDIA_PUBLIC`, `ASSETS`, hai `ratelimits`), biến `[vars]` (`D1_DATABASE_ID`, `ACCESS_POLICY_ID`, `ADMIN_ORIGIN`, `STAGING_ORIGIN_PUBLIC`) và secret (`ACCESS_AUD`, `ACCESS_SERVICE_AUD`, `ACCESS_TEAM_DOMAIN`, `ACCESS_API_TOKEN`, `SERVICE_TOKEN_CLIENT_ID`, `CF_ACCOUNT_ID`, `D1_EXPORT_TOKEN`, `GITHUB_ACTIONS_TOKEN`, `CMS_BOOTSTRAP_OWNER`). `CMS_LOCAL_ADMIN_EMAIL` chỉ dùng cho `pnpm cms:dev` trên host loopback.
+Cấu hình đọc từ `env`, kiểu khai một lần ở `env.ts`: binding trong `wrangler.toml` (`DB`, `MEDIA_ORIGINALS`, `MEDIA_PUBLIC`, `ASSETS`, hai `ratelimits`), biến `[vars]` (`D1_DATABASE_ID`, `ACCESS_POLICY_ID`, `ADMIN_ORIGIN`, `STAGING_ORIGIN_PUBLIC`) và secret (`ACCESS_AUD`, `ACCESS_SERVICE_AUD`, `ACCESS_TEAM_DOMAIN`, `ACCESS_API_TOKEN`, `SERVICE_TOKEN_CLIENT_ID`, `CF_ACCOUNT_ID`, `D1_EXPORT_TOKEN`, `GITHUB_ACTIONS_TOKEN`, `CMS_BOOTSTRAP_OWNER`). `CMS_LOCAL_ADMIN_EMAIL` chỉ dùng cho `pnpm cms:dev` trên host loopback.
 
 Invariants của lớp này:
 
+- Thêm binding, biến hay secret thì thêm vào `env.ts`; migration thêm cột thì thêm vào `rows.ts`. Hai file này chỉ khai kiểu, TypeScript không tự so với `wrangler.toml` hay D1.
+- Body từ `readJson<T>` chưa được kiểm: trường nào lệnh tự kiểm bằng `typeof`, `isPlainObject` thì khai `unknown` để `tsc` bắt lỗi quên kiểm.
 - Mọi lệnh không phải GET bị router từ chối đều ghi một dòng `audit_log`, trừ 429 của lệnh `quiet` và 401 của phiên đã bị đăng xuất; dòng audit khi thành công do từng lệnh tự ghi.
 - Lệnh service (`snapshot`, `media-original`) chỉ nhận service token qua GET; người dùng không gọi được, và ngược lại.
 - Dump D1 chứa email tài khoản: mọi handler hoặc việc dọn dẹp trên `MEDIA_ORIGINALS` phải tránh khóa `backups/`, không phục vụ hay xóa chúng.

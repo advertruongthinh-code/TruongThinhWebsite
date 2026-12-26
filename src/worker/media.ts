@@ -1,19 +1,20 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // Media helpers of the admin Worker (CMS plan P2, Q6, Q9): upload limits, ids, byte sniffing, alt patching, original delivery.
 import { ID } from "../cms/contract.ts";
 import { isLegacy, mediaRefs } from "../cms/media-ref.ts";
 import { HttpError } from "./http.ts";
+import type { Media, RecordData, RecordType } from "../cms/contract.ts";
+import type { Env } from "./env.ts";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 95_000_000;
-export const IMAGE_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
+export const IMAGE_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
 
-export const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-const ascii = (head, from, to) => String.fromCharCode(...head.subarray(from, to));
-const startsWith = (head, bytes) => bytes.every((byte, index) => head[index] === byte);
+export const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+const ascii = (head: Uint8Array, from: number, to: number) => String.fromCharCode(...head.subarray(from, to));
+const startsWith = (head: Uint8Array, bytes: number[]) => bytes.every((byte, index) => head[index] === byte);
 
 // Checks the first 32 bytes against the declared type (cms-content R3).
-export function sniff(head, ext) {
+export function sniff(head: Uint8Array, ext: string) {
   if (ext === "jpg") return startsWith(head, [0xff, 0xd8, 0xff]);
   if (ext === "png") return startsWith(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   if (ext === "webp") return ascii(head, 0, 4) === "RIFF" && ascii(head, 8, 12) === "WEBP";
@@ -24,8 +25,8 @@ export function sniff(head, ext) {
 }
 
 // Smallest two-digit number from 01 not yet used by `<slugBase>-NN`; trashed records keep their id.
-export async function nextMediaId(env, slugBase) {
-  const { results } = await env.DB.prepare("SELECT id FROM records WHERE type = 'media' AND id LIKE ?").bind(`${slugBase}-%`).all();
+export async function nextMediaId(env: Env, slugBase: string) {
+  const { results } = await env.DB.prepare("SELECT id FROM records WHERE type = 'media' AND id LIKE ?").bind(`${slugBase}-%`).all<{ id: string }>();
   const taken = new Set(results.map((row) => row.id));
   for (let n = 1; n <= 99; n++) {
     const id = `${slugBase}-${String(n).padStart(2, "0")}`;
@@ -35,23 +36,23 @@ export async function nextMediaId(env, slugBase) {
 }
 
 // Copy of a record's data with the alts of every placement of `mediaId` replaced; seeded legacySrc placements keep theirs.
-export function patchAlt(type, data, mediaId, altVi, altEn) {
+export function patchAlt(type: RecordType, data: RecordData, mediaId: string, altVi: string, altEn: string) {
   const copy = structuredClone(data);
   for (const ref of mediaRefs(type, copy)) if (ref.mediaId === mediaId && !isLegacy(ref)) Object.assign(ref, { altVi, altEn });
   return copy;
 }
 
-export const readId = (url) => {
+export const readId = (url: URL) => {
   const id = url.searchParams.get("id") ?? "";
   if (!ID.test(id)) throw new HttpError(400, { error: "query" });
   return id;
 };
 
 // Serves the private original of an `r2` media (honours Range); `onRepo(data)` answers a `repo` media. Only `originals/` keys are read.
-export async function originalResponse(request, env, id, extraHeaders, onRepo) {
-  const row = await env.DB.prepare("SELECT data FROM records WHERE type = 'media' AND id = ?").bind(id).first();
+export async function originalResponse(request: Request, env: Env, id: string, extraHeaders: Record<string, string>, onRepo: (data: Media) => Response) {
+  const row = await env.DB.prepare("SELECT data FROM records WHERE type = 'media' AND id = ?").bind(id).first<{ data: string }>();
   if (!row) throw new HttpError(404, { error: "not-found" });
-  const data = JSON.parse(row.data);
+  const data: Media = JSON.parse(row.data);
   if (data.source !== "r2") return onRepo(data);
   if (typeof data.originalKey !== "string" || !data.originalKey.startsWith("originals/")) throw new HttpError(404, { error: "not-found" });
   const head = await env.MEDIA_ORIGINALS.head(data.originalKey);
