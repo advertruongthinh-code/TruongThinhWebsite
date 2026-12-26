@@ -968,6 +968,30 @@ try {
       await settled(page);
       assert.equal(await page.textContent("#record-name"), name);
     },
+    // R8
+    "a save that is back after another record was opened leaves that one alone": async () => {
+      const [saved, other] = [0, 1].map((nth) => page.locator('.group[data-group="news"] .row').nth(nth));
+      const tab = tabOf(page, "record:open");
+      const title = page.locator('[data-field="title"] input').first();
+      let answer;
+      await page.route("**/api/admin/save", (route) => { answer = () => route.fulfill({ json: { version: 99, status: "published", missing: [], pending: 0 } }); });
+      for (const [row, text] of [[saved, "Bài đã gửi"], [other, "Bài đang sửa"]]) {
+        const name = await row.locator(".row__name").textContent();
+        await row.click();
+        await tab.filter({ hasText: name }).waitFor();
+        await title.fill(text);
+        await row.getByText("Chưa lưu").waitFor();
+        if (row === saved) await page.click("#save");
+      }
+      answer();
+      await page.locator("#toast", { hasText: "Bài đã gửi: Đã lưu." }).waitFor();
+      await saved.getByText("Chưa lưu").waitFor({ state: "detached" });
+      await settled(page);
+      assert.equal(await title.inputValue(), "Bài đang sửa");
+      assert.equal(await tab.filter({ hasText: "Bài đang sửa" }).count(), 1);
+      assert.equal(await other.getByText("Chưa lưu").count(), 1);
+    },
+    // R2
     "a record that cannot open leaves the workspace as it is": async () => {
       await tabOf(page, "record:open").focus();
       await press("Delete");
