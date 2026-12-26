@@ -5,6 +5,7 @@ import { nameOf } from "../panels/content-records.ts";
 import type { Clash } from "./DraftDialog.tsx";
 import type { Sync } from "./draft-sync.ts";
 import type { Prefs } from "./prefs.ts";
+import { editors, NOBODY } from "./presence.ts";
 
 export type User = { email: string; accountKey: string; role: string; stagingOrigin: string | null; prefs: Prefs | null; firstUse: boolean };
 export type Conflict = { current: { updatedBy: string | null; updatedAt: string } };
@@ -22,6 +23,8 @@ const initial = {
   gate: "", // a page-wide message in place of the dock
   toast: { text: "", shown: false, turn: 0 },
   pref: null as string | null, // light, dark or system once the theme is running
+  at: "", // recordKey of the open record
+  version: 0, // the one its text goes on from
   name: "Đang tải",
   status: "",
   changes: 0,
@@ -30,6 +33,7 @@ const initial = {
   conflict: null as Conflict | null, // Esc takes it off the screen; the next session event asks again
   sync: undefined as Sync | null | undefined, // of the open record's draft; null: it has none
   clash: null as Clash | null, // like `conflict`, for two drafts of one account; it is asked first
+  presence: NOBODY,
   losing: 0, // drafts that Đăng xuất would drop, while it asks
 };
 export type App = typeof initial;
@@ -54,6 +58,8 @@ export type Store = ReturnType<typeof createStore>;
 
 export const store = createStore();
 export const useApp = () => useSyncExternalStore(store.subscribe, store.get);
+/** Who else edits a record, in words, or "": a string, so its reader draws again only when the words change. */
+export const useEditing = (at: string) => useSyncExternalStore(store.subscribe, () => editors(store.get().presence, at));
 // `turn` makes the same sentence a new node, so a screen reader says it again.
 const show = (target: Store, text: string) => target.set({ toast: { text, shown: true, turn: target.get().toast.turn + 1 } });
 export const toast = (text: string) => show(store, text);
@@ -75,7 +81,7 @@ export function syncRecord(target: Store, session: Session, state: EventTarget, 
   const clash = session.drafts.clash(at);
   const before = target.get().sync;
   const flipped = before === undefined || (before === null) !== (sync === null);
-  target.set({ name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), sync, ...(ask && { conflict: clash ? null : conflict, clash }) });
+  target.set({ at, version: session.state.baseVersion, name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), sync, ...(ask && { conflict: clash ? null : conflict, clash }) });
   if (flipped) state.dispatchEvent(new Event("draft"));
 }
 

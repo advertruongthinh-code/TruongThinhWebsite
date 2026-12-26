@@ -1,9 +1,11 @@
 // The signed-in account in this page (docs/designs/cms/cms-account.md R1 to R5): the editing place of session.ts, the settings of
-// prefs.ts and the drafts of draft-sync.ts on the real browser, and the ways to sign out.
+// prefs.ts, the drafts of draft-sync.ts and the rhythm of presence.ts on the real browser, and the ways to sign out.
+import { recordKey } from "../../cms/draft-session.ts";
 import { call, MESSAGES, SESSION_EVENT, setClient } from "../api.js";
 import { drafts, loadDrafts, session } from "../drafts.js";
 import { state } from "../state.js";
 import { createPrefs, type Layout } from "./prefs.ts";
+import { createPresence, readPresence } from "./presence.ts";
 import { createPlace } from "./session.ts";
 import { store, toast } from "./store.ts";
 
@@ -45,7 +47,13 @@ export const place = createPlace({
     location.assign(url);
   },
   reload: () => location.reload(),
+  watch: () => {
+    const { record } = session.state;
+    return record ? [{ type: record.type, id: record.id }] : [];
+  },
+  heard: (answer) => store.set({ presence: readPresence(store.get().presence, answer) }),
 });
+const presence = createPresence({ ask: place.presence, visible: () => !document.hidden });
 
 /** Opens the CMS for the account, or the gate that says why not. */
 export async function startAccount() {
@@ -55,7 +63,6 @@ export async function startAccount() {
     else if (detail === "signed-out") place.leave(true);
     else showGate(MESSAGES.session);
   });
-  window.addEventListener("focus", place.presence);
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
   window.addEventListener("pagehide", flush);
   window.addEventListener("pagehide", place.clear, { once: true }); // once: a page that Back brings back must not clear what a new sign-in wrote
@@ -69,6 +76,12 @@ export async function startAccount() {
   window.addEventListener("online", () => {
     void drafts.flush();
     void loadDrafts();
+  });
+  window.addEventListener("focus", presence.now);
+  document.addEventListener("visibilitychange", presence.now);
+  for (const name of ["open", "change"]) session.events.addEventListener(name, () => {
+    const { record, changes } = session.state;
+    presence.follow(record ? recordKey(record.type, record.id) : "", changes > 0);
   });
   Object.assign(state, { user });
   store.set({ user });

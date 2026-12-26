@@ -140,7 +140,9 @@ test("presence goes out every 60 seconds and on focus; a lost place says so for 
   mock.timers.tick(59_999);
   assert.deepEqual(remote.calls, []);
   mock.timers.tick(1);
+  await answers();
   mock.timers.tick(60_000);
+  await answers();
   await seen.place.presence();
   assert.deepEqual(remote.calls, ["presence", "presence", "presence"]);
   assert.equal(seen.gate, "");
@@ -161,6 +163,34 @@ test("presence goes out every 60 seconds and on focus; a lost place says so for 
   remote.calls.length = 0;
   mock.timers.tick(120_000);
   assert.deepEqual(remote.calls, [], "a page that left asks nothing");
+});
+
+test("a presence call says what is open and hands its answer on; one at a time, and the 60 seconds start again from it", async () => {
+  const [remote, bodies, heard] = [server(), [], []];
+  const place = createPlace({
+    call: async (command, request) => {
+      if (command === "presence") {
+        bodies.push(request.body);
+        assert.ok(request.timeout < 60_000, "a call that hangs ends before the next one is due");
+      }
+      return remote.answer(command, "one");
+    },
+    setClient: () => {}, channel: browser()(), lock: (run) => run(), tab: storage(), local: storage(), origin: "", gate: () => {}, go: () => {}, reload: () => {},
+    watch: () => [{ type: "news", id: "a" }],
+    heard: (answer) => heard.push(answer.error),
+  });
+  const started = place.start();
+  mock.timers.tick(100);
+  await started;
+  mock.timers.tick(50_000);
+  await Promise.all([place.presence(), place.presence()]);
+  assert.deepEqual(bodies, [{ watch: [{ type: "news", id: "a" }] }]);
+  mock.timers.tick(59_999);
+  assert.equal(bodies.length, 1);
+  remote.down = "offline";
+  mock.timers.tick(1);
+  await answers();
+  assert.deepEqual([bodies.length, heard], [2, [null, "offline"]]);
 });
 
 test("Đăng xuất that lets the drafts go clears every key of the CMS but the drafts of others", async () => {
@@ -245,4 +275,16 @@ test("every command carries X-CMS-Client; 409 moved, 401 signed-out and an expir
   says(409, { error: "version", current: { version: 2 } });
   assert.deepEqual(await call("save", { body: {} }), { status: 409, error: "version", data: { error: "version", current: { version: 2 } } });
   assert.equal(heard.length, 3, "a save conflict is not a lost place");
+});
+
+test("a call with a timeout ends as offline when no answer comes, or only half of one", async () => {
+  mock.timers.reset(); // AbortSignal.timeout has its own clock
+  const ends = (signal) => new Promise((_, reject) => { signal.addEventListener("abort", () => reject(signal.reason)); });
+  const offline = { status: 0, error: "offline", data: {} };
+  globalThis.fetch = (_url, { signal }) => ends(signal);
+  const alive = setTimeout(() => {}, 5000); // that clock does not keep Node running
+  assert.deepEqual(await call("presence", { body: {}, timeout: 20 }), offline);
+  globalThis.fetch = async (_url, { signal }) => ({ ok: true, status: 200, type: "basic", headers: new Headers({ "Content-Type": "application/json" }), json: () => ends(signal) });
+  assert.deepEqual(await call("presence", { body: {}, timeout: 20 }), offline);
+  clearTimeout(alive);
 });

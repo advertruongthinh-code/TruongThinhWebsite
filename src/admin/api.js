@@ -5,6 +5,7 @@
 // account was signed out everywhere (401); "moved": the CMS is in use at another place (409). A `quiet` call does not tell window: what
 // the page saves by itself may fail without closing the CMS. `keepalive` lets a request outlive its page; the browser refuses more than
 // 64 KiB of them at a time, so one that does not fit beside the others goes without.
+// `timeout` in ms: no answer by then is "offline".
 export const SESSION_EVENT = "tt-cms-session";
 export const MESSAGES = {
   session: "Phiên đăng nhập hết hạn. Tải lại trang.",
@@ -19,9 +20,9 @@ export const setClient = (id) => { client = id; };
 const KEEPALIVE_BYTES = 60_000;
 let flying = 0;
 
-export async function call(command, { query, body, upload, quiet, keepalive } = {}) {
+export async function call(command, { query, body, upload, quiet, keepalive, timeout } = {}) {
   const search = query ? `?${new URLSearchParams(Object.entries(query).filter(([, value]) => value != null && value !== ""))}` : "";
-  const init = { redirect: "manual", keepalive, headers: client ? { "X-CMS-Client": client } : {} };
+  const init = { redirect: "manual", keepalive, signal: timeout && AbortSignal.timeout(timeout), headers: client ? { "X-CMS-Client": client } : {} };
   if (upload) Object.assign(init, { method: "POST", body: upload }).headers["Content-Type"] = upload.type || "application/octet-stream";
   else if (body !== undefined) Object.assign(init, { method: "POST", body: JSON.stringify(body) }).headers["Content-Type"] = "application/json";
   const size = keepalive && init.body ? new Blob([init.body]).size : 0;
@@ -38,6 +39,7 @@ export async function call(command, { query, body, upload, quiet, keepalive } = 
   }
   const json = (response.headers.get("Content-Type") ?? "").includes("application/json");
   const data = json ? await response.json().catch(() => ({})) : {};
+  if (init.signal?.aborted) return { status: 0, error: "offline", data: {} }; // it ran out while the body came in
   const gone = ["signed-out", "moved"].includes(data?.error);
   if (gone || response.type === "opaqueredirect" || response.status === 401 || (!json && response.status < 500)) {
     if (!quiet) window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: gone ? data.error : "session" }));

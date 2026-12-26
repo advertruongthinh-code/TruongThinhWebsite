@@ -1,12 +1,14 @@
 ---
 title: CMS báo người khác đang sửa
-status: planned
+status: live
 source:
   - src/worker/commands/presence.mjs
   - src/admin/app/presence.ts
   - src/admin/app/PresenceSlot.tsx
 tests:
   - tests/worker/presence.test.mjs
+  - tests/admin/presence.test.mjs
+  - tests/admin/presence.e2e.mjs
 updated: 2026-12-26
 ---
 
@@ -44,7 +46,8 @@ Tài khoản B **đang sửa** bản ghi X khi cả hai điều sau cùng đúng
 
 Không có mức "đang mở": owner chỉ yêu cầu báo khi tài nguyên đang bị sửa.
 
-Server đã có code (`presence.mjs`); trang chưa gửi `watch`.
+Có code: server ở `presence.mjs`, trang ở `presence.ts` và `PresenceSlot.tsx`. Editor hiện mở một bản ghi một lúc, nên `watch` có
+nhiều nhất một mục; khi có nhiều tab bản ghi thì `watch` gồm mọi bản ghi đang mở.
 
 Lệnh `presence` nhận thêm trường `watch`: danh sách `{ type, id }` của các bản ghi trang này đang mở. `watch` sai dạng
 thì trả 400 `shape`, có một dòng nhật ký và không ghi `active_at`. `watch` dài hơn 20 mục thì server chỉ xét 20 mục đầu; lời gọi vẫn thành công. Trang gửi bản ghi dùng gần
@@ -78,7 +81,8 @@ Then lần gọi kế tiếp của a@ không còn card "X" trong editing
 Trang giữ nhịp `presence` 60 giây của [tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc). Khi có ít nhất một
 bản ghi đang mở và trang đang hiện, trang gọi `presence` kèm `watch` mỗi 10 giây; lời gọi này thay cho lần gọi 60 giây,
 không gọi trùng. Trang ẩn thì về nhịp 60 giây. Trang gọi thêm ngay khi người dùng bắt đầu sửa một bản ghi, đổi sang tab
-của một bản ghi, hoặc trang hiện lại; nhiều nhất một lần gọi như vậy giữa hai lần gọi theo nhịp. Mỗi lần gọi tốn một
+của một bản ghi, hoặc trang hiện lại hay được focus lại; nhiều nhất một lần gọi như vậy giữa hai lần gọi theo nhịp. 10 giây và 60 giây
+đều tính lại từ lần gọi gần nhất, và mỗi lúc chỉ một lần gọi: đổi bản ghi trong lúc một lần gọi chưa về thì trang gọi tiếp ngay khi nó về. Mỗi lần gọi tốn một
 lượt trong hạn lệnh ghi mỗi phút của một tài khoản ([CMS R5](cms.md#r5-lệnh-admin-có-kiểu)): nhiều nhất 12 lần mỗi phút,
 so với 1 lần ở nhịp 60 giây.
 
@@ -116,20 +120,28 @@ xuống:
 | --- | --- |
 | Lần gọi lỗi (R2) | "Không kiểm được ai đang sửa" |
 | `version` trên server khác bản đang mở, người dùng có nháp chưa lưu của bản ghi | "Bài này đã có bản lưu mới hơn. Lưu sẽ hỏi giữ bản nào." |
-| `version` trên server khác bản đang mở, người dùng không có nháp | "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại để xem." |
+| `version` trên server khác bản đang mở, người dùng không có nháp | "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại." |
 | Từ hai người sửa | "<tên người sửa gần nhất> +n đang sửa bài này" |
 | Một người sửa | "<tên> đang sửa bài này" |
 | Không ai khác sửa | Trống, vẫn giữ chỗ |
 
-Ô có `role="status"` để trình đọc màn hình đọc khi chữ đổi. Bấm ô mở một popover đè lên trên, không đẩy nội dung.
+"Khác" ở bảng là lớn hơn: `version` chỉ tăng, và ngay sau khi trang này lưu thì câu trả lời gần nhất còn mang số cũ. Trong lúc một lần
+lưu của trang này chưa về, hai dòng bản lưu mới hơn không áp dụng, vì số mới có thể là của chính nó. Câu trả lời không có gì mới thì trang
+không vẽ lại gì. Trang đã mất chỗ sửa (dòng thay cho dock đang hiện) thì ô trống. Nút trong ô biến mất lúc đang có focus thì ô giữ focus. Lần gọi quá 20 giây
+chưa có câu trả lời tính là lỗi, để nhịp giữ chỗ 60 giây không dừng.
+
+Trong ô có một dòng ẩn `role="status"` để trình đọc màn hình đọc khi chữ đổi. Dòng ẩn và nhãn của dấu ghi đủ tên theo thứ tự chữ cái
+("b, c đang sửa bài này"), nên hai người thay nhau gõ không làm nó đọc lại sau mỗi lần gọi. Thanh trên dưới 800px thì ô chỉ còn icon,
+rê chuột hiện câu đầy đủ. Câu "Không kiểm được ai đang sửa" không bấm được vì không có gì để liệt kê. Bấm ô mở một popover đè lên trên, không đẩy nội dung.
 Popover liệt kê các bản ghi đang mở có người khác sửa hoặc có bản lưu mới hơn. Mỗi người sửa là một dòng: "<tên> đang
 sửa <tên bản ghi>. Ai lưu sau sẽ được hỏi giữ bản nào." Bản ghi có bản lưu mới hơn là một dòng: "<tên bản ghi> đã có bản
-lưu mới hơn." rồi "Lưu sẽ hỏi giữ bản nào." khi có nháp, hoặc "Đóng tab rồi mở lại để xem." khi không có nháp. Không
+lưu mới hơn." rồi "Lưu sẽ hỏi giữ bản nào." khi có nháp, hoặc "Đóng tab rồi mở lại." khi không có nháp. Không
 có nút xem bản của người kia: API hiện có không cho đọc nháp của người khác. Phương án còn lại là thêm một lệnh đọc nháp
 chỉ đọc; chưa làm vì hộp thoại xung đột lúc lưu đã cho chọn bản.
 
 Dòng bản ghi trên panel Nội dung và tab của bản ghi có một dấu cảnh báo khi có người khác đang sửa bản ghi đó. Chỉ bản
-ghi nằm trong `watch` có dấu. Dấu nằm trong chỗ đã giữ sẵn, có tooltip và `aria-label` ghi tên người sửa. Ô báo, dòng
+ghi nằm trong `watch` có dấu. Dấu nằm trong chỗ đã giữ sẵn: ở dòng là cuối tên, ở tab là chỗ của icon. Tooltip và nhãn cho trình đọc
+màn hình (dòng: `aria-label`, tab: `aria-description`) ghi tên người sửa. Ô báo, dòng
 bản ghi và tab đọc cùng một kết quả `presence`.
 
 ```gherkin
@@ -151,7 +163,7 @@ And không phần tử nào của trang đổi vị trí
 | Lệnh | `presence` | Nhận thêm `watch: [{ type, id }]`, chỉ xét 20 mục đầu; trả thêm `editing: [{ type, id, by: [{ name, at }] }]` và `versions: [{ type, id, version }]` (R1) |
 | Bảng D1 | `drafts`, `account_session`, `records` | Đọc để lập `editing`, `versions`; chỉ ghi `active_at` như hiện nay; không đổi cấu trúc ([dữ liệu CMS R1](cms-data.md#r1-bảng-d1)) |
 | Hàm | `src/admin/app/presence.ts` | Gọi `presence` kèm `watch` theo nhịp R2, ghi kết quả hoặc lỗi vào store của trang |
-| DOM | `PresenceSlot` trên thanh trên, `role="status"` | Ô rộng cố định và popover (R3) |
+| DOM | `PresenceSlot` trên thanh trên, có dòng ẩn `role="status"` | Ô rộng cố định và popover (R3) |
 
 ## UI
 
@@ -164,14 +176,13 @@ theo dòng "Menu, popover"; luật không nhảy bố cục ở
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `tests/worker/presence.test.mjs` với email giả: B có nháp X và phiên sống thì A thấy B; hai người sửa thì người sửa gần nhất đứng đầu; phiên B từ 180 giây hoặc đã bị đá thì không; nháp quá 30 phút thì không; nháp bị xóa thì không; A không thấy chính mình; không trả email đầy đủ; 21 mục thì chỉ xét 20 mục đầu và vẫn ghi `active_at`; `versions` đúng `version` của bản ghi; `watch` sai dạng thì 400 và không ghi `active_at` |
-| R2 | chưa có test; cần test trình duyệt với đồng hồ giả: trang hiện và có bản ghi đang mở thì gọi mỗi 10 giây, trang ẩn thì mỗi 60 giây, không gọi trùng, nhiều nhất một lần gọi theo sự kiện giữa hai lần gọi theo nhịp; lần gọi lỗi thì ô ghi "Không kiểm được ai đang sửa" |
-| R3 | chưa có test; cần `tests/admin/presence.e2e.mjs` chặn câu trả lời `presence` và trả kết quả giả, vì đăng nhập dev luôn là một email owner nên e2e không dựng được hai tài khoản thật (test Worker của R1 là cổng cho luật hai tài khoản): ô báo hiện chữ, hai người thì "+1", `version` khác thì câu bản lưu mới hơn đúng theo có hay không có nháp, lỗi và bản lưu mới hơn thắng câu người sửa theo thứ tự bảng, popover có dòng bản lưu mới hơn, dòng bản ghi và tab có dấu, bề rộng thanh trên không đổi; trả rỗng thì ô trống lại |
+| R2 | `tests/admin/presence.test.mjs` với đồng hồ giả: trang hiện và có bản ghi đang mở thì gọi mỗi 10 giây, trang ẩn hoặc không có bản ghi thì không, nhiều nhất một lần gọi theo sự kiện giữa hai lần gọi theo nhịp, mỗi lúc một lần gọi, đổi bản ghi lúc đang gọi thì gọi tiếp; `tests/admin/session.test.mjs`: 60 giây tính lại từ lần gọi gần nhất, `watch` được gửi, câu trả lời hoặc lỗi được chuyển đi |
+| R3 | `tests/admin/presence.test.mjs`: câu của ô theo thứ tự bảng, dòng của popover, chữ cho trình đọc màn hình, câu trả lời không có gì mới thì không báo cho ai; `node tests/admin/presence.e2e.mjs` (sau `pnpm cms:build`) với câu trả lời `presence` giả, vì đăng nhập dev luôn là một email owner (luật hai tài khoản có test Worker của R1): chữ của ô, dấu ở dòng và tab, popover và Esc, sửa lần đầu thì gọi ngay, không phần tử nào đổi vị trí, câu trả lời lặp lại không đụng tới trang |
 
 ## Gate còn mở
 
-- Phần trình duyệt (R2, R3) chưa có code. Mã phiên và nhịp 60 giây của [tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)
-  và nháp lên server của [R5](cms-account.md#r5-nháp-trên-server) đã có.
-  Đóng ở bước thông báo người khác đang sửa của card #1510.
+- Nhiều tab bản ghi ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)) chưa có: khi có, `watch` gồm mọi bản ghi đang mở, gần nhất
+  trước, popover liệt kê theo từng bản ghi, và mỗi tab có dấu của bản ghi của nó.
 
 ## Chú thích thuật ngữ
 

@@ -2,6 +2,7 @@ import { memo, useEffect, useReducer, useRef, useState, useSyncExternalStore, ty
 import { flushSync } from "react-dom";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
 import { recordKey } from "../../cms/draft-session.ts";
+import { EditingMark } from "../app/PresenceSlot.tsx";
 import type { Peek } from "../dock/EdgePeek.tsx";
 import { time } from "../dom.js";
 import { drafts } from "../drafts.js";
@@ -235,6 +236,7 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
               onDragEnd={() => setDrag(null)}>
               {order && <span className="row__handle" aria-hidden="true" />}
               <span className="row__name" title={name}>{name}</span>
+              {isOpenRecord(type, item.id) && <EditingMark at={recordKey(type, item.id)} />}
               <span className="row__line">
                 {item.status === "draft" && <Badge>Nháp</Badge>}
                 {item.pending > 0 && <Badge>Đang xử lý media</Badge>}

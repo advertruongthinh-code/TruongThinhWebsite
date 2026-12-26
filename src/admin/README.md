@@ -34,4 +34,4 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 
 ## Verification
 
-- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `keymap`, `store`, `session`, `prefs`, `panel`, `preview-parity`, `dock-model`, `tokens`, `admin-colors`). `node tests/admin/ui-kit.e2e.mjs` kiểm bộ phận dùng chung, không cần build. Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).
+- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `keymap`, `store`, `session`, `presence`, `prefs`, `panel`, `preview-parity`, `dock-model`, `tokens`, `admin-colors`). `node tests/admin/ui-kit.e2e.mjs` kiểm bộ phận dùng chung, không cần build. Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).

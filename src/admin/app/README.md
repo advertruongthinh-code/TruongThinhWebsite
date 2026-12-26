@@ -10,6 +10,8 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 - `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; `PEEKS` nối dòng của từng panel vào thẻ nổi của dải; hiệu ứng nào cũng có hàm gỡ.
 - `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`, `DraftDialog.tsx` (hai hộp chọn một trong hai bản, chung khung `Choice.tsx`): từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md). `ThemePicker`: cụm chọn giao diện, panel Cài đặt cũng dùng.
 - `session.ts:createPlace`: trang này là một nơi sửa của tài khoản: id của tab, `claim`, `presence`, bị thay chỗ, đăng xuất. Kho lưu, `BroadcastChannel` và điều hướng do người gọi truyền vào, nên test chạy bằng bản giả.
+- `presence.ts:createPresence`: lúc nào hỏi ai đang sửa bản ghi đang mở (10 giây, và khi có việc cần hỏi ngay), trên lần gọi `presence` của `session.ts`. `readPresence`: câu trả lời thành giá trị của store, trả lại đúng giá trị cũ khi không có gì mới. `notice`, `editors`: câu của ô báo, popover và dấu; theo [cms-presence.md](../../../docs/designs/cms/cms-presence.md).
+- `PresenceSlot.tsx:PresenceSlot`: ô báo trên thanh trên và popover. `EditingMark({ at })`: dấu ở dòng của panel Nội dung, tự đọc store (`store.ts:useEditing`) nên danh sách không vẽ lại.
 - `prefs.ts:createPrefs`: lịch lưu giao diện và bố cục lên server: 3 giây sau thay đổi cuối, chỉ gửi giá trị đã đổi, mỗi lúc một lệnh; `stop` thì thôi gửi.
 - `draft-sync.ts:createDraftSync`: nháp của một tài khoản giữa `localStorage` và server: gửi, thử lại, so `rev`, hỏi khi có hai bản. API và kho lưu do người gọi truyền vào. `accountPrefix`: tiền tố khóa của một tài khoản.
 - `account.ts:place`, `prefs`, `startAccount`, `saveLayouts`: `createPlace` và `createPrefs` trên trình duyệt thật. `signOut` (còn nháp chưa lên server thì hỏi trước), `leave`, `signOutEverywhere`: gửi nốt bố cục và nháp rồi đăng xuất.
@@ -24,7 +26,7 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 - Phần tử chứa của một panel chỉ tạo một lần; dock mượn nó, không dựng lại panel khi đổi bố cục.
 - Không có tác dụng phụ trong lúc render; không dùng `innerHTML` hay `dangerouslySetInnerHTML`.
 - Phím mới của editor là một dòng trong `keymap.ts`, không thêm bộ nghe `keydown` trên `document`. Phím trên tab, icon của dải và vạch chia ở `../dock/`.
-- `keymap.ts`, `session.ts`, `draft-sync.ts` và phần logic của `store.ts` chạy được trong Node, không cần DOM.
+- `keymap.ts`, `session.ts`, `presence.ts`, `draft-sync.ts` và phần logic của `store.ts` chạy được trong Node, không cần DOM.
 - Mọi trang chặn đi qua `showGate` của `account.ts`: trang đứng sau nó không được ghi bố cục hay nháp, vì nơi khác có thể đang ghi.
 - Mở bản ghi từ giao diện luôn qua `openRecord`: lần mở trả lời muộn hơn lần sau nó thì bị bỏ.
 
@@ -36,4 +38,4 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 
 ## Verification
 
-- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/session.test.mjs tests/admin/prefs.test.mjs tests/admin/panel.test.mjs tests/admin/page-props.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).
+- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/session.test.mjs tests/admin/presence.test.mjs tests/admin/prefs.test.mjs tests/admin/panel.test.mjs tests/admin/page-props.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs`, ô báo ở `tests/admin/presence.e2e.mjs` (cần `pnpm cms:build` trước).

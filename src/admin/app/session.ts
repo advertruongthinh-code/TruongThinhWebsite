@@ -22,8 +22,10 @@ type Answer = { error: string | null; data: any };
 export const gateMessage = (error: string) =>
   error === "forbidden" ? "Tài khoản của bạn chưa được mở trong CMS." : error === "session" ? MESSAGES.session : "Chưa kết nối được CMS. Tải lại trang sau ít phút.";
 
-export function createPlace({ call, setClient, channel, lock, tab, local, origin, gate, go, reload }: {
-  call: (command: string, request?: { body: unknown }) => Promise<Answer>;
+const ANSWERED_MS = 20_000;
+
+export function createPlace({ call, setClient, channel, lock, tab, local, origin, gate, go, reload, watch, heard }: {
+  call: (command: string, request?: { body: unknown; timeout?: number }) => Promise<Answer>;
   setClient: (id: string) => void;
   channel: Pick<BroadcastChannel, "postMessage" | "onmessage">;
   lock: <T>(run: () => Promise<T>) => Promise<T>; // one tab of this browser at a time
@@ -33,6 +35,8 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
   gate: (message: string) => void;
   go: (url: string) => void;
   reload: () => void;
+  watch?: () => { type: string; id: string }[]; // the records on screen, for the presence call (cms-presence R1)
+  heard?: (answer: Answer) => void; // its answer, or why there is none
 }) {
   let id = "";
   let open = false; // the dock is on screen: this page holds the place, or has just lost it
@@ -40,6 +44,7 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
   let own: string | null = null; // the keys of this account's drafts, once it is known
   let beat: ReturnType<typeof setInterval> | undefined;
   let bye: ReturnType<typeof setTimeout> | undefined;
+  let out: Promise<void> | null = null; // the presence call without an answer yet
 
   const say = (kind: Message["kind"], about = id) => channel.postMessage({ kind, id: about } satisfies Message);
   const stop = () => {
@@ -87,10 +92,17 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
     bye = setTimeout(leave, READ_MS, true);
   }
 
+  /** One call at a time, and each starts the 60 seconds again: a page that asks more often (presence.ts) sends none twice. */
   async function presence() {
     if (!open) return;
-    const { data } = await call("presence", { body: {} });
-    if (data.active?.mine === false) moved();
+    clearInterval(beat);
+    beat = setInterval(presence, PRESENCE_MS);
+    await (out ??= report().finally(() => { out = null; }));
+  }
+  async function report() {
+    const answer = await call("presence", { body: { watch: watch?.() }, timeout: ANSWERED_MS }); // one that hangs must not stop the beat: the place is lost after 180 seconds
+    if (answer.data.active?.mine === false) moved();
+    else heard?.(answer);
   }
 
   /** Signs this browser out (R1). The account's drafts stay unless the server has them all or the person let the rest go. */

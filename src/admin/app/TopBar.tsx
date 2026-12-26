@@ -2,6 +2,7 @@ import { session } from "../drafts.js";
 import { Button } from "../ui/Button.tsx";
 import { Segmented, type Option } from "../ui/Segmented.tsx";
 import { KEYS } from "./keymap.ts";
+import { PresenceSlot } from "./PresenceSlot.tsx";
 import { saveRecord } from "./record.ts";
 import { useApp } from "./store.ts";
 
@@ -24,8 +25,7 @@ export function TopBar({ onTheme }: OnTheme) {
         <Button id="undo" kind="ghost" icon="undo-2" label="Hoàn tác" keys={KEYS.undo} disabled={!canUndo} onClick={() => session.undo()} />
         <Button id="save" kind="primary" icon="save" label="Lưu" keys={KEYS.save} busy={saving} disabled={changes === 0 && !saving} onClick={saveRecord} />
       </div>
-      {/* Someone else is editing (cms-presence R3): empty until that step, and as wide as it will be then. */}
-      <div className="topbar__presence" id="presence" role="status" />
+      <PresenceSlot />
       <ThemePicker onTheme={onTheme} />
     </header>
   );
