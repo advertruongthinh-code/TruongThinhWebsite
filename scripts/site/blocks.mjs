@@ -90,7 +90,7 @@ const CONTACT_ID = "lien-he";
 export const PLAN_CTA = {
   drawing: [
     '<span class="plan-cta__drawing" aria-hidden="true">',
-    `  ${["corner", "left", "top", "bottom", "right", "partition", "room"].map((wall) => `<i class="plan-cta__wall plan-cta__wall--${wall}"></i>`).join("")}`,
+    '  <i class="plan-cta__wall plan-cta__wall--corner"></i><i class="plan-cta__wall plan-cta__wall--left"></i><i class="plan-cta__wall plan-cta__wall--top"></i><i class="plan-cta__wall plan-cta__wall--bottom"></i><i class="plan-cta__wall plan-cta__wall--right"></i><i class="plan-cta__wall plan-cta__wall--partition"></i><i class="plan-cta__wall plan-cta__wall--room"></i>',
     '  <i class="plan-cta__stairs"><i></i></i>',
     // The dots show where the mask's solid line has already gone.
     '  <svg class="plan-cta__walk" viewBox="0 0 100 100" preserveAspectRatio="none"><mask id="plan-cta-walked"><path class="plan-cta__trace" pathLength="1" d="M13 100C13 72 16 71.5 30 71.5H100" /></mask><path class="plan-cta__dots" mask="url(#plan-cta-walked)" d="M13 100C13 72 16 71.5 30 71.5H100" /></svg>',
