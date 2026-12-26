@@ -1,7 +1,7 @@
 // What the React frame shows: one small store read with useSyncExternalStore, fed by the draft session and by the frame itself.
 import { useSyncExternalStore } from "react";
 import type { createSession } from "../../cms/draft-session.ts";
-import { nameOf } from "../panels/content.js";
+import { nameOf } from "../panels/content-records.ts";
 import { hasDraft } from "../state.js";
 import type { Prefs } from "./prefs.ts";
 

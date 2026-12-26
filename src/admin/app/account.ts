@@ -26,6 +26,7 @@ function showGate(gate: string) {
 export const place = createPlace({
   call, setClient,
   channel: new BroadcastChannel("tt-cms-place"),
+  lock: (run) => navigator.locks.request("tt-cms-place", run),
   tab: sessionStorage,
   local: localStorage,
   origin: location.origin,
@@ -48,6 +49,9 @@ export async function startAccount() {
   window.addEventListener("focus", place.presence);
   document.addEventListener("visibilitychange", () => { if (document.hidden) void prefs.flush(true); });
   window.addEventListener("pagehide", () => void prefs.flush(true));
+  window.addEventListener("pagehide", place.clear, { once: true }); // once: a page that Back brings back must not clear what a new sign-in wrote
+  // Back after Đăng xuất brings the page back from memory with everything on it: ask the server who this is again.
+  window.addEventListener("pageshow", ({ persisted }) => { if (persisted) location.reload(); });
   const user = await place.start();
   if (!user) return;
   prefs.start(user.prefs);
@@ -55,9 +59,9 @@ export async function startAccount() {
   store.set({ user });
 }
 
-/** The Đăng xuất button: asks first while a draft would go with it. An edit that a full storage refused counts as one. */
+/** The Đăng xuất button: asks first while a draft would go with it. An edit under way to the server or refused by a full storage counts as one. */
 export function signOut() {
-  const drafts = Math.max(listDrafts(localStorage).length, session.state.changes > 0 ? 1 : 0);
+  const drafts = Math.max(listDrafts(localStorage).length, session.state.changes > 0 || session.saving() ? 1 : 0);
   if (drafts) store.set({ losing: drafts });
   else void leave(false);
 }

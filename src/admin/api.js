@@ -29,7 +29,7 @@ export async function call(command, { query, body, upload, quiet, keepalive } = 
   const json = (response.headers.get("Content-Type") ?? "").includes("application/json");
   const data = json ? await response.json().catch(() => ({})) : {};
   const gone = ["signed-out", "moved"].includes(data?.error);
-  if (gone || response.type === "opaqueredirect" || response.status === 401 || !json) {
+  if (gone || response.type === "opaqueredirect" || response.status === 401 || (!json && response.status < 500)) {
     if (!quiet) window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: gone ? data.error : "session" }));
     return { status: response.status, error: "session", data: {} };
   }

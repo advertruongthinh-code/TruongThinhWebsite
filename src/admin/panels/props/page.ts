@@ -1,0 +1,94 @@
+// What the Thuộc tính and Kiểm tra hiển thị panels show (cms-editor R4): the open record, the chosen tab and what is missing or wrong.
+// Every edit goes through the draft session (undo, draft in storage); the panels only read this copy of it.
+import { useSyncExternalStore } from "react";
+import { fullErrors, shapeErrors, type PageData, type RecordError } from "../../../cms/contract.ts";
+import { explain } from "../../../cms/errors-vi.ts";
+import type { Loose } from "../../../cms/media-ref.ts";
+import type { PageMedia } from "../../../cms/page-model.ts";
+import { viewData } from "../../../cms/preview-data.ts";
+import type { Session } from "../../app/store.ts";
+import { session as draftSession } from "../../drafts.js";
+import { validationContext } from "../../site-context.js";
+import { state } from "../../state.js";
+
+export const session: Session = draftSession;
+export type Tab = "info" | "media" | "layout";
+export type Problem = ReturnType<typeof explain> & Pick<RecordError, "level">;
+
+// The session edits its data in place, so React sees a change as a new `view`, never by comparing data.
+const copy = () => {
+  const { record, data, media, mediaById } = session.state;
+  return { record, data, media, mediaById, block: state.block as number | null };
+};
+let view = { ...copy(), tab: "info" as Tab, picking: false, problems: [] as Problem[] };
+type View = typeof view;
+export type Page = View & { record: NonNullable<View["record"]>; data: PageData; media: PageMedia[] };
+
+let count = (_problems: number) => {};
+const listeners = new Set<() => void>();
+export function setView(patch: Partial<Pick<View, "tab" | "picking" | "problems">> = {}) {
+  view = { ...view, ...copy(), ...patch };
+  if (patch.problems) count(patch.problems.length);
+  listeners.forEach((listener) => listener());
+}
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+export const useView = () => useSyncExternalStore(subscribe, () => view);
+export const isPage = (value: View): value is Page => value.record !== null && ["news", "project"].includes(value.record.type);
+
+type Path = (string | number)[];
+export const valueAt = (data: PageData, path: Path) => (path.reduce<unknown>((node, key) => (node as Loose | undefined)?.[key], data) ?? "") as string;
+export const edit = (path: Path, value: string) => session.mutate((draft) => {
+  const parent = path.slice(0, -1).reduce<Loose>((node, key) => (node[key] ??= {}) as Loose, draft.data as unknown as Loose);
+  parent[path.at(-1)!] = value;
+}, { group: path.join(".") });
+
+// The input a problem belongs to, as its data-field: the English half of a text is "<field>.en".
+export const inputOf = ({ field, chip }: Problem) => (chip?.startsWith("EN") && ["title", "description", "seoTitle"].includes(field!) ? `${field}.en` : field);
+
+// shapeErrors and fullErrors in the browser after each change (R4); server answers (400) go through showErrors.
+let validating = 0;
+async function validate() {
+  const mine = ++validating;
+  if (!isPage(view)) return;
+  const { record, data, mediaById } = view;
+  try {
+    const page = await viewData(record.type, data, mediaById);
+    const ctx = await validationContext(record, mediaById);
+    const errors = [...await shapeErrors(record.type, page, ctx), ...await fullErrors(record.type, page, ctx)];
+    if (mine === validating) showErrors(errors);
+  } catch {
+    /* the context is not reachable: the list keeps what it had */
+  }
+}
+function showErrors(errors: unknown[]) {
+  const problems = (errors as RecordError[]).map((error) => ({ ...explain(error), level: error.level }));
+  setView({ problems: [...new Map(problems.map((problem) => [JSON.stringify(problem), problem])).values()] });
+}
+
+// onCount(n) names the Kiểm tra hiển thị tab; reveal(id) opens a panel ("props" or "checks").
+export function startPageProps({ onCount, reveal }: { onCount: (count: number) => void; reveal: (id: string) => void }) {
+  count = onCount;
+  session.events.addEventListener("open", () => {
+    // A save opens the record again, then puts back what was typed meanwhile. Two microtasks later both are in: the focused field never
+    // shows the older text, so its caret stays.
+    queueMicrotask(() => queueMicrotask(() => {
+      setView({ problems: [] });
+      validate();
+    }));
+  });
+  session.events.addEventListener("change", () => {
+    setView();
+    validate();
+  });
+  state.addEventListener("block", () => setView(isPage(view) ? { tab: "info" } : {}));
+  return {
+    showErrors,
+    show(tab: Tab | "checks") {
+      if (tab !== "checks") setView({ tab });
+      reveal(tab === "checks" ? "checks" : "props");
+    },
+  };
+}

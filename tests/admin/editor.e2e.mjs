@@ -16,6 +16,7 @@ const localWorker = await startLocalWorker("editor.e2e");
 const { baseUrl } = localWorker;
 const errors = [];
 const FREE = { mine: false, free: true, at: null };
+const WHOAMI = await (await fetch(`${baseUrl}/api/admin/whoami`)).json();
 
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
@@ -25,7 +26,7 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   page.on("pageerror", (error) => errors.push(String(error)));
   // Every page of this run is the one account: the first answer says that no other place has it and that it saved nothing yet (cms-account
   // R3, R4); a reload meets the server.
-  await page.route("**/api/admin/whoami", async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), active: FREE, prefs: null, firstUse: true } }), { times: 1 });
+  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs: null, firstUse: true } }), { times: 1 });
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
   await page.goto(`${baseUrl}/`);
   return page;
@@ -117,14 +118,14 @@ try {
 
   // Create a News post: id and slug come from the name; it opens as Nháp. The same name again is a 409 that keeps the dialog.
   const create = async (name) => {
-    await page.locator('.group[data-group="news"] .group__create').click();
+    await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
     const dialog = page.locator("dialog.dialog");
     await dialog.getByLabel("Tên tiếng Việt").fill(name);
     await dialog.getByLabel("Nhóm").selectOption("nha-o");
     return dialog;
   };
   let dialog = await create("Chọn màu gỗ cho phòng ngủ");
-  assert.equal(await dialog.getByLabel("Định danh").inputValue(), "chon-mau-go-cho-phong-ngu");
+  assert.equal(await dialog.getByRole("textbox", { name: "Định danh" }).inputValue(), "chon-mau-go-cho-phong-ngu");
   assert.equal(await dialog.getByLabel("Link tiếng Việt").inputValue(), "chon-mau-go-cho-phong-ngu");
   await shot(page, "3-tao-bai");
   await dialog.getByRole("button", { name: "Tạo" }).click();
@@ -139,13 +140,13 @@ try {
   await dialog.getByText("Tên định danh này đã có, đổi tên khác.").waitFor();
   assert.equal(await dialog.getByLabel("Tên tiếng Việt").inputValue(), "Chọn màu gỗ cho phòng ngủ");
   // An id typed by hand that breaks the pattern greys out Tạo and says why.
-  await dialog.getByLabel("Định danh").fill("Sai Mau");
+  await dialog.getByRole("textbox", { name: "Định danh" }).fill("Sai Mau");
   assert.equal(await dialog.getByRole("button", { name: "Tạo" }).isDisabled(), true);
   await dialog.getByText("Định danh chỉ gồm chữ thường không dấu").waitFor();
   await dialog.getByRole("button", { name: "Hủy" }).click();
 
   // A name with markup stays text (no innerHTML with server strings).
-  await page.locator('.group[data-group="projects"] .group__create').click();
+  await page.locator('.group[data-group="projects"] .group__head .ui-btn').click();
   dialog = page.locator("dialog.dialog");
   await dialog.getByLabel("Tên tiếng Việt").fill('<img src=x onerror="window.__xss=1">Bếp');
   await dialog.getByRole("button", { name: "Tạo" }).click();
@@ -182,18 +183,22 @@ try {
   assert.ok(await page.locator(".sub--product .row").count() > 0);
   await shot(page, "4-card");
 
-  // Context menu: "Mở trên staging" links the published record on staging; a draft has it greyed out.
+  // Context menu: "Mở trên staging" opens the published record on staging; a draft has no entry, so no menu.
   const project = page.locator('.group[data-group="projects"] .row', { hasText: "Căn hộ gỗ sồi ấm" });
+  await page.context().route("https://staging.truongthinhads.vn/**", (route) => route.fulfill({ contentType: "text/html", body: "staging" }));
   await project.click({ button: "right" });
-  assert.equal(await page.locator(".ctx-menu a").getAttribute("href"), "https://staging.truongthinhads.vn/projects/can-ho-go-soi-am/");
-  await page.keyboard.press("Escape");
+  const onStaging = page.getByRole("menuitem", { name: "Mở trên staging" });
+  await onStaging.waitFor();
+  const [staging] = await Promise.all([page.waitForEvent("popup"), onStaging.click()]);
+  await staging.waitForURL("https://staging.truongthinhads.vn/projects/can-ho-go-soi-am/");
+  await staging.close();
   await page.locator('.group[data-group="news"] .row', { hasText: "Chọn màu gỗ" }).focus();
   await page.keyboard.press("Shift+F10");
-  assert.equal(await page.locator(".ctx-menu button", { hasText: "Mở trên staging" }).isDisabled(), true);
-  await page.keyboard.press("Escape");
+  await settled(page);
+  assert.equal(await page.getByRole("menu").count(), 0);
 
   // (E12 carry-over) A new Advertising card opens as Nháp; it needs a product, which the dialog preselects.
-  await page.locator('.group[data-group="cards"] .group__create').click();
+  await page.locator('.group[data-group="cards"] .group__head .ui-btn').click();
   dialog = page.locator("dialog.dialog");
   await dialog.getByLabel("Tên tiếng Việt").fill("Biển hiệu thử E13");
   await dialog.getByRole("button", { name: "Tạo" }).click();
@@ -254,7 +259,7 @@ try {
 
   // R4 Gherkin: with 4 media the 6 to 11 layout is dimmed with its note; adding two opens it and the chain follows.
   await tabs("Layout").click();
-  const six = page.locator(".layout", { hasText: "6 tới 11 ảnh" });
+  const six = page.locator(".layout", { hasText: "6 tới 11 media" });
   assert.equal(await six.isDisabled(), true);
   assert.match(await six.textContent(), /thêm 2 media để mở/);
   await shot(page, "8-layout");
@@ -264,7 +269,7 @@ try {
   for (const id of free) {
     await page.locator(".picker .search").fill(id);
     await page.locator(".picker__tile").first().waitFor();
-    await page.locator(".picker__tile", { hasText: id.slice(0, 6) }).first().click();
+    await page.locator(".picker__tile", { hasText: id.slice(0, 11) }).first().click();
   }
   assert.equal(await page.locator(".media-row").count(), 6);
   await settle();
@@ -273,6 +278,13 @@ try {
   await six.click();
   await frame.locator("[data-block-index]").nth(chain).waitFor();
   assert.ok((await blocks()) > chain, "the 6 to 11 chain has more blocks");
+  // The quote is the one block the author may add and take away.
+  const quote = page.locator(".switch", { hasText: "Có trích dẫn" }).locator("input");
+  const without = await blocks();
+  await quote.check();
+  await frame.locator("[data-block-index]").nth(without).waitFor();
+  await quote.uncheck();
+  await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
   await shot(page, "5-bai-news");
 
   // R8: save with the new empty blocks is a 400 that keeps the draft and lists what is missing; the request carries only mediaId and crop.
@@ -819,6 +831,92 @@ try {
       await settled(page);
       assert.equal(await page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent), name);
     },
+    // cms-editor R2
+    "a row moved by keyboard keeps the focus; an order the server refuses goes back": async () => {
+      const before = await rowNames(page, "projects");
+      const focused = () => page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent);
+      await page.route("**/api/admin/reorder", (route) => route.fulfill({ status: 500, json: {} }));
+      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await page.locator("#toast", { hasText: "Chưa xếp được thứ tự" }).waitFor();
+      assert.deepEqual([await rowNames(page, "projects"), await focused()], [before, before[0]]);
+      // The list changed on another machine: it loads again and says so.
+      await page.route("**/api/admin/reorder", (route) => route.fulfill({ status: 409, json: { error: "order" } }));
+      await Promise.all([page.waitForResponse((response) => response.url().includes("list?type=project")), page.keyboard.press("Alt+ArrowDown")]);
+      await page.locator("#toast", { hasText: "Danh sách vừa đổi" }).waitFor();
+      await settled(page);
+      assert.deepEqual([await rowNames(page, "projects"), await focused()], [before, before[0]]);
+    },
+    "two quick moves that are both refused leave the saved order": async () => {
+      const before = await rowNames(page, "projects");
+      const answers = [];
+      await page.route("**/api/admin/reorder", (route) => { answers.push(() => route.fulfill({ status: 500, json: {} })); });
+      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await page.keyboard.press("Alt+ArrowUp");
+      await settled(page);
+      assert.equal(answers.length, 2);
+      for (const answer of answers) await answer();
+      await page.locator("#toast", { hasText: "Chưa xếp được thứ tự" }).waitFor();
+      await settled(page);
+      assert.deepEqual(await rowNames(page, "projects"), before);
+    },
+    "rows do not move while their list loads again": async () => {
+      let moves = 0;
+      let list;
+      await page.route("**/api/admin/reorder", (route) => { moves += 1; return route.fulfill({ status: 409, json: { error: "order" } }); });
+      await page.route("**/api/admin/list?type=project*", (route) => { list = route; });
+      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await page.locator("#toast", { hasText: "Danh sách vừa đổi" }).waitFor();
+      await settled(page);
+      await page.keyboard.press("Alt+ArrowUp");
+      await settled(page);
+      assert.equal(moves, 1);
+      await list.fallback();
+      await page.locator('.group[data-group="projects"] .row[draggable="true"]').first().waitFor();
+    },
+    "the search and the open groups outlive a layout change": async () => {
+      await page.getByLabel("Tìm theo tên").fill("go soi");
+      await page.locator('.group[data-group="news"] .group__toggle').click();
+      await press("Control+b");
+      await press("Control+b");
+      await page.locator(".dock-settings").click();
+      await page.getByRole("button", { name: "Mặc định", exact: true }).click();
+      await settled(page);
+      assert.equal(await page.getByLabel("Tìm theo tên").inputValue(), "go soi");
+      assert.deepEqual(await rowNames(page, "projects"), ["Căn hộ gỗ sồi ấm"]);
+      assert.equal(await page.locator('.group[data-group="news"] .group__toggle').getAttribute("aria-expanded"), "false");
+    },
+    "a list that fails says so and loads on request": async () => {
+      let down = true;
+      await page.route("**/api/admin/list?type=project*", (route) => (down ? route.fulfill({ status: 500, json: {} }) : route.fallback()));
+      await page.reload();
+      const projects = page.locator('.group[data-group="projects"]');
+      await projects.getByText("Chưa tải được danh sách.").waitFor();
+      assert.equal(await projects.locator(".row").count(), 0);
+      down = false;
+      await projects.getByRole("button", { name: "Thử lại" }).click();
+      await projects.locator('.row[draggable="true"]').first().waitFor();
+    },
+    "a refused name says why at its field and lets the author go on": async () => {
+      await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
+      const dialog = page.locator("dialog.dialog");
+      const id = dialog.getByRole("textbox", { name: "Định danh" });
+      const add = dialog.getByRole("button", { name: "Tạo" });
+      assert.equal(await add.isDisabled(), true);
+      await page.route("**/api/admin/create", (route) => route.fulfill({ status: 409, json: { error: "exists" } }));
+      await dialog.getByLabel("Tên tiếng Việt").fill("Trùng tên");
+      await add.click();
+      await dialog.getByText("Tên định danh này đã có").waitFor();
+      assert.equal(await id.evaluate((node) => globalThis.document.getElementById(node.getAttribute("aria-describedby"))?.textContent), "Tên định danh này đã có, đổi tên khác.");
+      await id.fill("ten-khac");
+      assert.equal(await dialog.getByText("Tên định danh này đã có").count(), 0);
+      assert.equal(await add.isEnabled(), true);
+      // The id typed by hand stays while the name changes; the link goes on following the name.
+      await dialog.getByLabel("Tên tiếng Việt").fill("Tên mới");
+      assert.deepEqual([await id.inputValue(), await dialog.getByLabel("Link tiếng Việt").inputValue()], ["ten-khac", "ten-moi"]);
+    },
     // R5
     "an edge that loads closed opens at its own size and the other one makes way": async () => {
       await page.setViewportSize({ width: 960, height: 900 });
@@ -1197,6 +1295,21 @@ try {
   await page.locator("#save:enabled:not([aria-disabled])").waitFor();
   await page.unroute("**/api/admin/save");
 
+  // A save that succeeds while the author types leaves the field, its caret and the new letters alone.
+  await page.route("**/api/admin/save", (route) => { answer = () => route.continue(); });
+  await title.focus();
+  await page.keyboard.press("Control+s");
+  await page.locator("#save[aria-disabled]").waitFor();
+  await title.evaluate((input) => { globalThis.__title = input; input.setSelectionRange(2, 2); });
+  await page.keyboard.type("XY");
+  answer();
+  await page.locator("#toast", { hasText: /^Đã lưu/ }).waitFor();
+  await page.locator("#save:enabled:not([aria-disabled])").waitFor();
+  await page.keyboard.type("Z");
+  assert.deepEqual(await title.evaluate((input) => [input === globalThis.__title, input.value, input.selectionStart]), [true, "GõXYZ khi đang lưu", 5]);
+  await page.unroute("**/api/admin/save");
+  await title.fill("Gõ khi đang lưu");
+
   // Ctrl+S is the Lưu button, from a field and from inside the preview; while a save is out or a dialog is open it sends nothing.
   await preview.locator("h1", { hasText: "Gõ khi đang lưu" }).waitFor();
   await overlay();
@@ -1218,7 +1331,7 @@ try {
     await page.locator("#save:enabled:not([aria-disabled])").waitFor();
   }
   assert.equal(sent, 2, "one save for each place");
-  await page.locator('.group[data-group="news"] .group__create').click();
+  await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
   await page.locator("dialog[open]").waitFor();
   await page.keyboard.press("Control+s");
   await page.keyboard.press("Escape");
@@ -1234,7 +1347,7 @@ try {
   await page.click("#save");
   await asked.waitFor();
   await page.keyboard.press("Escape");
-  await asked.waitFor({ state: "detached" });
+  await page.locator("dialog.conflict").waitFor({ state: "detached" }); // it closes first and leaves the page a moment later
   assert.equal(await title.inputValue(), "Gõ khi đang lưu");
   await title.fill("Gõ sau khi đóng");
   await asked.waitFor();
@@ -1274,6 +1387,7 @@ try {
   await page.getByText("CMS đang mở ở nơi khác", { exact: true }).waitFor();
   assert.equal(await page.locator(".dock").isVisible(), false);
   await second.locator('[data-field="title"] input').first().fill("Sửa ở tab kia");
+  // The waiting page already hears of the new name, so its text does not tell that the page has started again.
   await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Dùng ở đây" }).click()]);
   await nameIs(page, "Sửa ở tab kia");
   assert.equal(await title.inputValue(), "Sửa ở tab kia");
@@ -1281,36 +1395,33 @@ try {
   await second.close();
   await page.bringToFront();
 
-  // Esc closes one thing at a time: the dialog or the menu of a tab (a dialog closes an open menu), then the row menu.
+  // One floating thing at a time: a dialog closes an open row menu; Esc closes what is left.
+  const rowMenu = page.getByRole("menuitem", { name: "Mở trên staging" });
+  const floating = () => page.evaluate((all) => all.filter((selector) => globalThis.document.querySelector(selector)), ["dialog[open]", ".ui-menu:popover-open"]);
   await news.focus();
   await page.keyboard.press("Shift+F10");
-  await page.locator(".ctx-menu:not([hidden])").waitFor();
-  const stack = ["dialog[open]", ".ui-menu:popover-open", ".ctx-menu:not([hidden])"];
-  const floating = () => page.evaluate((all) => all.filter((selector) => globalThis.document.querySelector(selector)), stack);
-  await page.locator('.group[data-group="news"] .group__create').dispatchEvent("click");
-  assert.deepEqual(await floating(), stack.toSpliced(1, 1));
+  await rowMenu.waitFor();
+  await page.locator('.group[data-group="news"] .group__head .ui-btn').dispatchEvent("click");
+  await page.locator("dialog[open]").waitFor();
+  assert.deepEqual(await floating(), ["dialog[open]"]);
   await page.keyboard.press("Escape");
-  await tabOf(page, "record:open").dispatchEvent("contextmenu");
-  await page.locator(".ui-menu:popover-open").waitFor();
-  stack.shift();
-  for (let left = stack.length; left > 0; left -= 1) {
-    assert.deepEqual(await floating(), stack.slice(-left));
-    await page.keyboard.press("Escape");
-  }
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  await news.focus();
+  await page.keyboard.press("Shift+F10");
+  await rowMenu.waitFor();
+  await page.keyboard.press("Escape");
+  await rowMenu.waitFor({ state: "detached" });
   assert.deepEqual(await floating(), []);
+  assert.equal(await news.evaluate((node) => node === globalThis.document.activeElement), true, "Esc gives the focus back to the row");
 
   // A key that belongs to the input method runs nothing; the same key afterwards does.
   await title.fill("Một thay đổi");
-  await news.focus();
-  await page.keyboard.press("Shift+F10");
-  await page.locator(".ctx-menu:not([hidden])").waitFor();
-  const keys = (isComposing) => page.evaluate((composing) => {
-    for (const init of [{ key: "Escape" }, { key: "z", ctrlKey: true }]) globalThis.document.body.dispatchEvent(new globalThis.KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true, isComposing: composing }));
-  }, isComposing);
-  await keys(true);
-  assert.deepEqual([await floating(), await page.textContent(NAME)], [[".ctx-menu:not([hidden])"], "Một thay đổi"]);
-  await keys(false);
-  assert.deepEqual([await floating(), await page.textContent(NAME)], [[], "Sửa ở tab kia"]);
+  const undoKey = (isComposing) => page.evaluate((composing) => globalThis.document.body.dispatchEvent(
+    new globalThis.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true, isComposing: composing })), isComposing);
+  await undoKey(true);
+  assert.equal(await page.textContent(NAME), "Một thay đổi");
+  await undoKey(false);
+  assert.equal(await page.textContent(NAME), "Sửa ở tab kia");
 
   // A full browser storage says so and keeps the text on the page.
   await page.evaluate(() => {

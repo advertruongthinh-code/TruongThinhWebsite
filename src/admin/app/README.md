@@ -2,7 +2,7 @@
 
 ## Overview
 
-React giữ khung trang của admin: thanh trên, trang chặn, thông báo, hộp thoại xung đột, bảng phím và phần tử chứa của từng panel. Dock ở `../dock/`; các panel cũ vẫn là JavaScript thuần, chạy bên trong khung này. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (R1, R8, R9, R10); phiên và đăng xuất ở [cms-account.md](../../../docs/designs/cms/cms-account.md) (R1 tới R4); đích của bảng phím ở [cms-keymap.md](../../../docs/designs/cms/cms-keymap.md).
+React giữ khung trang của admin: thanh trên, trang chặn, thông báo, hộp thoại xung đột, bảng phím và phần tử chứa của từng panel. Dock ở `../dock/`; panel Nội dung cũng là React, các panel cũ còn lại là JavaScript thuần, chạy bên trong khung này. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (R1, R8, R9, R10); phiên và đăng xuất ở [cms-account.md](../../../docs/designs/cms/cms-account.md) (R1 tới R4); đích của bảng phím ở [cms-keymap.md](../../../docs/designs/cms/cms-keymap.md).
 
 ## Interface
 
@@ -35,4 +35,4 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 
 ## Verification
 
-- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/session.test.mjs tests/admin/prefs.test.mjs tests/admin/panel.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).
+- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/session.test.mjs tests/admin/prefs.test.mjs tests/admin/panel.test.mjs tests/admin/page-props.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).
