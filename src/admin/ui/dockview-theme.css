@@ -79,10 +79,10 @@
 .dock-tab__icon > i[data-status="trashed"] { border-color: var(--danger); background: var(--danger); }
 .dock-tab__name { max-width: 160px; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, var(--primary) 144px, transparent 160px); }
 .dock-tab[data-pinned] { justify-content: center; width: 34px; padding: 0; }
-.dock-tab[data-unsaved] { padding-right: 30px; }
+.dock-tab:has(> .dock-tab__end) { padding-right: 30px; } /* the button has its own room: it covers no name */
 .dock-tab__end { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-chip); }
-.dock-tab__end > button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-chip); background: linear-gradient(var(--hover), var(--hover)) var(--paper); color: var(--ink); opacity: 0; }
-.dock-tab__end > button:hover { background: linear-gradient(var(--selected), var(--selected)) var(--paper); }
+.dock-tab__end > button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--ink); opacity: 0; }
+.dock-tab__end > button:hover { background: var(--selected); }
 .dv-tab:is(:hover, :focus-visible) .dock-tab__end > button { opacity: 1; }
 .dock-tab[data-unsaved] .dock-tab__end::before { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .dock-tab[data-unsaved]:not([data-unsaved="synced"]) .dock-tab__end::before { border: 1.5px solid var(--accent); background: none; } /* a ring: not on the server yet */
@@ -142,7 +142,9 @@
 /* ---------- Sashes and hiding (cms-layout R15) ---------- */
 /* Dockview lets an area scroll; an area that is closed, 0px high, would then be a stop of the Tab key. */
 .dockview-theme-tt .dv-view-container > .dv-view.dv-view { overflow: hidden; }
-.dockview-theme-tt .dv-sash.dv-sash { background: none !important; cursor: col-resize; }
+.dockview-theme-tt .dv-sash.dv-sash { background: none !important; }
+/* As long as Dockview's own selectors: its cursor for an area at its smallest size is the plain arrow, and sash.ts drags on from there. */
+.dockview-theme-tt .dv-horizontal > .dv-sash-container > .dv-sash.dv-sash { cursor: col-resize; }
 .dockview-theme-tt .dv-vertical > .dv-sash-container > .dv-sash.dv-sash { cursor: row-resize; }
 .dockview-theme-tt .dv-sash::before, .dockview-theme-tt .dv-sash::after { content: ""; position: absolute; }
 .dockview-theme-tt .dv-horizontal > .dv-sash-container > .dv-sash::before { inset: 0 -4px; }
@@ -186,7 +188,7 @@
 /* ---------- Empty workspace (cms-layout R13) ---------- */
 .dock-watermark { height: 100%; }
 .dock-watermark__body { display: grid; justify-items: center; align-content: center; gap: var(--space-5); height: 100%; padding: var(--space-6); color: var(--muted); text-align: center; }
-.dock-watermark__mark { width: 48px; height: 48px; background: var(--muted); mask: center / contain no-repeat; opacity: 0.4; }
+.dock-watermark__mark { width: 48px; height: 42px; }
 .dock-watermark p { margin: 0; }
 .dock-watermark ul { display: grid; gap: 2px; width: 280px; margin: 0; padding: 0; list-style: none; }
 .dock-watermark button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--control); padding: 0 var(--space-4); border: 0; border-radius: var(--radius); background: none; color: var(--ink); text-align: left; transition: background-color 120ms ease-out; }

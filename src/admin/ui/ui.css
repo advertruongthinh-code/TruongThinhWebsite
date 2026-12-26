@@ -2,6 +2,10 @@
    the bundle write one more file. */
 :root { accent-color: var(--primary); scrollbar-color: var(--line-strong) transparent; }
 * { scrollbar-width: thin; }
+/* A scrollbar shows while the pointer is in its area or the keyboard scrolls it (R10); its room stays. */
+@media (hover: hover) and (not (prefers-contrast: more)) {
+  :not(:hover, :focus-visible) { scrollbar-color: transparent transparent; }
+}
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 kbd { height: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--muted); font: var(--type-caption); }
 

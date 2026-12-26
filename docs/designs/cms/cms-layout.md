@@ -163,7 +163,7 @@ tắt hẳn (owner 2026-12-25, theo số đo trên claude.ai).
 | Trạng thái | Vào bằng | Trông thế nào |
 | --- | --- | --- |
 | Mở | Phím của mép, bấm icon ở dải, bấm vùng mép khi mép tắt hẳn | Dải icon và panel; panel đẩy workspace hẹp lại; kéo vạch chia để đổi cỡ |
-| Thu về dải | Thả vạch chia trong trạng thái sắp ẩn (R15), nút "Thu mép" ở đầu panel mép, bấm icon của một panel đang hiện, phím của mép | Mép trái, phải còn dải icon; mép dưới còn dãy tab chỉ có tên tab |
+| Thu về dải | Thả vạch chia trong trạng thái sắp ẩn (R15), bấm icon của một panel đang hiện, phím của mép | Mép trái, phải còn dải icon; mép dưới còn dãy tab chỉ có tên tab |
 | Tắt hẳn | Thả vạch chia khi con trỏ cách cạnh cửa sổ 20px trở xuống, phím của mép | Rộng 0, chỉ còn một vùng mép mảnh; rê vào vùng mép hiện tooltip "Kéo để đổi cỡ, bấm để mở"; bấm thì mở, kéo thì mở theo cỡ kéo |
 
 - Cỡ của mép khi mở: mép trái từ 200px, mép phải từ 280px, cả hai tới 560px; mép dưới từ 120px tới 60% chiều cao cửa sổ.
@@ -195,7 +195,7 @@ When người dùng kéo vạch chia của mép trái tới sát cạnh cửa s�
 Then mép trái tắt hẳn, chỉ còn vùng mép, và workspace rộng ra
 When người dùng nhấn Ctrl+B hai lần
 Then mép trái mở lại rộng 280px rồi tắt hẳn
-When người dùng bấm vùng mép trái rồi bấm nút "Thu mép"
+When người dùng bấm vùng mép trái rồi bấm icon của panel đang hiện
 Then mép trái còn dải icon
 When người dùng rê chuột lên icon "Nội dung"
 Then một thẻ nổi liệt kê các dòng đầu của Nội dung hiện cạnh dải và bề rộng workspace không đổi
@@ -387,7 +387,7 @@ Then tab "Media" về lại group workspace cũ
 
 ### R13. Watermark
 
-Luật gốc ở [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): workspace trống hiện dấu logo mờ và câu "Chọn một trang
+Luật gốc ở [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): workspace trống hiện dấu logo và câu "Chọn một trang
 ở panel Nội dung để mở"; tải lại vẫn trống. Spec này thêm:
 
 - Bên dưới câu đó là danh sách các panel mở được, như panel bên trống của claude.ai (owner 2026-12-15, theo claude.ai):
@@ -454,8 +454,8 @@ Chia mép:
 - Mỗi nhóm mép có dãy tab và đầu panel riêng. Nhóm mép mất tab cuối vì tab bị kéo đi thì nhóm đó mất, nhóm bên cạnh
   chiếm chỗ. Mép chỉ còn một nhóm thì trở lại một dãy tab như trước.
 - Vạch chia giữa hai nhóm mép đổi cỡ hai nhóm, mang tên theo R4, ví dụ "Đổi cỡ Nội dung và Media chọn nhanh".
-- Thu về dải, tắt hẳn, phím của mép và thẻ nổi (R5) tính theo cả mép, không theo từng nhóm: nút "Thu mép" ở nhóm nào
-  cũng thu cả mép. Ở dải, mỗi panel giữ icon của nó; panel đang hiện ở nhóm nào cũng được đánh dấu đang mở. Dạng thu của
+- Thu về dải, tắt hẳn, phím của mép và thẻ nổi (R5) tính theo cả mép, không theo từng nhóm: bấm icon của panel đang
+  hiện ở nhóm nào cũng thu cả mép. Ở dải, mỗi panel giữ icon của nó; panel đang hiện ở nhóm nào cũng được đánh dấu đang mở. Dạng thu của
   mép dưới là một dãy tab gồm mọi tab của mép, theo thứ tự các nhóm.
 
 Kéo để ẩn:
@@ -513,7 +513,7 @@ Then mép trái thu về dải và focus về group workspace đang chọn
 | File | `src/admin/dock/tab-menu.ts` | Mục menu chuột phải theo chỗ bấm và `kind`, bỏ mục không áp dụng được (R10) |
 | Component | `src/admin/dock/TabList.tsx` | Một danh sách tab có ô tìm, vẽ bằng `ui/Menu.tsx`; phạm vi một group (tràn tab) hoặc mọi group (chuyển tab nhanh); thứ tự trên dãy tab hoặc mới dùng trước (R7) |
 | Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true` (R5); dòng của thẻ do từng panel đưa ra, `src/admin/app/Editor.tsx` nối theo id panel |
-| Component | `src/admin/dock/EdgeHeader.tsx` | Đầu panel mép: tên panel, nút riêng của panel, nút "Thu mép" (R5) |
+| Component | `src/admin/dock/EdgeHeader.tsx` | Đầu panel mép: tên panel (R5) |
 | Component | `src/admin/dock/Watermark.tsx` | Watermark (R13) |
 | File | `src/admin/popout.html`, `src/admin/dock/PopoutBar.tsx` | Trang của cửa sổ rời và dải đầu của nó (R12) |
 | Data | `layout`, `edges` của `account_prefs.workspace` | Dạng lưu (R14) |
@@ -554,7 +554,7 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 | --- | --- |
 | R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
 | R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trên dải, "Chuyển tới", tên vạch chia) |
-| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px); `tests/admin/editor.e2e.mjs` (kéo để ẩn thì về dải, 21px và 20px cách cạnh cửa sổ, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, nút "Thu mép", cửa sổ 768px; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím, thẻ của mép dưới nằm trên dãy tab, Nhật ký giữ tooltip); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
+| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px); `tests/admin/editor.e2e.mjs` (kéo để ẩn thì về dải, 21px và 20px cách cạnh cửa sổ, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm icon của panel đang hiện, cửa sổ 768px; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím, thẻ của mép dưới nằm trên dãy tab, Nhật ký giữ tooltip); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
 | R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab"); cần thêm: tab cửa sổ rời không ghim được, "Đóng tất cả" bỏ qua tab ghim |
 | R7 | chưa có test; cần e2e nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, phím chuyển tab nhanh tới panel phụ |
 | R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về) |

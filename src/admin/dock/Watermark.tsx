@@ -9,8 +9,8 @@ const ROWS = [panel("content"), panel("drafts"), panel("settings", DOCK_KEYS.set
 
 export const Watermark = () => (
   <div className="dock-watermark__body">
-    {/* The mark is a file of the site copy: a url() in the stylesheet would stop the build. */}
-    <span className="dock-watermark__mark" style={{ maskImage: "url(/assets/brand/favicon-black.svg)" }} />
+    {/* As on the site: the brand's colours on a light ground, white on a dark one. The file asks for the colour scheme itself. */}
+    <img className="dock-watermark__mark" src="/assets/brand/truong-thinh-mark-color.svg" alt="" />
     <p>Chọn một trang ở panel Nội dung để mở</p>
     <ul>
       {ROWS.map(({ title, keys, run }) => (

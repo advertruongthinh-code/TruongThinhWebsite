@@ -492,7 +492,7 @@ try {
     await settled(page);
     assert.ok((await layoutOf(page)).includes(`${state}: ${LEFT}`), state);
   }
-  // The zone at the side: a press opens at the last size, a drag at the dragged one; "Thu mép" leaves the strip.
+  // The zone at the side: a press opens at the last size, a drag at the dragged one; a press on the shown panel's icon leaves the strip.
   await page.mouse.click(5, 450);
   await settled(page);
   assert.equal(await edgeSize(page, "left"), 260);
@@ -504,7 +504,7 @@ try {
   await page.mouse.up();
   await settled(page);
   assert.equal(await edgeSize(page, "left"), 300);
-  await page.getByRole("button", { name: "Thu mép trái" }).click();
+  await page.locator(".dock-strip--left").getByRole("tab", { name: "Nội dung" }).click();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
   assert.equal(await page.evaluate(() => globalThis.document.activeElement.ariaLabel), "Nội dung", "the focus goes to the panel's icon");
@@ -612,6 +612,11 @@ try {
   assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "a row of the watermark opens its edge");
   await page.locator(".dock-watermark button", { hasText: "Cài đặt" }).click();
   await page.locator(".panel--settings").waitFor();
+  // A short name too stays readable while the pointer is on its tab (owner 2026-12-26).
+  const settingsTab = page.locator(".dv-tab", { hasText: "Cài đặt" });
+  await settingsTab.hover();
+  const [nameBox, closeBox] = await Promise.all([settingsTab.locator(".dock-tab__name").boundingBox(), settingsTab.getByLabel("Đóng Cài đặt").boundingBox()]);
+  assert.ok(nameBox.x + nameBox.width <= closeBox.x, "the close button covers no part of the name");
 
   // A low window keeps the workspace at least 200px high: the open bottom edge goes to its strip.
   await edgeTab(page, "Nhật ký").click();

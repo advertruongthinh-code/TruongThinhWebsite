@@ -18,7 +18,7 @@ const said = (what: string) => (title: string) => `${what} ${title}`;
 /** Something of the CMS inside an element that Dockview places; Dock.tsx draws it there. */
 export type Part = { key: string; element: HTMLElement } & (
   | { kind: "tab"; panel: DockviewPanelApi }
-  | { kind: "title" | "close" | "maximize"; group: DockviewGroupPanel }
+  | { kind: "title" | "maximize"; group: DockviewGroupPanel }
   | { kind: "watermark" | "bottom" });
 type PartContent = Part extends infer P ? (P extends Part ? Omit<P, "key" | "element"> : never) : never;
 interface EdgeGroup { id: string; active: string | undefined; tabs: { id: string; title: string }[] }
@@ -225,8 +225,8 @@ function holdFocus() {
 }
 
 export const switchEdge = (edge: Edge) => setEdge(edge, toggleEdge(edges[edge]));
-/** "Thu mép" and a press on the shown panel's icon: the strip stays. */
-export const collapseEdge = (edge: Edge) => setEdge(edge, closeEdge("strip"));
+/** A press on the shown panel's icon: the strip stays. */
+const collapseEdge = (edge: Edge) => setEdge(edge, closeEdge("strip"));
 export const openEdge = (edge: Edge) => setEdge(edge, { ...edges[edge], state: "open" });
 /** A press on the tab or icon of an edge panel: shows it, or closes the edge that shows it. */
 export function pressTab(id: string) {
@@ -468,7 +468,6 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     ...shared,
     createComponent: ({ name }) => ({ element: name === WORKSPACE ? middle : panelHost(name), init() {} }),
     createPrefixHeaderActionComponent: (group) => part(() => ({ kind: "title", group })),
-    createRightHeaderActionComponent: (group) => part(() => ({ kind: "close", group })),
   });
   inner = createDockview(workspace, {
     ...shared,

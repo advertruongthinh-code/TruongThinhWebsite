@@ -9,7 +9,7 @@ import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer } from "../ui/Menu.tsx";
 import { closeTab, dragIcon, dropOn, focusPanel, isShown, maximize, mayClose, openEdge, panelAt, pressTab, pull, useDock, type Part } from "./controller.ts";
-import { EdgeClose, EdgeTitle } from "./EdgeHeader.tsx";
+import { EdgeTitle } from "./EdgeHeader.tsx";
 import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
 import { EDGE_NAMES, panelOf, type Edge } from "./panels.ts";
 import { tabMenu } from "./tab-menu.ts";
@@ -69,7 +69,6 @@ function PartView({ part, peeks }: { part: Part; peeks: Peeks }) {
   const dock = useDock()!;
   if (part.kind === "tab") return panelOf(part.panel.component) && <Tab panel={part.panel} />; // the outer dock has a hidden tab for the workspace
   if (part.kind === "title") return <EdgeTitle group={part.group} />;
-  if (part.kind === "close") return <EdgeClose group={part.group} />;
   if (part.kind === "watermark") return <Watermark />;
   if (part.kind === "bottom") return dock.edges.bottom.state === "off" ? <HotZone edge="bottom" /> : <Strip edge="bottom" peeks={peeks} />;
   if (part.kind !== "maximize" || (!dock.split && !dock.maximized)) return null;
