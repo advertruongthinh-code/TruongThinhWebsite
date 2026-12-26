@@ -15,10 +15,13 @@ source:
   - src/admin/app/session.ts
   - src/admin/app/account.ts
   - src/admin/app/prefs.ts
+  - src/admin/app/draft-sync.ts
+  - src/admin/panels/Drafts.tsx
   - src/admin/panels/settings/**
 tests:
   - tests/admin/session.test.mjs
   - tests/admin/prefs.test.mjs
+  - tests/admin/draft-sync.test.mjs
   - tests/worker/account-settings.test.mjs
   - tests/worker/accounts.test.mjs
   - tests/worker/auth.test.mjs
@@ -40,22 +43,21 @@ từng lệnh nằm ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)
 ### R1. Đăng xuất
 
 Có code ở `src/admin/app/session.ts`. Đáy dải icon trái có nút bánh răng (mở Cài đặt) và dưới cùng là nút Đăng xuất, rê chuột hiện
-"Đăng xuất (email)"; nút tròn Tài khoản bị bỏ. Đăng xuất máy này không cần lệnh Worker: gửi nốt nháp đang chờ (tối đa
-10 giây), xóa mọi khóa `tt-cms-*` trong `localStorage` và `sessionStorage`, rồi điều hướng tới
+"Đăng xuất (email)"; nút tròn Tài khoản bị bỏ. Đăng xuất máy này không cần lệnh Worker: gửi nốt nháp và bố cục đang chờ (tối đa
+10 giây cho cả hai), xóa mọi khóa `tt-cms-*` trong `localStorage` và `sessionStorage` trừ nháp không thuộc tài khoản này, rồi điều hướng tới
 `/cdn-cgi/access/logout?returnTo=<gốc CMS>`. Còn nháp chưa lên server (R5) thì hỏi "Còn N nháp chưa lên server. Đăng
 xuất bây giờ sẽ mất phần đó." với "Ở lại" và "Vẫn đăng xuất". Phiên staging trên trình duyệt đó cũng hết, vì Access dùng
-chung một phiên. Tới G4c nháp chỉ nằm trên máy: chưa có gì để gửi nốt, N đếm mọi nháp trên máy, và chỉ "Vẫn đăng xuất" mới xóa
-nháp; phần được gửi nốt trong 10 giây đó là bố cục và giao diện (R4), gửi xong mới đếm nháp vì trang vẫn sửa được trong lúc chờ. Bị đăng xuất vì `moved` (R3) hoặc `signed-out` (R2) thì giữ nguyên các khóa `tt-cms-draft:*`, chỉ xóa khóa còn lại
-của CMS; nháp giữ lại chưa ghi thuộc tài khoản nào, nên người đăng nhập sau trên trình duyệt đó thấy được và "Vẫn đăng xuất" của họ xóa luôn.
+chung một phiên. N chỉ đếm nháp chưa lên server, và đếm sau khi gửi xong vì trang vẫn sửa được trong lúc chờ. Bị đăng xuất vì `moved` (R3) hoặc `signed-out` (R2) thì giữ nguyên các khóa `tt-cms-draft:*`, chỉ xóa khóa còn lại
+của CMS; khóa nháp có `accountKey` (R5), nên người đăng nhập sau trên trình duyệt đó không thấy và không xóa được nháp chưa lên server của người trước.
 Lúc trang rời đi thì xóa thêm một lần, vì lần lưu trả lời muộn có thể ghi lại nháp; bấm Back về trang CMS cũ thì trang tải lại từ đầu, không hiện
 lại nội dung cũ. Trang sau đăng xuất là trang đăng nhập Access (Google, mã PIN gửi qua email dự phòng) `[CẦN LÀM RÕ: returnTo có dẫn về trang đăng nhập
 không; bước 0 của PR 2 kiểm]`. Phiên Access hết hạn vẫn tới client dạng chuyển hướng như hiện nay, không phải 401.
 
 ```gherkin
-Given mất mạng, owner sửa thêm bài A, thanh đáy hiện "Nháp chưa đồng bộ"
+Given mất mạng, owner sửa thêm bài A, đầu panel Nháp và tab bài A báo "Nháp chưa đồng bộ"
 When bấm nút Đăng xuất
 Then hộp thoại "Còn 1 nháp chưa lên server..." hiện ra
-And bấm "Ở lại" thì giữ nguyên; có mạng lại thì nháp tự gửi và thanh đáy đổi sang "Nháp đã lên server"
+And bấm "Ở lại" thì giữ nguyên; có mạng lại thì nháp tự gửi và cả hai chỗ đổi sang "Nháp đã lên server"
 ```
 
 ### R2. Đá phiên
@@ -77,8 +79,8 @@ về trang đăng nhập Access có `redirect_url` về CMS, staging cũng phả
 giờ; thành công thì `revoke_pending = 0` và một dòng nhật ký email `cron`, lệnh `access-synced`, `detail` là email bị đá.
 Lần thử lại thành công thu hồi cả phiên đăng nhập lại sau mốc, nên cảnh báo ghi "Khi thu hồi xong, mọi máy phải đăng
 nhập lại". Token `ACCESS_API_TOKEN` thêm quyền "Access: Organizations Revoke" qua `pnpm token:roll cms-access`, không tạo token
-thứ hai. Bấm "Đăng xuất khỏi mọi máy" thì máy này gửi nốt bố cục, gọi lệnh, rồi đăng xuất và giữ các khóa nháp trên máy
-(agent đề xuất; còn nháp thì hộp xác nhận thêm "N nháp vẫn ở máy này, người đăng nhập sau trên máy này thấy được."); lệnh lỗi thì hiện "Chưa đăng xuất được các máy. Thử lại sau." và ở lại. Client nhận 401 `signed-out` thì điều hướng tới trang logout như R1, không hỏi (đã có code).
+thứ hai. Bấm "Đăng xuất khỏi mọi máy" thì máy này gửi nốt bố cục và nháp, gọi lệnh, rồi đăng xuất và giữ các khóa nháp trên máy
+(agent đề xuất; còn nháp chưa lên server thì hộp xác nhận thêm "N nháp chưa lên server vẫn ở máy này, chỉ thấy lại khi đăng nhập đúng tài khoản này trên máy này."); lệnh lỗi thì hiện "Chưa đăng xuất được các máy. Thử lại sau." và ở lại. Client nhận 401 `signed-out` thì điều hướng tới trang logout như R1, không hỏi (đã có code).
 
 ```gherkin
 Given owner đăng nhập CMS trên laptop A và PC B
@@ -170,21 +172,23 @@ And chọn "Viết bài" đưa khung về như đã lưu
 
 ### R5. Nháp trên server
 
-Server có code (`draft-put.mjs`, `draft-delete.mjs`, `draft-list.mjs`, `get`, `save`, `purge`), client chưa có (PR 3). Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
+Có code: server ở `draft-put.mjs`, `draft-delete.mjs`, `draft-list.mjs`, `get`, `save`, `purge`; client ở `src/admin/app/draft-sync.ts`. Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
 nháp mỗi người, không tính bản ghi trong thùng rác); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
 `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` ngay (kèm `rev` và cờ `dirty`), rồi `draft-put` 3 giây sau khi
 ngừng sửa và chậm nhất 30 giây một lần; lỗi mạng, 429, 503 thì thử lại sau 10, 30, 60 giây và khi trình duyệt báo
 `online`; trang ẩn thì gửi nốt. `accountKey` là 16 ký tự hex đầu của SHA-256 email, không phải bí mật; client chỉ đọc
-khóa của tài khoản đang đăng nhập và xóa bản sao không `dirty` của tài khoản khác. Thanh đáy hiện "Nháp đã lên server"
-hoặc "Nháp chưa đồng bộ"; 413 thì hiện "Nháp quá lớn để lên server, hãy Lưu" và giữ nháp trên máy.
+khóa của tài khoản đang đăng nhập và xóa bản sao không `dirty` của tài khoản khác. Đầu panel Nháp và tab bản ghi (mô tả của tab; chấm rỗng khi chưa lên
+server) báo "Nháp đã lên server" hoặc "Nháp chưa đồng bộ"; 413 thì báo "Nháp quá lớn để lên server, hãy Lưu", giữ nháp trên máy và chỉ gửi lại khi nháp nhỏ hơn.
+Trang mất chỗ (R3) hoặc đang đăng xuất thôi ghi nháp, cả trên máy lẫn lên server. Nháp trên 60.000 byte có thể không gửi kịp khi đóng tab; bản trên máy vẫn `dirty` và lên server ở lần mở CMS sau
+trên máy đó. Nháp khóa cũ `tt-cms-draft:<kiểu>:<id>` nằm yên trên máy: không hiện, không gửi, không bị xóa kể cả khi đăng xuất.
 
 `draft-put` so và ghi theo `rev`: nháp mới gửi `rev = 0`, mỗi lần ghi tăng 1; `rev` lệch thì 409 `stale` kèm `rev` của
 server, không ghi nhật ký. Worker không parse body (D1 kiểm `json_valid`). Mở bản ghi: bản trên máy không `dirty` thì dùng
 bản server; `dirty` và server còn đúng `rev` thì dùng bản trên máy và gửi lên; `rev` đã khác thì hỏi "Giữ bản trên máy
-này" hay "Lấy bản trên server", không ghi đè mà không hỏi. Mỗi bản ghi chỉ một `draft-put` đang gửi; Lưu hủy lần chờ, đợi
-lần đang gửi xong rồi mới `save`. `save` thành công xóa nháp của người gọi trong cùng batch, 409 `version` thì giữ;
+này" hay "Lấy bản trên server", không ghi đè mà không hỏi; chưa chọn thì không gửi nháp và không Lưu. Mỗi lần gửi kèm một mã `put`, nên bản server do chính máy này gửi mà mất câu trả lời thì không hỏi. Mỗi bản ghi chỉ một `draft-put` đang gửi; Lưu hủy lần chờ, đợi
+lần đang gửi xong rồi mới `save`. `save` thành công xóa nháp của người gọi trong cùng batch, 409 `version` thì giữ; `save` và `draft-delete` gửi kèm `draft` `{ rev, puts }` mà trang đang biết và chỉ xóa đúng nháp đó, nên lệnh tới muộn không xóa nháp mới hơn;
 `purge` xóa nháp của mọi người cho bản ghi đó. Bỏ nháp, Lấy bản mới, Hủy thay đổi gọi `draft-delete` hoặc `draft-put`
-tương ứng. Panel Nháp đọc `draft-list`. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3).
+tương ứng; "Bỏ nháp" gửi ngay, nhưng bỏ lúc mất mạng rồi tải lại trang trước khi gửi được thì nháp trên server hiện lại. Panel Nháp đọc `draft-list` cộng nháp chưa lên server của máy này. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3).
 
 ```gherkin
 Given owner sửa bài A, nháp đã lên server với rev 3
@@ -259,7 +263,7 @@ Then X là nhân viên mới, chưa có nháp, cài đặt hay bố cục nào
 | Bảng D1 | `account_session`, `account_prefs`, `drafts` | Mốc đá phiên, nơi giữ; cài đặt và bố cục; nháp ([dữ liệu CMS R1](cms-data.md#r1-bảng-d1)) |
 | Lệnh | `account-signout`, `account-delete`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list`; thêm trường cho `whoami`, `get`, `account-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Header | `X-CMS-Client` | `clientId` của nơi gửi (R3) |
-| Storage | `sessionStorage` `tt-cms-client` (`clientId`); `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` (tới G4c: `tt-cms-draft:<kiểu>:<id>`), `tt-cms-theme` (bộ đệm) | R3, R5, R4 |
+| Storage | `sessionStorage` `tt-cms-client` (`clientId`); `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>`, `tt-cms-theme` (bộ đệm) | R3, R5, R4 |
 | Biến và token | `ACCESS_API_TOKEN` thêm quyền thu hồi; `pnpm token:roll cms-access` | R2 |
 
 ## UI
@@ -276,7 +280,8 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây thì nhận chỗ được mà chưa ghi được, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
 | R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, hai tab mở cùng lúc, `claim` lỗi, xóa thêm lần nữa khi trang rời đi, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa, "Đăng xuất khỏi mọi máy") |
 | R4 | `tests/admin/prefs.test.mjs` (đồng hồ giả: 3 giây, chỉ gửi giá trị đã đổi, gửi nốt và `keepalive`, lỗi thì gửi lại, hai lần gửi chồng nhau, mất chỗ thì thôi gửi); `tests/admin/layouts.test.mjs` (hai lần đổi bố cục có tên liền nhau); `tests/admin/dock-model.test.mjs` (khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (bố cục và giao diện về từ server, lưu, ghi đè, áp, xóa bố cục có tên, lưu lỗi không hiện trang chặn, trang mất chỗ không ghi đè) |
-| R4 tới R7 | cần: e2e nháp trên server, phím trên Chrome, tách cửa sổ |
+| R5 | `tests/admin/draft-sync.test.mjs` (đồng hồ và server giả: 3 giây, 30 giây, thử lại 10, 30, 60 giây, 413, `keepalive`; `put`, Lưu, Bỏ nháp, mở bài khác chồng nhau; hai bản nháp; mất câu trả lời; mất chỗ; đăng xuất; tài khoản khác và khóa cũ; 400 thứ tự ngẫu nhiên không mất chữ; một ca trên Worker thật); `tests/admin/editor.e2e.mjs` (trình duyệt mới cùng tài khoản thấy nháp, hộp hai bản nháp, focus sau "Bỏ nháp") |
+| R4 tới R7 | cần: phím trên Chrome, tách cửa sổ |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 
 ## Gate còn mở

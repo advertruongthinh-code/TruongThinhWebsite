@@ -1,8 +1,10 @@
 import { memo, useEffect, useReducer, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
+import { recordKey } from "../../cms/draft-session.ts";
 import { time } from "../dom.js";
-import { hasDraft, state } from "../state.js";
+import { drafts } from "../drafts.js";
+import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -217,7 +219,7 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
                 {item.status === "draft" && <Badge>Nháp</Badge>}
                 {item.pending > 0 && <Badge>Đang xử lý media</Badge>}
                 {item.variantError && <Badge tone="danger">Lỗi media</Badge>}
-                {hasDraft(type, item.id) && <Badge tone="warn">Chưa lưu</Badge>}
+                {drafts.sync(recordKey(type, item.id)) && <Badge tone="warn">Chưa lưu</Badge>}
                 {/* The email of the last editor (owner 2026-11-28) gives its room first; the time is never cut. */}
                 <span className="row__meta" title={[updatedBy, time(updatedAt)].filter(Boolean).join(" · ")}>
                   <span className="row__who">{updatedBy}</span>{updatedBy && updatedAt && " · "}<span className="row__when">{time(updatedAt)}</span>

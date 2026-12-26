@@ -164,6 +164,27 @@ test("a successful save deletes the caller's draft, a 409 save keeps it; purge d
   assert.deepEqual(drafts(), []);
 });
 
+test("a save or draft-delete that names a draft drops that one, or one a put of the page left, and never a newer one", async () => {
+  const { call, DB, news, putQuery } = setup();
+  const count = () => DB.sqlite.prepare("SELECT COUNT(*) AS n FROM drafts").get().n;
+  const target = { type: "news", id: news.id };
+  const record = (await call("get", { query: `?type=news&id=${news.id}` })).body;
+  await call("draft-put", { raw: '{"put":"p1"}', query: putQuery(0) });
+  const save = (version, draft) => call("save", { body: { ...target, version, data: record.data, draft } });
+  for (const draft of [null, { rev: 1 }, { rev: "1", puts: [] }, { rev: 1, puts: [2] }, { rev: 1, puts: Array(21).fill("p") }]) {
+    assert.equal((await save(record.version, draft)).status, 400);
+    assert.equal((await call("draft-delete", { body: { ...target, draft } })).status, 400);
+  }
+  assert.equal((await save(record.version, { rev: 0, puts: ["p0"] })).status, 200);
+  assert.equal((await call("draft-delete", { body: { ...target, draft: { rev: 2, puts: [] } } })).status, 200);
+  assert.equal(count(), 1);
+  assert.equal((await save(record.version + 1, { rev: 0, puts: ["p1"] })).status, 200);
+  assert.equal(count(), 0);
+  await call("draft-put", { raw: "{}", query: putQuery(0) });
+  await call("draft-delete", { body: { ...target, draft: { rev: 1, puts: [] } } });
+  assert.equal(count(), 0);
+});
+
 test("a save whose record changes after its first read is 409 and keeps the draft", async () => {
   let bump = null;
   const { call, DB, news, putQuery } = setup({

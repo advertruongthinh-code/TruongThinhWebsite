@@ -196,7 +196,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | Lệnh | Thân hoặc query | Thành công |
 | --- | --- | --- |
 | `create` | `{ type, id, data }` | 201, bản ghi `draft` version 1 |
-| `save` | `{ type, id, version, data }` | 200 `{ version, status, missing, pending }` |
+| `save` | `{ type, id, version, data, draft? }` | 200 `{ version, status, missing, pending }` |
 | `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy` |
 | `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi |
 | `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` | 201, media và biến thể `pending` |
@@ -208,7 +208,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `presence` | `{ watch? }`, `watch` là `[{ type, id }]`; header `X-CMS-Client` bắt buộc; bỏ qua trường lạ khác | 200 `{ active, editing, versions }` ([báo người đang sửa R1](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào)); 400 `client`, 400 `shape` |
 | `prefs-set` | `{ theme?, workspace?, layouts? }`, khóa có mặt thì thay nguyên | 200; 400 kèm tên trường, 400 `empty` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) |
 | `draft-put` | Thân là JSON nháp (tối đa 600.000 byte); query `type`, `id`, `rev`, `baseVersion`, `changes` | 200 `{ rev }`; 404 bản ghi không có hoặc trong thùng rác, 409 `stale` kèm `rev`, 409 `limit`, 413 ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)) |
-| `draft-delete` | `{ type, id }` | 200 cả khi không có nháp |
+| `draft-delete` | `{ type, id, draft? }` | 200 cả khi không có nháp; có `draft` `{ rev, puts }` thì chỉ xóa đúng nháp đó, `save` cũng vậy |
 | `rollback` | `{ versionId, target }`; `target` là `staging` (mặc định) hoặc `production`; `versionId` là một trong 10 dấu gần nhất của đích đó | 202; đích `staging` thì tự đăng tạm dừng |
 | `release` | `{ commit, snapshotId }` của dấu deployment staging mới nhất | 202; 409 `staging-changed`, `staging-behind`, `paused`, `already-released`, `cms-not-live` |
 | `reorder` | `{ type, ids }`: mọi id chưa vào thùng rác của kiểu, theo thứ tự mới; card Advertising thêm `scope` (id sản phẩm chính), chỉ xếp card của sản phẩm đó | 200; 409 khi tập id khác hiện tại |

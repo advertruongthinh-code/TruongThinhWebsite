@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { DockviewPanelApi, IDockviewPanel } from "dockview";
 import { signOut } from "../app/account.ts";
 import { DOCK_KEYS } from "../app/keymap.ts";
-import { STATUS, useApp } from "../app/store.ts";
+import { STATUS, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer } from "../ui/Menu.tsx";
@@ -76,17 +76,17 @@ function PartView({ part }: { part: Part }) {
 
 // A tab of the workspace or of the bottom edge (cms-ui-system R10). The record's tab also tells its status and that it has unsaved changes.
 function Tab({ panel }: { panel: DockviewPanelApi }) {
-  const { status, changes } = useApp();
+  const { status, changes, sync } = useApp();
   const node = useRef<HTMLDivElement>(null);
   const { id, icon, kind } = panelOf(panel.component)!;
   const pinned = Boolean(panel.getParameters().pinned);
   const isRecord = id === "record";
   const unsaved = isRecord && changes > 0;
-  const more = isRecord ? [STATUS[status], unsaved && `Chưa lưu ${changes} thay đổi`].filter(Boolean).join(", ") : "";
+  const more = isRecord ? [STATUS[status], unsaved && sync && SYNC[sync], unsaved && `Chưa lưu ${changes} thay đổi`].filter(Boolean).join(", ") : "";
   // Dockview names the tab after its title only.
   useEffect(() => { node.current!.closest(".dv-tab")?.setAttribute("aria-description", more); }, [more]);
   return (
-    <div ref={node} className="dock-tab" data-pinned={pinned || undefined} data-unsaved={unsaved || undefined} data-tip={[panel.title, more].filter(Boolean).join(" · ")}>
+    <div ref={node} className="dock-tab" data-pinned={pinned || undefined} data-unsaved={unsaved ? sync ?? "waiting" : undefined} data-tip={[panel.title, more].filter(Boolean).join(" · ")}>
       <span className="dock-tab__icon"><Icon name={icon} />{isRecord && status && <i data-status={status} />}</span>
       {!pinned && <span className="dock-tab__name">{panel.title}</span>}
       {kind === "main" && !pinned && (

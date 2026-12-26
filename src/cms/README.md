@@ -12,7 +12,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaRefs`, `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
 - `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt).
 - `projection.ts`, `collect-snapshot.ts`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
-- `draft-session.ts`, `preview-data.ts`: `createSession`, `draftKey`, `listDrafts`; `viewData`, `previewContext`, `renderPreview`, `previewPath`.
+- `draft-session.ts`, `preview-data.ts`: `createSession`, `recordKey`, `draftName`; `viewData`, `previewContext`, `renderPreview`, `previewPath`.
 - `slots.generated.ts`: `SLOTS`, file sinh tự động.
 
 ## Invariants
@@ -28,7 +28,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 
 ## Side Effects
 
-- Không có I/O của riêng nó. `draft-session.ts` chỉ dùng `call` và `storage` được truyền vào; `collect-snapshot.ts` chỉ dùng hàm `get` được truyền vào.
+- Không có I/O của riêng nó. `draft-session.ts` chỉ dùng `call` và `drafts` (nơi giữ nháp) được truyền vào; `collect-snapshot.ts` chỉ dùng hàm `get` được truyền vào.
 
 ## Verification
 

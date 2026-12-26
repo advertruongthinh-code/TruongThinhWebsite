@@ -32,7 +32,7 @@ const server = () => {
     held.calls.push(command);
     if (held.down) return { error: held.down, data: {} };
     if (command === "claim") Object.assign(held, { by: client, alive: true });
-    return { error: null, data: { email: "a@x.vn", active: active(client) } };
+    return { error: null, data: { email: "a@x.vn", accountKey: "0123456789abcdef", active: active(client) } };
   };
   return held;
 };
@@ -163,13 +163,23 @@ test("presence goes out every 60 seconds and on focus; a lost place says so for 
   assert.deepEqual(remote.calls, [], "a page that left asks nothing");
 });
 
-test("Đăng xuất that lets the drafts go clears every key of the CMS", () => {
-  const seen = page({ local: storage({ "tt-cms-draft:news:a": "{}", "tt-cms-theme": "dark", other: "1" }), tab: storage({ "tt-cms-client": "x" }) });
+test("Đăng xuất that lets the drafts go clears every key of the CMS but the drafts of others", async () => {
+  // Another account that uses this browser, and a draft from before drafts had an account (nobody knows whose it is).
+  const others = { "tt-cms-draft:fedcba9876543210:news:a": "{}", "tt-cms-draft:news:a": "{}", other: "1" };
+  const mine = "tt-cms-draft:0123456789abcdef:news:a";
+  const seen = page({ local: storage({ ...others, [mine]: "{}", "tt-cms-theme": "dark" }), tab: storage({ "tt-cms-client": "x" }) });
+  await seen.start();
   seen.place.leave(false);
-  assert.deepEqual([seen.local.keys(), seen.tab.keys(), seen.went], [["other"], [], LOGOUT]);
-  seen.local.setItem("tt-cms-draft:news:a", "{}"); // a save answered while the browser goes to the login page
+  assert.deepEqual([seen.local.keys(), seen.tab.keys(), seen.went], [Object.keys(others), [], LOGOUT]);
+  seen.local.setItem(mine, "{}"); // written while the browser goes to the login page
   seen.place.clear();
-  assert.deepEqual(seen.local.keys(), ["other"]);
+  assert.deepEqual(seen.local.keys(), Object.keys(others));
+});
+
+test("a page that never learned its account clears no draft", () => {
+  const seen = page({ local: storage({ "tt-cms-draft:0123456789abcdef:news:a": "{}", "tt-cms-theme": "dark" }) });
+  seen.place.leave(false);
+  assert.deepEqual(seen.local.keys(), ["tt-cms-draft:0123456789abcdef:news:a"]);
 });
 
 test("a page that goes away without signing out keeps everything", () => {

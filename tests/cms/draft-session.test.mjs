@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createSession, draftKey, listDrafts, wireData } from "../../src/cms/draft-session.ts";
+import test, { mock } from "node:test";
+import { accountPrefix, createDraftSync } from "../../src/admin/app/draft-sync.ts";
+import { createSession as sessionOn, recordKey, wireData } from "../../src/cms/draft-session.ts";
+
+// The session on the real drafts of one account. The clock stands still, so none of them goes to the server here: that is in
+// tests/admin/draft-sync.test.mjs.
+const ACCOUNT = "0123456789abcdef";
+const draftKey = (type, id) => accountPrefix(ACCOUNT) + recordKey(type, id);
+const draftsOf = (call, storage) => {
+  const drafts = createDraftSync({ call, storage });
+  drafts.start(ACCOUNT);
+  return drafts;
+};
+const createSession = ({ call, storage, now }) => sessionOn({ call, drafts: draftsOf(call, storage), now });
+const listDrafts = (storage) => draftsOf(async () => {}, storage).list().rows.map(({ type, id, name, changes }) => ({ type, id, name, changes }));
+test.beforeEach(() => mock.timers.enable({ apis: ["setTimeout"] }));
+test.afterEach(() => mock.timers.reset());
 
 const memory = (limit = Infinity) => {
   const map = new Map();

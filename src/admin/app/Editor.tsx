@@ -4,6 +4,7 @@ import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setP
 import { Dock } from "../dock/Dock.tsx";
 import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove } from "../panels/Content.tsx";
+import { Drafts } from "../panels/Drafts.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
 import { lastOpen, state } from "../state.js";
@@ -12,11 +13,12 @@ import { Confirm } from "../ui/Confirm.tsx";
 import { Tooltips } from "../ui/Tooltip.tsx";
 import { place, prefs, startAccount } from "./account.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
+import { DraftDialog } from "./DraftDialog.tsx";
 import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, EmptyPanel, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
-import { onStorage, openRecord, saveRecord } from "./record.ts";
+import { openRecord, saveRecord } from "./record.ts";
 import { followSession, store, useApp } from "./store.ts";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -26,7 +28,7 @@ const open = (type: string, id: string) => void openRecord(type, id).then((opene
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
-  const { user, gate, conflict, losing, name } = useApp();
+  const { user, gate, conflict, clash, losing, name } = useApp();
   const root = useRef<HTMLElement>(null);
   const theme = useRef<ReturnType<typeof initTheme>>(null);
   const setTheme = (pref: string) => theme.current?.set(pref);
@@ -35,7 +37,7 @@ export function Editor() {
 
   useEffect(() => {
     if (!user) return;
-    mountPanels({ open, setTitle: setPanelTitle, reveal: focusPanel });
+    mountPanels({ setTitle: setPanelTitle, reveal: focusPanel });
     const stops = [
       followSession(store, session, state),
       startDock(root.current!, {
@@ -70,11 +72,9 @@ export function Editor() {
       },
     });
     if (user.prefs) theme.current.set(user.prefs.theme); // the account's choice wins over the one this browser kept for the first paint
-    window.addEventListener("storage", onStorage);
     const { type, id } = lastOpen();
     openRecord(type, id);
     return () => {
-      window.removeEventListener("storage", onStorage);
       theme.current!.stop();
       stops.forEach((stop) => stop());
     };
@@ -89,9 +89,9 @@ export function Editor() {
       <Gate message={gate} />
       <p className="narrow">CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.</p>
       <Toast />
-      {conflict && (
+      {(conflict || clash) && (
         <Boundary fallback={<p className="toast" role="alert">Chưa mở được hộp thoại xung đột. Nháp vẫn ở máy này, tải lại trang.</p>}>
-          <ConflictDialog current={conflict.current} />
+          {clash ? <DraftDialog {...clash} /> : <ConflictDialog current={conflict!.current} />}
         </Boundary>
       )}
       {losing > 0 && (
@@ -101,6 +101,7 @@ export function Editor() {
       {user && <>
         <Panel id="content"><Content open={open} /></Panel>
         <Panel id="props"><PageProps /></Panel>
+        <Panel id="drafts"><Drafts open={open} /></Panel>
         <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
         <Panel id="settings"><Settings user={user} onTheme={setTheme} /></Panel>
         <EmptyPanel id="media-picker" title="Media chọn nhanh" text="Ảnh và video để kéo vào trường ảnh của Thuộc tính sẽ ở đây." />

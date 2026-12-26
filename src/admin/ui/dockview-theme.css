@@ -84,6 +84,7 @@
 .dock-tab__end > button:hover { background: linear-gradient(var(--selected), var(--selected)) var(--paper); }
 .dv-tab:is(:hover, :focus-visible) .dock-tab__end > button { opacity: 1; }
 .dock-tab[data-unsaved] .dock-tab__end::before { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.dock-tab[data-unsaved]:not([data-unsaved="synced"]) .dock-tab__end::before { border: 1.5px solid var(--accent); background: none; } /* a ring: not on the server yet */
 .dv-tab:is(:hover, :focus-visible) .dock-tab[data-unsaved] .dock-tab__end::before { display: none; }
 .dockview-theme-tt .dv-right-actions-container { align-items: center; }
 

@@ -1,7 +1,8 @@
-// Commands on the open record (cms-editor R1, R8): open, save, and the two answers of the conflict dialog.
+// Commands on records (cms-editor R1, R8): open, save, drop a draft, and the answers of the two dialogs.
 import type { RecordType } from "../../cms/contract.ts";
+import { recordKey } from "../../cms/draft-session.ts";
 import { MESSAGES } from "../api.js";
-import { draftKey, session as draftSession } from "../drafts.js";
+import { drafts, session as draftSession } from "../drafts.js";
 import { refreshContext } from "../site-context.js";
 import { selectBlock, setOpen, state } from "../state.js";
 import { pageProps } from "./panel-hosts.ts";
@@ -63,8 +64,24 @@ export async function resolveConflict(choice: "take" | "keep") {
   sync();
 }
 
-// The same record edited in another tab of this browser.
-export function onStorage(event: StorageEvent) {
+/** The answer of the two-drafts dialog (cms-account R5). */
+export async function resolveDraft(choice: "take" | "keep") {
+  const result = await session.resolveDraft(choice);
+  if (result?.error) toast("Chưa lấy được bản trên server. Nháp vẫn ở máy này, thử lại sau.");
+  else if (choice === "take") selectBlock(null);
+  sync();
+}
+
+/** "Bỏ nháp" of the Nháp panel; the open record shows its saved text again. The server hears it at once: a drop is not kept for a reload. */
+export async function discardDraft(type: string, id: string) {
   const { record } = session.state;
-  if (record && event.key === draftKey(record.type, record.id)) session.otherTab();
+  if (record?.type === type && record.id === id) {
+    session.discard();
+    void drafts.flush();
+    await openRecord(type, id);
+  } else {
+    drafts.write(recordKey(type, id), null);
+    void drafts.flush();
+    state.dispatchEvent(new Event("draft"));
+  }
 }
