@@ -274,6 +274,7 @@ export function createSkeletonFlowFrameLayout({
   seed,
   bandAssignments,
   spanSkeleton = true,
+  above = [],
 } = {}) {
   if (!Array.isArray(columnBottoms) || !Number.isInteger(columns) || columns < 1
     || columnBottoms.length < columns || columnBottoms.slice(0, columns).some((bottom) => !Number.isFinite(bottom))
@@ -308,6 +309,11 @@ export function createSkeletonFlowFrameLayout({
     const bottoms = columnBottoms.slice(0, columns);
     const depths = Array(columns).fill(0);
     const previousBandByColumn = new Map();
+    // `above`: frames of a layout this one goes on under, top to bottom; slots count on from them, and the last band in each
+    // column counts as the one just above.
+    for (const { column, span, band } of above) {
+      for (let index = column; index < column + span; index += 1) previousBandByColumn.set(index, ratios.find(({ id }) => id === band));
+    }
     const rowBands = new Map();
     const lastFrames = Array(columns).fill(null);
     while (frames.length < maxFrames) {
@@ -318,7 +324,7 @@ export function createSkeletonFlowFrameLayout({
       if (top >= boundaryBottom) break;
       // A slot is the order of frames following the masonry, not a column:depth cell: when resize changes the column count, frame k is still
       // item k of the same grid, so it slides together with the card above it (owner 10/10).
-      const slot = String(frames.length);
+      const slot = String(above.length + frames.length);
       const assignedBand = bandAssignments?.get?.(slot);
       // Band placement: one column at the lowest column, or two columns by the real card's span rule.
       const place = (band) => {

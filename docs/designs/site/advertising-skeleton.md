@@ -189,7 +189,7 @@ Then batch chỉ dùng một context, tổng không lúc nào quá 12, không l�
 CTA `section.detail-cta[data-masonry-grid-cta]` là [khu cuối trang](site-shell.md#r14-khu-cuối-trang), đỉnh khu ở `--masonry-cta-top` (đáy masonry) cộng
 khoảng trên của khu, CTA cao `--masonry-cta-tail-height`; hình học, vị trí chữ, cỡ tiêu đề, parallax theo
 [CTA cuối lưới](advertising-cta-center-parallax.md). Kính dạng cung đặt theo đáy batch, đỉnh khu cuối, bề rộng card
-và cụm CTA (`arcGlassGeometry`): khoảng nửa trên khu cuối là ô nét, từ ngay trên tiêu đề xuống ô mờ dần dưới kính, Flow vẫn chạy bên dưới
+và cụm CTA (`arcGlassGeometry`): suốt nửa trên khu cuối ô từ nét dưới navbar mờ dần tới tiêu đề, Flow vẫn chạy bên dưới
 (owner 2026-12-26), đáy batch trắng tuyệt đối
 ([Kính R2–R3](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần)). Khi duyệt masonry footer không có khoảng
 phía trên, floating CTA ẩn ([shell R10](site-shell.md#r10-floating-cta-và-footer)).
@@ -198,7 +198,7 @@ phía trên, floating CTA ẩn ([shell R10](site-shell.md#r10-floating-cta-và-f
 Given trang Advertising ở bất kỳ filter nào
 When cuộn tới cuối trang
 Then batch kết thúc ngay trên footer, đáy batch trắng, CTA đọc được trên kính
-And khoảng nửa trên khu cuối thấy các ô Flow nét, navbar không cắt ngang ô nào
+And nửa trên khu cuối thấy các ô Flow từ nét chuyển dần sang mờ, navbar không cắt ngang ô nào
 ```
 
 ### R7. Reduced motion và fallback

@@ -19,7 +19,7 @@ updated: 2026-12-26
 ## Mục đích
 
 Cuối masonry Advertising, khách thấy tiêu đề "Dấu ấn tiếp theo / dành cho thương hiệu của bạn" ở
-nửa dưới màn cuối, nút "Trao đổi ý tưởng" ngay dưới, nửa trên là các ô Flow nét, cụm chữ trôi parallax; ở cửa sổ nhỏ mọi trang dùng footer gọn để
+nửa dưới màn cuối, nút "Trao đổi ý tưởng" ngay dưới, nửa trên là các ô Flow mờ dần dưới kính, cụm chữ trôi parallax; ở cửa sổ nhỏ mọi trang dùng footer gọn để
 vùng CTA là vùng chính. Detail có cùng CTA cuối related, card related không đi qua primary khi xếp lại (R9, R10). Markup CTA ở [masonry R1](advertising-masonry.md#r1-trang-và-cấu-trúc); khung skeleton, Flow ở
 [skeleton](advertising-skeleton.md); Kính ở [Kính](glass-surface.md); footer thường, icon ở [shell R10](site-shell.md#r10-floating-cta-và-footer).
 
@@ -28,7 +28,7 @@ vùng CTA là vùng chính. Detail có cùng CTA cuối related, card related kh
 ### R1. Cụm chữ ở nửa dưới khu cuối
 
 Tại cuối trang (`scrollY` bằng giới hạn cuộn), cụm chữ (tiêu đề, khe thanh tìm nếu có, nút) nằm giữa nửa dưới của [khu cuối trang](site-shell.md#r14-khu-cuối-trang), để
-nửa trên là các ô Flow không bị kính che (owner 2026-12-26; thay quy tắc chân chữ dòng cuối ở giữa viewport và quy tắc tâm thị giác khi có thanh tìm). Cụm cao thì nút cách đáy khu đúng
+nửa trên đủ chỗ cho đoạn kính chuyển từ rõ sang mờ trên các ô Flow ([Kính R2](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần), owner 2026-12-26; thay quy tắc chân chữ dòng cuối ở giữa viewport và quy tắc tâm thị giác khi có thanh tìm). Cụm cao thì nút cách đáy khu đúng
 một khoảng giữa, phần còn lại lấn lên trên. Chiều cao viewport là vùng nhìn thấy sau khi thanh địa chỉ điện thoại đứng yên (`dvh`). Nút nằm dưới dòng cuối nhìn thấy đúng một khoảng
 giữa. Áp dụng ở mọi chiều rộng từ 320px, dọc và ngang, VI/EN, mọi filter, vào thẳng trang, route mềm và Back.
 
@@ -53,7 +53,7 @@ từ đáy masonry thật xuống footer gồm hai đoạn:
 
 1. Khoảng trên của khu cuối (`margin-top` của `[data-page-end]`: `--section-gap` cộng navbar thu gọn), để card thật rời màn hình trước khi hết trang. Hàng ô ở đây kết thúc ngay trên đỉnh khu.
 2. CTA (đỉnh ở `--masonry-cta-top` cộng khoảng trên), cao `--masonry-cta-tail-height`, kết thúc ngay trên footer; đáy CTA là đáy batch ([skeleton R6](advertising-skeleton.md#r6-cta-kính-và-footer-trên-batch)).
-   Một hàng ô mới bắt đầu cách đỉnh khu một khoảng giữa, nên navbar không cắt ngang ô nào ở màn cuối. Khoảng trên không đủ chỗ cho một ô `0.25` bề rộng card thì batch chạy liền một mạch.
+   Một hàng ô mới bắt đầu cách đỉnh khu một khoảng giữa, nên navbar không cắt ngang ô nào ở màn cuối. Hàng mới nối tiếp thứ tự ô và luật nhịp của hàng trên (không hai khung liền cùng band trong một cột). Khoảng trên không đủ chỗ cho một ô `0.25` bề rộng card thì batch chạy liền một mạch.
 
 Mỗi lần dựng, `renderCtaSkeleton` lấy `vh` là chiều cao layout viewport ([shell R11](site-shell.md#r11-viewport-ổn-định-khi-thanh-địa-chỉ-đổi)), chiều cao khu
 `E = vh − navbar thu gọn − footer`, tính khoảng từ điểm neo tới đáy batch `D = max(E/4 + (phần dưới − phần trên điểm neo)/2, khoảng giữa + phần dưới)` rồi ghi chiều cao

@@ -301,7 +301,7 @@ ngang. Lời mời mang `data-page-end`, mỗi trang tối đa một:
 | Trang chủ, Tin tức (danh sách, nhóm), bài viết | `.site-invitation` nền trắng, chung một markup ([News R6](news.md#r6-lời-mời-cuối-trang)) |
 | Nhà ở, Kinh doanh, Giới thiệu | `.detail-cta#tu-van`: ảnh là nền của chính lời mời, hiện trọn, cách navbar và footer mỗi phía một `--gutter` |
 | Chi tiết công trình | `.blk-contact` khi là khối cuối |
-| Sản phẩm quảng cáo, trang nhóm, sản phẩm, chi tiết card, Công trình và trang lọc | `.detail-cta[data-masonry-grid-cta]` ([CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)); nền là các ô Flow, khoảng nửa trên nét, xuống cụm chữ thì mờ dần dưới kính ([Kính R2](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần), owner 2026-12-26) |
+| Sản phẩm quảng cáo, trang nhóm, sản phẩm, chi tiết card, Công trình và trang lọc | `.detail-cta[data-masonry-grid-cta]` ([CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)); nền là các ô Flow, nét ở dưới navbar rồi mờ dần dưới kính tới cụm chữ ([Kính R2](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần), owner 2026-12-26) |
 | Bảo mật | Mục cuối "Quyền của anh chị", tiêu đề và đoạn là một nhóm; không thêm lời mời ([privacy R2](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)) |
 | 404 | Không có: vừa đúng một màn |
 

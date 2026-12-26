@@ -156,15 +156,14 @@ try {
       await toPageEnd(page);
       for (const height of [900, 860, 900]) {
         await page.setViewportSize({ width: 1440, height });
-        const even = () => {
+        const gaps = () => {
           const end = document.querySelector("[data-page-end]").getBoundingClientRect();
           const top = end.top - document.querySelector("[data-site-header]").getBoundingClientRect().bottom;
           const bottom = [...document.querySelectorAll(".site-footer")].at(-1).getBoundingClientRect().top - end.bottom;
-          return Math.abs(top - bottom) <= 2 || [top, bottom];
+          return Math.abs(top - bottom) <= 2 ? "even" : `${top} under the navbar, ${bottom} above the footer`;
         };
-        await page.waitForFunction(even, null, { timeout: 5_000 }).catch(() => {});
-        const gaps = await page.evaluate(even);
-        assert.equal(gaps, true, `page end gaps ${route} at height ${height}: ${gaps} (navbar, footer)`);
+        await page.waitForFunction(`(${gaps})() === "even"`, null, { timeout: 5_000 }).catch(() => {});
+        assert.equal(await page.evaluate(gaps), "even", `page end gaps ${route} at height ${height}`);
       }
     } catch (error) {
       failures.push(error.message);

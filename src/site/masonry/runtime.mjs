@@ -74,7 +74,7 @@ let heldResults = null;
 // Two lines of a card's name and the space above them, as .masonry-grid[data-masonry-names] draws it.
 const NAME_REM = 2.75;
 
-// The page end copy is at most this share of the room between header and footer, so the Flow frames keep the rest (owner 2026-12-26).
+// The page end copy is at most this share of the room between header and footer, so the Flow frames and the glass transition keep the rest (owner 2026-12-26).
 const CTA_COPY_SHARE = 0.5;
 
 const startLayoutWorker = () => new Worker(new URL("./layout-worker.mjs", import.meta.url), { type: "module" });
@@ -2473,7 +2473,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const anchor = (gridCtaHeading.getBoundingClientRect().top - lift + slotRect.bottom) / 2 - copyRect.top;
     return { baseline: anchor, below: copyRect.height - anchor };
   };
-  // The copy sits in the lower half of the room between header and footer, so the frames above it show whole (owner 2026-12-26). This is the
+  // The copy sits in the lower half of the room between header and footer, so the glass has the upper half to turn from clear to frosted (owner 2026-12-26). This is the
   // distance from the batch bottom (the footer's top at the scroll limit) up to its anchor when the copy is centred in that half.
   // At the scroll limit the header is shown collapsed, on touch screens too (site-shell R3).
   const ctaAnchorGap = (room) => 0.25 * room + (ctaCopyMetrics.below - ctaCopyMetrics.baseline) / 2;
@@ -2791,6 +2791,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const sharedFlowAllowed = () => skeletonFlowWorkerSupported() && !skeletonPhone();
   const skeletonAssignmentByFrame = new Map();
   const skeletonFrameBySlot = new Map();
+  // Turning the phone lays the grid out twice, and the first pass can drop a slot the second needs: the slot takes its own frame back.
+  const spareSkeletonFrames = new Map();
   const skeletonPhaseBySlot = new Map();
   const skeletonEntryFrames = new Map();
   // Batch slots and loading media keep their paint pass within one page state (advertising-skeleton R3).
@@ -3643,7 +3645,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // The batch ends right above the footer.
     const skeletonBoundaryBottom = gridBottom;
     const fragment = document.createDocumentFragment();
-    const layoutFrames = (columnBottoms, boundaryBottom, offset = 0) => createSkeletonFlowFrameLayout({
+    const layoutFrames = (columnBottoms, boundaryBottom, above = []) => createSkeletonFlowFrameLayout({
       columnBottoms,
       columns: hostGeometry.columns,
       cardWidth: hostGeometry.cardWidth,
@@ -3651,15 +3653,17 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       boundaryBottom,
       ...skeletonBatchConfig,
       seed: browseHistory.current.seed,
-      bandAssignments: { get: (slot) => skeletonRatioBandBySlot.get(String(Number(slot) + offset)) },
+      bandAssignments: skeletonRatioBandBySlot,
       spanSkeleton: !detailHost,
-    }).map((frame) => ({ ...frame, slot: String(Number(frame.slot) + offset) }));
+      above,
+    });
     // A new row starts at the page end, so the navbar cuts no frame on the last screen (site-shell R14). With no room for a whole frame
-    // above that row, the batch runs on in one piece. The row above ends 2px early: subpixel scroll would show a sliver of it under the navbar.
+    // above that row, the batch runs on in one piece. The row above ends 1px early: subpixel scroll would show a sliver of it under the navbar.
     const pageEndTop = endTop + endMargin;
-    const lead = endMargin - gap >= hostGeometry.cardWidth * 0.25 ? layoutFrames(hostGeometry.columnBottoms, pageEndTop - 2) : [];
-    const frameLayout = [...lead, ...layoutFrames(lead.length ? Array(hostGeometry.columns).fill(pageEndTop) : hostGeometry.columnBottoms,
-      skeletonBoundaryBottom, lead.length)];
+    const leadBottom = pageEndTop - 1;
+    const lead = endMargin - gap >= hostGeometry.cardWidth * 0.25 ? layoutFrames(hostGeometry.columnBottoms, leadBottom) : [];
+    const frameLayout = [...lead, ...layoutFrames(lead.length ? Array(hostGeometry.columns).fill(leadBottom) : hostGeometry.columnBottoms,
+      skeletonBoundaryBottom, lead)];
     frameLayout.forEach(({ slot, band }) => skeletonRatioBandBySlot.set(slot, band));
     const neededSlots = new Set(frameLayout.map(({ slot }) => slot));
     for (const [slot, frame] of skeletonFrameBySlot) {
@@ -3672,11 +3676,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       skeletonFrameBySlot.delete(slot);
       revealedSkeletonSlots.delete(slot);
       frame.remove();
+      frame.className = "masonry-grid__cta-frame";
+      frame.firstElementChild.replaceChildren();
+      spareSkeletonFrames.set(slot, frame);
     }
     frameLayout.forEach(({ slot, column, span, depth, band, top, height }) => {
         let frame = skeletonFrameBySlot.get(slot);
         if (!frame) {
-          frame = createSkeletonFrame();
+          frame = spareSkeletonFrames.get(slot) ?? createSkeletonFrame();
           frame.dataset.masonryCtaSlot = slot;
           // A slot coming back shows its color immediately; a new slot draws on first entering view.
           if (skeletonAssignmentByKey.has(slot)) assignSkeleton(frame);
