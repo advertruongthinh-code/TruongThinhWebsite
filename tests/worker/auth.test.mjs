@@ -1,9 +1,9 @@
 // Admin Worker trust boundary (CMS plan Q7, Q9 audit rules): imports the real Worker, runs on the fake D1.
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker from "../../src/worker/index.js";
-import { COMMANDS } from "../../src/worker/router.mjs";
-import { json } from "../../src/worker/http.mjs";
+import worker from "../../src/worker/index.ts";
+import { COMMANDS } from "../../src/worker/router.ts";
+import { json } from "../../src/worker/http.ts";
 import { createR2 } from "./r2-fake.mjs";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 

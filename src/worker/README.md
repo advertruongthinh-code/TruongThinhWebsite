@@ -7,28 +7,28 @@ CMS của site Trường Thịnh là một Cloudflare Worker riêng (`truong-thi
 Spec sở hữu: [cms.md](../../docs/designs/cms/cms.md); dữ liệu và đường xuất bản: [cms-data.md](../../docs/designs/cms/cms-data.md); tài khoản và phiên: [cms-account.md](../../docs/designs/cms/cms-account.md); mục lục: [SITEMAP.md](../../docs/designs/cms/SITEMAP.md).
 
 ```text
-Trình duyệt --Access--> Worker (router.mjs) --> commands/* --> D1, R2
+Trình duyệt --Access--> Worker (router.ts) --> commands/* --> D1, R2
                           |                          |
                           |                          +--> GitHub Actions (workflow_dispatch)
-                          +-- Cron mỗi phút (cron.mjs): build, variants, backup, dọn dẹp
+                          +-- Cron mỗi phút (cron.ts): build, variants, backup, dọn dẹp
 Bản dựng CI --service token--> /api/admin/snapshot, /api/admin/media-original
 ```
 
 ## Local Interface & Invariants
 
-Entry: `index.js` xuất `{ fetch, scheduled }`, chuyển tới `router.mjs:route` và `cron.mjs:runCron`.
+Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route` và `cron.ts:runCron`.
 
-- `router.mjs:route`, `COMMANDS`: bảng lệnh và đường kiểm tra chung. Thứ tự cố định: đường không phải `/api/admin/` trả asset; lệnh lạ 404; `auth.mjs:requireActor` (403 hoặc 401 `signed-out`); khớp người hay service với cờ `service` của lệnh; method; với lệnh ghi: Origin, `Content-Type` JSON, rate limit (`ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT`), header `X-CMS-Client` và "một nơi soạn một tài khoản"; cờ `owner`; rồi mới `run`.
-- `auth.mjs`: `requireActor`, `verifyAccessJwt`, `hasAllowedOrigin`, `bootstrapOwner` (chèn owner đầu tiên khi `accounts` còn trống).
-- `access.mjs`: `readPolicyEmails`, `writePolicyEmails`, `addPolicyEmail`, `removePolicyEmail`, `revokeUser`, `checkAccessDrift` (đồng bộ chính sách Access với bảng `accounts`).
-- `session.mjs`: `clientOf`, `alive`, `activeOf`, `readSession`, `retryRevokes`, `LEASE_SECONDS`.
-- `http.mjs`: `json`, `HttpError`, `readJson`, `isPlainObject`, `auditStatement`.
-- `records.mjs`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`.
-- `media.mjs`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`.
-- `dispatch.mjs`: `dispatchWorkflow`, `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
-- `variants.mjs:settleVariants`: đánh dấu variant `ready` hoặc `error` theo `manifest.json` trong `MEDIA_PUBLIC`.
-- `backup.mjs`: `exportDatabase`, `exportIfMissing`, `pruneBackups`, `latestBackupAt`; bản dump nằm dưới `backups/d1/` của `MEDIA_ORIGINALS`.
-- `cron.mjs:runCron`: một trigger `* * * * *`; các việc hằng ngày chọn theo giờ UTC (bảng ở đầu file).
+- `router.ts:route`, `COMMANDS`: bảng lệnh và đường kiểm tra chung. Thứ tự cố định: đường không phải `/api/admin/` trả asset; lệnh lạ 404; `auth.ts:requireActor` (403 hoặc 401 `signed-out`); khớp người hay service với cờ `service` của lệnh; method; với lệnh ghi: Origin, `Content-Type` JSON, rate limit (`ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT`), header `X-CMS-Client` và "một nơi soạn một tài khoản"; cờ `owner`; rồi mới `run`.
+- `auth.ts`: `requireActor`, `verifyAccessJwt`, `hasAllowedOrigin`, `bootstrapOwner` (chèn owner đầu tiên khi `accounts` còn trống).
+- `access.ts`: `readPolicyEmails`, `writePolicyEmails`, `addPolicyEmail`, `removePolicyEmail`, `revokeUser`, `checkAccessDrift` (đồng bộ chính sách Access với bảng `accounts`).
+- `session.ts`: `clientOf`, `alive`, `activeOf`, `readSession`, `retryRevokes`, `LEASE_SECONDS`.
+- `http.ts`: `json`, `HttpError`, `readJson`, `isPlainObject`, `auditStatement`.
+- `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`.
+- `media.ts`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`.
+- `dispatch.ts`: `dispatchWorkflow`, `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
+- `variants.ts:settleVariants`: đánh dấu variant `ready` hoặc `error` theo `manifest.json` trong `MEDIA_PUBLIC`.
+- `backup.ts`: `exportDatabase`, `exportIfMissing`, `pruneBackups`, `latestBackupAt`; bản dump nằm dưới `backups/d1/` của `MEDIA_ORIGINALS`.
+- `cron.ts:runCron`: một trigger `* * * * *`; các việc hằng ngày chọn theo giờ UTC (bảng ở đầu file).
 
 Cấu hình đọc từ `env`: binding trong `wrangler.toml` (`DB`, `MEDIA_ORIGINALS`, `MEDIA_PUBLIC`, `ASSETS`, hai `ratelimits`), biến `[vars]` (`D1_DATABASE_ID`, `ACCESS_POLICY_ID`, `ADMIN_ORIGIN`, `STAGING_ORIGIN_PUBLIC`) và secret (`ACCESS_AUD`, `ACCESS_SERVICE_AUD`, `ACCESS_TEAM_DOMAIN`, `ACCESS_API_TOKEN`, `SERVICE_TOKEN_CLIENT_ID`, `CF_ACCOUNT_ID`, `D1_EXPORT_TOKEN`, `GITHUB_ACTIONS_TOKEN`, `CMS_BOOTSTRAP_OWNER`). `CMS_LOCAL_ADMIN_EMAIL` chỉ dùng cho `pnpm cms:dev` trên host loopback.
 
@@ -37,7 +37,8 @@ Invariants của lớp này:
 - Mọi lệnh không phải GET bị router từ chối đều ghi một dòng `audit_log`, trừ 429 của lệnh `quiet` và 401 của phiên đã bị đăng xuất; dòng audit khi thành công do từng lệnh tự ghi.
 - Lệnh service (`snapshot`, `media-original`) chỉ nhận service token qua GET; người dùng không gọi được, và ngược lại.
 - Dump D1 chứa email tài khoản: mọi handler hoặc việc dọn dẹp trên `MEDIA_ORIGINALS` phải tránh khóa `backups/`, không phục vụ hay xóa chúng.
-- Rollback và dựng site chạy trong GitHub Actions: Worker chỉ gửi dispatch, token triển khai Cloudflare nằm ở GitHub (`commands/rollback.mjs`).
+- `package.json` ở đây chỉ khai `"type": "module"`, để Node (test, `scripts/cms/check-cron.mjs`) đọc file `.ts` là ES module mà không báo cảnh báo.
+- Rollback và dựng site chạy trong GitHub Actions: Worker chỉ gửi dispatch, token triển khai Cloudflare nằm ở GitHub (`commands/rollback.ts`).
 
 ## Subdirectories & System Boundaries
 

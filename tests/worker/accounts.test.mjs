@@ -1,9 +1,9 @@
 // Accounts and Access policy sync (CMS plan P7; cms.md R2, cms-editor-ops.md R6), against a fake Access API.
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { checkAccessDrift } from "../../src/worker/access.mjs";
-import { runCron } from "../../src/worker/cron.mjs";
-import { COMMANDS, route } from "../../src/worker/router.mjs";
+import { checkAccessDrift } from "../../src/worker/access.ts";
+import { runCron } from "../../src/worker/cron.ts";
+import { COMMANDS, route } from "../../src/worker/router.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 
 const SCHEMA = MIGRATIONS;

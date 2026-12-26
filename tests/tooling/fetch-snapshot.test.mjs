@@ -18,7 +18,7 @@ const snapshot = recordsToSnapshot(filesToRecords(repoFiles()), [{ type: "news",
 snapshot.held = [{ type: "project", id: "nha-moi" }];
 const counts = Object.fromEntries(Object.entries(snapshot.records).map(([type, rows]) => [type, rows.length]));
 
-// Serves the snapshot the way src/worker/commands/snapshot.mjs pages it; `status` overrides every snapshot answer.
+// Serves the snapshot the way src/worker/commands/snapshot.ts pages it; `status` overrides every snapshot answer.
 async function serve({ status = 200, buildInfo = null } = {}) {
   const requests = [];
   const server = createServer((request, response) => {

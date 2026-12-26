@@ -1,7 +1,7 @@
 // One editing place, settings, layouts and server drafts (docs/designs/cms/cms-account.md R3 to R5), on the seeded fake D1 with the dev login.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { route } from "../../src/worker/router.mjs";
+import { route } from "../../src/worker/router.ts";
 import { seededEnv } from "./worker-env.mjs";
 
 const ORIGIN = "http://127.0.0.1:8787";
