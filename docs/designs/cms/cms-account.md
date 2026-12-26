@@ -14,12 +14,15 @@ source:
   - src/worker/commands/draft-list.mjs
   - src/admin/app/session.ts
   - src/admin/app/account.ts
+  - src/admin/app/prefs.ts
+  - src/admin/panels/settings/**
 tests:
   - tests/admin/session.test.mjs
+  - tests/admin/prefs.test.mjs
   - tests/worker/account-settings.test.mjs
   - tests/worker/accounts.test.mjs
   - tests/worker/auth.test.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS tài khoản, phiên và cài đặt
@@ -42,7 +45,7 @@ Có code ở `src/admin/app/session.ts`. Đáy dải icon trái có nút bánh r
 `/cdn-cgi/access/logout?returnTo=<gốc CMS>`. Còn nháp chưa lên server (R5) thì hỏi "Còn N nháp chưa lên server. Đăng
 xuất bây giờ sẽ mất phần đó." với "Ở lại" và "Vẫn đăng xuất". Phiên staging trên trình duyệt đó cũng hết, vì Access dùng
 chung một phiên. Tới G4c nháp chỉ nằm trên máy: chưa có gì để gửi nốt, N đếm mọi nháp trên máy, và chỉ "Vẫn đăng xuất" mới xóa
-nháp. Bị đăng xuất vì `moved` (R3) hoặc `signed-out` (R2) thì giữ nguyên các khóa `tt-cms-draft:*`, chỉ xóa khóa còn lại
+nháp; phần được gửi nốt trong 10 giây đó là bố cục và giao diện (R4). Bị đăng xuất vì `moved` (R3) hoặc `signed-out` (R2) thì giữ nguyên các khóa `tt-cms-draft:*`, chỉ xóa khóa còn lại
 của CMS. Trang sau đăng xuất là trang đăng nhập Access (Google, mã PIN gửi qua email dự phòng) `[CẦN LÀM RÕ: returnTo có dẫn về trang đăng nhập
 không; bước 0 của PR 2 kiểm]`. Phiên Access hết hạn vẫn tới client dạng chuyển hướng như hiện nay, không phải 401.
 
@@ -55,7 +58,7 @@ And bấm "Ở lại" thì giữ nguyên; có mạng lại thì nháp tự gửi
 
 ### R2. Đá phiên
 
-Server có code (`account-signout.mjs`, `session.mjs`), nút chưa có (PR 3). Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
+Server có code (`account-signout.mjs`, `session.mjs`), nút "Đăng xuất khỏi mọi máy" của chính mình có code (`src/admin/panels/settings/`), nút ở từng dòng người dùng chưa có. Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
 chỉ cho chính mình (người khác thì 403 `role`), email không có trong `accounts` thì 404. Cùng một batch ghi
 `account_session.signed_out_before` bằng giờ hiện tại (giây Unix), xóa `active_client`, đặt `revoke_pending = 1` và
 một dòng nhật ký; sau batch gọi Cloudflare `POST /accounts/{account_id}/access/organizations/revoke_user` với `{ email }`
@@ -72,7 +75,8 @@ về trang đăng nhập Access có `redirect_url` về CMS, staging cũng phả
 giờ; thành công thì `revoke_pending = 0` và một dòng nhật ký email `cron`, lệnh `access-synced`, `detail` là email bị đá.
 Lần thử lại thành công thu hồi cả phiên đăng nhập lại sau mốc, nên cảnh báo ghi "Khi thu hồi xong, mọi máy phải đăng
 nhập lại". Token `ACCESS_API_TOKEN` thêm quyền "Access: Organizations Revoke" qua `pnpm token:roll cms-access`, không tạo token
-thứ hai. Client nhận 401 `signed-out` thì điều hướng tới trang logout như R1, không hỏi (đã có code).
+thứ hai. Bấm "Đăng xuất khỏi mọi máy" thì máy này gửi nốt bố cục, gọi lệnh, rồi đăng xuất và giữ các khóa nháp trên máy
+(agent đề xuất: hộp xác nhận không nói tới nháp); lệnh lỗi thì hiện "Chưa đăng xuất được các máy. Thử lại sau." và ở lại. Client nhận 401 `signed-out` thì điều hướng tới trang logout như R1, không hỏi (đã có code).
 
 ```gherkin
 Given owner đăng nhập CMS trên laptop A và PC B
@@ -128,7 +132,8 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 
 ### R4. Cài đặt và bố cục
 
-Server có code (`prefs-set.mjs`, `whoami.mjs`), giao diện chưa có (PR 3). Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
+Có code: server ở `prefs-set.mjs`, `whoami.mjs`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code: phần
+Phím tắt, hai mục của từng dòng ở phần Tài khoản, cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
 gồm ba phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
@@ -139,9 +144,11 @@ các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài kh
 trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, ngôn ngữ và zoom từng
 nhóm xem trước; dạng lưu và luật đọc ở [bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu); tự lưu 3 giây sau
 thay đổi cuối khi khác lần gửi trước, gửi nốt khi trang ẩn, và lúc `pagehide` bằng `fetch` `keepalive` khi body dưới
-60.000 byte; khác major.minor dockview thì dùng Mặc định. Bố cục có tên (tối đa 20, tên trim 1 tới 40 ký tự, không trùng
+60.000 byte; trang đã mất chỗ (R3) thì không gửi nữa, kể cả lúc rời trang. Lần lưu lỗi hay về muộn không đổi bố cục trên màn hình và
+không hiện trang chặn; phần đó gửi lại ở lần lưu sau. Khác major.minor dockview thì dùng Mặc định. Bố cục có tên (tối đa 20, tên trim 1 tới 40 ký tự, không trùng
 không phân biệt hoa thường, khác "Mặc định") chỉ giữ khung: panel phụ ở mép nào, thứ tự, mở hay thu, cỡ mép, vị trí
-toolbar xem trước; áp không đóng tab. "Mặc định" luôn đứng đầu, không sửa và không xóa được; khung sai hoặc thiếu panel
+toolbar xem trước; áp không đóng tab. Lưu trùng tên có sẵn thì nút thành "Ghi đè"; danh sách trên màn hình chỉ đổi khi server đã nhận
+(agent đề xuất). "Mặc định" luôn đứng đầu, không sửa và không xóa được; khung sai hoặc thiếu panel
 thì panel về mép mặc định; cửa sổ dưới 1024px vẫn mở mép bên ở dạng thu ([dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép)).
 Theme: `index.html` vẫn áp `tt-cms-theme` trước lần vẽ đầu, giá trị server thắng khi `whoami` về; chưa có dòng cài đặt
 thì client gửi giao diện đang dùng lên. Bố cục và nháp cũ trong `localStorage` không chuyển lên server: lần đầu sau PR 3
@@ -249,7 +256,7 @@ Then X là nhân viên mới, chưa có nháp, cài đặt hay bố cục nào
 | Bảng D1 | `account_session`, `account_prefs`, `drafts` | Mốc đá phiên, nơi giữ; cài đặt và bố cục; nháp ([dữ liệu CMS R1](cms-data.md#r1-bảng-d1)) |
 | Lệnh | `account-signout`, `account-delete`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list`; thêm trường cho `whoami`, `get`, `account-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Header | `X-CMS-Client` | `clientId` của nơi gửi (R3) |
-| Storage | `sessionStorage` `tt-cms-client` (`clientId`); `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>`, `tt-cms-theme` (bộ đệm) | R3, R5, R4 |
+| Storage | `sessionStorage` `tt-cms-client` (`clientId`); `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` (tới G4c: `tt-cms-draft:<kiểu>:<id>`), `tt-cms-theme` (bộ đệm) | R3, R5, R4 |
 | Biến và token | `ACCESS_API_TOKEN` thêm quyền thu hồi; `pnpm token:roll cms-access` | R2 |
 
 ## UI
@@ -264,8 +271,9 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | R2 | `tests/worker/auth.test.mjs` (không có `iat` khi đã đá phiên thì 401, `iat` trước mốc 401, bằng mốc qua, khóa vẫn 403, dev bỏ qua); `tests/worker/accounts.test.mjs` (`account-signout` theo vai trò, 404, URL và body thu hồi, lỗi Cloudflare, Cron thử lại); `tests/tooling/tokens.test.mjs` (đủ hai nhóm quyền) |
 | R7 | `tests/worker/accounts.test.mjs` (`account-delete` xóa khỏi Access và D1 cùng phiên, cài đặt, nháp; nhật ký còn email; nhân viên đã khóa; xóa hai lần thì 404; thêm lại ngay và trống, có mốc đá phiên; owner 409, 404, 400, Access lỗi 502 không đổi gì, revoke lỗi vẫn xóa; `account-list` đếm `drafts`); `tests/worker/auth.test.mjs` (tài khoản bị xóa 403 ngay, JWT cũ sau khi thêm lại 401) |
 | R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
-| R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa) |
-| R4 tới R7 | cần: e2e PR 3 cho CUJ trong gherkin, phím trên Chrome, tách cửa sổ |
+| R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa, "Đăng xuất khỏi mọi máy") |
+| R4 | `tests/admin/prefs.test.mjs` (đồng hồ giả: 3 giây, chỉ gửi giá trị đã đổi, gửi nốt và `keepalive`, lỗi thì gửi lại, mất chỗ thì thôi gửi); `tests/admin/dock-model.test.mjs` (khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (bố cục và giao diện về từ server, lưu, ghi đè, áp, xóa bố cục có tên, lưu lỗi không hiện trang chặn, trang mất chỗ không ghi đè) |
+| R4 tới R7 | cần: e2e nháp trên server, phím trên Chrome, tách cửa sổ |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 
 ## Gate còn mở
@@ -273,5 +281,5 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 - Phím Chrome và popout chưa kiểm (PR 3).
 - Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
   R4 theo
-  [bố cục R12, R13, R14](cms-layout.md#r12-cửa-sổ-rời) cho cửa sổ rời, workspace trống và dạng lưu, `workspace` thêm
+  [bố cục R12](cms-layout.md#r12-cửa-sổ-rời) cho cửa sổ rời, `workspace` thêm
   bố cục canvas ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); R6 thay bằng [bảng phím](cms-keymap.md#r2-bảng-phím).

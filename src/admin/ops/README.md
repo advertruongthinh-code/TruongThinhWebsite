@@ -6,7 +6,7 @@ Panel dành cho chủ CMS: Tài khoản, nơi owner thêm người bằng email,
 
 ## Interface
 
-- `accounts.js:mountAccounts(root, { toast })`: dựng panel Tài khoản; gọi các lệnh `account-*` của [src/worker/commands](../../worker/commands/README.md) qua `../api.js`; trả `false` khi server từ chối (staff, 403) để editor bỏ panel khỏi menu.
+- `accounts.js:mountAccounts(root, { toast })`: dựng panel Tài khoản; gọi các lệnh `account-*` của [src/worker/commands](../../worker/commands/README.md) qua `../api.js`; trả `false` khi server từ chối (staff, 403). `ROLES`: tên tiếng Việt của vai trò. Panel Cài đặt (`../panels/settings/`) chỉ gọi nó cho owner.
 
 ## Invariants
 

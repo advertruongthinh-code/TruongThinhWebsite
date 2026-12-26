@@ -28,12 +28,12 @@ test("a patch that changes nothing keeps the snapshot and wakes nobody", () => {
   let woken = 0;
   const off = store.subscribe(() => (woken += 1));
   const before = store.get();
-  store.set({ canUndoLayout: false });
+  store.set({ saving: false });
   assert.equal(store.get(), before);
-  store.set({ canUndoLayout: true });
+  store.set({ saving: true });
   assert.notEqual(store.get(), before);
   off();
-  store.set({ canUndoLayout: false });
+  store.set({ saving: false });
   assert.equal(woken, 1);
 });
 

@@ -3,7 +3,7 @@
 import { call } from "../api.js";
 import { h, time } from "../dom.js";
 
-const ROLES = { owner: "Owner", staff: "Nhân viên" };
+export const ROLES = { owner: "Owner", staff: "Nhân viên" };
 const ROLE_NOTE = {
   owner: "Toàn quyền: thêm người, khóa, xóa hẳn, quay về bản trước.",
   staff: "Soạn, lưu, upload, phát hành; không quản lý tài khoản.",

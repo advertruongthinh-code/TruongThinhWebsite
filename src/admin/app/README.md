@@ -2,19 +2,20 @@
 
 ## Overview
 
-React giữ khung trang của admin: thanh trên, trang chặn, thông báo, hộp thoại xung đột, bảng phím và phần tử chứa của từng panel. Dock ở `../dock/`; các panel cũ vẫn là JavaScript thuần, chạy bên trong khung này. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (R1, R8, R9, R10); phiên và đăng xuất ở [cms-account.md](../../../docs/designs/cms/cms-account.md) (R1 tới R3); đích của bảng phím ở [cms-keymap.md](../../../docs/designs/cms/cms-keymap.md).
+React giữ khung trang của admin: thanh trên, trang chặn, thông báo, hộp thoại xung đột, bảng phím và phần tử chứa của từng panel. Dock ở `../dock/`; các panel cũ vẫn là JavaScript thuần, chạy bên trong khung này. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (R1, R8, R9, R10); phiên và đăng xuất ở [cms-account.md](../../../docs/designs/cms/cms-account.md) (R1 tới R4); đích của bảng phím ở [cms-keymap.md](../../../docs/designs/cms/cms-keymap.md).
 
 ## Interface
 
 - `main.tsx`: gắn `Editor` vào `#app` của `../index.html`.
 - `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; hiệu ứng nào cũng có hàm gỡ.
-- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`: từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md); bước D2 bỏ menu Bảng và chuyển tên, trạng thái, nhãn chưa lưu sang tab.
+- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`: từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md). `ThemePicker`: cụm chọn giao diện, panel Cài đặt cũng dùng.
 - `session.ts:createPlace`: trang này là một nơi sửa của tài khoản: id của tab, `claim`, `presence`, bị thay chỗ, đăng xuất. Kho lưu, `BroadcastChannel` và điều hướng do người gọi truyền vào, nên test chạy bằng bản giả.
-- `account.ts:place`, `startAccount`, `signOut`: `createPlace` trên trình duyệt thật, và nút Đăng xuất (còn nháp thì hỏi trước).
+- `prefs.ts:createPrefs`: lịch lưu giao diện và bố cục lên server: 3 giây sau thay đổi cuối, chỉ gửi giá trị đã đổi, mỗi lúc một lệnh; `stop` thì thôi gửi.
+- `account.ts:place`, `prefs`, `startAccount`, `saveLayouts`: `createPlace` và `createPrefs` trên trình duyệt thật. `signOut` (còn nháp thì hỏi trước), `leave`, `signOutEverywhere`: gửi nốt bố cục rồi đăng xuất.
 - `store.ts:store`, `useApp`, `toast`: trạng thái khung đang hiện; `followSession`, `syncRecord` chép từ phiên nháp sang; `createStore` cho test.
 - `record.ts:openRecord`, `saveRecord` (nút Lưu và Ctrl+S; không có thay đổi hoặc đang lưu thì không làm gì), `resolveConflict`, `onStorage`: lệnh trên bản ghi đang mở (bảng R8).
 - `keymap.ts:keymap`, `listenKeys`: một bảng phím, một bộ nghe `keydown`; dòng đầu tiên khớp phím và đang bật thì chạy, nên thứ tự các dòng Esc là thứ tự đóng. `KEYS`: phím mà nút hoặc mục menu cũng hiện. `DOCK_KEYS`: phím của các lệnh dock, tooltip và menu đọc từ đây.
-- `panel-hosts.ts:panelHost(id)`, `mountPanels`, `panelTitles()`: phần tử chứa của panel theo id của `../dock/panels.ts`, và tên các panel đã có nội dung.
+- `panel-hosts.ts:panelHost(id)`, `mountPanels`: phần tử chứa của panel theo id của `../dock/panels.ts`, và việc gắn các panel cũ vào đó.
 - `Panel.tsx:Panel`, `EmptyPanel`: panel React vẽ vào phần tử chứa, có khung chặn lỗi riêng.
 
 ## Invariants
@@ -23,14 +24,15 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 - Không có tác dụng phụ trong lúc render; không dùng `innerHTML` hay `dangerouslySetInnerHTML`.
 - Phím mới của editor là một dòng trong `keymap.ts`, không thêm bộ nghe `keydown` trên `document`. Phím trên tab, icon của dải và vạch chia ở `../dock/`.
 - `keymap.ts`, `session.ts` và phần logic của `store.ts` chạy được trong Node, không cần DOM.
+- Mọi trang chặn đi qua `showGate` của `account.ts`: trang đứng sau nó không được ghi bố cục lên server, vì nơi khác có thể đang ghi.
 - Mở bản ghi từ giao diện luôn qua `openRecord`: lần mở trả lời muộn hơn lần sau nó thì bị bỏ.
 
 ## Side Effects
 
 - Gọi admin API qua `../api.js`; đọc, ghi `localStorage` qua phiên nháp, `../state.js` và `../theme.mjs`.
-- Đặt `data-theme` trên `<html>`; nghe `keydown`, `pointerdown`, `storage`, `focus` của trang và `BroadcastChannel` `tt-cms-place`.
+- Đặt `data-theme` trên `<html>`; nghe `keydown`, `pointerdown`, `storage`, `focus`, `visibilitychange`, `pagehide` của trang và `BroadcastChannel` `tt-cms-place`.
 - Đăng xuất: xóa khóa `tt-cms-*` rồi rời trang tới `/cdn-cgi/access/logout`.
 
 ## Verification
 
-- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/session.test.mjs tests/admin/panel.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).
+- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/session.test.mjs tests/admin/prefs.test.mjs tests/admin/panel.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).

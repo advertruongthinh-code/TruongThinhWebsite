@@ -7,7 +7,7 @@ source:
   - src/admin/app/PresenceSlot.tsx
 tests:
   - tests/worker/presence.test.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS báo người khác đang sửa
@@ -169,8 +169,8 @@ theo dòng "Menu, popover"; luật không nhảy bố cục ở
 
 ## Gate còn mở
 
-- Phần trình duyệt (R2, R3) chưa có code; phần trình duyệt của [tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)
-  (mã phiên, nhịp 60 giây) và [R5](cms-account.md#r5-nháp-trên-server) (nháp lên server) chưa có, mà spec này cần cả hai.
+- Phần trình duyệt (R2, R3) chưa có code. Nó cần phần trình duyệt của [tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)
+  (mã phiên, nhịp 60 giây; đã có) và [R5](cms-account.md#r5-nháp-trên-server) (nháp lên server; chưa có).
   Đóng ở bước thông báo người khác đang sửa của card #1510, sau bước nháp lên server.
 
 ## Chú thích thuật ngữ

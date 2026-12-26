@@ -3,8 +3,9 @@ import { useSyncExternalStore } from "react";
 import type { createSession } from "../../cms/draft-session.ts";
 import { nameOf } from "../panels/content.js";
 import { hasDraft } from "../state.js";
+import type { Prefs } from "./prefs.ts";
 
-export type User = { email: string; role: string; stagingOrigin: string | null };
+export type User = { email: string; role: string; stagingOrigin: string | null; prefs: Prefs | null; firstUse: boolean };
 export type Conflict = { current: { updatedBy: string | null; updatedAt: string } };
 export type Session = ReturnType<typeof createSession>;
 
@@ -16,8 +17,6 @@ const initial = {
   gate: "", // a page-wide message in place of the dock
   toast: { text: "", shown: false, turn: 0 },
   pref: null as string | null, // light, dark or system once the theme is running
-  canUndoLayout: false,
-  canRedoLayout: false,
   name: "Đang tải",
   status: "",
   changes: 0,
