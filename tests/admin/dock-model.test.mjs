@@ -5,7 +5,7 @@ import test from "node:test";
 import { createHistory } from "../../src/admin/dock/history.ts";
 import { defaultWorkspace, DOCKVIEW, framed, frameOf, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
 import { EDGES, panelOf, PANELS } from "../../src/admin/dock/panels.ts";
-import { canClose, canDrop, canSplit, closeEdge, fade, isHiding, pinnedFirst, slideState, toggleEdge } from "../../src/admin/dock/rules.ts";
+import { canClose, canDrop, canSplit, closeEdge, fade, isHiding, pinnedFirst, slideState, slotAt, toggleEdge } from "../../src/admin/dock/rules.ts";
 
 const DOCK = { width: 1388, height: 850 };
 const WINDOW = { width: 1440, height: 900 };
@@ -57,6 +57,12 @@ test("halves: left stacks, bottom sits side by side, right never splits, 3 group
   assert.deepEqual(halves("media-picker", "bottom", { width: 339, height: 240 }), []);
   assert.deepEqual(halves("log", "left"), []);
   assert.deepEqual(halves("record", null).length, 4);
+});
+
+test("a dragged tab takes the place of another one past the middle of it, both ways (R4)", () => {
+  const at = (...leads) => leads.map((lead) => slotAt(lead, [100, 60], 4));
+  assert.deepEqual(at(-20, 0, 49, 50, 133, 134, 500), [0, 0, 0, 1, 1, 2, 2]);
+  assert.equal(slotAt(30, [], 4), 0);
 });
 
 test("edge states: the key returns to the closed state chosen last (R5)", () => {

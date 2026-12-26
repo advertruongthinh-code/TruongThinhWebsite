@@ -81,7 +81,7 @@ const NAME = '.dv-tab[data-tab-panel-id="record:open"] .dock-tab__name';
 const nameIs = (page, name) => page.waitForFunction(([selector, text]) => globalThis.document.querySelector(selector)?.textContent === text, [NAME, name]);
 const recordSays = (page) => tabOf(page, "record:open").getAttribute("aria-description");
 const unsaved = (page, text = "Chưa lưu") => page.locator(`.dv-tab[data-tab-panel-id="record:open"][aria-description*="${text}"]`);
-// Drags with the mouse (HTML5 drag and drop) from a locator to a point.
+// Drags with the mouse from a locator to a point; `look` runs there, before the release.
 async function drag(page, from, to, look) {
   const box = await from.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -89,7 +89,6 @@ async function drag(page, from, to, look) {
   await page.mouse.move(box.x + 30, box.y + 30, { steps: 5 });
   await page.waitForTimeout(100);
   await page.mouse.move(to.x, to.y, { steps: 10 });
-  await page.mouse.move(to.x + 1, to.y); // a real browser goes on sending dragover
   await page.waitForTimeout(150);
   if (look) await look();
   await page.mouse.up();
@@ -402,7 +401,7 @@ try {
   // R4: only the place that will take the tab lights up; a drop anywhere else leaves the panel where it was.
   const workspace = await page.locator(".dock-inner").boundingBox();
   const middle = { x: workspace.x + workspace.width / 2, y: workspace.y + workspace.height / 2 };
-  const lit = async (places) => assert.equal(await page.locator('.dv-groupview > .dv-drop-target-dropzone, .dv-tab[style*="margin-left"]:not([style*="margin-left: 0px"]), [data-end], [data-mark], .dock-room[data-over]').count(), places);
+  const lit = async (places) => assert.equal(await page.locator('.dock-drop, .dock-room[data-over], .dock-card:is([data-in="tabs"], [data-in="rows"])').count(), places);
   const refused = async (name, to) => {
     const before = await layoutOf(page);
     await drag(page, name === "record" ? tabOf(page, "record:open") : edgeTab(page, name), to, () => lit(0));
@@ -423,7 +422,16 @@ try {
   await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 60 }, () => lit(1));
   assert.ok((await layoutOf(page)).includes(`left: Nháp,${LEFT}`), "a drop above the first row puts it first");
   await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 110 });
-  assert.ok((await layoutOf(page)).includes("left: Nội dung,Nháp,Media chọn nhanh"), "within its edge it lands where the mark was");
+  assert.ok((await layoutOf(page)).includes("left: Nội dung,Nháp,Media chọn nhanh"), "within its edge it lands where the others made room");
+  await defaults();
+  // Esc takes a drag back, and the release after it drops nothing.
+  const still = await layoutOf(page);
+  await drag(page, edgeTab(page, "Nháp"), { x: 190, y: 500 }, () => page.keyboard.press("Escape"));
+  assert.deepEqual(await layoutOf(page), still, "Esc takes a drag back");
+  assert.equal(await page.locator(".dock-card").count(), 0);
+  // Along its row the tab moves and the layout waits for the release.
+  await drag(page, edgeTab(page, "Nháp"), { x: 1080, y: 70 }, async () => { await lit(1); assert.deepEqual(await layoutOf(page), still); });
+  assert.ok((await layoutOf(page)).includes(`right: ${RIGHT.split(",").reverse()}`), "a tab changes its place in its row");
   await defaults();
 
   // R15: the lower half of the left edge splits it; the right edge never splits.
@@ -1140,7 +1148,7 @@ try {
       await drag(page, edgeTab(page, "Media chọn nhanh"), { x: 190, y: 800 });
       await press("Control+b");
       const at = await edgeTab(page, "Media chọn nhanh").boundingBox();
-      await drag(page, edgeTab(page, "Nội dung"), { x: at.x + at.width / 2, y: at.y + at.height - 4 });
+      await drag(page, edgeTab(page, "Nội dung"), { x: at.x + at.width / 2, y: at.y + at.height + 12 });
       assert.ok((await layoutOf(page)).includes("left[dải]: Media chọn nhanh,Nội dung"));
       const card = page.locator(".dock-peek");
       await edgeTab(page, "Nội dung").hover();

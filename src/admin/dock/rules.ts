@@ -29,6 +29,18 @@ export function canSplit(panel: Panel, edge: Edge | null, half: Half, group: Siz
   return split.halves.includes(half) && groups < split.groups && (edge === "bottom" ? group.width : group.height) >= split.min * 2;
 }
 
+/** The place in a row that a dragged tab has reached, counted among the others: past the middle of one it takes that one's place. `lead`
+    is its near side from the start of the row, where the others stand closed up. */
+export function slotAt(lead: number, sizes: readonly number[], gap: number): number {
+  let near = 0;
+  let slot = 0;
+  for (const size of sizes) {
+    if (near + size / 2 <= lead) slot += 1;
+    near += size + gap;
+  }
+  return slot;
+}
+
 // ---------- Edge states (R5) ----------
 
 export type Closed = "strip" | "off";

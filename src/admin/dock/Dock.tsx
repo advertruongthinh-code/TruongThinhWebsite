@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type Ref } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { DockviewPanelApi, IDockviewPanel } from "dockview";
 import { signOut } from "../app/account.ts";
@@ -8,7 +8,7 @@ import { STATUS, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer } from "../ui/Menu.tsx";
-import { closeTab, dragIcon, dropOn, focusPanel, maximize, mayClose, openEdge, panelAt, roomOf, slide, useDock, type EdgeGroup, type Part } from "./controller.ts";
+import { closeTab, focusPanel, maximize, mayClose, openEdge, panelAt, roomOf, slide, useDock, type EdgeGroup, type Part } from "./controller.ts";
 import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
 import { EDGE_NAMES, panelOf, type Edge } from "./panels.ts";
 import { tabMenu } from "./tab-menu.ts";
@@ -43,7 +43,7 @@ export function Dock({ ref, hidden, peeks }: { ref: Ref<HTMLElement>; hidden: bo
       </div>
       <div className="dock-outer" />
       {left !== "open" && dock !== null && dock.groups.left.length > 0 && <HotZone off={left === "off"} />}
-      {dock?.drops.filter((edge) => !dock.groups[edge].length || dock.edges[edge].state === "off").map((edge) => <DropBand key={edge} edge={edge} />)}
+      {dock?.drops.map((edge) => <Room key={edge} edge={edge} />)}
       {dock?.parts.map((part) => createPortal(<PartView part={part} />, part.element, part.key))}
       {menu && <Menu label={`Tab ${menu.panel.title}`} items={tabMenu(menu.panel)} at={menu.at} onClose={() => setMenu(null)} />}
     </main>
@@ -93,23 +93,9 @@ function LeftTabs({ groups, folded, peeks }: { groups: EdgeGroup[]; folded: bool
   const dock = useDock();
   const { card, closed, onIcon, onCard } = usePeekCard(folded);
   const cardId = useId();
-  const [mark, setMark] = useState<{ group: string; index: number } | null>(null);
-  const takes = dock?.drops.includes("left") ?? false;
   const many = (dock?.groups.left.length ?? 0) > 1;
   const hasCard = (id: string) => folded && panelOf(id)!.peek && peeks !== undefined && id in peeks;
 
-  const over = (event: DragEvent) => {
-    if (!takes || !groups.length) return;
-    event.preventDefault();
-    const tab = (event.target as Element).closest<HTMLElement>("[data-tab-panel-id]");
-    const group = groups.find(({ tabs }) => tabs.some(({ id }) => id === tab?.dataset.tabPanelId)) ?? groups.at(-1)!;
-    let index = group.tabs.length;
-    if (tab) {
-      const box = tab.getBoundingClientRect();
-      index = group.tabs.findIndex(({ id }) => id === tab.dataset.tabPanelId) + (event.clientY > box.top + box.height / 2 ? 1 : 0);
-    }
-    if (mark?.group !== group.id || mark.index !== index) setMark({ group: group.id, index });
-  };
   const keys = (event: KeyboardEvent<HTMLElement>) => {
     const tabs = [...event.currentTarget.children] as HTMLElement[];
     const now = tabs.indexOf(event.target as HTMLElement);
@@ -120,18 +106,17 @@ function LeftTabs({ groups, folded, peeks }: { groups: EdgeGroup[]; folded: bool
   };
 
   return (
-    <div className="dock-tabs" onDragOver={over} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setMark(null); }}
-      onDrop={(event) => { if (!mark) return; event.preventDefault(); setMark(null); dropOn("left", mark.group, mark.index); }}>
+    <div className="dock-tabs">
       {groups.map((group) => {
         // Tab stops at the icon whose card is open, so that it goes on into the card.
         const stop = group.tabs.find(({ id }) => id === card)?.id ?? group.active ?? group.tabs[0].id;
         return <Fragment key={group.id}>
           <div role="tablist" aria-orientation="vertical" aria-label={EDGE_NAMES.left + (many ? `, nhóm ${dock!.groups.left.findIndex(({ id }) => id === group.id) + 1}` : "")} onKeyDown={keys}>
-            {group.tabs.map(({ id, title }, index) => (
-              <button key={id} type="button" role="tab" aria-selected={!folded && group.active === id} aria-label={title} tabIndex={stop === id ? 0 : -1} draggable data-tab-panel-id={id}
-                data-tip={folded && !hasCard(id) ? title : undefined} data-tip-keys={DOCK_KEYS.left} data-mark={mark?.group !== group.id ? undefined : mark.index === index ? "before" : mark.index === index + 1 && index === group.tabs.length - 1 ? "after" : undefined}
+            {group.tabs.map(({ id, title }) => (
+              <button key={id} type="button" role="tab" aria-selected={!folded && group.active === id} aria-label={title} tabIndex={stop === id ? 0 : -1} data-tab-panel-id={id}
+                data-tip={folded && !hasCard(id) ? title : undefined} data-tip-keys={DOCK_KEYS.left}
                 aria-details={card === id ? cardId : undefined} {...(hasCard(id) && onIcon(id))}
-                onDragStart={(event) => dragIcon(id, event.dataTransfer)} onClick={() => focusPanel(id)}>
+                onClick={() => focusPanel(id)}>
                 <Icon name={panelOf(id)!.icon} />{!folded && <span>{title}</span>}
               </button>
             ))}
@@ -161,13 +146,5 @@ const HotZone = ({ off }: { off: boolean }) => (
     onPointerDown={(event) => event.button === 0 && slide(event.nativeEvent)} onClick={() => openEdge("left")} />
 );
 
-// Where a tab may go at an edge that shows nothing (R4).
-function DropBand({ edge }: { edge: Edge }) {
-  const [over, setOver] = useState(false);
-  return (
-    <div className="dock-room" data-edge={edge} data-over={over || undefined} style={roomOf(edge)}>
-      <div className="dock-band" onDragOver={(event) => { event.preventDefault(); setOver(true); }}
-        onDragLeave={() => setOver(false)} onDrop={(event) => { event.preventDefault(); dropOn(edge); }}><span><Icon name={`panel-${edge}`} /></span></div>
-    </div>
-  );
-}
+// Where a tab may go at an edge that shows nothing (R4); tab-drag.ts lights the room up.
+const Room = ({ edge }: { edge: Edge }) => <div className="dock-room" data-edge={edge} style={roomOf(edge)}><span><Icon name={`panel-${edge}`} /></span></div>;

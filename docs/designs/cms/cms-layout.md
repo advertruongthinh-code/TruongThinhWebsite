@@ -138,12 +138,13 @@ Then menu con chỉ có "Mép trái"
 - "Một nửa" bắt đầu từ 30% bề rộng hoặc bề cao tính từ mỗi cạnh của group; phần ở giữa là vùng giữa (agent đề xuất).
 - Panel phụ không thả được vào workspace; panel chính không thả được vào mép.
 - Trong lúc kéo, chỉ chỗ dưới con trỏ sáng lên, và chỉ khi nó nhận được panel đang kéo; hình theo dòng "Chỗ thả khi kéo tab" của
-  [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview). Thả ở chỗ không hợp lệ thì panel về chỗ cũ.
+  [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview). Thả ở chỗ không hợp lệ hoặc bấm Esc thì panel về chỗ cũ.
 - Mục "Chuyển tới" của menu chuột phải (R10) làm cùng việc mà không cần kéo, trừ việc chia mép: panel chuyển tới một mép
   thì vào nhóm mép đầu tiên của mép đó (trên cùng hoặc trái cùng) (agent đề xuất). Menu cũng chỉ liệt kê chỗ hợp lệ.
-- Tab đổi chỗ trong dãy tab có chuyển động theo dòng "Sắp lại tab" của
-  [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); người dùng bật giảm chuyển động thì đổi chỗ
-  tức thì ([design system R11](cms-ui-system.md#r11-trạng-thái-focus-và-chuyển-động)).
+- Tab đang kéo trượt trong dãy theo con trỏ, các tab khác nhường chỗ; ra khỏi dãy thì nó thành thẻ nhỏ theo con trỏ (owner
+  2026-12-26: "Chính tab trượt theo chuột"). Tab ghim giữ chỗ đầu dãy: tab khác không vào trước nó được. Hình và nhịp theo dòng
+  "Sắp lại tab", "Tab đang kéo" của [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); người dùng bật giảm
+  chuyển động thì các tab đổi chỗ tức thì ([design system R11](cms-ui-system.md#r11-trạng-thái-focus-và-chuyển-động)).
 
 ```gherkin
 Given bố cục mặc định
@@ -552,9 +553,9 @@ của thư viện:
 - Dock workspace lấy cỡ từ group quanh nó ngay khi group đổi cỡ. Bộ theo dõi cỡ của Dockview không tắt được và báo trễ một
   khung hình, nên CMS đặt lại cỡ đúng ngay sau nó, trước khi khung đó được vẽ; thiếu bước này thì kéo nhanh một mép làm hở nền cạnh
   workspace (owner báo 2026-12-26).
-- Chặn thả (R4): lúc bắt đầu kéo thì khóa các group không hợp lệ bằng `locked`, hết kéo thì mở khóa; không lưu bố cục trong lúc
-  kéo. `onWillShowOverlay` không báo trên dãy tab khi theme có `tabAnimation: "smooth"`. Cỡ của "một nửa" đặt bằng
-  `dropOverlayModel`.
+- Kéo tab (R4) không dùng kéo thả của Dockview (`disableDnd`): với kéo thả HTML5, hệ điều hành vẽ ảnh kéo nên tab không trượt trong
+  dãy được. CMS nghe `pointermove`, đo mọi chỗ thả hợp lệ một lần lúc bắt đầu, không đổi và không lưu bố cục trong lúc kéo; lúc thả
+  mới gọi `moveTo`. Chỉ chuột và bút kéo được (CMS chỉ mở trên máy tính).
 
 ## UI
 
@@ -567,7 +568,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
-| R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, "Chuyển tới", tên vạch chia) |
+| R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, Esc khi đang kéo, "Chuyển tới", tên vạch chia) |
 | R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px và 100px, mép phải và mép dưới không có dải); `tests/admin/editor.e2e.mjs` (ba bậc của mép trái ngay trong lúc kéo, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm dòng của panel đang hiện không thu mép, nút ở thanh trên, mép phải và mép dưới ẩn hẳn, cửa sổ 768px; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
 | R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab"); cần thêm: tab cửa sổ rời không ghim được, "Đóng tất cả" bỏ qua tab ghim |
 | R7 | chưa có test; cần e2e nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, phím chuyển tab nhanh tới panel phụ |
