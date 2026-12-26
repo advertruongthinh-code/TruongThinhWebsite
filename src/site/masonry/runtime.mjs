@@ -3774,7 +3774,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     else if (ctaSlide) {
       ctaPending = true;
       setTimeout(flushCta);
-    } else if (!scrolling || (!ctaGeometryHash && !ctaRevealPending)) renderCtaSkeleton({ slide: false });
+    // A rotation clamps the scroll while `geometry` still holds the old width's grid: the resize path builds the batch once on the new grid.
+    } else if (!scrolling || (!ctaGeometryHash && !ctaRevealPending && !resizedSinceMeasure)) renderCtaSkeleton({ slide: false });
     // The grid changing height makes the browser clamp the scroll (at page bottom); cards must start from where they are visible on
     // screen, otherwise they fly off by exactly the clamp amount then snap back (measured on PC, round 26).
     if (origins?.gridTop !== undefined) {

@@ -121,7 +121,7 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
       });
       window.__lifecycleFrames = new Map(frames.map(node => [node.dataset.masonryCtaSlot, node]));
       return { width: document.documentElement.clientWidth, height: innerHeight,
-        coordinateHash: skeleton.dataset.masonryCtaSignature.split(":")[0],
+        coordinateHash: skeleton.dataset.masonryCtaSignature.split(":")[0], signature: skeleton.dataset.masonryCtaSignature,
         boundary: Number.parseFloat(skeleton.style.height),
         samples };
     });
@@ -165,6 +165,12 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     assert.ok(portraitLedger.live <= 12 && portraitLedger.peak <= 12, "phone budget applies during allocation transitions");
     await page.evaluate(() => window.__observeFlowNativeEvents());
     // Changing width/orientation keeps the shared slots; surplus slots still follow geometry.
+    await page.evaluate(() => {
+      const skeleton = document.querySelector("[data-masonry-cta-skeleton]");
+      window.__rotationSignatures = [];
+      new MutationObserver(() => window.__rotationSignatures.push(skeleton.dataset.masonryCtaSignature))
+        .observe(skeleton, { attributes: true, attributeFilter: ["data-masonry-cta-signature"] });
+    });
     await resizeTo({ width: 838, height: 390 });
     // The re-layout has run (resizeTo waits for the new signature); wait until every shared slot holds its node again, or report below.
     await page.waitForFunction(() => {
@@ -176,6 +182,10 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
       slot: node.dataset.masonryCtaSlot, common: window.__lifecycleFrames.has(node.dataset.masonryCtaSlot),
       same: window.__lifecycleFrames.get(node.dataset.masonryCtaSlot) === node,
     })));
+    // A batch built on the old width's grid drops slots the new grid needs, and the next build recreates them (#1844).
+    const portraitGrid = previousHeight.signature.split(":")[1];
+    const rotationGrids = await page.evaluate(() => window.__rotationSignatures.map(signature => signature.split(":")[1]));
+    assert.ok(rotationGrids.length && !rotationGrids.includes(portraitGrid), "rotation never rebuilds the batch on the old width's grid");
     assert.ok(orientation.filter(frame => frame.common).every(frame => frame.same), "orientation preserves common outer slots");
     assert.ok((await ledger()).peak <= 12, "838px phone landscape stays within the 12-context budget");
     await resizeTo({ width: 390, height: 844 }); await page.waitForTimeout(500);
