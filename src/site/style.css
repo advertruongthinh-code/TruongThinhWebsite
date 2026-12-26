@@ -2452,7 +2452,8 @@ em {
    in ink; walls and doors stay grey. */
 .plan-cta {
   --plan-stage: var(--rule);
-  --plan-fitting: color-mix(in srgb, var(--ink) 38%, var(--white));
+  /* Ink at 38% on white; a color-mix() fills the whole stair gradient in Firefox. */
+  --plan-fitting: #aaabaa;
   --plan-wall: 8px;
   --plan-line: 1.5px;
   --plan-tread: 24px;
@@ -2467,7 +2468,8 @@ em {
 
 .plan-cta__title {
   position: relative;
-  top: -16%;
+  /* A share of the drawing's height, not a percentage: WebKit finds no height to take one from here. */
+  top: calc((var(--page-end-room) - 2 * var(--gutter)) * -0.16);
   margin: 0 0 0 calc(var(--plan-wall) + 3.6vw);
   align-self: center;
   grid-area: 1 / 1 / -1 / 2;
