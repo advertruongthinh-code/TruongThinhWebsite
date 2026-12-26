@@ -19,6 +19,7 @@ export const SWEEP_WIDTHS = Object.freeze([384, 768, 1024, 1280, 1440, 1920]);
 // Device matrix of the page invariants (ci-test-suites R18): phones upright and sideways, touch tablets both ways, PCs.
 // `name` labels a failure; `rotate` marks the phone page-invariants also turns sideways and back on the same page.
 export const DEVICES = Object.freeze(Object.fromEntries(Object.entries({
+  phoneNarrow: { width: 320, height: 568, isMobile: true, hasTouch: true },
   phoneSmall: { width: 360, height: 800, isMobile: true, hasTouch: true },
   phoneUpright: { width: 390, height: 844, isMobile: true, hasTouch: true, rotate: true },
   a04s: { width: 384, height: 724, deviceScaleFactor: 1.875, isMobile: true, hasTouch: true },

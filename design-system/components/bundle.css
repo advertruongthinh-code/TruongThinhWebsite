@@ -4514,6 +4514,12 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   text-transform: uppercase;
 }
 
+/* hero-typography R7: "townhouse · Wardrobe" is 13.4em wide, wider than a 2:3 photo on a 320px or a sideways phone; the caption follows
+   the photo height there. */
+.detail-gallery__item figcaption:lang(en) {
+  font-size: min(0.8rem, var(--gallery-image-height) * 0.0475);
+}
+
 @media (max-width: 750px) {
   .detail-gallery {
     --gallery-image-height: max(75vw, var(--gallery-fill-height));
@@ -9246,7 +9252,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   max-width: none;
   margin: 60px 0 0;
   padding-inline: var(--gutter);
-  font-size: clamp(2.5rem, 4.45vw, 4rem);
+  /* hero-typography R7: "kitchen cabinets" is 8.3em wide, wider than the column at 40px below 370px. */
+  font-size: clamp(min(2.5rem, 10.8vw), 4.45vw, 4rem);
   font-weight: 400;
   line-height: 1.4;
   letter-spacing: 0;
@@ -10512,10 +10519,17 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   font-size: min(var(--espacio-title), 11.6vw);
 }
 
-/* hero-typography R7: a contact title whose tied last two words do not fit the phone column (scripts/site/blocks.mjs) steps down. */
+/* hero-typography R7: "something new" of the About EN heading is 7.4em wide, wider than the column at 40px below 330px. */
+.detail-heading h2 {
+  font-size: min(var(--espacio-title), 12.1vw);
+}
+
+/* hero-typography R7: a title whose tied last two words do not fit the phone column (scripts/site/blocks.mjs) steps down; below 360px it
+   scales with the viewport ("wardrobe measured?" is 10.1em wide). */
 @media (max-width: 750px) {
-  .blk-contact__title--long-tail {
-    font-size: 32px;
+  .blk-contact__title--long-tail,
+  .blk-title .blk-title__text--long-tail {
+    font-size: min(32px, 8.8vw);
   }
 }
 

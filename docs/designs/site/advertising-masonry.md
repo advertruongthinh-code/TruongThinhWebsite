@@ -28,7 +28,7 @@ tests:
   - tests/site/advertising-resize-card-width.e2e.mjs
   - tests/site/masonry-first-build.e2e.mjs
   - tests/site/site.e2e.cjs
-updated: 2026-12-24
+updated: 2026-12-27
 ---
 
 # Masonry Advertising
@@ -89,13 +89,13 @@ Then validator từ chối pool và nêu id trùng
 
 Rail `.project-filters` (`role="group"`) có bảy link `[data-masonry-filter]`: `all` ("Tất cả" / "All", về URL gốc)
 rồi sáu cụm theo thứ tự `taxonomy.mjs` (build sinh vào HTML, `href` là trang cụm theo slug locale); mục đang chọn có `aria-current="true"`. Cụm lấy card có ít nhất một sản phẩm
-thuộc cụm, xếp theo hạng ([taxonomy R1](advertising-taxonomy.md#r1-ba-tầng-phân-loại)). `?category=` nhận id cụm, slug VI/EN, slug nhóm cũ (cùng kết quả) hoặc id sản phẩm (mọi card gắn sản phẩm đó); runtime ghi slug cụm theo locale; lạ thì về All. Không có `?category=` thì filter theo path trang cụm, sản phẩm ([taxonomy R4](advertising-taxonomy.md#r4-url-và-trang-index)); đổi filter ghi path trang của filter đó theo slug locale (đổi `document.title` và kicker), sản phẩm chưa có trang ghi path trang cụm kèm `?category=` ([taxonomy R5](advertising-taxonomy.md#r5-ngưỡng-5-card)).
+thuộc cụm, xếp theo hạng ([taxonomy R1](advertising-taxonomy.md#r1-ba-tầng-phân-loại)). `?category=` nhận id cụm, slug VI/EN, slug nhóm cũ (cùng kết quả) hoặc id sản phẩm (mọi card gắn sản phẩm đó); runtime ghi slug cụm theo locale; lạ thì về All. Không có `?category=` thì filter theo path trang cụm, sản phẩm ([taxonomy R4](advertising-taxonomy.md#r4-url-và-trang-index)); đổi filter ghi path trang của filter đó theo slug locale (đổi `document.title`, canonical, hreflang, [SEO media R1](media-seo.md#r1-mỗi-card-có-trang-riêng)), sản phẩm chưa có trang ghi path trang cụm kèm `?category=` ([taxonomy R5](advertising-taxonomy.md#r5-ngưỡng-5-card)).
 Click chính không phím bổ trợ: không tải document, không request, không cuộn bằng code; URL đổi bằng `replaceState`
 (không thêm history entry); card đổi vị trí theo R6; container, hero, thứ tự và vị trí bảy nút giữ nguyên. Click có
 phím bổ trợ hoặc chuột giữa đi theo trình duyệt. Click trước khi runtime sẵn sàng (chỉ gặp khi không có veil
 [shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache), tức reduced motion) được giữ lại, phát lại
 đúng một lần khi mount xong; mount lỗi thì tải hẳn URL của filter cuối. Đổi ngôn ngữ chỉ đổi chữ, `href`, ARIA.
-Rail hẹp cuộn ngang; focus bàn phím vào nút thì rail cuộn để nút hiện trọn. Bấm rail: kicker đổi chữ và hàng chip vừa hiện chạy entrance có sẵn ([Motion](../../../design-system/motion.md#kicker-và-hàng-chip-khi-đổi-filter)).
+Rail hẹp cuộn ngang; focus bàn phím vào nút thì rail cuộn để nút hiện trọn. Bấm rail: kicker giữ chữ của trang đã tải ([taxonomy R3](advertising-taxonomy.md#r3-rail-cụm-và-sản-phẩm)), hàng chip vừa hiện chạy entrance có sẵn ([Motion](../../../design-system/motion.md#kicker-và-hàng-chip-khi-đổi-filter)).
 Navbar hoặc tiêu đề menu Advertising: đang ở All không có `photo` thì cuộn về 0
 ([shell R6](site-shell.md#r6-route-mềm-và-click-trong-shell)); ở một nhóm thì thêm history entry về All; ở detail thì về
 nhóm đã chọn trước khi mở ảnh ([detail R10](advertising-detail.md#r10-navbar-và-escape-trên-detail)).

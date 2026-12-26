@@ -175,7 +175,7 @@ Owner 2026-11-14. Hai quy tắc chung toàn site, VI và EN, mọi bề rộng 3
   đi cùng chữ sau nó; heading kết thúc bằng phần nghiêng (`i`, `em`) nối phần đó với chữ trước.
 - Hai chữ cuối phải vừa một dòng của cột: chỗ nào không vừa thì hạ cỡ chữ chỗ đó (owner 2026-11-14), nếu không
   `overflow-wrap: anywhere` bẻ giữa chữ. Đã hạ: `.detail-heading h2` phone 3rem; năm mốc `.about-journey__year` không xuống dòng từ 981px, tới
-  980px được xuống dòng; `.blk-contact__title` có cặp chữ cuối dài hơn 15 ký tự (VI hoặc EN, gắn lớp `--long-tail` lúc build) 32px trên phone; `.detail-lead__title` dưới 345px co theo màn (`min(var(--espacio-title), 11.6vw)`) vì cặp "years dedicated" của About EN rộng 7.75em.
+  980px được xuống dòng; `.blk-contact__title` có cặp chữ cuối dài hơn 15 ký tự (VI hoặc EN, gắn lớp `--long-tail` lúc build) 32px trên phone (dưới 364px co theo màn, `8.8vw`; tiêu đề khối `.blk-title h2` cùng quy tắc, lớp `blk-title__text--long-tail`); `.detail-heading h2` dưới 331px co `12.1vw`; tiêu đề bài tin dưới 371px co `10.8vw`; chú thích EN của dải ảnh co theo chiều cao ảnh khi ảnh hẹp hơn 13,4em; `.detail-lead__title` dưới 345px co theo màn (`min(var(--espacio-title), 11.6vw)`) vì cặp "years dedicated" của About EN rộng 7.75em.
 - Tiêu đề xuống dòng có chủ đích (tagline hero khối, `*-line-mask`, heading chia phần có `data-en` riêng, câu có
   `<br>`) không để `,` `.` `;` ở cuối dòng, kể cả dòng cuối; tiêu đề CTA cùng quy tắc. Một regex `LINE_END_PUNCT`
   trong `src/cms/inline-marks.ts`: validator khối báo lỗi tagline, `pnpm qa:content` báo lỗi các dòng trong HTML.

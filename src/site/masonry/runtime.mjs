@@ -3997,16 +3997,6 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     renderWindow({ animate, origins });
   };
 
-  // Title per filter page (taxonomy R4); data-vi, data-en kept for the next locale change.
-  // The hero kicker stays still when filtering, keeping the text of the loaded page (owner 2026-11-08).
-  const syncPageHeading = () => {
-    const page = pages.find((entry) => entry.filter === filter) || pages.find((entry) => entry.filter === "all");
-    const node = document.querySelector("title");
-    if (!page || !node) return;
-    node.dataset.vi = page.titleVi;
-    node.dataset.en = page.titleEn;
-    node.textContent = locale === "en" ? page.titleEn : page.titleVi;
-  };
   // Switches the grid to another card set (filter or search results), sliding cards from where they are now. reason tells the search
   // page why search ended (R6): "clear", "filter" (a click: rail, active chip, navbar, breadcrumb) or "history" (Back/Forward).
   // After a search the page glides so the grid's top sits one outer margin below the header (search-bar R9): always for
@@ -4054,7 +4044,6 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     resetSkeletonAssignments();
     skeletonRatioBandBySlot.clear();
     syncRail({ animate });
-    syncPageHeading();
     measure({ animate, origins, sameWidth: true });
     if (toGrid) glideToGrid(toGrid === "always");
   };
@@ -4266,6 +4255,38 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     document.querySelectorAll("[data-language-option]").forEach((link) => {
       link.href = serializeBrowseLocation(link.href, browse, categories, pages).href;
     });
+    syncHead(browse);
+  };
+  // The head follows an in-place URL change (taxonomy R4, media-seo R1) and equals the head of that page loaded directly: Chrome on
+  // Android shares the canonical, not the address bar. data-vi-*, data-en-* are kept for the next locale change (translateTree).
+  // The hero kicker stays still when filtering, keeping the text of the loaded page (owner 2026-11-08).
+  const syncHead = (browse) => {
+    const card = browse.photo && cards.find(({ id }) => id === browse.photo);
+    const page = pages.find((entry) => entry.filter === browse.category) || pages.find((entry) => entry.filter === "all");
+    // Same suffix as TITLE_SUFFIX of the build (advertising-rail-two-tier.e2e.mjs compares both heads).
+    const title = card ? { vi: `${card.titleVi} | Trường Thịnh`, en: `${card.titleEn} | Trường Thịnh` } : { vi: page?.titleVi, en: page?.titleEn };
+    const { origin } = new URL(document.querySelector('link[rel="canonical"]')?.href ?? location.href);
+    const urlOf = (language) => {
+      const url = serializeBrowseLocation(`${origin}${localePrefix(language)}/${browseBase(location.pathname)}/`, browse, categories, pages);
+      url.search = "";
+      return url.href;
+    };
+    const url = { vi: urlOf("vi"), en: urlOf("en") };
+    const write = (selector, attribute, value) => document.head.querySelectorAll(selector).forEach((node) => {
+      node.setAttribute(`data-vi-${attribute}`, value.vi);
+      node.setAttribute(`data-en-${attribute}`, value.en);
+      node.setAttribute(attribute, value[locale]);
+    });
+    const node = document.querySelector("title");
+    if (node && title.vi) {
+      node.dataset.vi = title.vi;
+      node.dataset.en = title.en;
+      node.textContent = title[locale];
+      write('meta[property="og:title"]', "content", title);
+    }
+    write('meta[property="og:url"]', "content", url);
+    write('link[rel="canonical"]', "href", url);
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => { link.href = url[link.hreflang === "en" ? "en" : "vi"]; });
   };
   const clearRelatedCards = () => {
     cancelRelatedDetours();

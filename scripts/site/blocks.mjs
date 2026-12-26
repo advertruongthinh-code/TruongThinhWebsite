@@ -247,7 +247,7 @@ const BLOCKS = {
     text: ["text"],
     marks: { text: "title" },
     // Lines rise in on view like Espacio's titular ("animate-lines", detail-pages R6).
-    render: (block, ctx) => `<section class="blk blk-title section-gap" data-header-tone="ink">${marked("h2", block.text, " data-motion-lines", ctx)}</section>`,
+    render: (block, ctx) => `<section class="blk blk-title section-gap" data-header-tone="ink">${marked("h2", block.text, `${hasLongTail(block.text) ? ' class="blk-title__text--long-tail"' : ""} data-motion-lines`, ctx)}</section>`,
   },
   paragraph: {
     text: ["text"],
