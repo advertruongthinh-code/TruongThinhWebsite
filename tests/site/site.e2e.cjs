@@ -7291,6 +7291,9 @@ async function runAdvertisingCompatibilityChecks() {
           );
           const photoState = await page.locator("[data-detail-view]").evaluate((view) => ({ hidden: view.hidden, active: view.dataset.detailId || null }));
           assert(photoState.hidden && !photoState.active, `compatibility route must leave the reusable photo view inactive: ${JSON.stringify(photoState)}`);
+          // The page replaces its own address from <head>: when the rest of its HTML is still arriving, Chromium reports that document as aborted.
+          const replaced = `GET ${pageUrl(`${locale === "en" ? "/en" : ""}/advertising-products/${slug}/?photo=stale-photo&tag=stale-tag&category=stale-category`)} — net::ERR_ABORTED`;
+          diagnostics.requestFailures = diagnostics.requestFailures.filter((failure) => failure !== replaced);
           assertDiagnostics(diagnostics);
         },
       );

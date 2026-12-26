@@ -11,8 +11,8 @@ export function moveStrip(lanes, width, from, to, timing) {
   const animations = lanes.flatMap(({ nodes, slot }) => nodes.map((node) => node.animate(
     { translate: [`${slot * width + from}px 0`, `${slot * width + to}px 0`] }, timing)));
   // A media still hidden under its wait layer starts a frame or more after the rest: it would trail that layer and land after the strip.
-  // The first lane to start sets the time for those still pending.
-  Promise.any(animations.map(({ ready }) => ready)).then(({ startTime }) => animations.filter(({ pending }) => pending)
+  // The first lane to start sets the time for the others, also for one that turned ready in the same frame with a later time of its own.
+  Promise.any(animations.map(({ ready }) => ready)).then(({ startTime }) => animations.filter((animation) => animation.startTime !== startTime)
     .forEach((animation) => { animation.startTime = startTime; }), () => {});
   return animations;
 }
