@@ -2478,6 +2478,8 @@ em {
 }
 
 .plan-cta__zalo {
+  /* The circle fills the viewBox; on a fractional pixel the clip cut its edge flat. */
+  overflow: visible;
   width: min(clamp(2.75rem, 4.2vw, 4.25rem), var(--page-end-room) * 0.13);
   fill: var(--white);
 }
