@@ -189,6 +189,10 @@ jobs:
       # content run that rebuilds a commit older than the script.
       - if: (inputs.target || 'staging') == 'staging' && steps.snapshot.outputs.skip != 'true'
         continue-on-error: true
+        env:
+          CMS_ACCESS_CLIENT_ID: ${{ secrets.CMS_ACCESS_CLIENT_ID }}
+          CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
+          TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
         run: node scripts/cms/staging-diff.mjs
       - if: steps.snapshot.outputs.skip != 'true'
         env:

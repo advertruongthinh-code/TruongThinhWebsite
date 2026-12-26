@@ -150,3 +150,24 @@ test("a write after the last page is caught by the second index read", async () 
   assert.equal(indexReads, 4);
   assert.deepEqual(body.records.menu, [{ id: "main", v: 2 }]);
 });
+
+test("part=changes lists the content changes between two snapshots, for the service only", async () => {
+  const env = seed();
+  const log = env.DB.sqlite.prepare("INSERT INTO audit_log (at, email, command, type, id, result) VALUES (?, 'an@example.com', ?, ?, ?, ?)");
+  for (const [day, command, id, result = "ok"] of [["21", "save", "b"], ["22", "create", "a"], ["23", "save", "a"], ["23", "save", "b", "409 version"], ["23", "reorder", null], ["23", "restore", "b"], ["25", "save", "b"]]) {
+    log.run(`2026-11-${day}T09:00:00.000Z`, command, "news", id, result);
+  }
+  const ask = (query) => snapshot.run(new Request(`https://x/api/admin/snapshot?${query}`), env);
+  const [since, until] = ["2026-11-22T00:00:00.000Z", "2026-11-24T00:00:00.000Z"];
+  const response = await ask(`part=changes&since=${since}&until=${until}`);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), {
+    since, until, truncated: false,
+    items: ["b", "a"].map((id) => ({ type: "news", id, name: id, kind: "new", pending: false, by: "an", at: "2026-11-23T09:00:00.000Z" })),
+  });
+  for (const query of ["part=changes", `part=changes&since=${since}`, `part=changes&since=2026-11-22&until=${until}`, `part=changes&since=${since}&until=now`, `part=other&since=${since}&until=${until}`]) {
+    await assert.rejects(ask(query), (error) => error instanceof HttpError && error.status === 400, query);
+  }
+  const local = { ...env, CMS_LOCAL_ADMIN_EMAIL: "admin@localhost" };
+  assert.equal((await route(new Request(`http://127.0.0.1/api/admin/snapshot?part=changes&since=${since}&until=${until}`), local)).status, 403);
+});

@@ -10,7 +10,7 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 
 - Bản ghi: `list`, `get`, `create`, `save`, `trash`, `restore`, `purge` (owner), `reorder`, `context`.
 - Media: `upload-media` (upload), `update-media`, `media-list`, `media-file`, `media-original` (service), `retry-variant`.
-- Xuất bản: `build-status`, `rebuild`, `release` (nhân viên chỉ `scope: "content"`, lệnh tự kiểm), `release-changes`, `rollback` (owner), `resume-publish` (owner), `snapshot` (service, phân trang).
+- Xuất bản: `build-status`, `rebuild`, `release` (nhân viên chỉ `scope: "content"`, lệnh tự kiểm), `release-changes`, `rollback` (owner), `resume-publish` (owner), `snapshot` (service, phân trang; `?part=changes` trả thay đổi giữa hai bản chụp cho HUD của staging).
 - Tài khoản và phiên: `whoami`, `account-list`, `account-add`, `account-update`, `account-delete` (đều owner), `account-signout` (`anyPlace`), `claim` và `presence` (`client`, `anyPlace`), `prefs-set`, `draft-put`, `draft-list`, `draft-delete`. `presence` nhận thêm `watch` (các bản ghi trang đang mở) và trả `editing` (người khác đang sửa, chỉ tên trước @) cùng `versions` ([cms-presence.md](../../../docs/designs/cms/cms-presence.md) R1).
 - Nhật ký: `audit-log`.
 - Export dùng lại: `account-add.ts:EMAIL`, `ROLES`; `build-status.ts:readMarkers`; `draft-put.ts:draftTarget`; `draft-delete.ts:dropDraft`; `reorder.ts:REORDER_TYPES`; `save.ts:writeStatements`, `prepare`; `snapshot.ts:PAGE_SIZE`, `LIVE_DATA_SQL`.

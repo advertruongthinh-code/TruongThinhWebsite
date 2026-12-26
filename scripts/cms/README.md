@@ -76,7 +76,8 @@ repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen v
 
 `deploy-demo.yml` chạy `node scripts/cms/staging-diff.mjs` sau build, chỉ cho đích staging, ghi `.site-output/staging-diff.json`
 ([HUD staging R4](../../docs/designs/cms/cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)). Mốc `unknown` không chặn deploy: lý do
-nằm ở dòng `staging-diff:` trong log của run. Chạy tay: `pnpm prepare:site` rồi lệnh trên.
+nằm ở dòng `staging-diff:` trong log của run. Phần nội dung hỏi CMS bằng cùng service token với `fetch-snapshot.mjs`, chỉ khi
+site chính đã dựng từ nội dung CMS. Chạy tay: `pnpm prepare:site` rồi lệnh trên.
 
 ## Migration D1
 

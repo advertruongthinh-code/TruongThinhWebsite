@@ -35,8 +35,8 @@ Ranh giới:
 - Ai vào được staging (sau Cloudflare Access) đều thấy HUD.
 - Danh sách thay đổi lấy từ nhật ký theo editor vận hành R2, nên có ba chỗ hở: đổi thứ tự (`reorder`) không hiện, vì
   lệnh đó không ghi mã bản ghi; dòng nhật ký đã bị xóa sau một năm ([CMS R4](cms.md#r4-phiên-bản-xung-đột-và-nhật-ký)) thì mốc cũ
-  hơn một năm thiếu mục; thay đổi không qua lệnh thì không hiện [CẦN LÀM RÕ: Cron và job biến thể media có đổi nội dung
-  bản chụp mà không ghi nhật ký không]. Bản ghi lúc mốc chưa có trên site chính (nháp, hoặc đã ở thùng rác) mà bị xóa
+  hơn một năm thiếu mục; bản ghi lưu trước mốc mà ảnh xử lý xong sau mốc thì không hiện, vì job biến thể đưa bản mới lên
+  trang mà không ghi nhật ký. Bản ghi lúc mốc chưa có trên site chính (nháp, hoặc đã ở thùng rác) mà bị xóa
   hay xóa hẳn sau mốc vẫn hiện Xóa, vì nhật ký sau mốc không cho biết trạng thái lúc mốc. Icon thông tin ở dòng tiêu đề
   của bảng có tooltip "Chưa hiện thay đổi thứ tự".
 - Phương án còn lại: mỗi bản dựng ghi một bảng kê nội dung (`content-manifest.json`, mã băm từng bản ghi và vị trí), bản
@@ -153,9 +153,11 @@ Nhãn của mỗi mục lấy từ lệnh của chính nó trong nhật ký:
 | Còn lại | Sửa |
 
 Với loại có trong bản chụp ([dữ liệu CMS R2](cms-data.md#r2-bản-chụp)), mục Mới hoặc Sửa còn phải có trong bản chụp đang
-dựng, không có thì không liệt kê (bản ghi chưa `published`). Media không có trong bản chụp nên chỉ theo bảng trên.
+dựng, không có thì không liệt kê: `changesSince` bỏ bản ghi chưa `published`, `staging-diff.mjs` bỏ bài News, công trình,
+card không có trong file nội dung của bản dựng (đăng sau khi lấy bản chụp). Media không có trong bản chụp nên chỉ theo bảng
+trên.
 
-Trang của mỗi mục:
+Trang của mỗi mục Mới hoặc Sửa (mục Xóa không còn trang nên luôn vào nhóm "Không gắn với một trang"):
 
 - Bài News và công trình: theo hàm `pageHref` của `scripts/site/block-pages.mjs`.
 - Trang chuẩn: chính trang đó.
@@ -167,6 +169,8 @@ Phần Code là tiêu đề các lần gộp giữa `commit` của site chính v
 đủ lịch sử (`fetch-depth: 0`). Chỉ lấy commit trên nhánh chính: lần gộp PR lấy dòng đầu của thân commit gộp (GitHub ghi tiêu
 đề PR ở đó) và số PR; commit thẳng lên `main` lấy tiêu đề commit, `pr` là `null`. Commit của site chính thiếu, sai dạng
 hoặc không có trong lịch sử thì mốc là `unknown` và phần Code rỗng.
+
+Mỗi trang ghi cả đường dẫn tiếng Việt và tiếng Anh, vì slug của hai bản có thể khác nhau.
 
 Script `scripts/cms/staging-diff.mjs` chạy trong lần dựng đích staging, sau bước dựng site và trước deploy. Nó ghi
 `staging-diff.json` và thêm `diffBaseline` (mốc đã dùng, đúng giá trị `baseline`) vào `build-info.json` của bản dựng staging.
@@ -217,12 +221,12 @@ Then không có staging-hud.js, staging-diff.json và không trang nào có th�
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `staging-diff.json` | `{ baseline: { state: 'ok' \| 'no-cms' \| 'unknown', commit?, snapshotAt? }, builtAt, truncated, pages: [{ url, name, items }], unplaced: [items], code: [{ title, pr }] }`; mỗi item `{ type, id, name, kind, by, at }`, `kind` là nhãn Mới, Sửa hoặc Xóa của R4, `pr` là số PR của lần gộp (R4) |
+| File | `staging-diff.json` | `{ baseline: { state: 'ok' \| 'no-cms' \| 'unknown', commit?, snapshotAt? }, builtAt, truncated, pages: [{ url, urlEn, name, items }], unplaced: [items], code: [{ title, pr }] }`; mỗi item `{ type, id, name, kind, pending, by, at }`, `kind` là nhãn Mới, Sửa hoặc Xóa của R4, `pr` là số PR của lần gộp (R4) |
 | File | `build-info.json` của staging | Thêm `diffBaseline`, mốc mà `staging-diff.json` đã dùng (R4) |
 | File | `staging-hud.js` | Gom từ `src/staging-hud/` bằng esbuild; vẽ thẻ, nhãn và bảng trong shadow root; chỉ có ở staging (R1, R5) |
 | File | `src/staging-hud/README.md` | Lối vào của vùng code HUD |
 | File | `scripts/site/staging-hud.mjs` | Gom `staging-hud.js` và chèn thẻ nạp vào `<head>` của mỗi trang, trước script của site để HUD nhận lăn chuột, vuốt và phím trước; `prepare-static-assets.mjs` gọi khi `TT_STAGING_HUD=1` (R5) |
-| Hàm | `changesSince(env, since, until)` | Danh sách thay đổi từ nhật ký, trả `{ type, id, first, last, by, at }` (R4) |
+| Hàm | `changesSince(env, since, until)` | Danh sách thay đổi từ nhật ký, trả `{ items, truncated }`, mỗi item như trên (R4) |
 | Lệnh | `snapshot?part=changes&since=<ISO>&until=<ISO>` | Đường service cho bản dựng; trả `{ since, until, truncated, items }`; `since`, `until` thiếu hoặc sai dạng thì 400 (R4) |
 | Biến | `TT_STAGING_HUD` | Bật HUD trong bước dựng staging (R5) |
 | Hằng số | `PUBLIC_ORIGIN` của `scripts/site/lib-pure.mjs` | Origin site chính để đọc `build-info.json` (R4) |
@@ -241,22 +245,21 @@ site; HUD không chép token của CMS, vì mã HUD không import `src/admin` (R
 | --- | --- |
 | R1, R3 | `tests/site/staging-hud.e2e.mjs` (bộ `staging-hud`, file mẫu, máy tính và điện thoại): lần đầu hiện và thu; mở bảng ra đủ danh sách Code dạng chữ thường; ẩn thì còn thẻ, vị trí phần tử không đổi, nút menu không bị che, tải lại vẫn ẩn; `?hud=` không ghi lại; chuyển trang mềm giữ một HUD; câu của ba trạng thái mốc |
 | R2, phần nội dung của R3 | chưa có test; cần thêm vào file trên: bật HUD thấy dấu trên đúng card, cuộn thì dấu đi theo card; ẩn HUD thì không còn dấu; tab "Các trang có thay đổi" liệt kê đúng trang; mục Xóa có trong bảng |
-| R4 | `tests/worker/snapshot.test.mjs` có ca của lệnh `snapshot`; cần thêm ca nhánh `part=changes` (tạo rồi sửa ra một mục `first: create`; lệnh lỗi và `reorder` không có; mục sau `until` không có; `since` sai thì 400; không phải service thì 403; quá 1000 mục thì `truncated`); `tests/tooling/staging-diff.test.mjs` có ca của ba trạng thái mốc và phần Code, cần thêm phần nội dung (mỗi nhãn một ca, media sửa ra Sửa, `restore` đầu ra Mới, trang của từng loại, `unknown` khi lệnh trả 5xx); `tests/tooling/fetch-snapshot.test.mjs` (mốc của site chính đổi thì không bỏ qua) |
+| R4 | `tests/worker/snapshot.test.mjs` (nhánh `part=changes`: tạo rồi sửa, hay khôi phục, ra một mục Mới; lệnh lỗi, `reorder`, mục ngoài `since`, `until` không có; `since`, `until` sai thì 400; không phải service thì 403); `tests/worker/release.test.mjs` (nhãn của từng mục, media sửa ra Sửa, bản đang chờ ảnh, quá 1000 mục thì `truncated`); `tests/tooling/staging-diff.test.mjs` (ba trạng thái mốc, phần Code, trang của từng loại, mục Xóa không có trang, `unknown` khi lệnh trả lỗi hoặc không trả lời); `tests/tooling/fetch-snapshot.test.mjs` (mốc của site chính đổi thì không bỏ qua) |
 | R5 | `tests/tooling/live-output-clean.test.mjs` (dựng không cờ thì không có hai file và thẻ nạp; có cờ thì chỉ thêm đúng script và thẻ nạp; `TARGET=production` và `release:site` thì dừng); `tests/tooling/staging-diff.test.mjs` (đích production có một trong hai file hoặc thẻ nạp thì dừng trước lệnh deploy); `tests/tooling/pc-ci-workflows.test.mjs` (biến chỉ có ở đích staging); `tests/tooling/agents-rules.test.mjs` (ranh giới import) |
 
 ## Gate còn mở
 
-- Đã chạy: `staging-diff.json` với mốc và phần Code, `diffBaseline`; HUD với thẻ, bảng thu mở, phần Code và câu của ba
-  trạng thái mốc; mọi chốt của R5. Chưa có code: hàm `changesSince`, nhánh `snapshot?part=changes`, phần nội dung của
-  `staging-diff.json` (`pages`, `unplaced` còn rỗng), hai tab của bảng (R3),
-  dấu trên trang (R2). Tới khi có hai tab, trạng thái `ok` ghi thêm "Bảng chưa liệt kê thay đổi nội dung", và số trên thẻ,
+- Đã chạy: `staging-diff.json` với mốc, phần nội dung và phần Code, `diffBaseline`; HUD với thẻ, bảng thu mở, phần Code và
+  câu của ba trạng thái mốc; mọi chốt của R5. Chưa có code: hai tab của bảng (R3), dấu trên trang (R2). Tới khi có hai tab, trạng thái `ok` ghi thêm "Bảng chưa liệt kê thay đổi nội dung", và số trên thẻ,
   trên dòng tiêu đề chỉ đếm phần Code.
 - Phần nội dung của HUD (danh sách, nhãn, dấu trên trang) chỉ có dữ liệu sau khi lệnh Phát hành theo
   [editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính) chạy được; tới lúc đó site chính dựng từ nội dung
   trong repo, mốc là `no-cms` và HUD chỉ có phần Code. Phần nội dung làm sau card Phát hành của card #1510.
-- Chưa kiểm danh sách người vào staging có trùng tài khoản CMS không; không trùng thì bỏ cột người khỏi bảng. Đóng khi
-  làm bảng của HUD, bằng cách so chính sách Access của staging với bảng `accounts`.
-- Dòng CẦN LÀM RÕ ở Mục đích đóng khi làm hàm `changesSince`; dòng ở R2 đóng khi làm phần đánh dấu.
+- Chưa kiểm danh sách người vào staging có trùng tài khoản CMS không; không trùng thì bỏ cột người khỏi bảng. Đóng trước
+  lần phát hành đầu tiên từ nội dung CMS (từ lúc đó `staging-diff.json` mới có tên người), bằng cách so chính sách Access của
+  staging với bảng `accounts`; không trùng thì bỏ `by` cả trong file.
+- Dòng CẦN LÀM RÕ ở R2 đóng khi làm phần đánh dấu.
 
 ## Chú thích thuật ngữ
 
