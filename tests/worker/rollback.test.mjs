@@ -124,6 +124,7 @@ test("the live site goes back to one of its 10 latest releases and nothing is pa
   assert.deepEqual(t.calls.filter(({ method }) => method === "POST").map(({ url, body }) => [url.split("/workflows/")[1], JSON.parse(body).inputs]), [["rollback.yml/dispatches", { version_id: version(102), target: "production" }]]);
   assert.equal(t.setting("publish_paused"), undefined);
   const { at, ...job } = JSON.parse(t.setting("live_job"));
+  assert.ok(Math.abs(Date.now() - Date.parse(at)) < 60_000, "the lock carries the time of the press");
   assert.deepEqual(job, { kind: "rollback", scope: null, commit: CODE, snapshotId: t.content(2), versionId: version(102), by: "a", runId: null });
   assert.deepEqual(t.audits(), [`rollback ${version(102)} ok`]);
   assert.deepEqual(await t.to(3), { status: 409, body: { error: "release-running" } }, "one job on the live site at a time");
