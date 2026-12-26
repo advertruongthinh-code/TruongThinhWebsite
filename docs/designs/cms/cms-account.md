@@ -137,7 +137,7 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 
 ### R4. Cài đặt và bố cục
 
-Có code: server ở `prefs-set.mjs`, `whoami.mjs`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code: phần
+Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code: phần
 Phím tắt, hai mục của từng dòng ở phần Tài khoản, cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
 gồm ba phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
@@ -172,7 +172,7 @@ And chọn "Viết bài" đưa khung về như đã lưu
 
 ### R5. Nháp trên server
 
-Có code: server ở `draft-put.mjs`, `draft-delete.mjs`, `draft-list.mjs`, `get`, `save`, `purge`; client ở `src/admin/app/draft-sync.ts`. Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
+Có code: server ở `draft-put.ts`, `draft-delete.ts`, `draft-list.ts`, `get`, `save`, `purge`; client ở `src/admin/app/draft-sync.ts`. Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
 nháp mỗi người, không tính bản ghi trong thùng rác); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
 `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` ngay (kèm `rev` và cờ `dirty`), rồi `draft-put` 3 giây sau khi
 ngừng sửa và chậm nhất 30 giây một lần; lỗi mạng, 429, 503 thì thử lại sau 10, 30, 60 giây và khi trình duyệt báo
@@ -228,7 +228,7 @@ And danh sách còn dòng "Lưu" với phím "Ctrl+S", và rê chuột lên nút
 
 ### R7. Thêm và xóa tài khoản
 
-Server có code (`account-delete.mjs`, `account-list` kèm `drafts`), nút chưa có (PR 3, sau B7). Owner duyệt 2026-11-29 17:54
+Server có code (`account-delete.ts`, `account-list` kèm `drafts`), nút chưa có (PR 3, sau B7). Owner duyệt 2026-11-29 17:54
 ICT. Thêm giữ như [cms-editor-ops R6](cms-editor-ops.md#r6-tài-khoản): gõ email, người đó thành nhân viên, email phải đúng
 dạng và không trùng (400 `shape`, 409 `exists`). Người vừa thêm đăng nhập bằng Google ngay, không cần mã PIN; PIN vẫn là
 đường dự phòng (thread đăng nhập Google đưa app Google sang chế độ chính thức).

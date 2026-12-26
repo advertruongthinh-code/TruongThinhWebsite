@@ -1,8 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["es2024", "webworker"],
-    "types": [],
+    "lib": ["es2024"],
+    "types": ["@cloudflare/workers-types"],
     "tsBuildInfoFile": "../../.tmp/tsc/worker.tsbuildinfo"
   },
   "include": ["**/*.ts", "**/*.js", "**/*.mjs", "../cms/**/*.ts", "../cms/**/*.mjs"]

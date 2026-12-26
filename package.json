@@ -39,6 +39,7 @@
     "worktree:new": "node scripts/tooling/worktree-new.mjs"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",

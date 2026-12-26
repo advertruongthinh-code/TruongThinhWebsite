@@ -1,10 +1,10 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/account-signout { email } (docs/designs/cms/cms-account.md R2): kicks every session of an account without locking it.
 // The owner may kick anyone, staff only themselves. D1 first (the Worker refuses older JWTs at once), then Cloudflare revoke_user;
 // a revoke error answers accessSynced: false and leaves revoke_pending for the Cron retry.
 import { revokeUser } from "../access.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
 import { nowSeconds } from "../session.ts";
+import type { Command } from "../command.ts";
 
 export default {
   method: "POST",
@@ -28,4 +28,4 @@ export default {
     else await auditStatement(env, actor, "account-signout", "account", email, "access-not-synced").run();
     return json({ accessSynced });
   },
-};
+} satisfies Command;

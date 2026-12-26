@@ -1,16 +1,16 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/rollback (CMS plan P6; cms.md R6): owner only, rolls staging back to one of the 10 latest deployments
 // and pauses publishing until resume-publish. The Worker only dispatches rollback.yml; the Cloudflare token stays in GitHub.
 import { dispatchWorkflow } from "../dispatch.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
 import { readDeployments } from "./build-status.ts";
+import type { Command } from "../command.ts";
 
 const VERSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export default {
   method: "POST",
   owner: true,
-  async run(request, env, ctx, actor) {
+  async run(request, env, _ctx, actor) {
     const { versionId } = await readJson(request);
     if (typeof versionId !== "string" || !VERSION_ID.test(versionId)) throw new HttpError(400, { error: "shape" });
     const deployments = await readDeployments(env);
@@ -24,4 +24,4 @@ export default {
     if (!(await dispatchWorkflow(env, "rollback.yml", { version_id: versionId }))) throw new HttpError(502, { error: "dispatch" });
     return json({ paused: true }, 202);
   },
-};
+} satisfies Command;

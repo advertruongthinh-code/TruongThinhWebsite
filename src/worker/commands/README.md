@@ -6,7 +6,7 @@ Mỗi file là một lệnh của admin API, phục vụ tại `/api/admin/<tên
 
 ## Interface
 
-Mỗi file `export default` một object `{ method, run(request, env, ctx, actor, url), ...cờ }`. Cờ do router đọc: `owner` (chỉ owner), `service` (chỉ service token của bản dựng), `upload` (body là file, không cần JSON), `quiet` (429 không ghi audit), `client` (bắt buộc header `X-CMS-Client`), `anyPlace` (chạy dù tài khoản đang mở ở nơi khác).
+Mỗi file `export default` một object `{ method, run(request, env, ctx, actor, url), ...cờ } satisfies Command` (`../command.ts`), nên tham số của `run` tự có kiểu. Cờ do router đọc: `owner` (chỉ owner), `service` (chỉ service token của bản dựng), `upload` (body là file, không cần JSON), `quiet` (429 không ghi audit), `client` (bắt buộc header `X-CMS-Client`), `anyPlace` (chạy dù tài khoản đang mở ở nơi khác).
 
 - Bản ghi: `list`, `get`, `create`, `save`, `trash`, `restore`, `purge` (owner), `reorder`, `context`.
 - Media: `upload-media` (upload), `update-media`, `media-list`, `media-file`, `media-original` (service), `retry-variant`.

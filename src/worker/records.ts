@@ -1,4 +1,3 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // Shared helpers of the record commands (CMS plan P1, Q3, Q9, Q10): context for the validators, write guard, slug history.
 import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs";
@@ -6,48 +5,55 @@ import { SINGLETON_TYPES } from "../cms/contract.ts";
 import { isLegacy, mediaRefs } from "../cms/media-ref.ts";
 import { poolEntry, poolLoss } from "../cms/rules.ts";
 import { HttpError } from "./http.ts";
+import type { FullContext, Media, RecordData, RecordType } from "../cms/contract.ts";
+import type { Loose, MediaUse } from "../cms/media-ref.ts";
+import type { Env } from "./env.ts";
+import type { Guard, Target } from "./http.ts";
+import type { RecordRow } from "./rows.ts";
 
 // cms.md R4: these types only have get and save, are always published, never trashed or created.
-export const FIXED_TYPES = [...SINGLETON_TYPES, "page-copy"];
+export const FIXED_TYPES: readonly RecordType[] = [...SINGLETON_TYPES, "page-copy"];
 
 export const CATEGORIES = ADVERTISING_CLUSTERS.map(({ id }) => ({ slug: id }));
 export const VARIANT_SRC = /^\/v\/[0-9a-f]{32}\/[a-z0-9-]+\.webp$/;
 const SLUG_HISTORY_MAX = 1200;
 
-export async function loadContext(env) {
-  const { results } = await env.DB.prepare("SELECT type, id FROM records WHERE type IN ('news', 'project') AND status = 'published'").all();
-  const projects = new Map();
-  const news = new Map();
+// The validators ask only whether the id exists, so no slug is read.
+interface PublishedPage { id: string; slugVi?: string; slugEn?: string }
+export async function loadContext(env: Env) {
+  const { results } = await env.DB.prepare("SELECT type, id FROM records WHERE type IN ('news', 'project') AND status = 'published'").all<Pick<RecordRow, "type" | "id">>();
+  const projects = new Map<string, PublishedPage>();
+  const news = new Map<string, PublishedPage>();
   for (const { type, id } of results) (type === "project" ? projects : news).set(id, { id });
   return { projects, news };
 }
 
-export async function loadMedia(env, ids) {
+export async function loadMedia(env: Env, ids: string[]): Promise<Map<string, Media>> {
   if (!ids.length) return new Map();
   const { results } = await env.DB
     .prepare("SELECT id, data FROM records WHERE type = 'media' AND status != 'trashed' AND id IN (SELECT value FROM json_each(?))")
     .bind(JSON.stringify(ids))
-    .all();
+    .all<Pick<RecordRow, "id" | "data">>();
   return new Map(results.map((row) => [row.id, JSON.parse(row.data)]));
 }
 
 // The Worker reads no file: sizes were written by materialize from the media record.
-export const mediaRowCheck = () => async (image, where) => imageFieldErrors(image, where, (src) => IMAGE_SRC.test(src) || VARIANT_SRC.test(src));
+export const mediaRowCheck: (mediaById?: unknown) => NonNullable<FullContext["checkImage"]> = () => async (image, where) => imageFieldErrors(image, where, (src) => IMAGE_SRC.test(src) || VARIANT_SRC.test(src));
 
 // Other live records that place one of these media (K10 media-reuse): Map mediaId -> [{ type, id }].
-export async function loadUsage(env, ids, type, id) {
+export async function loadUsage(env: Env, ids: string[], type: RecordType, id: string): Promise<Map<string, Pick<RecordRow, "type" | "id">[]>> {
   if (!ids.length) return new Map();
   const { results } = await env.DB
     .prepare("SELECT DISTINCT m.media_id, m.type, m.id FROM record_media m JOIN records r ON r.type = m.type AND r.id = m.id WHERE m.media_id IN (SELECT value FROM json_each(?)) AND r.status != 'trashed' AND NOT (m.type = ? AND m.id = ?)")
     .bind(JSON.stringify(ids), type, id)
-    .all();
-  const usage = new Map();
+    .all<Pick<RecordRow, "type" | "id"> & { media_id: string }>();
+  const usage = new Map<string, Pick<RecordRow, "type" | "id">[]>();
   for (const row of results) usage.set(row.media_id, [...(usage.get(row.media_id) ?? []), { type: row.type, id: row.id }]);
   return usage;
 }
 
 // Published Advertising cards as pool entries (K10 pool-dup, pool-min): only the fields the rules read, no full JSON.parse.
-export async function loadPool(env) {
+export async function loadPool(env: Env) {
   const { results } = await env.DB.prepare(`SELECT id, json_extract(data, '$.productIds') AS products,
       coalesce(json_extract(data, '$.media.width'), json_extract(data, '$.mediaItems[0].width')) AS width,
       coalesce(json_extract(data, '$.media.height'), json_extract(data, '$.mediaItems[0].height')) AS height,
@@ -57,14 +63,14 @@ export async function loadPool(env) {
         FROM (SELECT json_extract(data, '$.media') AS value WHERE json_type(data, '$.media') = 'object'
           UNION ALL SELECT i.value FROM json_each(data, '$.mediaItems') i WHERE i.type = 'object') o,
           json_each('["src","sourceId","mediaId"]') f) k WHERE k.value IS NOT NULL) AS keys
-    FROM records WHERE type = 'advertising-card' AND status = 'published'`).all();
+    FROM records WHERE type = 'advertising-card' AND status = 'published'`).all<{ id: string; products: string | null; width: number; height: number; keys: string }>();
   return results.map((row) => ({
     ...poolEntry({ id: row.id, productIds: JSON.parse(row.products ?? "[]"), media: { width: row.width, height: row.height } }),
-    keys: new Set(JSON.parse(row.keys)),
+    keys: new Set<string>(JSON.parse(row.keys)),
   }));
 }
 
-export async function validationContext(env, type, data, id) {
+export async function validationContext(env: Env, type: RecordType, data: Loose, id: string) {
   const ids = [...new Set(mediaRefs(type, data).map((place) => place.mediaId).filter((mediaId) => typeof mediaId === "string"))];
   const [mediaById, context, usage, pool] = await Promise.all([
     loadMedia(env, ids), loadContext(env), loadUsage(env, ids, type, id), type === "advertising-card" ? loadPool(env) : undefined,
@@ -73,18 +79,18 @@ export async function validationContext(env, type, data, id) {
 }
 
 // Every statement after the conditional UPDATE of a batch appends this, so it writes only when that UPDATE wrote.
-export const guard = (type, id, writeId) => ({
+export const guard = (type: RecordType, id: string, writeId: string): Guard => ({
   sql: "EXISTS (SELECT 1 FROM records WHERE type = ? AND id = ? AND write_id = ?)",
   args: [type, id, writeId],
 });
 
 // cms-data R2: every batch that writes records or slug_history raises content_rev (snapshot stamp).
-export const contentRevStatement = (env, G) => env.DB
+export const contentRevStatement = (env: Env, G: Guard) => env.DB
   .prepare(`INSERT INTO settings (key, value) SELECT 'content_rev', '1' WHERE ${G.sql} ON CONFLICT (key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`)
   .bind(...G.args);
 
 // record_media rows of a saved record: materialize uses plus seeded legacySrc placements (S3 review), deduplicated.
-export function mediaUses(type, data, uses) {
+export function mediaUses(type: RecordType, data: RecordData, uses: MediaUse[]) {
   const rows = new Map(uses.map((use) => [`${use.mediaId}|${use.key}`, { m: use.mediaId, k: use.key, c: use.crop }]));
   for (const ref of mediaRefs(type, data)) {
     if (isLegacy(ref) && typeof ref.mediaId === "string" && !rows.has(`${ref.mediaId}|`)) rows.set(`${ref.mediaId}|`, { m: ref.mediaId, k: "", c: "" });
@@ -92,12 +98,16 @@ export function mediaUses(type, data, uses) {
   return [...rows.values()];
 }
 
+interface Slugs { vi: string | null; en: string | null }
 // Q3: old slug into history when it changes on a record that was ever published; the live slug never stays in history.
-export async function slugStatements(env, { type, id, old, next, wasPublished, published, now, G }) {
-  const statements = [];
-  const changed = ["vi", "en"].filter((locale) => old[locale] && old[locale] !== next[locale] && wasPublished);
+export async function slugStatements(
+  env: Env,
+  { type, id, old, next, wasPublished, published, now, G }: { type: RecordType; id: string; old: Slugs; next: Slugs; wasPublished: boolean; published: boolean; now: string; G: Guard },
+) {
+  const statements: D1PreparedStatement[] = [];
+  const changed = (["vi", "en"] as const).filter((locale) => old[locale] && old[locale] !== next[locale] && wasPublished);
   if (changed.length) {
-    const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM slug_history").first();
+    const { n } = (await env.DB.prepare("SELECT COUNT(*) AS n FROM slug_history").first<{ n: number }>())!;
     if (n >= SLUG_HISTORY_MAX) return null;
   }
   for (const locale of changed) {
@@ -106,7 +116,7 @@ export async function slugStatements(env, { type, id, old, next, wasPublished, p
       .bind(type, locale, old[locale], id, now, ...G.args));
   }
   if (published) {
-    for (const locale of ["vi", "en"].filter((locale) => next[locale])) {
+    for (const locale of (["vi", "en"] as const).filter((locale) => next[locale])) {
       statements.push(env.DB.prepare(`DELETE FROM slug_history WHERE type = ? AND locale = ? AND slug = ? AND ${G.sql}`).bind(type, locale, next[locale], ...G.args));
     }
   }
@@ -114,16 +124,16 @@ export async function slugStatements(env, { type, id, old, next, wasPublished, p
 }
 
 // Singletons that still list a project id (trash reply, not a block).
-export async function referencedBy(env, type, id) {
+export async function referencedBy(env: Env, type: RecordType, id: string) {
   if (type !== "project") return [];
-  const { results } = await env.DB.prepare("SELECT type, data FROM records WHERE type IN ('menu', 'home-projects') AND id = 'main'").all();
+  const { results } = await env.DB.prepare("SELECT type, data FROM records WHERE type IN ('menu', 'home-projects') AND id = 'main'").all<Pick<RecordRow, "type" | "data">>();
   // id matches ID (no quote or backslash), so the quoted id appears in the stored JSON only as a string value.
   return results.filter((row) => row.data.includes(JSON.stringify(id))).map((row) => row.type).sort();
 }
 
 // Records that use a media: latest version (record_media) and the live version of records still waiting on variants.
-export async function mediaInUse(env, id) {
-  const [latest, live] = await env.DB.batch([
+export async function mediaInUse(env: Env, id: string) {
+  const [latest, live] = await env.DB.batch<Pick<RecordRow, "type" | "id">>([
     env.DB.prepare("SELECT DISTINCT type, id FROM record_media WHERE media_id = ? LIMIT 20").bind(id),
     env.DB.prepare("SELECT r.type, r.id FROM records r JOIN versions v ON v.type = r.type AND v.id = r.id AND v.version = r.live_version WHERE r.status = 'published' AND r.pending > 0 AND instr(v.data, ?) > 0 LIMIT 20")
       .bind(`"mediaId":${JSON.stringify(id)}`),
@@ -132,26 +142,26 @@ export async function mediaInUse(env, id) {
   return [...seen.values()].slice(0, 20);
 }
 
-export async function lastSlide(env, page, id) {
-  const { n } = await env.DB
+export async function lastSlide(env: Env, page: string | null, id: string) {
+  const { n } = (await env.DB
     .prepare("SELECT COUNT(*) AS n FROM records WHERE type = 'hero-slide' AND status = 'published' AND json_extract(data, '$.page') = ? AND id != ?")
     .bind(page, id)
-    .first();
+    .first<{ n: number }>())!;
   return n === 0;
 }
 
-const message = (error) => String(error?.message ?? error);
-export const isUniqueSlug = (error) => /UNIQUE constraint failed: records\.type, records\.slug_/.test(message(error));
-export const isUniqueId = (error) => /UNIQUE constraint failed: records\.type, records\.id/.test(message(error));
+const message = (error: unknown) => String((error as Error | undefined)?.message ?? error);
+export const isUniqueSlug = (error: unknown) => /UNIQUE constraint failed: records\.type, records\.slug_/.test(message(error));
+export const isUniqueId = (error: unknown) => /UNIQUE constraint failed: records\.type, records\.id/.test(message(error));
 
 // Cross-record rules (Q10) checked before a record leaves the site by trash or purge. row: { status, page }.
-export async function trashRefusal(env, type, id, row, target) {
+export async function trashRefusal(env: Env, type: RecordType, id: string, row: Pick<RecordRow, "status"> & { page: string | null }, target: Target) {
   if (type === "media") {
     const usedBy = await mediaInUse(env, id);
     if (usedBy.length) throw new HttpError(409, { error: "in-use", usedBy }, target);
   }
   if (type === "project") {
-    const home = await env.DB.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects' AND id = 'main'").first();
+    const home = await env.DB.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects' AND id = 'main'").first<{ ids: string | null }>();
     const ids = home?.ids ? JSON.parse(home.ids) : [];
     if (Array.isArray(ids) && ids.includes(id) && ids.length - 1 < 3) throw new HttpError(409, { error: "home-projects-min" }, target);
   }

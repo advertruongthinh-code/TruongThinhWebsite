@@ -1,7 +1,7 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // GET /api/admin/media-file?id= (CMS plan P2, Q9): the original for the editor preview; a repo media redirects to its path.
 import { HttpError } from "../http.ts";
 import { originalResponse, readId } from "../media.ts";
+import type { Command } from "../command.ts";
 
 export default {
   method: "GET",
@@ -11,4 +11,4 @@ export default {
       if (typeof data.path !== "string" || !/^\/(?![\/\\])/.test(data.path)) throw new HttpError(404, { error: "not-found" });
       return new Response(null, { status: 302, headers: { Location: data.path } });
     }),
-};
+} satisfies Command;

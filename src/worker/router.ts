@@ -1,9 +1,10 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // Admin API dispatch (docs/designs/cms/cms.md R1, R2, R4; CMS plan Q7, Q9; docs/designs/cms/cms-account.md R2, R3). Every non-GET refusal writes
 // one audit row, except a 429 of a quiet command (background writes) and the 401 of a kicked session.
 import { hasAllowedOrigin, requireActor } from "./auth.ts";
 import { auditStatement, HttpError, json } from "./http.ts";
 import { clientOf } from "./session.ts";
+import type { Actor, Command } from "./command.ts";
+import type { Ctx, Env } from "./env.ts";
 import accountAdd from "./commands/account-add.ts";
 import accountDelete from "./commands/account-delete.ts";
 import accountList from "./commands/account-list.ts";
@@ -38,9 +39,8 @@ import updateMedia from "./commands/update-media.ts";
 import uploadMedia from "./commands/upload-media.ts";
 import whoami from "./commands/whoami.ts";
 
-// { method, owner?, service?, upload?, quiet?, client?, anyPlace?, run(request, env, ctx, actor, url) }; later tasks add commands here.
-// quiet: no audit row on 429. client: X-CMS-Client is required. anyPlace: runs even when another place holds the account.
-export const COMMANDS = {
+// Every command of the API; the flags the router reads are in command.ts.
+export const COMMANDS: Record<string, Command> = {
   "account-add": accountAdd,
   "account-delete": accountDelete,
   "account-list": accountList,
@@ -76,7 +76,7 @@ export const COMMANDS = {
   whoami,
 };
 
-export async function route(request, env, ctx) {
+export async function route(request: Request, env: Env, ctx: Ctx): Promise<Response> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/admin/")) return env.ASSETS.fetch(request);
   const command = url.pathname.slice("/api/admin/".length);
@@ -88,15 +88,15 @@ export async function route(request, env, ctx) {
     if (actor.signedOut) return json({ error: "signed-out" }, 401); // no audit row: the page logs out on it
     if (Boolean(actor.service) !== Boolean(handler.service)) return json({ error: "Forbidden" }, 403);
     if (request.method !== handler.method) return json({ error: "Method Not Allowed" }, 405);
-    const refuse = async (status, result, error = result) => {
-      if (handler.method !== "GET" && !(handler.quiet && status === 429)) await auditStatement(env, actor, command, null, null, result).run();
+    const refuse = async (status: number, result: string, error = result) => {
+      if (handler.method !== "GET" && !(handler.quiet && status === 429)) await auditStatement(env, actor as Actor, command, null, null, result).run();
       return json({ error }, status);
     };
     if (handler.method !== "GET") {
       if (!hasAllowedOrigin(request, url, env)) return refuse(403, "403 origin");
       if (!handler.upload && !(request.headers.get("Content-Type") ?? "").startsWith("application/json")) return refuse(415, "415");
-      if (!(await env.ADMIN_WRITE_LIMIT.limit({ key: actor.email })).success) return refuse(429, "429");
-      if (handler.upload && !(await env.ADMIN_UPLOAD_LIMIT.limit({ key: actor.email })).success) return refuse(429, "429");
+      if (!(await env.ADMIN_WRITE_LIMIT.limit({ key: actor.email! })).success) return refuse(429, "429");
+      if (handler.upload && !(await env.ADMIN_UPLOAD_LIMIT.limit({ key: actor.email! })).success) return refuse(429, "429");
       // One editing place per account, also after 180 seconds of silence: a page that lost its place claims before it writes (cms-account R3). Until the UI PR, a write without the header still passes (old admin, temp pages).
       const client = clientOf(request);
       if (client === false || (handler.client && !client)) return refuse(400, "400 client", "client");
@@ -104,10 +104,11 @@ export async function route(request, env, ctx) {
     }
     if (handler.owner && actor.role !== "owner") return refuse(403, "403 role");
     try {
-      return await handler.run(request, env, ctx, actor, url);
+      // The service check above paired the actor with the command.
+      return await handler.run(request, env, ctx, actor as never, url);
     } catch (error) {
       if (!(error instanceof HttpError)) throw error;
-      if (handler.method !== "GET") await auditStatement(env, actor, command, error.target?.type ?? null, error.target?.id ?? null, `${error.status} ${error.body.error ?? ""}`.trim()).run();
+      if (handler.method !== "GET") await auditStatement(env, actor as Actor, command, error.target?.type ?? null, error.target?.id ?? null, `${error.status} ${error.body.error ?? ""}`.trim()).run();
       return json(error.body, error.status);
     }
   } catch (error) {

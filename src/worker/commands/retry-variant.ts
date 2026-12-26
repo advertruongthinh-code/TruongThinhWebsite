@@ -1,7 +1,7 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/retry-variant (CMS plan part 2 K11, E11): a variant in error goes back to pending and is dispatched again.
 import { dispatchVariants } from "../dispatch.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
+import type { Command } from "../command.ts";
 
 export default {
   method: "POST",
@@ -22,4 +22,4 @@ export default {
     ctx?.waitUntil?.(dispatchVariants(env, [key]));
     return json({}, 202);
   },
-};
+} satisfies Command;

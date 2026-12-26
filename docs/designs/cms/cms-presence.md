@@ -46,7 +46,7 @@ Tài khoản B **đang sửa** bản ghi X khi cả hai điều sau cùng đúng
 
 Không có mức "đang mở": owner chỉ yêu cầu báo khi tài nguyên đang bị sửa.
 
-Có code: server ở `presence.mjs`, trang ở `presence.ts` và `PresenceSlot.tsx`. Editor hiện mở một bản ghi một lúc, nên `watch` có
+Có code: server ở `src/worker/commands/presence.ts`, trang ở `presence.ts` và `PresenceSlot.tsx`. Editor hiện mở một bản ghi một lúc, nên `watch` có
 nhiều nhất một mục; khi có nhiều tab bản ghi thì `watch` gồm mọi bản ghi đang mở.
 
 Lệnh `presence` nhận thêm trường `watch`: danh sách `{ type, id }` của các bản ghi trang này đang mở. `watch` sai dạng

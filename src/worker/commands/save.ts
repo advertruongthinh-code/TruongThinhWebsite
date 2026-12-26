@@ -1,4 +1,3 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/save (CMS plan P1, Q9, Q10; cms.md R4): optimistic version check, validation, one guarded batch.
 import { OPEN_TYPES, ID, SINGLETON_TYPES, fullErrors, recordName, recordSlugs, shapeErrors } from "../../cms/contract.ts";
 import { materialize } from "../../cms/media-ref.ts";
@@ -6,11 +5,20 @@ import { cronStale, dispatchVariants, flushBuild, wantBuildStatement } from "../
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.ts";
 import { dropDraft } from "./draft-delete.ts";
 import { contentRevStatement, FIXED_TYPES, guard, isUniqueSlug, lastSlide, mediaUses, slugStatements, validationContext } from "../records.ts";
+import type { Command } from "../command.ts";
+import type { RecordData, RecordType } from "../../cms/contract.ts";
+import type { Loose } from "../../cms/media-ref.ts";
+import type { Env } from "../env.ts";
+import type { Guard, Target } from "../http.ts";
+import type { RecordRow, VariantRow } from "../rows.ts";
+
+type Row = Pick<RecordRow, "status" | "version" | "data" | "live_version" | "slug_vi" | "slug_en" | "updated_at" | "updated_by"> & { page: string | null };
 
 const MAX_DATA_CHARS = 512_000;
 
+interface Write { type: RecordType; id: string; version: number; status: string; text: string; usesJson: string; now: string; actor: { email: string }; writeId: string; G: Guard }
 // Statements 2 and 4 to 7 of save (also used by create): versions, record_media, variants, pending, live_version.
-export function writeStatements(env, { type, id, version, status, text, usesJson, now, actor, writeId, G }) {
+export function writeStatements(env: Env, { type, id, version, status, text, usesJson, now, actor, writeId, G }: Write) {
   return [
     env.DB.prepare(`INSERT INTO versions (type, id, version, status, data, saved_at, saved_by) SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${G.sql}`)
       .bind(type, id, version, status, text, now, actor.email, ...G.args),
@@ -27,14 +35,14 @@ export function writeStatements(env, { type, id, version, status, text, usesJson
 }
 
 // Shape check, materialize, variant keys: shared by save and create.
-export async function prepare(env, type, id, data, target) {
+export async function prepare(env: Env, type: RecordType, id: string, data: Loose, target: Target) {
   const ctx = await validationContext(env, type, data, id);
   const shape = await shapeErrors(type, data, { ...ctx, id: SINGLETON_TYPES.includes(type) ? undefined : id });
   if (shape.length) throw new HttpError(400, { error: "shape", errors: shape }, target);
-  const { data: next, uses } = await materialize(type, data, ctx.mediaById);
+  const { data: next, uses } = await materialize(type, data as RecordData, ctx.mediaById);
   const keys = uses.map((use) => use.key).filter(Boolean);
   const known = keys.length
-    ? new Map((await env.DB.prepare("SELECT key, status FROM variants WHERE key IN (SELECT value FROM json_each(?))").bind(JSON.stringify(keys)).all()).results.map((variant) => [variant.key, variant.status]))
+    ? new Map((await env.DB.prepare("SELECT key, status FROM variants WHERE key IN (SELECT value FROM json_each(?))").bind(JSON.stringify(keys)).all<Pick<VariantRow, "key" | "status">>()).results.map((variant) => [variant.key, variant.status]))
     : new Map();
   const redo = keys.filter((key) => !known.has(key) || known.get(key) === "error");
   return { ctx, next, redo, usesJson: JSON.stringify(mediaUses(type, next, uses)) };
@@ -43,16 +51,16 @@ export async function prepare(env, type, id, data, target) {
 export default {
   method: "POST",
   async run(request, env, ctx, actor) {
-    const { type, id, version, data, draft } = await readJson(request);
+    const { type, id, version, data, draft } = await readJson<{ type: RecordType; id: unknown; version: number; data: unknown; draft?: unknown }>(request);
     const single = FIXED_TYPES.includes(type);
     if (!OPEN_TYPES.includes(type) || type === "media" || typeof id !== "string" || !ID.test(id) || (SINGLETON_TYPES.includes(type) && id !== "main") || !Number.isInteger(version) || !isPlainObject(data)) throw new HttpError(400, { error: "shape" });
     const target = { type, id };
     if (JSON.stringify(data).length > MAX_DATA_CHARS) throw new HttpError(400, { error: "too-large" }, target);
-    const readRow = () => env.DB.prepare("SELECT status, version, data, live_version, slug_vi, slug_en, json_extract(data, '$.page') AS page, updated_at, updated_by FROM records WHERE type = ? AND id = ?").bind(type, id).first();
+    const readRow = () => env.DB.prepare("SELECT status, version, data, live_version, slug_vi, slug_en, json_extract(data, '$.page') AS page, updated_at, updated_by FROM records WHERE type = ? AND id = ?").bind(type, id).first<Row>();
     const row = await readRow();
     if (!row) throw new HttpError(404, { error: "not-found" }, target);
     if (row.status === "trashed") throw new HttpError(409, { error: "trashed" }, target);
-    const stale = (current) => new HttpError(409, { error: "version", current: { version: current.version, data: JSON.parse(current.data), updatedBy: current.updated_by, updatedAt: current.updated_at } }, target);
+    const stale = (current: Row) => new HttpError(409, { error: "version", current: { version: current.version, data: JSON.parse(current.data), updatedBy: current.updated_by, updatedAt: current.updated_at } }, target);
     if (row.version !== version) throw stale(row);
     const prepared = await prepare(env, type, id, data, target);
     const missing = await fullErrors(type, prepared.next, prepared.ctx);
@@ -70,7 +78,7 @@ export default {
       wasPublished: row.live_version !== null || row.status === "published", published: status === "published", now, G,
     });
     if (!slugRows) throw new HttpError(409, { error: "slug-history-full" }, target);
-    let results;
+    let results: D1Result<{ pending: number; cron_at: string | null }>[];
     try {
       results = await env.DB.batch([
         env.DB.prepare("UPDATE records SET version = ?, status = ?, data = ?, name = ?, slug_vi = ?, slug_en = ?, write_id = ?, updated_at = ?, updated_by = ? WHERE type = ? AND id = ? AND version = ? AND status != 'trashed'")
@@ -95,10 +103,10 @@ export default {
       if (now.status === "trashed") throw new HttpError(409, { error: "trashed" }, target);
       throw stale(now);
     }
-    const { pending = 0, cron_at: cronAt } = results.at(-1).results[0] ?? {};
+    const { pending = 0, cron_at: cronAt } = results.at(-1)!.results[0] ?? {};
     if (prepared.redo.length) ctx?.waitUntil?.(dispatchVariants(env, prepared.redo));
     // Dead Cron fallback: the save sends the wanted build itself (CPU of one fetch, only while Cron is down).
     if (status === "published" && pending === 0 && cronStale(cronAt)) ctx?.waitUntil?.(flushBuild(env, new Date()).catch((error) => console.error("flushBuild", String(error))));
     return json({ version: newVersion, status, missing, pending });
   },
-};
+} satisfies Command;
