@@ -1464,15 +1464,16 @@ try {
       await settled(page);
       assert.deepEqual(await shownTabs(), FIVE);
     }],
-    "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(FIVE, { tabGroups: [OWN] }), async () => {
+    "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], { tabGroups: [OWN] }), async () => {
+      // Few enough tabs that the row never scrolls under the drag, whatever the width of the letters.
       const chip = (tabs) => page.getByRole("button", { name: `Nhóm tab Công trình, ${tabs} tab` });
       const between = await byName("Tủ bếp B").boundingBox();
       await drag(page, byName("Kệ tivi D"), { x: between.x + 30, y: between.y + 16 });
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Tủ bếp B", "Bảng giá C"]);
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Tủ bếp B"]);
       await chip(3).waitFor();
       const first = await byName("Trang chủ").boundingBox();
       await drag(page, byName("Tủ bếp B"), { x: first.x + 10, y: first.y + 16 });
-      assert.deepEqual(await shownTabs(), ["Tủ bếp B", "Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Bảng giá C"]);
+      assert.deepEqual(await shownTabs(), ["Tủ bếp B", "Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D"]);
       await chip(2).waitFor();
     }],
     "Ctrl+Shift+arrow moves the focused tab, and the menu of the first one has no Sang trái (R10, cms-keymap R2)": [seeded(FIVE, { tabGroups: [OWN] }), async () => {
