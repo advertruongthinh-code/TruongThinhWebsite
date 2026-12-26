@@ -17,7 +17,7 @@
     "search:calibrate": "node scripts/search/calibrate.mjs",
     "build:demo": "pnpm prepare:site && pnpm search:index",
     "deploy:demo": "pnpm build:demo && pnpm demo:wrangler deploy --config wrangler.static.toml --env=\"\"",
-    "release:site": "node -e \"process.exit(process.env.TT_TEST_CARDS || process.env.TT_STAGING_HUD ? 1 : 0)\" && pnpm build:demo && pnpm demo:wrangler deploy --config wrangler.static.toml --env production",
+    "release:site": "node -e \"process.exit(process.env.TT_TEST_CARDS || process.env.TT_STAGING_HUD || process.env.TT_SITE_OUT ? 1 : 0)\" && pnpm build:demo && pnpm demo:wrangler deploy --config wrangler.static.toml --env production",
     "demo:wrangler": "pnpm dlx --allow-build=esbuild --allow-build=workerd wrangler@4.124.0",
     "qa:static": "node tests/site/site.e2e.cjs --static",
     "qa:shots": "node scripts/tooling/qa-shots.mjs",

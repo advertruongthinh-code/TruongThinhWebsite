@@ -1,4 +1,5 @@
-// The HUD of a staging build (docs/designs/cms/cms-staging-hud.md R5): one script file and one loader tag at the end of every page.
+// The HUD of a staging build (docs/designs/cms/cms-staging-hud.md R5): one script file and one loader tag in the head of
+// every page, before the scripts of the site: the HUD must see wheel, touch and keys first (src/staging-hud/main.ts).
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
@@ -15,8 +16,8 @@ export async function bundleHud() {
 }
 
 export function withHudTag(html, file = "page") {
-  const at = html.lastIndexOf("</body>");
-  if (at < 0) throw new Error(`${file}: no </body> for the staging HUD`);
+  const at = html.indexOf("</head>");
+  if (at < 0) throw new Error(`${file}: no </head> for the staging HUD`);
   return `${html.slice(0, at)}${TAG}${html.slice(at)}`;
 }
 

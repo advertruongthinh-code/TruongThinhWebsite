@@ -124,7 +124,7 @@ test("the deploy step stops a production build that contains a staging HUD file"
     rmSync(join(dir, ".site-output", file));
   }
   // The loader tag alone, without the files.
-  put(".site-output/en/index.html", withHudTag("<body></body>"));
+  put(".site-output/en/index.html", withHudTag("<head></head>"));
   assert.deepEqual(deploy("production"), { status: 1, deployed: false }, "loader tag");
   assert.deepEqual(deploy("staging"), { status: 0, deployed: true }, "loader tag");
 });

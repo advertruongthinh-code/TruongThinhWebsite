@@ -38,7 +38,9 @@ async function readDiff(): Promise<Diff> {
   try {
     const response = await fetch("/staging-diff.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
+    const diff = await response.json();
+    if (!diff?.baseline?.state || !Array.isArray(diff.code)) throw new Error("unknown shape");
+    return diff;
   } catch (error) {
     console.warn("[staging-hud] staging-diff.json:", error);
     return { baseline: { state: "unknown" }, code: [] };
@@ -66,6 +68,17 @@ try {
 const view = { ...saved };
 const forced = new URLSearchParams(location.search).get("hud");
 if (forced === "0" || forced === "1") view.on = forced === "1";
+
+const host = el("div", { lang: "vi", "data-staging-hud": "" });
+// The site scrolls by its own code: smooth scroll and the About journey listen on window, partly in the capture phase, and take
+// every wheel turn, swipe and scroll key. What starts in the HUD stays with the browser, so the panel scrolls and the page does
+// not. The loader tag stands before the scripts of the site, so these listeners run first; hence they also come before the await.
+const SCROLL_KEYS = new Set([" ", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
+for (const type of ["wheel", "touchstart", "touchmove", "keydown"]) {
+  window.addEventListener(type, (event) => {
+    if (event.composedPath().includes(host) && (!(event instanceof KeyboardEvent) || SCROLL_KEYS.has(event.key))) event.stopImmediatePropagation();
+  }, { capture: true, passive: true });
+}
 
 const { baseline, code } = await readDiff();
 const known = baseline.state !== "unknown";
@@ -111,9 +124,6 @@ show.addEventListener("click", () => { change({ on: true }); hide.focus(); });
 hide.addEventListener("click", () => { change({ on: false }); show.focus(); });
 fold.addEventListener("click", () => change({ open: !view.open }));
 
-const host = el("div", { lang: "vi", "data-staging-hud": "" });
-// The smooth scroll of the site takes every wheel turn that reaches the document; over the panel, the panel scrolls.
-host.addEventListener("wheel", (event) => event.stopPropagation(), { passive: true });
 const root = host.attachShadow({ mode: "open" });
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(css);
