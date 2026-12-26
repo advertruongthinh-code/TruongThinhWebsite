@@ -56,7 +56,7 @@ export const OTHER_SPELLING = /^[A-Za-z]:[^:]*:|^(?![A-Za-z]:)[^:]*:|(^|[\\/])[^
 // token, so the match is linear in the command length.
 // A package range (react@~18.2) is not a short name: the ~ follows @.
 const SHORT_NAME_WORD = /(^|[\s"'=:\\/(])(?:[^\s"'=:\\/(<>|]*(?<!@)~\d+(?:\.[A-Za-z0-9]{1,3}(?=$|[\s"';,|&)<>:\\/])|[\\/])|(?!HEAD~)[A-Z0-9_-]{1,6}~\d+(?=$|[\s"';,|&)<>:\\/]))/;
-// The hook has 10 s (.claude/settings.json) and a timed-out hook lets the tool run, so a longer command plus paths is
+// The hook has 30 s (.claude/settings.json; 10 s ran out on a loaded PC, 2026-12-26) and a timed-out hook lets the tool run, so a longer command plus paths is
 // refused before anything else is read (hooks.md HK1).
 export const MAX_INSPECTED = 65536;
 
