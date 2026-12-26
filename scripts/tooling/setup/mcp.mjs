@@ -66,8 +66,9 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
   }
   if (on('chrome-devtools')) {
     const args = [posix(chromeDevtoolsEntry(root)), '--headless', '--isolated', '--no-usage-statistics', '--no-performance-crux', '--redact-network-headers'];
-    // Cloud VMs have no Chrome; the Playwright Chromium there is untested (T23).
-    if (host === 'cloud' && existsSync('/opt/pw-browsers/chromium')) args.push('--executablePath', '/opt/pw-browsers/chromium', '--chromeArg=--no-sandbox');
+    // The cloud image names its browser by path; which one it has changed between images.
+    const chrome = host === 'cloud' && ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium'].find((path) => existsSync(path));
+    if (chrome) args.push('--executablePath', chrome, '--chromeArg=--no-sandbox');
     servers['chrome-devtools'] = { command: posix(process.execPath), args, env: { CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: '1' } };
   }
   if (host === 'claude' && on('cloudflare') && mcp.cloudflare?.url) servers.cloudflare = { type: 'http', url: mcp.cloudflare.url };
@@ -181,10 +182,18 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
     run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff(versions.releases_until)}`,
       ...Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`)], { shell: command === 'npm' && WIN });
   });
+  // The cloud Setup script has about 5 minutes in all, so each step there is cut off on its own and says so in setup.log.
+  const limit = (seconds) => (host === 'cloud' ? { timeout: seconds * 1000 } : {});
+  step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN, ...limit(90) }));
+  const playwright = join(root, 'node_modules', 'playwright', 'cli.js');
+  if (host === 'cloud' && !skipBrowsers) {
+    // Into PLAYWRIGHT_BROWSERS_PATH (cloud-setup.sh), outside the clone, so the environment snapshot keeps them.
+    step('Playwright browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(90) }));
+    step('Playwright system libraries', () => run(process.execPath, [playwright, 'install-deps', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(75) }));
+  }
   if (host === 'claude') {
-    step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN }));
     if (!skipBrowsers) {
-      step('Playwright browsers in .tooling/browsers', () => run(process.execPath, [join(root, 'node_modules', 'playwright', 'cli.js'), 'install', 'chromium', 'firefox', 'webkit'],
+      step('Playwright browsers in .tooling/browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'],
         { cwd: root, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(toolingDir(root), 'browsers') } }));
     }
     // Git hooks: Graphify refresh (Windows), and the HK7 pre-push hook (hooks/install.mjs) everywhere.

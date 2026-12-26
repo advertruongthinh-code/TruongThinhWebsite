@@ -6,7 +6,8 @@
 //   node scripts/tooling/setup.mjs --update   re-pin every source to its adopted commit (no per-source choice until the
 //                                             CLI version PR), --check, roll back on a failure; .tooling/update-status.json
 //   node scripts/tooling/setup.mjs --cloud    cloud thread: skills as a user-scope plugin, Serena and chrome-devtools in
-//                                             its .mcp.json, then .tooling/host.json; exit 0 when done (cloud-setup.sh)
+//                                             its .mcp.json, pnpm install, Playwright browsers, then .tooling/host.json;
+//                                             exit 0 when done (cloud-setup.sh)
 // Options: --skip-browsers. Environment for tests and trials: SETUP_ROOT (project root), SETUP_OFFLINE=1 (no runtime
 // download, no MCP start), SETUP_CLAUDE (a script standing in for the claude CLI), CLAUDE_CONFIG_DIR (user scope).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';

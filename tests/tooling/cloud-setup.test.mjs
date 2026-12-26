@@ -279,13 +279,14 @@ test("a second run keeps other settings and does not duplicate its hooks", (t) =
   // An older cloud-setup wrote a Stop hook of the clone; a rerun drops it and keeps the user's own.
   const oldStop = { hooks: [{ type: "command", command: "node scripts/tooling/stop-gate.mjs" }] };
   const oldPrompt = { hooks: [{ type: "command", command: "node scripts/tooling/hooks/prompt.mjs" }] };
-  writeFileSync(join(box.home, ".claude", "settings.json"), JSON.stringify({ model: "opus",
+  writeFileSync(join(box.home, ".claude", "settings.json"), JSON.stringify({ model: "opus", env: { FOO: "1" },
     hooks: { PreToolUse: [other], Stop: [otherStop, oldStop], UserPromptSubmit: [oldPrompt] } }));
   assert.equal(runSetup(box).status, 0);
   assert.equal(runSetup(box).status, 0);
   const settings = settingsOf(box);
   const repo = repoHooks();
   assert.equal(settings.model, "opus");
+  assert.deepEqual(settings.env, { FOO: "1", PLAYWRIGHT_BROWSERS_PATH: `${box.home}/.cache/ms-playwright` });
   assert.deepEqual(settings.hooks.PreToolUse.map((h) => h.matcher), ["Write", ...repo.PreToolUse.map((h) => h.matcher)]);
   // The repository's own Stop hook (hooks/handoff.mjs, #1668) follows the user's.
   assert.deepEqual(settings.hooks.Stop.slice(0, 1), [otherStop]);

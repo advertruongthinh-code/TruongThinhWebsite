@@ -1,7 +1,7 @@
 // Handoff notes and their hooks (#1668, docs/hooks.md HK23): save, overview, the heavy-tier edit gate, the Stop reminder and
 // the statusLine, in a throwaway Git repository with a fake gh.
 import assert from "node:assert/strict";
-import { existsSync, utimesSync } from "node:fs";
+import { existsSync, rmSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { isHeavyFile } from "../../scripts/docs/agents-rules.mjs";
@@ -24,8 +24,9 @@ function fakeGh({ cards = [], prs = [] } = {}) {
   let comments = [JSON.stringify([9, "other", "<!-- handoff:claude/x -->\nnot mine"])];
   const run = (cwd, ...args) => {
     calls.push(args);
-    if (args[0] === "issue") return JSON.stringify(cards);
-    if (args[0] === "pr") return JSON.stringify(prs);
+    assert.equal(args[0], "api", "REST only: a cloud thread has no GraphQL, so no gh issue or gh pr");
+    if (args[1].includes("/issues?")) return JSON.stringify(cards);
+    if (args[1].includes("/pulls?")) return JSON.stringify(prs);
     if (args[1] === "user") return "me";
     if (args.includes("--jq")) return comments.join("\n");
     if (args.includes("-X")) { comments = [...comments, JSON.stringify([55, "me", "<!-- handoff:claude/x -->\nmine"])]; return "{}"; }
@@ -77,8 +78,9 @@ test("overview: cards in progress, worktrees, notes; a note whose PR merged or w
   save(repo.dir, { done: "a", next: "gone step" }, { run: gh.run });
   repo.run("checkout", "-q", "claude/x");
   repo.run("branch", "-q", "-D", "claude/gone");
-  const prs = [{ number: 9, state: "MERGED", headRefName: "claude/old", body: "" }, { number: 8, state: "OPEN", headRefName: "claude/x", body: "Card: https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/7" }];
-  const text = overview(repo.dir, { run: fakeGh({ cards: [{ number: 7, title: "Merge an toàn", body: "- [x] a\n- [ ] b" }], prs }).run });
+  const prs = [{ number: 9, state: "merged", headRefName: "claude/old" }, { number: 8, state: "open", headRefName: "claude/x" }];
+  const text = overview(repo.dir, { run: fakeGh({ cards: [{ number: 7, title: "Merge an toàn", body: "- [x] a\n- [ ] b" }, { number: 8, title: "Its PR", body: "", pull_request: {} }], prs }).run });
+  assert.doesNotMatch(text, /Its PR/, "the issues list also returns pull requests");
   assert.match(text, /Card đang làm: #7 1\/2 Merge an toàn/);
   assert.match(text, /Worktree: claude\/x → PR #8 open → card #7/);
   assert.match(text, /Ghi chú claude\/x \(#7 1\/3\).*tiếp b step/);
@@ -88,6 +90,16 @@ test("overview: cards in progress, worktrees, notes; a note whose PR merged or w
   assert.ok(readNote(notes, "claude/x"));
   const offline = overview(repo.dir, { run: () => { throw new Error("gh missing"); } });
   assert.match(offline, /gh không đọc được[\s\S]*Ghi chú claude\/x/);
+});
+
+test("resume in a fresh clone prints the note from the card comment of this account", (t) => {
+  const repo = project(t);
+  const gh = fakeGh();
+  assert.match(resume(repo.dir, { run: gh.run }), /^handoff: no note for claude\/x$/, "another account's comment does not count");
+  save(repo.dir, { done: "a", next: "b" }, { run: gh.run });
+  rmSync(join(repo.dir, ".dev"), { recursive: true });
+  assert.equal(resume(repo.dir, { run: gh.run }), "card #7, mine");
+  assert.match(resume(repo.dir, { run: () => { throw new Error("offline"); } }), /^handoff: no note/);
 });
 
 test("hooks: SessionStart context, PreCompact auto note, Stop says once per session (then every 30 minutes) when heavy files changed, statusLine", (t) => {
