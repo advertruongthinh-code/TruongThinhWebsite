@@ -132,12 +132,13 @@ Then menu con chỉ có "Mép trái"
   group (trên, dưới, trái, phải) thì group chia đôi ở đó và tab nằm ở nửa mới (owner 2026-12-15, theo claude.ai).
 - Mỗi vạch chia mang tên hai vùng hai bên: "Đổi cỡ" rồi tên các tab bên này, "và", tên các tab bên kia, ví dụ "Đổi cỡ
   Nội dung và Bảng hiệu A, Media"; phía mép dùng tên panel đang hiện (owner 2026-12-15, theo claude.ai).
-- Panel phụ thả được vào dãy tab, các dòng hoặc dải icon của một mép có trong `edges` của nó. Mép đang trống hoặc tắt hẳn mà được phép thì hiện vùng thả dọc
-  theo cạnh cửa sổ trong lúc kéo. Kéo trong cùng mép thì đổi thứ tự tab. Thả vào một nửa của nhóm mép ở mép trái, mép
+- Panel phụ thả được vào dãy tab, các dòng hoặc dải icon của một mép có trong `edges` của nó. Mép đang trống hoặc tắt hẳn mà được phép thì hiện một ô có icon
+  của mép trong lúc kéo; dải 64px dọc cạnh đó nhận tab. Kéo trong cùng mép thì đổi thứ tự tab. Thả vào một nửa của nhóm mép ở mép trái, mép
   dưới thì chia mép đó theo R15.
 - "Một nửa" bắt đầu từ 30% bề rộng hoặc bề cao tính từ mỗi cạnh của group; phần ở giữa là vùng giữa (agent đề xuất).
 - Panel phụ không thả được vào workspace; panel chính không thả được vào mép.
-- Trong lúc kéo, chỉ chỗ thả hợp lệ với panel đang kéo sáng lên. Thả ở chỗ không hợp lệ thì panel về chỗ cũ.
+- Trong lúc kéo, chỉ chỗ dưới con trỏ sáng lên, và chỉ khi nó nhận được panel đang kéo; hình theo dòng "Chỗ thả khi kéo tab" của
+  [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview). Thả ở chỗ không hợp lệ thì panel về chỗ cũ.
 - Mục "Chuyển tới" của menu chuột phải (R10) làm cùng việc mà không cần kéo, trừ việc chia mép: panel chuyển tới một mép
   thì vào nhóm mép đầu tiên của mép đó (trên cùng hoặc trái cùng) (agent đề xuất). Menu cũng chỉ liệt kê chỗ hợp lệ.
 - Tab đổi chỗ trong dãy tab có chuyển động theo dòng "Sắp lại tab" của

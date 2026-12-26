@@ -22,9 +22,9 @@
   --dv-active-sash-color: var(--resize);
   --dv-active-sash-transition-delay: 0ms;
   --dv-active-sash-transition-duration: 60ms;
-  --dv-drag-over-background-color: var(--hover);
-  --dv-drag-over-border-color: color-mix(in srgb, var(--ink) 20%, transparent);
-  --dv-drag-over-border: 1px dashed var(--dv-drag-over-border-color);
+  --dv-drag-over-background-color: transparent;
+  --dv-drag-over-border-color: transparent;
+  --dv-drag-over-border: 0;
   --dv-edge-dock-indicator-color: var(--resize);
   --dv-edge-drop-strip-size: 8px;
   --dv-icon-hover-background-color: var(--hover);
@@ -52,7 +52,7 @@
 
 /* Frame: the strip of the left edge while that is folded, then the outer dock (cms-layout R5). */
 /* sash.ts, Dock.tsx and controller.ts set these on the element that needs them. */
-.dock { --least: 0px; --fade: 1; --cut: none; --over: 0; --rows: 1; }
+.dock { --least: 0px; --fade: 1; --cut: none; --rows: 1; --tab-gap: 0px; }
 .dock { position: absolute; inset: var(--bar) 0 0 0; display: flex; overflow: hidden; }
 .dock[hidden] { display: none; }
 .dock-outer { position: relative; flex: 1; min-width: 0; }
@@ -172,14 +172,29 @@
 .dock-pill.is-hiding { opacity: 1; }
 
 /* ---------- Drops (cms-layout R4) ---------- */
-.dockview-theme-tt .dv-drop-target-selection { border-radius: 12px; }
+/* One look for every place, the one of a selection on the canvas, and only the place under the pointer has it. */
 .dock.is-dragging iframe { pointer-events: none; }
-.dock-band { position: absolute; z-index: 1001; border: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 12px; background: linear-gradient(var(--hover), var(--hover)) var(--pop); }
-.dock-band::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--selected); opacity: var(--over); transition: opacity 120ms ease-out; }
-.dock-band--left { inset: 8px auto 8px 8px; width: 64px; }
-.dock-band--right { inset: 8px 8px 8px auto; width: 64px; }
-.dock-band--bottom { inset: auto 60px 8px; height: 64px; }
-:is(.dock-strip, .dv-groupview > .dv-tabs-and-actions-container):is([data-takes], [data-takes] > *) { outline: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); outline-offset: -4px; background: linear-gradient(var(--hover), var(--hover)) var(--card); }
+.dockview-theme-tt .dv-drop-target { --dv-transition-duration: 120ms; }
+.dockview-theme-tt .dv-drop-target-selection::before, .dockview-theme-tt .dv-tab.dv-tab[style*="margin-left"]:not([style*="margin-left: 0px"])::before, .dv-tabs-and-actions-container[data-end] > .dv-void-container::before, .dock-room[data-over]::before {
+  content: ""; display: block; position: absolute; inset: 4px; border: 1.5px solid var(--resize); border-radius: var(--radius); background: var(--drop); pointer-events: none; animation: dock-drop 120ms ease-out;
+}
+@keyframes dock-drop { from { opacity: 0; } }
+/* The tab under the pointer: a copy that Dockview gives the look of the tab in place, so these win over its inline style. */
+.dv-tab-ghost-drag { border: 1px solid var(--line) !important; border-radius: var(--radius) !important; background: var(--pop) !important; color: var(--ink) !important; opacity: 1 !important; }
+/* In a row of tabs: the room of one tab, as wide as the tab that comes. Dockview writes the margin; its own width is the average tab. */
+.dock.is-dragging .dv-tab.dv-tab[style*="margin-left"]:not([style*="margin-left: 0px"]) { position: relative; margin-left: calc(var(--tab-gap) + 6px) !important; }
+.dockview-theme-tt .dv-tab.dv-tab[style*="margin-left"]:not([style*="margin-left: 0px"])::before { inset: -1px calc(100% + 4px) -1px auto; width: var(--tab-gap); }
+.dv-tabs-and-actions-container[data-end] > .dv-void-container { position: relative; }
+.dv-tabs-and-actions-container[data-end] > .dv-void-container::before { inset: 5px auto 6px 2px; width: min(var(--tab-gap), 100% - 4px); }
+.dockview-theme-tt .dv-void-container .dv-drop-target-selection::before { display: none; }
+/* An edge that shows nothing: the room it will take, lit from a band along the window's side. */
+.dock-room { position: absolute; z-index: 1001; pointer-events: none; }
+.dock-band { position: absolute; display: grid; place-items: center; pointer-events: auto; }
+.dock-room[data-edge="left"] > .dock-band { inset: 0 auto 0 0; width: 64px; }
+.dock-room[data-edge="right"] > .dock-band { inset: 0 0 0 auto; width: 64px; }
+.dock-room[data-edge="bottom"] > .dock-band { inset: auto 0 0; height: 64px; }
+.dock-band > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); color: var(--ink); pointer-events: none; transition: opacity 120ms ease-out; }
+.dock-room[data-over] > .dock-band > span { opacity: 0; }
 .dock-tabs [data-mark] { position: relative; overflow: visible; }
 .dock-tabs [data-mark]::after { content: ""; position: absolute; inset: -2px 0 auto; height: 2px; border-radius: 1px; background: var(--resize); }
 .dock-tabs [data-mark="after"]::after { inset: auto 0 -2px; }

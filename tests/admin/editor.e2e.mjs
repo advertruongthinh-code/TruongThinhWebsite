@@ -88,10 +88,10 @@ async function drag(page, from, to, look) {
   await page.mouse.down();
   await page.mouse.move(box.x + 30, box.y + 30, { steps: 5 });
   await page.waitForTimeout(100);
-  if (look) await look();
   await page.mouse.move(to.x, to.y, { steps: 10 });
   await page.mouse.move(to.x + 1, to.y); // a real browser goes on sending dragover
   await page.waitForTimeout(150);
+  if (look) await look();
   await page.mouse.up();
   await page.waitForTimeout(600);
 }
@@ -399,25 +399,28 @@ try {
   await page.keyboard.press("Control+Alt+z");
   await settled(page);
 
-  // R4: only allowed places light up; a drop anywhere else leaves the panel where it was.
+  // R4: only the place that will take the tab lights up; a drop anywhere else leaves the panel where it was.
   const workspace = await page.locator(".dock-inner").boundingBox();
   const middle = { x: workspace.x + workspace.width / 2, y: workspace.y + workspace.height / 2 };
-  const lit = (edge) => page.locator(`.dv-groupview[data-edge="${edge}"][data-takes], .dock-band--${edge}`).count();
-  const refused = async (name, to, look) => {
+  const lit = async (places) => assert.equal(await page.locator('.dv-groupview > .dv-drop-target-dropzone, .dv-tab[style*="margin-left"]:not([style*="margin-left: 0px"]), [data-end], [data-mark], .dock-room[data-over]').count(), places);
+  const refused = async (name, to) => {
     const before = await layoutOf(page);
-    await drag(page, name === "record" ? tabOf(page, "record:open") : edgeTab(page, name), to, look);
+    await drag(page, name === "record" ? tabOf(page, "record:open") : edgeTab(page, name), to, () => lit(0));
     assert.deepEqual(await layoutOf(page), before, `${name} stays where it was`);
   };
-  await refused("Nháp", { x: 700, y: 886 }, async () => assert.deepEqual([await lit("left"), await lit("right"), await lit("bottom")], [1, 1, 0]));
+  await refused("Nháp", { x: 700, y: 886 });
   await refused("Media chọn nhanh", middle);
-  await refused("record", { x: 1414, y: 300 }, async () => assert.deepEqual([await lit("left"), await lit("right"), await lit("bottom")], [0, 0, 0]));
+  await refused("record", { x: 1414, y: 300 });
   await refused("record", { x: 190, y: 500 });
   // Shift-drag would make a floating group over the workspace; floating groups are off.
   await page.keyboard.down("Shift");
   await refused("Media chọn nhanh", middle);
   await page.keyboard.up("Shift");
   assert.equal(await page.locator(".dv-resize-container").count(), 0, "no floating group");
-  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 60 });
+  await drag(page, edgeTab(page, "Nháp"), { x: 1400, y: 70 }, () => lit(1));
+  await drag(page, edgeTab(page, "Nháp"), { x: 190, y: 500 }, () => lit(1));
+  await defaults();
+  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 60 }, () => lit(1));
   assert.ok((await layoutOf(page)).includes(`left: Nháp,${LEFT}`), "a drop above the first row puts it first");
   await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 110 });
   assert.ok((await layoutOf(page)).includes("left: Nội dung,Nháp,Media chọn nhanh"), "within its edge it lands where the mark was");

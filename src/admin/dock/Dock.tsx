@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type Ref } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { DockviewPanelApi, IDockviewPanel } from "dockview";
 import { signOut } from "../app/account.ts";
@@ -8,7 +8,7 @@ import { STATUS, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer } from "../ui/Menu.tsx";
-import { closeTab, dragIcon, dropOn, focusPanel, maximize, mayClose, openEdge, panelAt, slide, useDock, type EdgeGroup, type Part } from "./controller.ts";
+import { closeTab, dragIcon, dropOn, focusPanel, maximize, mayClose, openEdge, panelAt, roomOf, slide, useDock, type EdgeGroup, type Part } from "./controller.ts";
 import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
 import { EDGE_NAMES, panelOf, type Edge } from "./panels.ts";
 import { tabMenu } from "./tab-menu.ts";
@@ -37,7 +37,7 @@ export function Dock({ ref, hidden, peeks }: { ref: Ref<HTMLElement>; hidden: bo
         event.preventDefault();
         if (tabMenu(panel).length) openAtPointer(event, (at) => setMenu({ panel, at }));
       }}>
-      <div className="dock-strip" data-takes={dock?.drops.includes("left") || undefined}>
+      <div className="dock-strip">
         <LeftTabs groups={dock?.groups.left ?? []} folded peeks={peeks} />
         <div className="dock-foot"><Foot /></div>
       </div>
@@ -165,7 +165,9 @@ const HotZone = ({ off }: { off: boolean }) => (
 function DropBand({ edge }: { edge: Edge }) {
   const [over, setOver] = useState(false);
   return (
-    <div className={`dock-band dock-band--${edge}`} style={{ "--over": over ? 1 : 0 } as CSSProperties} onDragOver={(event) => { event.preventDefault(); setOver(true); }}
-      onDragLeave={() => setOver(false)} onDrop={(event) => { event.preventDefault(); dropOn(edge); }} />
+    <div className="dock-room" data-edge={edge} data-over={over || undefined} style={roomOf(edge)}>
+      <div className="dock-band" onDragOver={(event) => { event.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)} onDrop={(event) => { event.preventDefault(); dropOn(edge); }}><span><Icon name={`panel-${edge}`} /></span></div>
+    </div>
   );
 }

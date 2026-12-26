@@ -54,7 +54,8 @@ Mọi màu trong CMS lấy từ token ở `src/admin/ui/tokens.css`; component v
 | `--danger` | Chữ và viền lỗi, nút nguy hiểm | `#a42528` | `#f49090` |
 | `--ok-text` | Chữ báo xong | `#006c10` | `#53c556` |
 | `--warn-text` | Chữ cảnh báo | `#895902` | `#e49c06` |
-| `--resize` (mới) | Vạch báo khi kéo đổi cỡ vùng | `#257de0` | `#257de0` |
+| `--resize` (mới) | Vạch báo khi kéo đổi cỡ vùng, viền của chỗ thả | `#257de0` | `#257de0` |
+| `--drop` (mới) | Nền của chỗ thả khi kéo tab | `--resize` pha 10% | `--resize` pha 10% |
 | `--danger-fill` (mới) | Nền đặc báo sắp ẩn khi kéo vạch chia, chữ trên nó màu trắng | `#d63435` | `#d63435` |
 | `--accent` | Màu nhấn, xem R2 | `#b25537` | `#d97757` |
 
@@ -89,8 +90,8 @@ And trang trong viewport xem thử không đổi
 
 ### R2. Màu nhấn
 
-CMS có một màu nhấn và dùng nó ở đúng ba chỗ: vòng focus, link, chấm báo có thay đổi. Vạch kéo dùng `--resize`; mục
-đang chọn và vùng thả dùng nền trung tính, như claude.ai. Nút chính không dùng màu nhấn mà dùng `--primary` (trung tính), giống
+CMS có một màu nhấn và dùng nó ở đúng ba chỗ: vòng focus, link, chấm báo có thay đổi. Vạch kéo và chỗ thả dùng `--resize`;
+mục đang chọn dùng nền trung tính, như claude.ai. Nút chính không dùng màu nhấn mà dùng `--primary` (trung tính), giống
 claude.ai. Màu nhấn không dùng làm nền cho vùng lớn.
 
 Màu nhấn lấy theo claude.ai cho cả hai theme (owner 2026-12-14): `#d97757` ở theme tối, `#b25537` ở theme sáng; màu
@@ -261,8 +262,8 @@ CMS đăng ký hai theme riêng với Dockview thay cho `themeLight` và `themeD
 `dockview-theme-tt`, khác nhau ở `colorScheme`; object theme có thêm `tabAnimation: 'smooth'` (sắp lại tab có chuyển
 động là trường của theme, không phải option của dock (đã kiểm `dockview.js` 8.11.1)). Class tự đặt không thừa hưởng theme có
 sẵn nào, nên file theme phải khai đủ mọi biến nền mà `.dockview-theme-light` khai, không chỉ các biến trong bảng dưới. Mọi biến `--dv-*` đặt trong class đó và trỏ về token của R1, nên đổi
-theme không cần bộ biến thứ hai và không dựng lại panel. Dockview không đặt `color-scheme` của CSS; CMS tự đặt. Viền nét đứt của
-vùng thả là trường `dndOverlayBorder` của theme.
+theme không cần bộ biến thứ hai và không dựng lại panel. Dockview không đặt `color-scheme` của CSS; CMS tự đặt. Chỗ thả
+phủ cả group nhờ trường `dndPanelOverlay` của theme.
 
 | Biến Dockview | Giá trị |
 | --- | --- |
@@ -281,8 +282,8 @@ vùng thả là trường `dndOverlayBorder` của theme.
 | `--dv-sash-color` | `transparent` |
 | `--dv-active-sash-color` | `var(--resize)` |
 | `--dv-active-sash-transition-delay`, `-duration` | `0ms`, `60ms` |
-| `--dv-drag-over-background-color` | `var(--hover)` |
-| `--dv-drag-over-border-color` | màu chữ pha 20% (`color-mix(in srgb, var(--ink) 20%, transparent)`), nét đứt đặt bằng `dndOverlayBorder` của theme |
+| `--dv-drag-over-background-color` | `transparent`; chỗ thả vẽ bằng selector (R10) |
+| `--dv-drag-over-border-color`, `--dv-drag-over-border` | `transparent`, `0` |
 | `--dv-edge-dock-indicator-color` | `var(--resize)` |
 | `--dv-edge-drop-strip-size` | `8px` (mặc định) |
 | `--dv-icon-hover-background-color` | `var(--hover)` |
@@ -337,7 +338,8 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Vùng mép trái | Vùng bắt chuột rộng 12px, dọc vạch của dải icon hoặc dọc cạnh cửa sổ khi mép tắt hẳn, trong suốt; rê thì hiện vạch 1px `--resize` và tooltip "Kéo để đổi cỡ, bấm để mở"; con trỏ đổi cỡ. Không chiếm chỗ của workspace | tự dựng |
 | Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Con trỏ trên vạch luôn là con trỏ đổi cỡ, kể cả khi một bên đang ở cỡ nhỏ nhất (owner 2026-12-26). Đang kéo thì con trỏ đó giữ nguyên dù chuột chạy trước vạch; chỉ còn kéo được một chiều thì con trỏ chỉ chiều đó. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên. Vạch của Dockview rộng 4px, không có `role` và không nhận focus, nên cả ba phần tự thêm | biến, tự dựng |
 | Sắp ẩn | Khi kéo vạch chia làm một vùng nhỏ hơn cỡ tối thiểu, nội dung vùng đó trượt và mờ dần, vạch vẫn màu `--resize` ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)). Vào trạng thái sắp ẩn: phần còn lại của vùng phủ một lớp `--danger-fill` đậm 10%; vạch chia đổi sang `--danger-fill`; trong vùng đó có viên chữ "Ẩn", cách vạch 14px và ngang con trỏ, ở vạch nằm ngang thì giữa vùng: nền `--danger-fill`, chữ trắng (4,8:1), chữ thân 14px / 20px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột, luôn cách cạnh cửa sổ ít nhất 8px. Lớp đỏ, viên và vạch luôn đi cùng nhau theo vùng, cả lúc kéo vào lẫn lúc kéo ngược ra (owner 2026-12-26, học mockup PrintWork). Lớp đỏ và viên hiện trong 120 ms; giảm chuyển động thì hiện ngay. Hết sắp ẩn hoặc thả chuột thì cả ba tắt ngay, không mờ dần tại chỗ cũ, vạch về `--resize` | tự dựng |
-| Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
+| Chỗ thả khi kéo tab | Mỗi lúc chỉ một chỗ sáng: đúng chỗ dưới con trỏ sẽ nhận tab, vẽ đúng hình tab hoặc vùng sẽ chiếm (owner 2026-12-26: "thiết kế lại các khung placeholder này"). Nền `--drop`, viền liền 1.5px `--resize`, bo 8px, cùng kiểu với vùng chọn trên canvas (R8); không nét đứt, không nền xám. Trong dãy tab: một ô rộng bằng tab đang kéo, nằm giữa hai tab hoặc sau tab cuối. Trên nội dung: cả group kể cả đầu group, hoặc nửa group, cách cạnh 4px. Ở các dòng và icon mép trái: vạch 2px `--resize` tại chỗ chèn. Mép đang trống hoặc tắt hẳn: một ô 40px nền `--pop`, bóng lớp nổi, có icon của mép ở giữa cạnh đó; con trỏ vào dải 64px dọc cạnh thì ô mất và cả vùng mép sẽ chiếm sáng lên. Chỗ thả hiện trong 120 ms và trượt khi đổi nửa; bật giảm chuyển động thì không trượt. Chỗ không nhận tab đó thì không hiện gì (agent đề xuất hình và màu) | selector, ô ở mép và ô cuối dãy tự dựng |
+| Tab đang kéo | Viên nền `--pop` đặc, viền 1px `--line`, bo 8px, chữ `--ink`; hệ điều hành tự làm mờ | selector |
 | Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; chữ tắt hoặc phím canh phải; các cụm cách nhau bằng vạch chia. Không có kiểu mục làm mờ. Mục nào có ở chỗ bấm nào: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
 | Phóng to group | Nút phóng to đổi icon và tooltip thành "Hiện lại bố cục" khi group đang phóng to, như nút "Show session" của claude.ai (owner 2026-12-15, theo claude.ai). Hành vi ở [bố cục CMS R8](cms-layout.md#r8-phóng-to-group) | có sẵn, đổi icon |
 | Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px, màu theo quy tắc của site public: nền sáng bốn màu thương hiệu, nền tối màu trắng (owner 2026-12-26), dưới là câu hướng dẫn chữ thân `--muted`, rồi danh sách panel mở được: mỗi dòng theo Dòng danh sách của R8, tên bên trái, phím trong khung `kbd` canh phải; danh sách rộng 280px, giữa vùng. Không có dòng mẹo đổi theo nhịp (owner 2026-12-15, theo claude.ai). Nội dung ở [bố cục CMS R13](cms-layout.md#r13-watermark) | tự dựng qua `watermarkComponent` |
@@ -366,7 +368,7 @@ Then lớp đỏ, vạch đỏ và viên "Ẩn" mất, vạch kéo màu `--resiz
 ```gherkin
 Given panel "Nháp" chỉ được phép ở mép phải và trái
 When người dùng kéo tab "Nháp" về phía mép dưới
-Then mép dưới không sáng vùng thả
+Then không chỗ nào ở mép dưới sáng
 And thả ra thì panel về lại chỗ cũ
 ```
 
@@ -438,7 +440,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
   `AutoEdgeGroup`, `AutoHideEdgeGroup`, `DndCompass`, `KeyboardDocking`, `KeyboardNavigation`, `LayoutHistory`,
   `License`, `MultiRowTabs`, `PinnedTabs`, `SmartGuides`); bản miễn phí chỉ có CSS của chúng, không có code chạy.
 - Chưa đo trên claude.ai: hộp thoại, ô nhập trong trang cài đặt, bóng của menu ở theme sáng, và mọi giá trị theme sáng
-  của tab, vạch kéo, vùng thả (đang suy từ token). Cách claude.ai báo chỗ thả khi kéo một tab chưa quan sát được; luật
-  vùng thả lấy theo vùng thả file của nó.
+  của tab, vạch kéo, vùng thả (đang suy từ token). Cách claude.ai báo chỗ thả khi kéo một tab chưa quan sát được; hình
+  của chỗ thả (R10) lấy theo mockup PrintWork và vùng chọn trên canvas.
 - Sửa chữ tại chỗ trong vùng editor, panel cây Thành phần và thanh trạng thái (surface brief 2026-12-01) để đợt sau
   (owner 2026-12-14); spec này chưa có luật cho ba thứ đó.

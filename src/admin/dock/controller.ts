@@ -12,7 +12,7 @@ import { dragToHide, followPointer } from "./sash.ts";
 const RECORD_TAB = "record:open"; // shortcut: one tab for the open record, until several records open side by side (cms-dock R5)
 const FOOT = 77; // Cài đặt and Đăng xuất at the end of the open left edge (dockview-theme.css)
 const RESIZED_MS = 150; // a window that has kept its size this long is done changing it
-const theme = (colorScheme: "light" | "dark") => ({ name: "tt", className: "dockview-theme-tt", colorScheme, tabAnimation: "smooth", dndOverlayBorder: "1px dashed var(--dv-drag-over-border-color)" }) as const;
+const theme = (colorScheme: "light" | "dark") => ({ name: "tt", className: "dockview-theme-tt", colorScheme, tabAnimation: "smooth", dndPanelOverlay: "group" }) as const;
 const said = (what: string) => (title: string) => `${what} ${title}`;
 
 /** Something of the CMS inside an element that Dockview places; Dock.tsx draws it there. */
@@ -79,7 +79,6 @@ function changed() {
       // The head of a left group grows with its rows: said here, before Dockview measures where the panel goes in the next frame.
       style.setProperty("--rows", String(group.panels.length));
       group.element.toggleAttribute("data-foot", group === last);
-      group.element.toggleAttribute("data-takes", edge !== null && drops.includes(edge));
       group.element.inert = !group.api.isVisible; // its area is 0px high or wide, but its tabs would still take the focus
     }
     for (const panel of outer.panels) if (panel.id !== WORKSPACE) panelHost(panel.id).inert = !panel.api.isVisible;
@@ -373,8 +372,31 @@ function sortPinned(group: DockviewGroupPanel) {
 
 // ---------- Drops (R4, R15) ----------
 
+/** The room an edge that shows nothing will take, inside <main>. */
+export function roomOf(edge: Edge) {
+  const from = root.getBoundingClientRect();
+  const all = root.querySelector(".dock-outer")!.getBoundingClientRect();
+  const middle = centre()!.element.getBoundingClientRect();
+  const group = groupsOf(edge)[0];
+  const size = group?.[edge === "bottom" ? "minimumHeight" : "minimumWidth"] ?? EDGE_SIZE[edge]; // resizeEdge: a closed edge keeps its size there
+  const [left, right, top] = edge === "left" ? [from.left, from.left + size, all.top] : edge === "right" ? [all.right - size, all.right, all.top] : [middle.left, middle.right, all.bottom - size];
+  return { left: left - from.left, top: top - from.top, width: right - left, height: all.bottom - top };
+}
+
+/** Marks the row of tabs that takes the tab at its end: Dockview makes room before a tab only. */
+function markEnd(target: Element | null) {
+  const row = target?.closest(".dv-tabs-container, .dv-void-container")?.closest<HTMLElement>(".dv-tabs-and-actions-container");
+  const edge = row?.closest<HTMLElement>(".dv-groupview")!.dataset.edge as Edge | "" | undefined;
+  const takes = dragged && row && canDrop(panelOf(dragged.api.component)!, edge || null);
+  const atEnd = takes && ![...row.querySelectorAll<HTMLElement>(".dv-tab")].some(({ style }) => parseFloat(style.marginLeft) > 0);
+  for (const other of root.querySelectorAll("[data-end]")) if (other !== row || !atEnd) other.removeAttribute("data-end");
+  if (atEnd) row.setAttribute("data-end", "");
+}
+
 function startDrag(panel: IDockviewPanel) {
   dragged = panel;
+  const tab = [...root.querySelectorAll<HTMLElement>(`.dv-tab[data-tab-panel-id="${panel.id}"]`)].find((node) => node.checkVisibility());
+  root.style.setProperty("--tab-gap", `${tab?.offsetWidth ?? 112}px`); // a row of the left edge says nothing about its tab
   // After the browser has taken the drag: a change of the page in the same turn would end it.
   setTimeout(() => {
     if (dragged !== panel) return;
@@ -392,6 +414,7 @@ function endDrag() {
   LocalSelectionTransfer.getInstance<PanelTransfer>().clearData(PanelTransfer.prototype);
   for (const group of outer.groups) if (group !== centre()) group.locked = false;
   root.classList.remove("is-dragging");
+  markEnd(null);
   changed();
   queue();
 }
@@ -607,6 +630,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     if (!edge || alone || !canSplit(panelOf(dragged.id)!, edge, position as Half, { width: group.api.width, height: group.api.height - (group === groupsOf("left").at(-1) ? FOOT : 0) }, groupsOf(edge).length)) event.preventDefault();
   });
   document.addEventListener("dragend", endDrag, { capture: true, signal });
+  document.addEventListener("dragover", ({ target }) => dragged && markEnd(target as Element), { signal }); // after Dockview has made room
   // Dockview moves the tab first. A drag with a finger ends with pointerup only.
   for (const type of ["drop", "pointerup"]) document.addEventListener(type, () => setTimeout(endDrag), { capture: true, signal });
 
