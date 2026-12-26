@@ -309,10 +309,13 @@ export function createSkeletonFlowFrameLayout({
     const bottoms = columnBottoms.slice(0, columns);
     const depths = Array(columns).fill(0);
     const previousBandByColumn = new Map();
-    // `above`: frames of a layout this one goes on under, top to bottom; slots count on from them, and the last band in each
-    // column counts as the one just above.
-    for (const { column, span, band } of above) {
-      for (let index = column; index < column + span; index += 1) previousBandByColumn.set(index, ratios.find(({ id }) => id === band));
+    // `above`: frames of a layout this one goes on under, top to bottom; slots and depths count on from them, and the last
+    // band in each column counts as the one just above.
+    for (const { column, span, depth, band } of above) {
+      for (let index = column; index < column + span; index += 1) {
+        previousBandByColumn.set(index, ratios.find(({ id }) => id === band));
+        depths[index] = depth + 1;
+      }
     }
     const rowBands = new Map();
     const lastFrames = Array(columns).fill(null);
