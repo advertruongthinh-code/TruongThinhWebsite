@@ -1,13 +1,15 @@
 // Dragging a tab (cms-layout R4). The tab itself leaves its place and follows the pointer: along a row of tabs it slides in the row and the
 // others make room, elsewhere it is a small card and the area that would take it lights up. The dock says what there is to drop on; nothing
-// of the layout changes before the release, so every box is read once, at the start.
+// of the layout changes before the release, so every box is read once, at the start. Only a row that is too long for its tabs scrolls
+// meanwhile, while the pointer is near one of its ends.
 import type { DockviewGroupPanel } from "dockview";
 import { HALF_SHARE, slotAt, type Half } from "./rules.ts";
 
 export type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
-/** A row of tabs, or the rows of the left edge (`down`: they lie under each other). `from` and `to`: the first and the last place the tab may
-    take in it; `room` opens a row more, or takes it away again. */
-export interface Row { group: DockviewGroupPanel; tabs: HTMLElement[]; box: Box; down: boolean; from: number; to: number; room?: (more: boolean) => void }
+/** A row of tabs and chips of tab groups, or the rows of the left edge (`down`: they lie under each other). `from` and `to`: the first and
+    the last place the tab may take in it; `room` opens a row more, or takes it away again. `list` scrolls under the tabs, but not under
+    the pinned ones at its start. */
+export interface Row { group: DockviewGroupPanel; tabs: HTMLElement[]; box: Box; down: boolean; pinned: boolean; from: number; to: number; list?: HTMLElement; room?: (more: boolean) => void }
 /** A box that takes the tab as a whole or, near a side, in half of it; an edge that shows nothing takes it from the `band` at its side. */
 export interface Area { place: { group: DockviewGroupPanel } | { edge: string }; box: Box; band?: Box; whole: boolean; halves: Half[] }
 export type Place = { row: Row; index: number } | { area: Area; half: Half | null };
@@ -24,6 +26,7 @@ const FAR = 5; // a press that goes less far is a click
 const SLACK = 10; // the pointer may leave the row it slides in by this much
 const GAP = { row: 4, down: 2 }; // between two tabs, between two rows
 const MOVE = { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" }; // also --tab-move in dockview-theme.css
+const PULL = { near: 32, slow: 120, fast: 900 }; // px from an end where the row scrolls; px a second there and at the end itself
 const holds = ({ left, top, right, bottom }: Box, x: number, y: number, slack = 0) => x >= left - slack && x < right + slack && y >= top - slack && y < bottom + slack;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -69,7 +72,7 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
       const own = row.tabs.indexOf(source);
       const [near, size] = row.down ? ["top", "height"] as const : ["left", "width"] as const;
       const others = row.tabs.map((tab, index) => ({ tab, index, size: boxes[index][size] })).filter(({ index }) => index !== own);
-      return { ...row, own, others, start: boxes[0][near], first: boxes[0], gap: GAP[row.down ? "down" : "row"] };
+      return { ...row, own, others, start: boxes[0][near], first: boxes[0], gap: GAP[row.down ? "down" : "row"], left: row.list?.getBoundingClientRect().left ?? 0, scrolled: row.list?.scrollLeft ?? 0 };
     });
     type Lane = (typeof lanes)[number];
 
@@ -135,7 +138,37 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
       top: half === "bottom" ? (top + bottom) / 2 : top, bottom: half === "top" ? (top + bottom) / 2 : bottom,
     });
 
-    const move = ({ clientX: x, clientY: y }: Pick<PointerEvent, "clientX" | "clientY">) => {
+    /** Where the row starts now, and the part of its list that a tab may show in. */
+    const reach = (row: Lane, clear: number) => {
+      if (!row.list) return { start: row.start, low: -Infinity, high: Infinity };
+      const low = row.left + GAP.row / 2 + clear;
+      return { start: row.left + GAP.row / 2 - (row.pinned ? 0 : row.list.scrollLeft), low, high: Math.max(low, row.list.getBoundingClientRect().right - GAP.row / 2 - width) };
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let rest = 0; // of a px: a browser scrolls by whole ones
+    /** Scrolls the row while the pointer stays near one of its ends. With a timer: Dockview writes the scroll it last heard of back in the
+        animation frame, over one made there. */
+    const pull = (row: Lane, x: number, low: number, high: number) => {
+      const past = Math.max(low + PULL.near - x, x - (high + width) + PULL.near);
+      const list = row.list;
+      if (!list || row.pinned || past <= 0 || timer) return;
+      const speed = (PULL.slow + (PULL.fast - PULL.slow) * Math.min(1, past / PULL.near)) * (x < low + PULL.near ? -1 : 1);
+      const began = performance.now();
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (lane !== row) return;
+        const was = list.scrollLeft;
+        const way = rest + (speed * Math.min(50, performance.now() - began)) / 1000;
+        list.scrollLeft = was + Math.trunc(way);
+        rest = way - Math.trunc(way);
+        if (list.scrollLeft !== was || !Math.trunc(way)) move(at); // else the row is at its end
+      }, 16);
+    };
+
+    let at: Pick<PointerEvent, "clientX" | "clientY"> = first;
+    const move = (event: typeof at) => {
+      at = event;
+      const { clientX: x, clientY: y } = event;
       const atEdge = areas.some(({ band }) => band && holds(band, x, y));
       const next = lane && holds(lane.box, x, y, SLACK) ? lane : atEdge ? null : lanes.find(({ box }) => holds(box, x, y)) ?? null;
       const changes = next !== lane;
@@ -148,13 +181,15 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
       }
       if (changes) shine(null);
       const sizes = lane.others.map(({ size }) => size + lane!.gap);
-      const ends = [0, ...sizes].map((_, at) => sizes.slice(0, at).reduce((sum, size) => sum + size, lane!.start)); // where the tab lies in each place
-      const lead = clamp(lane.down ? y - grip.y : x - grip.x, ends[lane.from], ends[lane.to]);
-      const index = clamp(slotAt(lead - lane.start, lane.others.map(({ size }) => size), lane.gap), lane.from, lane.to);
+      const ends = [0, ...sizes].map((_, at) => sizes.slice(0, at).reduce((sum, size) => sum + size, 0)); // where the tab lies in each place
+      const { start, low, high } = reach(lane, ends[lane.from]);
+      const lead = clamp(clamp(lane.down ? y - grip.y : x - grip.x, start + ends[lane.from], start + ends[lane.to]), low, high);
+      const index = clamp(slotAt(lead - start, lane.others.map(({ size }) => size), lane.gap), lane.from, lane.to);
       if (changes || (place && "row" in place && place.index !== index) || !place || "area" in place) part(lane, index);
       place = { row: lane, index };
       if (lane.down) put(lane.first.left, lead, lane.first.width, changes);
       else put(lead, lane.first.top, width, changes);
+      pull(lane, x, low, high);
     };
 
     /** Off the pointer: the card goes to the tab, and the tab shows when it is there. */
@@ -179,6 +214,7 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
     };
     const finish = () => {
       drag.abort();
+      clearTimeout(timer);
       begun(null);
       light.remove();
       if (root.hasPointerCapture(first.pointerId)) root.releasePointerCapture(first.pointerId);
@@ -188,7 +224,10 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
     const cancel = () => {
       finish();
       root.classList.add("is-settling"); // the others go back as the tab does
-      for (const row of lanes) part(row, row.own < 0 ? null : row.own);
+      for (const row of lanes) {
+        part(row, row.own < 0 ? null : row.own);
+        if (row.list) row.list.scrollLeft = row.scrolled;
+      }
       rules.end();
       land(source.isConnected ? source : undefined);
     };

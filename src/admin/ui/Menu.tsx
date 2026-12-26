@@ -7,8 +7,9 @@ const PRESS = new Set(["Enter", " "]);
 const HOVER = 200; // rest on an item this long before a submenu opens or closes: the pointer may cut a corner on its way into one
 
 // One row. `keys` is the letter ("L") or shortcut ("Ctrl+W") on its right, which runs it while the menu is open. null is a separator.
+// `checked` marks the choice of now among a few. Entries with a `swatch`, a colour, are a row of dots.
 // An entry that does not apply is left out of the list, never greyed (cms-layout R10); the caller opens no menu without entries.
-export type MenuEntry = { label: string; keys?: string } & ({ run: () => void } | { items: MenuEntry[] }) | null;
+export type MenuEntry = { label: string; keys?: string; checked?: boolean; swatch?: string } & ({ run: () => void } | { items: MenuEntry[] }) | null;
 type Point = { x: number; y: number };
 /** What a submenu asks of its parent. */
 type Parent = { stay: () => void; back: () => void; closeAll: () => void; enter: boolean };
@@ -61,8 +62,8 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
     entry.run();
   };
   const hover = (index: number, row: HTMLElement) => {
-    const text = row.querySelector(".ui-menu__label")!;
-    row.title = text.scrollWidth > text.clientWidth ? items[index]!.label : ""; // only a label that is cut (R3)
+    const text = row.querySelector(".ui-menu__label");
+    row.title = text && text.scrollWidth > text.clientWidth ? items[index]!.label : ""; // only a label that is cut (R3)
     clearTimeout(timer.current);
     timer.current = setTimeout(() => ("items" in items[index]! ? sub?.index !== index && openSub(index, false) : setSub(null)), HOVER);
   };
@@ -73,13 +74,14 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
     const entry = items.filter(Boolean)[now];
     const back = sub ? () => setSub(null) : parent?.back; // a submenu opened by hover closes before the menu that has the focus
     const step = (index: number) => all[(index + all.length) % all.length].focus();
+    const dots = Boolean(entry?.swatch);
     const keys: Record<string, (() => void) | false | null | undefined> = {
       ArrowDown: () => step(now + 1),
       ArrowUp: () => step(now < 0 ? -1 : now - 1),
       Home: () => step(0),
       End: () => step(-1),
-      ArrowRight: entry && "items" in entry && (() => openSub(items.indexOf(entry), true)),
-      ArrowLeft: back,
+      ArrowRight: dots ? () => step(now + 1) : entry && "items" in entry && (() => openSub(items.indexOf(entry), true)),
+      ArrowLeft: dots && now > 0 ? () => step(now - 1) : back,
       Escape: back ?? closeAll,
     };
     const shortcut = items.findIndex((item) => item?.keys && pressed(item.keys, event));
@@ -96,18 +98,19 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
   };
 
   return (
-    <div ref={node} className="ui-menu" popover="auto" role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}
+    <div ref={node} className="ui-menu" data-swatches={items.some((entry) => entry?.swatch) || undefined} popover="auto" role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}
       onPointerEnter={parent?.stay} onToggle={(event) => event.target === node.current && event.newState === "closed" && onClose()}>
       {items.map((entry, index) => {
         if (!entry) return <hr key={index} aria-hidden="true" />;
         const more = "items" in entry;
         const open = more && sub?.index === index;
         return [
-          <button key={index} type="button" role="menuitem" tabIndex={-1} aria-keyshortcuts={ariaKeys(entry.keys)} aria-haspopup={more ? "menu" : undefined} aria-expanded={more ? open : undefined}
+          <button key={index} type="button" role={entry.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={entry.checked} tabIndex={-1} aria-label={entry.swatch && entry.label} data-tip={entry.swatch && entry.label} aria-keyshortcuts={ariaKeys(entry.keys)} aria-haspopup={more ? "menu" : undefined} aria-expanded={more ? open : undefined}
             onClick={(event) => choose(index, event.detail === 0)} onPointerEnter={(event) => hover(index, event.currentTarget)}
             // One item at a time is current: the arrows go on from where the pointer is.
             onPointerMove={({ currentTarget }) => document.activeElement === currentTarget || currentTarget.focus({ preventScroll: true })}>
-            <span className="ui-menu__label">{entry.label}</span>
+            {entry.swatch ? <i style={{ background: entry.swatch }} /> : <span className="ui-menu__label">{entry.label}</span>}
+            {entry.checked && !entry.swatch && <Icon name="check" />}
             {entry.keys && <span className="ui-menu__keys" aria-hidden="true">{entry.keys}</span>}
             {more && <Icon name="chevron-right" />}
           </button>,

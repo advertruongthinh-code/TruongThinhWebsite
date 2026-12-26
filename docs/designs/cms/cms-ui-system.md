@@ -325,8 +325,8 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Trạng thái tab | Mọi tab chữ `--ink`. Tab đang mở: nền `--paper` và viền 1px `--line` (viên có viền, không tô nền đậm); trong group không làm việc viền nhạt hơn (`--line-soft`). Tab khác: không nền, không viền; rê: nền `--hover`. Tab tạm (mở một lần bấm): tên in nghiêng. Có thay đổi chưa lưu: chấm 6px màu nhấn ở chỗ nút đóng, rê thì hiện nút đóng. Người khác đang sửa bản ghi: icon của tab đổi thành dấu cảnh báo màu `--warn-text` ([báo người khác đang sửa R3](cms-presence.md#r3-ô-báo-không-làm-nhảy-giao-diện)) | biến, selector |
 | Nút đóng tab | 22 x 22px, bo 6px, icon 16px, cách mép phải của tab 5px. Ẩn lúc nghỉ, hiện khi rê tab hoặc tab đang focus; tab luôn chừa sẵn chỗ của nút nên nút không che tên (owner 2026-12-26) và tab không đổi bề rộng. Tab của nhóm mép không có nút đóng | selector |
 | Tab ghim | Chỉ ở group workspace. Xếp trước các tab thường, chỉ còn icon, rộng 36px; rê hiện tooltip tên; không có nút đóng. Dãy tab bị tràn thì tab ghim vẫn đứng yên ở đầu dãy (`position: sticky`) | tự dựng |
-| Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; không có vạch màu dưới các tab trong nhóm (owner 2026-12-14). Sáu màu theo R9 | biến, selector |
-| Tràn tab | Tab giữ bề rộng tự nhiên. Ngay sau tab cuối là một nút mũi tên xuống 28px bo 8px, tô nền `--selected` khi danh sách đang mở. Danh sách là một menu theo R8 rộng 320px, canh mép phải của nút; đầu menu là ô tìm (owner 2026-12-14), không khớp thì một dòng "Không có tab nào khớp". Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
+| Chip của tab group | Bo 6px, chữ chú thích, cao 24px, rộng tối đa 160px, nền là màu nhóm pha 14% vào nền, rê thì 22%, chữ là màu nhóm pha 40% `--ink` để đủ 4,5:1 trên nền đó ở cả sáu màu và hai giao diện; không có vạch màu dưới các tab trong nhóm (owner 2026-12-14). Sáu màu theo R9 | biến, selector |
+| Tràn tab | Tab giữ bề rộng tự nhiên. Ngay sau tab cuối là một nút mũi tên xuống 28px bo 8px, tô nền `--selected` khi danh sách đang mở. Danh sách là một menu theo R8 rộng 320px, canh mép phải của nút; đầu menu là ô tìm (owner 2026-12-14), không khớp thì một dòng "Không có tab nào khớp". Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) (cỡ ước lượng từ ảnh chụp Claude app, chưa đo) | tự dựng |
 | Chuyển tab nhanh | Vẽ như Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê các tab, dòng cao 36px. Đáy là dải gợi ý phím như bảng tìm của claude.ai (owner 2026-12-15, theo claude.ai): Đóng (Esc), Chọn (Mũi tên lên, xuống), Mở (Enter). Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) | tự dựng |
 | Sắp lại tab | Chính tab rời chỗ và trượt trong dãy theo con trỏ, giữ điểm nắm, không ra khỏi hai đầu dãy (owner 2026-12-26: "Chính tab trượt theo chuột", "khi reorder tab header, tôi muốn motion mượt như claude.ai"). Nó đi quá nửa một tab thì tab đó trượt sang nhường chỗ trong 200 ms `cubic-bezier(0.2, 0, 0, 1)`; thả ra thì nó trượt về đúng ô cũng trong 200 ms. Ở các dòng và icon mép trái: trượt dọc, cùng cách. Tab từ dãy khác vào thì dãy mở sẵn một chỗ. Bật giảm chuyển động: tab vẫn theo con trỏ, các tab khác đổi chỗ tức thì | tự dựng |
 | Dòng panel ở mép trái | Mép trái mở: mỗi panel một dòng cao 32px, bo 8px, cách nhau 2px, icon 20px và tên panel, xếp dọc ở đầu nhóm mép, như sidebar của claude.ai (owner 2026-12-26: "Dòng có icon và chữ"). Rê: nền `--hover`; panel đang hiện: nền `--selected`. Dưới các dòng là một vạch `--line-soft`. Đáy của nhóm cuối là hai dòng cùng kiểu: Cài đặt, Đăng xuất | tự dựng, selector |
@@ -405,7 +405,7 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | Component | `src/admin/ui/DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
-| Component | watermark, dòng và dải icon của mép trái, nút của mép, tab ghim, tràn tab, thẻ nổi của dải, vùng mép trái, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
+| Component | watermark, dòng và dải icon của mép trái, nút của mép, tab ghim, chip của tab group (`TabChip.tsx`), tràn tab và chuyển tab nhanh (`TabList.tsx`), thẻ nổi của dải, vùng mép trái, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
 
 Thứ tự làm nằm ở [card thiết kế lại CMS](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
 
@@ -428,9 +428,9 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 
 ## Gate còn mở
 
-- Dòng CẦN LÀM RÕ còn lại của R10 (cỡ danh sách tràn tab) đóng khi dựng phần đó.
-- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích, badge, ô nhập và nút chọn một trong vài của R8. R10 còn thiếu chip tab group,
-  tràn tab, chuyển tab nhanh, tab tạm và cửa sổ rời. Nút của các panel cũ chưa dùng `src/admin/ui/`.
+- Cỡ danh sách tràn tab (R10) lấy từ ảnh chụp, chưa đo trên Claude app; đo cùng nhịp tự cuộn dãy tab khi có PC. Dòng phụ
+  của danh sách (loại bài) chưa có: tab chưa mang loại bài.
+- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích, badge, ô nhập và nút chọn một trong vài của R8. R10 còn thiếu tab tạm và cửa sổ rời. Nút của các panel cũ chưa dùng `src/admin/ui/`.
 - R9 đặt vạch chia giữa hai vùng là `--line`, dòng "Vạch kéo" của R10 ghi `--line-soft`; code theo R9 và mockup.
 - Icon giải thích cạnh tên mục trong menu (R8, dòng Chữ giải thích) chưa có trong `Menu.tsx`: chưa menu nào ở
   [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải) cần; thêm cùng mục đầu tiên có lời giải thích.

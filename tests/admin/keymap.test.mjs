@@ -14,6 +14,7 @@ function setup(open = {}) {
     dialogOpen: () => Boolean(open.dialog), peek: closable("peek"), maximized: closable("maximized"),
     save: () => ran.push("save"), undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
     maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), openSettings: () => ran.push("settings"),
+    findTab: () => ran.push("tabs"), moveTab: (target, step) => ran.push(`tab ${step}`),
     rowMove: (target) => (target === "row" ? (step) => ran.push(`move ${step}`) : undefined),
   });
   return { ran, table, open };
@@ -92,6 +93,22 @@ test("row keys run on a focused row; a row that cannot move keeps Alt+arrow for 
   for (const event of menu) handleKey(table, event);
   assert.deepEqual(ran, ["move -1", "move 1"]);
   assert.ok(menu.every((event) => !event.prevented), "the browser sends contextmenu to the row");
+});
+
+test("Ctrl+P finds a tab from anywhere but a dialog; Ctrl+Shift+arrow moves a tab only when the focus is on one (R2)", () => {
+  const { ran, table, open } = setup();
+  const find = () => press("p", { ctrlKey: true, target: { matches: () => true } });
+  handleKey(table, find());
+  open.dialog = true;
+  const behind = find();
+  handleKey(table, behind);
+  assert.deepEqual([ran, behind.prevented], [["tabs"], true], "the browser never prints");
+  const arrow = (key, tab) => press(key, { ctrlKey: true, shiftKey: true, target: { matches: () => false, closest: () => tab } });
+  handleKey(table, arrow("ArrowLeft", {}));
+  handleKey(table, arrow("ArrowRight", {}));
+  const elsewhere = arrow("ArrowRight", null);
+  handleKey(table, elsewhere);
+  assert.deepEqual([ran.slice(1), elsewhere.prevented], [["tab -1", "tab 1"], false]);
 });
 
 test("no key runs during IME composition", () => {

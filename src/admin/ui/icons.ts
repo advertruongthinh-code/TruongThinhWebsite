@@ -31,6 +31,7 @@ export const ICONS = {
   // Shared parts
   x: "M18 6 6 18M6 6l12 12",
   plus: "M5 12h14M12 5v14",
+  check: "M20 6 9 17l-5-5",
   "chevron-up": "M18 15l-6-6-6 6",
   "chevron-down": "M6 9l6 6 6-6",
   "chevron-right": "M9 18l6-6-6-6",

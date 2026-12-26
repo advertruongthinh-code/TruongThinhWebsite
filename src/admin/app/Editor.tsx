@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { session } from "../drafts.js";
-import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
+import { focusPanel, maximize, maximized, moveTabAt, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
 import { Checks } from "../panels/Checks.tsx";
@@ -64,6 +64,8 @@ export function Editor() {
         undoLayout,
         redoLayout,
         pinTab: () => pinTab(),
+        findTab: () => store.set({ finding: true }),
+        moveTab: moveTabAt,
         rowMove,
       })),
     ];

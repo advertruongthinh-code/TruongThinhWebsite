@@ -6,7 +6,7 @@ source:
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/keymap.test.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS phím tắt
@@ -173,12 +173,12 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 | R | Test hoặc command |
 | --- | --- |
 | R1 | chưa có test; cần e2e gõ phím một chữ khi focus ở ô nhập, ở khung xem thử và ở canvas; Ctrl+Z trong ô nhập chỉ hoàn tác ô đó; Ctrl+C trong khung không bị chặn; phím trong cửa sổ rời mở danh sách tab trong chính cửa sổ đó; chữ tắt chạy mục menu, nhưng đi vào ô tìm của danh sách tab; mũi tên đi giữa các dòng và Tab ra khỏi danh sách; Esc trả group phóng to khi canvas không có focus |
-| R2 | Lưu (Ctrl+S): `tests/admin/keymap.test.mjs`, `tests/admin/editor.e2e.mjs`; phần còn lại chưa có test, cần test đơn vị bảng phím: hai dòng cùng phím thì vùng của chúng không cùng đúng một lúc, hoặc thứ tự vùng của R1 quyết dòng nào thắng; mọi `when` thuộc tập vùng của R1; phím không có dòng nào khớp thì bộ nghe không chặn |
+| R2 | Lưu (Ctrl+S), chuyển tab nhanh (Ctrl+P), dời tab (Ctrl+Shift+Mũi tên): `tests/admin/keymap.test.mjs`, `tests/admin/editor.e2e.mjs`; phần còn lại chưa có test, cần test đơn vị bảng phím: hai dòng cùng phím thì vùng của chúng không cùng đúng một lúc, hoặc thứ tự vùng của R1 quyết dòng nào thắng; mọi `when` thuộc tập vùng của R1; phím không có dòng nào khớp thì bộ nghe không chặn |
 | R3 | chưa có test; cần e2e Ctrl+/ mở bảng, "Ghi phím" lọc theo tổ hợp mà không chạy lệnh |
 
 ## Gate còn mở
 
-- Đã có code trong `keymap.ts`: các phím bố cục chạy ở mọi lúc, phím ghim tab, phóng to group, Esc trả group về cỡ cũ và mở Cài
+- Đã có code trong `keymap.ts`: các phím bố cục chạy ở mọi lúc, chuyển tab nhanh, phím ghim tab, dời tab, phóng to group, Esc trả group về cỡ cũ và mở Cài
   đặt; các dòng khác của R2 và cột vùng (`when`) chưa có.
 - Chưa thử trên máy của nhân viên, đóng trước khi chốt bảng phím ở bước bảng phím của plan #1304: Ctrl+Shift+E có trùng
   phím của trình duyệt đang dùng không; danh sách phím trình duyệt giữ ở R1; phím ngoặc vuông với bộ gõ Telex; F6 có bị

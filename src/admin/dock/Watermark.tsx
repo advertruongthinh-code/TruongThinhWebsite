@@ -1,11 +1,13 @@
 import { DOCK_KEYS } from "../app/keymap.ts";
+import { store } from "../app/store.ts";
 import { state } from "../state.js";
 import { focusPanel } from "./controller.ts";
 import { panelOf } from "./panels.ts";
 
-// Rows of the empty workspace (cms-layout R13). Media, Chuyển tab nhanh and Bảng phím tắt join with the thing they open.
+// Rows of the empty workspace (cms-layout R13). Media and Bảng phím tắt join with the thing they open.
 const panel = (id: string, keys?: string) => ({ title: panelOf(id)!.title, keys, run: () => focusPanel(id) });
-const ROWS = [panel("content"), panel("drafts"), panel("settings", DOCK_KEYS.settings), { title: "Tạo bài mới", keys: undefined, run: () => state.dispatchEvent(new Event("create")) }];
+const ROWS = [panel("content"), panel("drafts"), panel("settings", DOCK_KEYS.settings), { title: "Tạo bài mới", keys: undefined, run: () => state.dispatchEvent(new Event("create")) },
+  { title: "Chuyển tab nhanh", keys: DOCK_KEYS.tabs, run: () => store.set({ finding: true }) }];
 
 export const Watermark = () => (
   <div className="dock-watermark__body">
