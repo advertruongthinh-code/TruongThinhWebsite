@@ -430,7 +430,7 @@ try {
   assert.equal((await edgesOf(page)).filter((line) => line.startsWith("right")).length, 1);
   await shot(page, "13-chia-mep");
   // Between two groups: under the smallest size it fades and springs back, at half of it the group joins the other one. The last group's is
-  // 120px and the 77px of Cài đặt and Đăng xuất.
+  // 120px and the 77px of its foot, the settings and the sign-out row.
   const between = async (height) => {
     const { bottom } = await boxOf(page, "left", 1);
     const { top } = await boxOf(page, "left", 1);
