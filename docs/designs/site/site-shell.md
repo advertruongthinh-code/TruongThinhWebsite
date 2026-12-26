@@ -80,6 +80,7 @@ Trên máy có chuột, header trôi theo trang như nội dung (`translateY`, `
 | Trang khác (Tin tức, Công trình, Sản phẩm quảng cáo, Bảo mật) | Quá 100px (R2) | Ngay từ đầu trang |
 | Chi tiết Advertising (`body.is-detail`) | Luôn thu nhỏ | Ngay từ đầu trang (owner 2026-11-23) |
 
+Đang khuất một phần mà chuột hay focus gọi ra, hoặc thôi gọi, thì header trượt tới chỗ mới bằng transition `1s` như khi đã khuất, không nhảy (owner 2026-12-26: "expand, collapse của nó phải mượt"); trượt xong lại đi cùng trang.
 Đã khuất thì chỉ trượt vào lại, ở dạng nhỏ, khi chuột thật (`any-hover: hover` và `any-pointer: fine`) lên vùng 350px trên cùng màn hình, khi focus trong header, hoặc ở cuối trang: đỉnh
 [khu cuối trang](#r14-khu-cuối-trang) chạm đỉnh màn hình; trang không có khu cuối thì còn `1.25 × viewport`. Cuộn lên giữa trang không làm hiện (owner 2026-11-22). Mốc cạnh dưới hình và khu cuối đo khi layout
 đổi (`measurePageEnd`), không đo mỗi khung hình. Menu mở thì header giữ nguyên; trang về từ bfcache giữ header như lúc rời, kể cả đang ẩn vì cuộn (card #1658); đang chuyển route thì header hiện, trừ khi lúc

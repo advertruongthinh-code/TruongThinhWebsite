@@ -394,8 +394,9 @@ html.route-enter .site-header {
   transform: translateY(-100%);
 }
 
-/* PC: the header scrolls away with the page, so no transition while it is partly off (site-shell R3). */
-.site-header.is-scroll-away {
+/* PC: the header scrolls away with the page, so no transition while it is partly off, except when the mouse or focus calls it out or
+   lets it go (site-shell R3). */
+.site-header.is-scroll-away:not(.is-gliding) {
   transition: none;
 }
 

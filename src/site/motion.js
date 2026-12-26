@@ -894,6 +894,10 @@
       const start = Math.max(0, heroPictureBottom - headerFollowHeight);
       headerOffset = atHeaderEnd(settledY, pageHeight) ? 0 : Math.min(Math.max(0, settledY - start), headerFollowHeight);
       const gone = headerOffset >= headerFollowHeight;
+      // Called out or let go while partly off, it glides; once that ends it moves with the page again.
+      if (header.classList.contains("is-gliding") && !header.getAnimations().some((run) => run.transitionProperty === "transform")) {
+        header.classList.remove("is-gliding");
+      }
       header.classList.toggle("is-hidden", gone);
       header.classList.toggle("is-scroll-away", headerOffset > 0 && !gone);
       if (headerOffset && !gone) header.style.transform = `translateY(${-headerOffset}px)`;
@@ -3024,10 +3028,16 @@
     "mousemove",
     (event) => {
       const canForceShow = headerHoverMedia.matches && event.screenY <= 350;
+      if (canForceShow === header.classList.contains("forceShow")) return;
+      header.classList.add("is-gliding");
       header.classList.toggle("forceShow", canForceShow);
     },
     { passive: true, signal: runtimeAbort.signal },
   );
+  // Keyboard focus shows the header the same way (:focus-within).
+  for (const type of ["focusin", "focusout"]) {
+    header.addEventListener(type, () => header.classList.add("is-gliding"), { signal: runtimeAbort.signal });
+  }
   // Chrome-style middle-mouse autoscroll (scroll-feel R6): Locomotive blocks native autoscroll so push the delta
   // through the wheel's own path; if Locomotive is not running or is locked, leave it to the browser.
   let autoscroll;

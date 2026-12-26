@@ -79,6 +79,20 @@ try {
     }, [want.top ?? null, want.bottom ?? null], { timeout: 5_000 })
       .catch(async () => assert.fail(`${desktop.url()} at ${y}px: want ${JSON.stringify(want)}, got ${JSON.stringify(await place())}`));
   };
+  // Partly off, the header once jumped out and back in one frame (owner 2026-12-26: "expand, collapse của nó phải mượt").
+  const glides = async (y, top) => {
+    await desktop.evaluate(() => {
+      const header = document.querySelector("[data-site-header]");
+      window.headerTops = [header.getBoundingClientRect().top];
+      const step = () => { window.headerTops.push(header.getBoundingClientRect().top); window.headerStep = requestAnimationFrame(step); };
+      step();
+    });
+    await desktop.mouse.move(700, y);
+    await desktop.waitForFunction(want => Math.abs(document.querySelector("[data-site-header]").getBoundingClientRect().top - want) < 0.5, top);
+    const tops = await desktop.evaluate(() => { cancelAnimationFrame(window.headerStep); return window.headerTops; });
+    const between = tops.filter(value => Math.abs(value - tops[0]) > 0.5 && Math.abs(value - top) > 0.5);
+    assert(between.length >= 2, `${desktop.url()}: the header jumped from ${tops[0]}px to ${top}px`);
+  };
   for (const route of ["", "residential/", "about/", "news/"]) {
     await desktop.goto(`${baseUrl}/${route}`, { waitUntil: "load" });
     await desktop.waitForFunction(() => document.documentElement.classList.contains("has-scroll-smooth")
@@ -95,6 +109,11 @@ try {
     await desktop.waitForFunction(large => document.querySelector("[data-site-header]").getBoundingClientRect().height < large - 5, start.height);
     await headerAt(start.picture - 200, { top: 0 });
     await headerAt(start.picture - 40, { bottom: 40 });
+    const partly = (await place()).top;
+    await glides(10, 0);
+    await glides(600, partly);
+    // Let go, it moves with the picture again.
+    await headerAt(start.picture - 20, { bottom: 20 });
     await headerAt(start.picture + 100, { bottom: 0 });
   }
   await desktop.close();
