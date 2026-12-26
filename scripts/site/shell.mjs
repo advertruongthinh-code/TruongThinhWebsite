@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PLAN_CTA, galleryTrack, portalCards, renderBlocks } from "./blocks.mjs";
 import { siteRoot } from "./lib.mjs";
+import { OFFICE } from "./page-source.mjs";
+
+export { OFFICE };
 
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos", "editorial-digits"];
 // Page chrome before the page shell, the same on every page: route veil, header, floating CTA and menu.
@@ -14,15 +17,6 @@ const partial = (name) => (partials[name] ??= name === "chrome"
   ? CHROME.map(partial).join("\n\n")
   : readFileSync(path.join(siteRoot, "partials", `${name}.html`), "utf8").trimEnd());
 
-// Head office as Google Maps lists it (owner 2026-11-29): VI and EN text both find it on Maps, the link opens the place itself.
-export const OFFICE = {
-  name: "Quảng Cáo - Nội Thất TRƯỜNG THỊNH",
-  // No-break spaces keep each place name on one line when the footer wraps.
-  address: { vi: "E16 Đường Cảnh\u00a0Quan, Khu đô\u00a0thị Hưng\u00a0Phú, Phường Phú\u00a0Tân, tỉnh Vĩnh\u00a0Long", en: "E16 Đường Cảnh\u00a0Quan, Khu Đô\u00a0Thị Hưng\u00a0Phú Phố đi\u00a0bộ, Phú\u00a0Tân, Vĩnh\u00a0Long 930000, Vietnam" },
-  postal: { streetAddress: "E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú", addressLocality: "Phú Tân", addressRegion: "Vĩnh Long", postalCode: "930000", addressCountry: "VN" },
-  geo: { latitude: 10.2575424, longitude: 106.377428 },
-  mapsHref: "https://www.google.com/maps?cid=6639589751384683438",
-};
 // Zalo's own icon (owner 2026-11-29: the Zalo buttons show it), one vector for the footer number, the floating CTA and the menu button;
 // each copy gets its own mask id.
 const zaloIconSource = readFileSync(path.join(siteRoot, "partials", "zalo-icon.svg"), "utf8").trimEnd();

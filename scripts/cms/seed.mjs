@@ -36,13 +36,15 @@ const fileFact = (src) => {
   return { hash: `sha256:${createHash("sha256").update(bytes).digest("hex")}`, bytes: bytes.byteLength };
 };
 
+// Standard pages: every slot with the text and image the page has now (K7), so the first build after the seed is unchanged.
+export const repoPageCopy = () => Object.fromEntries(Object.entries(SLOT_PAGES).map(([id, page]) => [id, { slots: slotValues(renderDataParts(readFileSync(path.join(SITE_ROOT, page), "utf8"))) }])
+  .filter(([, { slots }]) => Object.keys(slots).length));
+
 export async function seedSql({ contentDir = contentDirOf(SITE_ROOT), force = false, now = new Date().toISOString() } = {}) {
   const files = {
     ...Object.fromEntries(FILE_NAMES.map((name) => [name, JSON.parse(readFileSync(path.join(contentDir, name), "utf8"))])),
     cards: structuredClone(ADVERTISING_MEDIA_MANIFEST),
-    // Standard pages: every slot with the text and image the page has now (K7), so the first build after the seed is unchanged.
-    "page-copy.json": Object.fromEntries(Object.entries(SLOT_PAGES).map(([id, page]) => [id, { slots: slotValues(renderDataParts(readFileSync(path.join(SITE_ROOT, page), "utf8"))) }])
-      .filter(([, { slots }]) => Object.keys(slots).length)),
+    "page-copy.json": repoPageCopy(),
   };
   const paths = filesToRecords(files).filter(({ type }) => type === "media").map(({ data }) => data.path);
   const records = filesToRecords(files, new Map(paths.map((src) => [src, fileFact(src)])));

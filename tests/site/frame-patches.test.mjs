@@ -39,7 +39,7 @@ const ALLOWED = [
   ["page-finish.mjs", '<meta charset="[^"]*" \\/>|<head\\b[^>]*>', "media preconnect goes after the first head tag of any page"],
   ["page-finish.mjs", "<!-- head-inline -->", "finishPage runs on every page; redirect pages have no head script"],
   ["sync-brand-lockup.mjs", ">[\\s\\S]*<\\/svg>$", "an SVG file body, not a page template"],
-  ["sync-site-menu.mjs", '<li><a href="/${section}/"', "the navbar lists 4 groups; a page outside them has no item to mark"],
+  ["page-source.mjs", '<li><a href="/${section}/"', "the navbar lists 4 groups; a page outside them has no item to mark"],
   ["tie-orphans.mjs", "(<main\\b[^>]*>)([\\s\\S]*?)(<\\/main>)", "redirect pages have no main"],
 ];
 
