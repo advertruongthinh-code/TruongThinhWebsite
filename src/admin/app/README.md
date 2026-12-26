@@ -29,4 +29,4 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 
 ## Verification
 
-- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/panel.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).
+- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/panel.test.mjs tests/admin/page-props.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).

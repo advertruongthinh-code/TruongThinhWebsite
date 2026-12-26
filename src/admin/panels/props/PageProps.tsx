@@ -1,0 +1,116 @@
+import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
+import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
+import type { ProjectData } from "../../../cms/contract.ts";
+import { blockTexts, fitCrops, pageMedia } from "../../../cms/page-model.ts";
+import { Badge } from "../../ui/Badge.tsx";
+import { Field, type FieldProps } from "../../ui/Field.tsx";
+import { Help } from "../../ui/Tooltip.tsx";
+import { LayoutTab } from "./LayoutTab.tsx";
+import { MediaTab, nameOfImage, thumbOf } from "./MediaTab.tsx";
+import { edit, inputOf, isPage, session, setView, useView, valueAt, type Page } from "./page.ts";
+
+const TABS = [
+  { id: "info", label: "Thông tin", Body: InfoTab },
+  { id: "media", label: "Media của bài", Body: MediaTab },
+  { id: "layout", label: "Layout", Body: LayoutTab },
+] as const;
+const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ" };
+
+// Thuộc tính panel of a News post or project page (cms-editor R4).
+export function PageProps() {
+  const view = useView();
+  if (!view.record) return null;
+  if (!isPage(view)) return <div className="empty"><p className="empty__title">Thuộc tính</p><p>Các trường của loại này có ở bản sau.</p></div>;
+  const { label, Body } = TABS.find(({ id }) => id === view.tab)!;
+  return (
+    <>
+      <div className="props__head">
+        <div className="segs props__tabs" role="tablist" aria-label="Phần của bài">
+          {TABS.map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === view.tab} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
+        </div>
+        {view.problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${view.problems.length}`}</Badge>}
+      </div>
+      {/* New inputs for another record: Ctrl+Z in a field must not bring back the text of the one before. */}
+      <div key={`${view.record.type}:${view.record.id}`} role="tabpanel" aria-label={label}><Body page={view} /></div>
+    </>
+  );
+}
+
+type Path = Parameters<typeof edit>[0];
+type ValueProps = Omit<FieldProps, "name" | "value" | "error" | "onInput"> & { page: Page; path: Path; onInput?: FieldProps["onInput"] };
+
+// One value of the page's data.
+function Value({ page, path, onInput = (value) => edit(path, value), ...field }: ValueProps) {
+  const name = path.join(".").replace(/\.vi$/, "");
+  return <Field {...field} name={name} value={valueAt(page.data, path)} error={page.problems.find((problem) => inputOf(problem) === name)?.text} onInput={onInput} />;
+}
+const Both = ({ label, path, ...props }: ValueProps) => <><Value {...props} label={`${label} (VI)`} path={[...path, "vi"]} /><Value {...props} label={`${label} (EN)`} path={[...path, "en"]} /></>;
+
+function InfoTab({ page }: { page: Page }) {
+  const { record, data } = page;
+  const slug = { page, spellCheck: false, help: record.status === "published" ? "Bài đã đăng mà đổi link thì link cũ sẽ tự chuyển sang link mới." : undefined };
+  return (
+    <>
+      <Both page={page} label="Tên" path={["title"]} />
+      <Both page={page} label="Mô tả" path={["description"]} rows={3} />
+      {record.type === "project" && <Both page={page} label="Tiêu đề SEO" path={["seoTitle"]} />}
+      <div className="props__pair">
+        <Value {...slug} label="Link tiếng Việt" path={["slugVi"]} />
+        <Value {...slug} label="Link tiếng Anh" path={["slugEn"]} />
+      </div>
+      <div className="props__pair">
+        {record.type === "news" ? <>
+          <Value page={page} label="Nhóm" path={["group"]} options={[["", "Chọn nhóm"], ...Object.entries(NEWS_GROUPS).map(([id, { vi }]): [string, string] => [id, vi])]} />
+          <Value page={page} label="Ngày đăng" path={["published"]} type="date" />
+        </> : <>
+          <Value page={page} label="Mảng" path={["sector"]} options={[["", "Chọn mảng"], ...Object.entries(SECTOR_LABEL).map(([id, { vi }]): [string, string] => [id, vi])]} onInput={changeSector} />
+          <Value page={page} label="Loại công trình" path={["type"]} options={[["", "Chọn loại"], ...typesOf((data as ProjectData).sector).map((id): [string, string] => [id, TYPES[id].label.vi])]} />
+        </>}
+      </div>
+      <Cover page={page} />
+      <BlockTexts page={page} />
+    </>
+  );
+}
+
+const TYPES: Record<string, { sector: string; label: { vi: string } }> = PROJECT_TYPES;
+const typesOf = (sector: string | undefined) => Object.keys(TYPES).filter((id) => TYPES[id].sector === sector);
+// A new sector keeps the type only if it belongs there, else takes the first type of the sector.
+const changeSector = (sector: string) => session.mutate((draft) => {
+  const data = draft.data as ProjectData;
+  data.sector = sector;
+  if (!typesOf(sector).includes(data.type!)) data.type = typesOf(sector)[0];
+});
+
+function Cover({ page: { data, mediaById, problems } }: { page: Page }) {
+  const images = pageMedia(data).flatMap(({ image }) => image ?? []);
+  const { cover } = data;
+  const current = images.findIndex((image) => cover && (image.mediaId ?? image.src) === (cover.mediaId ?? cover.src));
+  const choose = (index: string) => session.mutate((draft) => {
+    draft.data.cover = structuredClone(images[Number(index)]);
+    fitCrops(draft.record.type, draft.data, draft.mediaById);
+  });
+  return (
+    <div className="props__cover">
+      {cover ? <img className="media-row__thumb" src={thumbOf(cover)} alt="" /> : <span className="media-row__thumb" />}
+      <Field label="Ảnh bìa" name="cover" help="Chọn trong media của bài." value={current < 0 ? "" : String(current)} error={problems.find(({ field }) => field === "cover")?.text} onInput={choose}
+        options={[...(current < 0 ? [["", "Ảnh bìa riêng (chưa nằm trong media của bài)"] as [string, string]] : []), ...images.map((image, index): [string, string] => [String(index), `${index + 1}. ${nameOfImage(image, mediaById)}`])]} />
+    </div>
+  );
+}
+
+// The texts of the block selected on the preview.
+function BlockTexts({ page }: { page: Page }) {
+  const { block: index, data } = page;
+  const block = index === null ? undefined : data.blocks?.[index];
+  const help = <Help about="cách sửa chữ của một khối">Bấm một khối trên xem trước để sửa chữ của khối đó.</Help>;
+  if (!block) return <p className="props__none note">Chưa chọn khối nào{help}</p>;
+  const texts = blockTexts(block);
+  return (
+    <section key={index} className="block-fields">
+      <h3>{`Khối ${index! + 1}: ${BLOCK_NAMES[block.type] ?? block.type}`}{help}</h3>
+      {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={path.filter((key) => Number.isNaN(Number(key))).join(" ")} path={["blocks", index!, ...path]} rows={3} />)}
+      {!texts.length && <p className="note">Khối này không có chữ để sửa.</p>}
+    </section>
+  );
+}

@@ -4,7 +4,7 @@ import { mountAccounts } from "../ops/accounts.js";
 import { mountContent } from "../panels/content.js";
 import { mountDrafts } from "../panels/drafts.js";
 import { mountPreview } from "../panels/preview.js";
-import { mountPageProps } from "../panels/props/page.js";
+import { startPageProps } from "../panels/props/page.ts";
 import { panelOf, PANELS } from "../dock/panels.ts";
 
 // Panels that have something to show, id to title: `viewport` and `media-manager` get their host with their own step.
@@ -22,7 +22,7 @@ export function panelHost(id: string) {
 }
 
 export let content: ReturnType<typeof mountContent> | undefined;
-export let pageProps: ReturnType<typeof mountPageProps> | undefined;
+export let pageProps: ReturnType<typeof startPageProps> | undefined;
 
 // setTitle(id, title) and reveal(id) come from the dock.
 export function mountPanels({ role, open, toast, setTitle, reveal }: {
@@ -35,8 +35,7 @@ export function mountPanels({ role, open, toast, setTitle, reveal }: {
   if (content) return;
   content = mountContent(panelHost("content"), { open, toast });
   mountPreview(panelHost("record"));
-  pageProps = mountPageProps(panelHost("props"), {
-    missingRoot: panelHost("checks"),
+  pageProps = startPageProps({
     onCount: (count: number) => setTitle("checks", `${panelOf("checks")!.title}${count ? ` (${count})` : ""}`),
     reveal,
   });

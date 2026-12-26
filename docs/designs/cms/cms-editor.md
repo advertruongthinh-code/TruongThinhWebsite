@@ -11,12 +11,13 @@ tests:
   - tests/admin/keymap.test.mjs
   - tests/admin/store.test.mjs
   - tests/admin/panel.test.mjs
+  - tests/admin/page-props.test.mjs
   - tests/admin/editor.e2e.mjs
   - tests/cms/page-model.test.mjs
   - tests/cms/draft-session.test.mjs
   - tests/cms/errors-vi.test.mjs
   - tests/tooling/admin-output.test.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS editor
@@ -115,17 +116,17 @@ Panel Thuộc tính của một bài có ba tab, làm từ trái sang phải; b�
 | Media của bài | Danh sách media có thứ tự: thêm từ thư viện hoặc upload, kéo thả đổi thứ tự, gỡ; đầu tab ghi tổng số |
 | Layout | Hình thu nhỏ của từng layout thuộc kiểu ([News R3](../site/news.md#r3-trang-bài), [công trình R4](../site/projects.md#r4-ảnh-và-video-công-trình)) |
 
-Hình thu nhỏ của mỗi layout là một trang đứng thu nhỏ đọc từ trên xuống (owner 2026-11-28): khối media vẽ thành ô đúng số ảnh và kiểu xếp theo số media của bài (kẹp vào khoảng của layout), ô ảnh màu xanh, ô slider màu vàng và ghi số ảnh ở góc (owner 2026-11-29); đầu tab có chú thích ba màu Ảnh, Slider, Chữ; khối chữ là đường kẻ xám; khối cuối chung của mọi layout (liên hệ nhanh, tin khác, nút kêu gọi, slider công trình) không vẽ; trích dẫn chỉ vẽ khi bài có. Tab Layout: layout có mức media thấp nhất không vượt số media của bài thì mở; layout cao hơn mờ và ghi "thêm n media để mở"; layout có mức cao nhất nhỏ hơn số media ghi "bớt n media hoặc chọn layout lớn hơn". Trang `legacy` hiện một ô "Bố cục riêng (trang có trước CMS)", không chọn được cho bài khác. Chọn layout thì editor chia media vào khối bằng `assignMedia` theo thứ tự trong tab Media của bài và dựng lại preview. Người soạn không thêm, bớt hay đổi thứ tự khối; khối `quote` có một công tắc "Có trích dẫn" ở cuối tab Layout (khối chưa có thì chưa chọn được để bật).
+Tab Layout: mỗi layout một dòng, bên trái là hình thu nhỏ, bên phải là tên layout ("6 tới 11 media"), ô xanh kèm khoảng số ảnh, ô vàng kèm khoảng số ảnh slider (layout có slider mới có dòng này) và ở đáy là dòng "thêm n media" hoặc "bớt n media" (owner 2026-12-14). Hình thu nhỏ của mỗi layout là một trang đứng thu nhỏ đọc từ trên xuống (owner 2026-11-28), mọi layout cùng cỡ, không ghi số, trích dẫn là dấu ngoặc kép (owner 2026-12-14): khối media vẽ thành ô đúng kiểu xếp theo số media của bài (kẹp vào khoảng của layout), ô ảnh màu xanh, ô slider màu vàng; khối chữ là đường kẻ xám; nghĩa của hình và màu nằm trong icon giải thích ở đầu tab; khối cuối chung của mọi layout (liên hệ nhanh, tin khác, nút kêu gọi, slider công trình) không vẽ; trích dẫn chỉ vẽ khi bài có. Layout có mức media thấp nhất không vượt số media của bài thì mở; layout cao hơn mờ và ghi "thêm n media để mở"; layout có mức cao nhất nhỏ hơn số media ghi "bớt n media hoặc chọn layout lớn hơn". Trang `legacy` hiện một ô "Bố cục riêng (trang có trước CMS)", không chọn được cho bài khác. Chọn layout thì editor chia media vào khối bằng `assignMedia` theo thứ tự trong tab Media của bài và dựng lại preview. Người soạn không thêm, bớt hay đổi thứ tự khối; khối `quote` có một công tắc "Có trích dẫn" ở cuối tab Layout (khối chưa có thì chưa chọn được để bật).
 
 Trên preview: bấm một chữ để sửa tại chỗ (R5); bấm một khung media để mở khung crop ([editor media R4](cms-editor-media.md#r4-khung-crop)); kéo một media từ tab Media của bài thả vào một khung để đổi media của khung đó (hai media đổi chỗ cho nhau trong danh sách). Khối `facts-grid` sửa từng ô nhãn và giá trị tại chỗ.
 
-Panel Kiểm tra hiển thị (mép dưới, tên tab kèm số mục) chạy `shapeErrors` và `fullErrors` của `src/cms/contract.ts` ngay trong trình duyệt sau mỗi thay đổi; mỗi dòng ghi lỗi bằng tiếng Việt và bấm vào thì chọn đúng chỗ trên preview hoặc đúng trường. Trường chữ, link, alt còn trống hiện thành chip đầu panel, sau nhãn "Còn trống:", mỗi trường một chip ghi ngôn ngữ và chỗ, ví dụ "EN: Tên", "EN: Mô tả", "EN: Link", "VI: Khối 4, chữ", "EN: Khối 3 mục 2, tiêu đề", "EN: Alt ảnh" (owner 2026-11-29); chip EN màu tím, chip VI màu vàng; bấm chip chọn chỗ đó như một dòng. Lỗi khác vẫn là dòng. Đổi slug của bài đã `published` hiện ghi chú "Link cũ sẽ tự chuyển sang link mới."
+Panel Kiểm tra hiển thị (mép dưới, tên tab kèm số mục) chạy `shapeErrors` và `fullErrors` của `src/cms/contract.ts` ngay trong trình duyệt sau mỗi thay đổi; mỗi dòng ghi lỗi bằng tiếng Việt và bấm vào thì chọn đúng chỗ trên preview hoặc đúng trường. Trường chữ, link, alt còn trống hiện thành chip đầu panel, sau nhãn "Còn trống:", mỗi trường một chip ghi ngôn ngữ và chỗ, ví dụ "EN: Tên", "EN: Mô tả", "EN: Link", "VI: Khối 4, chữ", "EN: Khối 3 mục 2, tiêu đề", "EN: Alt ảnh" (owner 2026-11-29); chip EN màu tím, chip VI màu vàng; bấm chip chọn chỗ đó như một dòng. Lỗi khác vẫn là dòng. Ô lỗi của tab Thông tin có dòng lỗi ngay dưới ô; thiếu tiếng Anh thì lỗi nằm ở ô EN. Đầu panel Thuộc tính có badge "Thiếu n". Hai ô slug của bài đã `published` có icon giải thích "Bài đã đăng mà đổi link thì link cũ sẽ tự chuyển sang link mới."
 
 ```gherkin
-Given bài News có 5 media, đang ở layout "2 tới 5 ảnh"
+Given bài News có 5 media, đang ở layout "2 tới 5 media"
 When mở tab Layout
-Then layout "6 tới 11 ảnh" mờ và ghi "thêm 1 media để mở"
-When thêm 1 media rồi chọn layout "6 tới 11 ảnh"
+Then layout "6 tới 11 media" mờ và ghi "thêm 1 media để mở"
+When thêm 1 media rồi chọn layout "6 tới 11 media"
 Then preview dựng lại với chuỗi khối của layout đó, media đặt theo thứ tự trong tab Media của bài
 ```
 
@@ -267,7 +268,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | --- | --- |
 | R8 | `tests/admin/editor.e2e.mjs`: lưu 400 giữ nháp và chỉ gửi `mediaId`, `crop`; 409 version với hộp thoại và "Giữ bản của tôi"; mất mạng giữ nháp; panel Nháp và tải lại; bộ nhớ trình duyệt đầy, tab thứ hai đổi nháp, nút Lưu tắt trong lúc lưu; `tests/cms/draft-session.test.mjs` (bảng R8, hoàn tác gộp, nháp cũ) |
 | R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, hai ngôn ngữ); e2e: sáu mốc, chữ chưa lưu còn sau khi đổi mốc. Còn cần: bốn trang chuẩn và card (E17, E18) |
-| R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
+| R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI; lưu xong khi đang gõ thì ô giữ con trỏ); `tests/admin/page-props.test.mjs` (gõ giữ nguyên ô, giá trị đổi từ ngoài, lỗi ở ô EN, khoảng số ảnh của layout, khối đang chọn, công tắc trích dẫn); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
 | R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); cần thêm: e2e dán chữ thuần |
 | R6, R7 | `tests/site/slots.test.mjs` (`fillSlots`, `data-slot` duy nhất, chữ mẫu); `tests/site/contact-menu.test.mjs` (menu, CTA); cần thêm: e2e luật 6 mục menu và ảnh hero cuối |
 | R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, menu Bảng theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px, thứ tự Esc, phím khi gõ bộ gõ, Ctrl+S (từ ô nhập, từ khung xem trước, lúc đang lưu, lúc có hộp thoại), thanh trên đứng yên với tên dài và rút nút về icon ở 1024px, panel giữ phần tử sau hoàn tác bố cục, số lần tải khung xem trước; `tests/admin/slug.test.mjs`; `tests/admin/keymap.test.mjs`, `tests/admin/store.test.mjs`, `tests/admin/panel.test.mjs` (panel React lỗi không kéo theo panel khác) |
@@ -282,6 +283,4 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 - Editor trên điện thoại: ngoài phạm vi.
 - Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
   sáu mốc bề rộng, nhịp dựng 250 ms và toolbar của R3 thay bằng [canvas xem thử R2, R7](cms-viewports.md#r2-mọi-viewport-cập-nhật-theo-nội-dung);
-  nút định dạng chữ của R5 giữ tới đợt sửa chữ tại chỗ. Tab Layout của R4: mỗi layout một dòng; bên trái hình thu nhỏ
-  cùng cỡ, không số, trích dẫn là dấu ngoặc kép; bên phải tên layout, ô xanh kèm khoảng số ảnh, ô vàng kèm khoảng số ảnh
-  slider, dòng "thêm n media" hoặc "bớt n media" ở đáy (owner 2026-12-14).
+  nút định dạng chữ của R5 giữ tới đợt sửa chữ tại chỗ.
