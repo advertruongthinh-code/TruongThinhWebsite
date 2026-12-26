@@ -31,7 +31,7 @@ tests:
   - tests/site/bfcache-restore.e2e.mjs
   - tests/site/leave-back-scroll.e2e.mjs
   - tests/site/soft/zalo-disc-size.e2e.mjs
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Shell website
@@ -67,25 +67,42 @@ When trang đo layout
 Then nav có inert và aria-hidden, header một hàng, logo và nút menu vẫn hiện
 ```
 
-### R3. Header ẩn khi cuộn xuống
+### R3. Header trôi theo trang
 
-Header chỉ ẩn trong vùng `0.5 × viewport < scrollY < pageHeight - 1.25 × viewport`
-([motion](../../../design-system/motion.md#shell)): trong vùng, cuộn xuống quá 150px tính từ chỗ đổi
-chiều thì header `is-hidden`, cuộn lên không làm hiện (owner 2026-11-22); ngoài vùng (đầu và cuối trang) hiện
-ngay. Menu mở thì header hiện; trang về từ bfcache giữ header như lúc rời, kể cả đang ẩn vì cuộn (card #1658); đang chuyển route thì header hiện, trừ khi lúc bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi trượt vào ([logo đổi màu R7](logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil), theo Espacio, owner 2026-12-14). Chuột thật (`any-hover: hover`
-và `any-pointer: fine`) lên vùng 350px trên cùng màn hình thì header hiện; focus trong header cũng
-giữ hiện. Màn cảm ứng (`(hover: none) and (pointer: coarse)`, mọi cỡ) không theo R3: header luôn hiện, logo đưa về đầu trang rồi về trang chủ ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
+Owner 2026-12-26: "trên pc, các trang mà có hero là hình thì user cuộn tới lúc navbar chạm vào biên dưới của hình -> navbar trôi theo hình và collapse. Với các trang khác, làm navbar có
+hành vi như các trang dạng" trang mẫu Advertising "nhưng vẫn giư 2 state navbar lớn và nhỏ"; thu nhỏ: "Nhỏ ngay khi cuộn". Thay vùng giữa và mốc 150px cũ.
 
-Trang chi tiết Advertising (`body.is-detail`, owner 2026-11-23) bỏ vùng giữa: máy có hover thì header trôi theo trang như nội dung (`translateY(-scrollY)`, `is-scroll-away`, không transition), trôi hết chiều cao thì `is-hidden`, cuộn lên giữa trang không hiện, chuột lên vùng 350px vẫn hiện; màn cảm ứng không hover luôn hiện header ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
+Trên máy có chuột, header trôi theo trang như nội dung (`translateY`, `is-scroll-away`, không transition; [motion](../../../design-system/motion.md#shell)); trôi hết chiều cao thì `is-hidden`:
+
+| Trang | Thu nhỏ (`is-collapsed`) | Bắt đầu trôi |
+| --- | --- | --- |
+| Hero là hình (`.hero` có `.hero-slides` hoặc `.hero-photo`: trang chủ, Nhà ở, Kinh doanh, Giới thiệu, chi tiết công trình) | Ngay khi cuộn quá 4px, đứng yên trên hình | Cạnh dưới hình chạm cạnh dưới header, rồi đi cùng hình |
+| Trang khác (Tin tức, Công trình, Sản phẩm quảng cáo, Bảo mật) | Quá 100px (R2) | Ngay từ đầu trang |
+| Chi tiết Advertising (`body.is-detail`) | Luôn thu nhỏ | Ngay từ đầu trang (owner 2026-11-23) |
+
+Đang khuất một phần mà chuột hay focus gọi ra, hoặc thôi gọi, thì header trượt tới chỗ mới bằng transition `1s` như khi đã khuất, không nhảy (owner 2026-12-26: "expand, collapse của nó phải mượt"); trượt xong lại đi cùng trang.
+Đã khuất thì chỉ trượt vào lại, ở dạng nhỏ, khi chuột thật (`any-hover: hover` và `any-pointer: fine`) lên vùng 350px trên cùng màn hình, khi focus trong header, hoặc ở cuối trang: đỉnh
+[khu cuối trang](#r14-khu-cuối-trang) chạm đỉnh màn hình; trang không có khu cuối thì còn `1.25 × viewport`. Cuộn lên giữa trang không làm hiện (owner 2026-11-22). Mốc cạnh dưới hình và khu cuối đo khi layout
+đổi (`measurePageEnd`), không đo mỗi khung hình. Menu mở thì header giữ nguyên; trang về từ bfcache giữ header như lúc rời, kể cả đang ẩn vì cuộn (card #1658); đang chuyển route thì header hiện, trừ khi lúc
+bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi trượt vào ([logo đổi màu R7](logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil), theo Espacio, owner 2026-12-14). Màn cảm ứng
+(`(hover: none) and (pointer: coarse)`, mọi cỡ) và máy không có chuột không theo R3: header luôn hiện, logo đưa về đầu trang rồi về trang chủ ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
 
 ```gherkin
-Given trang dài đã cuộn quá nửa cửa sổ và header đang ẩn
-When cuộn tới cách cuối trang chưa tới 1,25 lần chiều cao cửa sổ
-Then header hiện; cuộn ngược về giữa trang rồi xuống quá 150px thì header ẩn lại; cuộn lên trong vùng giữa thì vẫn ẩn
+Given trang chủ hoặc Nhà ở ở 1440×900 với chuột
+When cuộn 30px
+Then header nhỏ lại và đứng yên trên hình
+When cuộn tới khi hình chỉ còn 40px trên màn hình
+Then header lệch lên, cạnh dưới trùng cạnh dưới hình; hình khuất hẳn thì header cũng khuất
 
-Given /advertising-products/p/signage-raised-letters-33/ ở 1440×900 với chuột, cuộn 30px rồi quá chiều cao header
-When đưa chuột lên mép trên màn hình; cùng trang ở điện thoại cuộn 600px
-Then header lệch đúng 30px rồi is-hidden, chuột ở mép trên thì hiện; điện thoại header vẫn hiện đủ
+Given Tin tức ở 1440×900 với chuột
+When cuộn 30px rồi 200px
+Then header lệch đúng 30px cùng trang, rồi khuất hẳn; cuộn lên giữa trang vẫn khuất
+When đưa chuột lên mép trên màn hình, hoặc cuộn tới cuối trang
+Then header nhỏ trượt vào; về đầu trang thì header lớn lại
+
+Given /advertising-products/p/signage-raised-letters-33/ trên điện thoại
+When cuộn 600px
+Then header vẫn hiện đủ
 ```
 
 ### R4. Full menu
@@ -97,7 +114,7 @@ về nút mở, phát `site:menu-closed`, trong lúc timeline chạy ngược ph
 mở khi route đang chạy; reduced motion hoặc thiếu GSAP: trạng thái cuối ngay. Menu có brand, hai link ngôn
 ngữ `[data-language-option]` (R5; header không có toggle ngôn ngữ riêng), CTA Zalo `.menu-appointment` (cùng href floating CTA, trước nút đóng), sáu nhóm link (số, tiêu đề lớn một dòng, mục con), cột 3/2/1 (PC ba trên, ba dưới), vùng link cuộn riêng.
 Thanh cuộn của menu chỉ hiện khi các nhóm không vừa màn hình (`overflow-y: auto`, owner 2026-12-24; trước đó luôn có thanh, trên Windows còn trơ hai mũi tên ▲▼).
-Nav dựng lúc build (`sync-site-menu.mjs`, `readPageSource`) từ `content/menu.json` vào đầu ra, thay mốc `<!-- menu-nav -->` và `<!-- desktop-nav -->` của 6 trang nguồn (nguồn không giữ markup menu; mọi script đọc trang nguồn đi qua `readPageSource`; CMS sửa menu bằng cách sửa `menu.json`): 01 Nhà ở, 02 Kinh doanh (trang mảng, rồi Công trình lọc theo `PROJECT_TYPES`), 03 Công trình (rồi công trình tiêu biểu), 04 Quảng cáo (rồi 5 nhóm sản phẩm), 05 Về chúng tôi (không có Liên hệ), 06 Liên hệ (mạng xã hội từ `contact.json`; chưa có link thì `aria-disabled` như footer); nhóm và mục con đọc từ `menu.json` ([nội dung CMS R7](../cms/cms-content.md#r7-menu-liên-hệ-và-cta)). Cùng script dựng navbar `.desktop-nav` (mốc `<!-- desktop-nav -->`): bốn nhóm đầu, tên theo `aria` của nhóm (không có thì `title`): Nhà ở, Kinh doanh, Công trình, Quảng cáo; trang Công trình gạch chân mục Công trình. Click link thường: menu reverse
+Nav dựng lúc build (`sync-site-menu.mjs`, `readPageSource`) từ `content/menu.json` vào đầu ra, thay mốc `<!-- menu-nav -->` và `<!-- desktop-nav -->` của 6 trang nguồn (nguồn không giữ markup menu; mọi script đọc trang nguồn đi qua `readPageSource`; CMS sửa menu bằng cách sửa `menu.json`): 01 Nhà ở, 02 Kinh doanh (trang mảng, rồi Công trình lọc theo `PROJECT_TYPES`), 03 Công trình (rồi công trình tiêu biểu), 04 Quảng cáo (rồi 5 nhóm sản phẩm), 05 Tin tức ("Tất cả tin tức" rồi 3 bài mới nhất theo `published`, build tự lấy nên bài mới tự lên đầu, owner 2026-12-26), 06 Liên hệ (Về chúng tôi, rồi mạng xã hội từ `contact.json`; chưa có link thì `aria-disabled` như footer); nhóm và mục con đọc từ `menu.json` ([nội dung CMS R7](../cms/cms-content.md#r7-menu-liên-hệ-và-cta)). Cùng script dựng navbar `.desktop-nav` (mốc `<!-- desktop-nav -->`): bốn nhóm đầu, tên theo `aria` của nhóm (không có thì `title`): Nhà ở, Kinh doanh, Công trình, Quảng cáo; trang Công trình gạch chân mục Công trình. Click link thường: menu reverse
 cùng veil phủ, đóng khi veil kín và chữ menu hết, đi route. Dialog đóng dùng `display: none` mặc định của `dialog` để Layout đầu trang bỏ qua menu (`content-visibility: hidden`
 làm Chromium crash khi đóng menu lúc `motion.js` lỗi).
 
@@ -236,8 +253,8 @@ Then logical scroll bằng giới hạn cuộn (sai số 1px); ở 390px không 
 Floating CTA (Zalo, href `https://zalo.me/0949131050`, icon Zalo lấy vector của chính Zalo, owner 2026-11-29; nút Zalo trong menu cùng icon) có `.show` khi `scrollY` tới một chiều cao cửa sổ, trượt vào từ phải; cuối trang không hiện lại vì đã có nút Zalo của trang (lời mời, `.detail-cta`); là nút tròn chỉ icon ở mọi thiết bị,
 hướng và cỡ màn hình (owner 2026-12-13); Advertising browse ẩn nó. Không có nút về đầu trang (bỏ `button.back-to-top`, owner 2026-11-29); trên màn cảm ứng logo header đưa về đầu trang ([header cảm ứng R3](phone-header-scroll.md#r3-logo-về-đầu-trang-rồi-về-trang-chủ)). Đĩa Zalo hiện 38px ở mọi chỗ: nút nổi, menu, footer (owner 2026-12-13). Nút nổi cao 47,6px như nút chữ nhật cũ, viền đen mỏng quanh đĩa khoảng 1/8 đĩa; icon Zalo trong menu lùi 4,6px cho thẳng hàng theo optical alignment (owner 2026-12-19). Footer `#lien-he` (`data-header-tone="ink"`) giống hệt ở năm trang, icon tròn 38px thay nhãn chữ, glyph cân theo optical alignment (đĩa `muted` cho địa chỉ, Hotline, Văn phòng; đĩa `ink` cho mạng xã hội; mạng xã hội 24px ở landscape thấp), không logo, không dòng bản quyền:
 Hotline Zalo đứng trước Văn phòng, cùng độ đậm 500, dạng `+84` màu `ink`; Hotline là link mở Zalo (`https://zalo.me/0949131050`, tab mới, icon Zalo, owner 2026-11-29), Văn phòng là link `tel:`; chữ số tabular, hover không motion ([PRODUCT](../../../PRODUCT.md)); địa chỉ là link mở place trên Google Maps (tab mới) ở cả VI và EN; ba icon
-Facebook, TikTok, YouTube lấy link từ `contact.json`; kênh chưa có URL thì `role="link"`, `aria-disabled="true"`, `tabindex="-1"`, không `href` (TikTok có link từ 2026-11-29). Viền trên tràn mép, không viền dưới. CTA ẩn khi footer lọt vào
-viewport (404) nên footer không chừa làn nút: đệm dọc rộng, bốn cột giãn đều giữa hai biên `gutter`: địa chỉ (cùng cỡ chữ hai số), Hotline, Văn phòng, mạng xã hội xếp ngang (751-1023px Văn phòng xếp dưới Hotline); kéo chuột bôi đen copy được số và địa chỉ. Khoảng trên là `--footer-top-gap`; gọn từ 750px trở xuống ([CTA giữa viewport](advertising-cta-center-parallax.md)).
+Facebook, TikTok, YouTube lấy link từ `contact.json`; kênh chưa có URL thì `role="link"`, `aria-disabled="true"`, `tabindex="-1"`, không `href` (TikTok có link từ 2026-11-29, Facebook từ 2026-12-26). Viền trên tràn mép, không viền dưới. CTA ẩn khi footer lọt vào
+viewport (404) nên footer không chừa làn nút: đệm dọc rộng, bốn cột giãn đều giữa hai biên `gutter`: địa chỉ (cùng cỡ chữ hai số), Hotline, Văn phòng, mạng xã hội xếp ngang (751-1023px Văn phòng xếp dưới Hotline); kéo chuột bôi đen copy được số và địa chỉ. Khoảng trên là `--footer-top-gap`, trừ trang có [khu cuối](#r14-khu-cuối-trang): khu đó nối liền tới footer; gọn từ 750px trở xuống ([CTA giữa viewport](advertising-cta-center-parallax.md)).
 
 ```gherkin
 Given trang chủ 1440px dài nhiều màn hình
@@ -284,16 +301,64 @@ When tải /, mở menu, chọn Residential
 Then không có veil hay timeline menu, scroll native, trang Residential hiện đầy đủ
 ```
 
+### R14. Khu cuối trang
+
+Owner 2026-12-25: "khi kéo xuống cưới trang thì navbar luôn expand hả? (mọi trang trên public site) https://espaciohomedesign.com/ làm như vậy vì họ thiết kế phần
+này như 1 khu vực riêng, các ui liền và ko có thành phần ui nào bị clip => bạn hãy thiết lại để trang mình như thế (mọi thiết bị, trên các thiết bị cảm ứng vẫn giữ rule
+luôn hiện navbar)".
+
+Cuộn hết trang thì màn cuối là một khu riêng: từ đáy navbar tới footer chỉ có lời mời liên hệ của trang (trang Bảo mật: mục cuối của trang), nội dung phía trên đã trôi hẳn, không gì bị navbar cắt
+ngang. Lời mời mang `data-page-end`, mỗi trang tối đa một:
+
+| Trang | Lời mời |
+| --- | --- |
+| Trang chủ, Tin tức (danh sách, nhóm), bài viết | `.site-invitation.plan-cta`: mặt bằng, chung một markup ([News R6](news.md#r6-lời-mời-cuối-trang)) |
+| Nhà ở, Kinh doanh, Giới thiệu | `.detail-cta#tu-van`: ảnh là nền của chính lời mời, hiện trọn, cách navbar và footer mỗi phía một `--gutter` |
+| Chi tiết công trình | `.blk-contact.plan-cta` khi là khối cuối: cùng mặt bằng, mỗi trang giữ câu riêng, nút "Nhắn Zalo" |
+| Sản phẩm quảng cáo, trang nhóm, sản phẩm, chi tiết card, Công trình và trang lọc | Không có khu riêng (owner 2026-12-26: "các batch skeleton giữ như public site truongthinhads.vn hiện tại"): kết bằng lô skeleton và CTA lưới ([CTA giữa viewport](advertising-cta-center-parallax.md)) |
+| Bảo mật | Mục cuối "Quyền của anh chị", tiêu đề và đoạn là một nhóm; không thêm lời mời ([privacy R2](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)) |
+| 404 | Không có: vừa đúng một màn |
+
+Chiều cao định nghĩa một chỗ, rule `[data-page-end]` trong `style.css`: `--page-end-room` = `100svh` trừ navbar thu gọn (`--header-collapsed-height`) trừ footer
+(`--footer-height`, `motion.js` đo khi layout đổi vì footer cao theo chữ). Khoảng trên của khu là `--section-gap` cộng navbar thu gọn: nội dung phía trên rời màn hình khi trang còn
+đúng một `--section-gap`, đó là lúc header PC trượt vào (R3). `motion.js` đo mốc đó khi layout đổi, không đo mỗi khung hình. Lời mời canh giữa khu theo chiều dọc. Màn thấp: chữ và khoảng cách của lời mời nhỏ lại (`svh`, nút sát hơn khi cao tới 640px) để vẫn vừa một màn; lời mời vẫn cao hơn thì khu cao theo chữ, phần đầu
+nằm dưới navbar và cuộn lên là thấy đủ.
+
+Luật chung (owner 2026-12-26: "2 gap này phải bằng nhau, đó là luật chung"): khoảng từ navbar tới khu cuối bằng khoảng từ khu cuối tới footer. Trang đang ở tận cuối mà cửa sổ đổi
+chiều cao (thanh công cụ trình duyệt, kéo cửa sổ) thì vẫn ở tận cuối: Locomotive tính lại giới hạn cuộn theo chiều cao mới (`requestLayoutUpdate`); trước đó trang trôi quá hoặc hụt đúng phần chênh nên hai khoảng lệch nhau.
+
+Mặt bằng `.plan-cta` (owner 2026-12-26 chọn mẫu C: "opt c nhìn 'wow', nhưng cần tút lại để chỉn chu hơn"): khu cuối là một bản vẽ mặt bằng, câu mời nằm trong phòng lớn, nút Zalo là căn phòng tô đặc màu
+`ink`, cả phòng bấm được. Tường, các cửa, cầu thang và lối đi chấm từ cửa ngoài vào phòng Zalo là trang trí (`aria-hidden`), vẽ bằng CSS và một `svg`, không thêm ảnh. Markup có một chỗ (`PLAN_CTA` trong
+`scripts/site/blocks.mjs`). Cỡ chữ, cửa, lề theo `--page-end-room` nên màn thấp vẫn đủ bản vẽ.
+Chuyển động ở [motion](../../../design-system/motion.md#shell). Khối `contact-quick` giữa bài viết không đổi.
+
+Cửa và màn hẹp (owner 2026-12-26: "kiểu có motion càng tốt, có nhiều loại cửa", "đối với các kiểu màng hình quá hẹp, quá nhỏ -> ko cẩn bản vẻ dạng C"):
+- Vai (owner 2026-12-26: "các dòng CTA phải nổi hơn", "các thứ khác là sân khấu, các dòng CTA là người biểu diễn"): câu mời và nút Zalo là nhân vật chính, chữ lớn, đậm, màu `ink`; tường, cửa, cầu thang là sân khấu, màu xám (`rule` và `ink` pha 38%). Lối đi chấm giữ màu `ink` vì nối câu mời với nút.
+- Sáu cửa, đặt theo công năng và tránh vùng chữ: mặt tiền (cạnh dưới) có cửa đi hai cánh và cửa sổ lùa; cửa lùa mở ra sân sau ở cạnh trên, lệch phải; cửa xếp vào sảnh cầu thang; cửa sổ mở quay cho sảnh ở tường phải; cửa đi một cánh vào phòng Zalo. Tường trái để trống sau câu mời. Rê chuột vào cửa nào thì cửa đó đóng lại.
+- Chuyển động chạy một lần (owner 2026-12-26: "tút lại phần motion bản vẻ mặt bằng cho CTA"). Câu mời vào trước, từng dòng trồi lên, ngay khi thấy 60% câu. Khi nửa phòng Zalo đã vào màn: tường vẽ ra từ cửa chính theo hai phía rồi khép góc; cửa chính mở, lối đi chấm đi vào, đi tới đâu cửa ở đó mở; tới cửa phòng Zalo thì mực tràn đầy phòng. Nút bấm được, chữ trên nút đọc được từ đầu. Chấm chỉ chạy tiếp khi trỏ hoặc focus nút Zalo. Giảm chuyển động: hiện đủ ngay. Trình duyệt không có `@property`: cửa đổi trạng thái ngay, còn lại như trên.
+- Rộng tới 750px hoặc cao tới 640px: không có bản vẽ, chỉ còn câu mời và khối Zalo tô đặc.
+
+```gherkin
+Given trang Nhà ở hoặc Tin tức ở 1440×900 với chuột, đã cuộn hết trang
+When cửa sổ thấp đi 40px rồi cao lại
+Then khoảng navbar tới khu cuối và khoảng khu cuối tới footer vẫn bằng nhau
+
+Given trang chủ, Nhà ở, Kinh doanh, Giới thiệu, Tin tức, một bài viết, Bảo mật hoặc một công trình, ở 390×844, 768×1024 cảm ứng hoặc 1440×900
+When cuộn hết trang
+Then dưới navbar không còn ảnh, chữ hay thẻ nào của phần phía trên, lời mời hiện trọn giữa navbar và footer
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | DOM hook | `[data-site-header]`, `.route-veil`, `#site-menu`, `[data-menu-open]`, `[data-menu-close]` | Bắt buộc để `motion.js` chạy |
+| DOM hook | `[data-page-end]` | Lời mời cuối trang, mỗi trang tối đa một (R3, R14) |
 | DOM hook | `[data-header-tone="ink"]`, `[data-language-option]`, `data-en`, `data-vi`, `data-route-locale` | Trang khai báo tone (R2), đổi ngôn ngữ (R5) |
 | Class | `route-enter`, `motion-fallback`, `motion-enabled`, `motion-ready`, `menu-open`, `is-transitioning` | Trạng thái shell trên `html`, `body` |
 | Hàm public | `window.TruongThinhMotion` (`getLogicalScroll`, `setLogicalScroll`, `lockLogicalScroll`, `unlockLogicalScroll`, `getViewportMetrics`); `window.__ttMotionBoot` (`claim`, `release`, `fail`, `fallback`) | Advertising runtime, test; head script (R7) |
 | Event, storage | Phát `site:scroll`, `site:menu-closed`, `languagechange`, nghe `site:layout`; `localStorage['tt-lang']`, `sessionStorage['tt-locale-scroll:<path><search>']` | Module trang đồng bộ shell; ngôn ngữ, cuộn fallback |
-| Token | `--site-layout-viewport-height`, `--header-row-height`, `--gutter`, `--footer-top-gap`; thời lượng và đường cong `--dur-*`, `--ease`, `--ease-*` ([bảng](../../../design-system/motion.md#token-motion)) | Layout shell; motion CSS |
+| Token | `--site-layout-viewport-height`, `--header-row-height`, `--header-collapsed-height`, `--gutter`, `--footer-top-gap`; thời lượng và đường cong `--dur-*`, `--ease`, `--ease-*` ([bảng](../../../design-system/motion.md#token-motion)) | Layout shell; motion CSS |
 | Phụ thuộc | `window.TruongThinhDetail`, `window.TruongThinhMasonry` | Mount trang, adapter Advertising (spec trang) |
 | Hàm build | `renderDataParts`, `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) | `renderDataParts` thay mốc dữ liệu bằng generator: `gallery:` (`galleries.json`), `portal-cards:` (`portal-cards.json`), `blocks:<trang>` (`<trang>.json` qua `renderBlocks`, hiện là [trang privacy](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)); rồi `renderShell` thay mốc `shell:` bằng partial (R1) |
 
@@ -313,7 +378,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | --- | --- |
 | R1 | `pnpm qa:static`; khối media không bôi đen: `TT_E2E_STATIC_ONLY` (soft); `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
 | R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `header-reel.e2e.mjs` (đổi hướng nhanh vẫn về đúng trạng thái, không sót lớp quét, bấm được giữa lượt, nền không chớp khi mở ra), `soft/header-reel.e2e.mjs` (bản sao khớp header thật, đổi hướng không nhảy, không lật), `shared-header-single-line.e2e.mjs` |
-| R3 | `shared-header-bottom-p7-1.e2e.mjs` (header trên màn ở đáy và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
+| R3 | `shared-header-detail-scroll.e2e.mjs` (trang chủ, Nhà ở, Giới thiệu: thu nhỏ khi cuộn 30px, đứng yên, khuất cùng cạnh dưới hình; Tin tức và chi tiết Advertising: lệch cùng trang; chuột ở mép trên), `shared-header-bottom-p7-1.e2e.mjs` (còn khuất ngay trước cuối trang, hiện ở cuối và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
 | R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; đóng menu thì trang dùng được ngay, mở lại giữa lúc đóng; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
@@ -324,9 +389,12 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |
 | R12 | `mobile-layout-parity.e2e.mjs --scope matrix` (22 × 5 × 2 cỡ chữ × 3 engine = 660 ca) |
 | R13 | `TT_E2E_REDUCED_ONLY`, `cross-browser.smoke.spec.cjs`; `reduced-motion-live.e2e.mjs` (đổi reduced motion khi trang đang mở thì dừng hoặc chạy lại, không reload) |
+| R14 | `shared-header-bottom-p7-1.e2e.mjs` (8 trang × điện thoại, tablet, PC: màn cuối không còn nội dung phía trên, navbar không che lời mời; hai khoảng bằng nhau khi đổi chiều cao), `contact-menu.test.mjs`, `cta-last.test.mjs` (mặt bằng ở khối cuối, một markup), `footer-consistency.e2e.mjs` (soft: khoảng trên footer) |
 
 ## Gate còn mở
 
+- R14 trên điện thoại thật: khu cuối tính theo `svh`; khi thanh địa chỉ ẩn, vùng nhìn thấy cao hơn nên khoảng dưới navbar rộng thêm đúng phần đó. Chưa đo fps kính lưới trên A04s
+  sau khi đổi. Máy PC.
 - `TT_E2E_BRAND_LOCKUP_ONLY` ở `manual`: runner WSL lệch mép phải hai dòng chữ Việt quá dung sai 0.5px do môi trường
   render; chạy tay khi đổi lockup.
 - Scrollbar: owner đã nghiệm thu visual desktop; thiếu iPhone thật, Firefox headful, kéo, thả,

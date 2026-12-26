@@ -82,9 +82,15 @@ export const renderBlockPage = (kind, template, page, ctx) => {
       ['class="detail-page"', 'class="detail-page is-project-detail"', "body project detail"],
     ] : []),
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${kind === "news" ? articleHead(page) : ""}${renderBlocks(page, ctx)}\n      </main>`, "main"],
-    ...(kind === "news" ? [[' aria-current="page"', "", "menu current page"]] : []),
+    ...(kind === "news" ? NEWS_MENU_MARK : []),
   ].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), template);
 };
+// A News page is built from the About page: the menu mark moves to News.
+const NEWS_MENU_MARK = [
+  [' aria-current="page"', "", "menu current page"],
+  // The first News link: the group title, or the item in a CMS copy of the menu from before 2026-12-26.
+  [/(class="menu-nav"[\s\S]*?href="\/news\/")/, '$1 aria-current="page"', "menu news"],
+];
 export const renderProjectPage = (template, project, ctx) => renderBlockPage("projects", template, project, ctx);
 
 // News list page (news R2): newest first, 12 posts per page. The filter row is "Tất cả" plus each group that has posts (owner
@@ -93,8 +99,9 @@ export const renderProjectPage = (template, project, ctx) => renderBlockPage("pr
 const NEWS_PAGE_SIZE = 12;
 // Reserved first path segments under /news/ in both locales.
 const NEWS_GROUP_SLUGS = Object.keys(NEWS_GROUPS).flatMap((group) => [group, GROUP_SLUG_EN[group]]);
+export const newestFirst = (news) => news.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
 const newsLists = (news) => {
-  const sorted = news.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
+  const sorted = newestFirst(news);
   const lists = [
     { posts: sorted },
     ...Object.keys(NEWS_GROUPS).map((group) => ({ group, posts: sorted.filter((post) => post.group === group) })).filter((list) => list.posts.length),
@@ -182,8 +189,8 @@ const renderListFrame = (template, { paths, title, kicker, h1, description, name
     descriptionPatch(description),
     ['data-barba-namespace="about"', `data-barba-namespace="${namespace}"`, "namespace"],
     ...languageLinks("/about/", paths.vi, `/en${paths.en}`),
-    // Drop the menu's aria-current before inserting the page body, because the pagination bar also uses aria-current="page".
-    [' aria-current="page"', "", "menu current page"],
+    // Before inserting the page body, because the pagination bar also uses aria-current="page".
+    ...NEWS_MENU_MARK,
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${main}\n      </main>`, "main"],
   ].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), template);
 };

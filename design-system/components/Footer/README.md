@@ -1,18 +1,20 @@
 # Footer
 
-Nguồn: CSS `.site-footer`, `.site-invitation`; spec [Shell](../../../docs/designs/site/site-shell.md).
+Nguồn: CSS `.site-footer`, `.plan-cta`; spec [Shell](../../../docs/designs/site/site-shell.md).
 
-Cuối mọi trang: lưới thông tin liên hệ `footer.site-footer`. Trang chủ thêm
-lời mời liên hệ và câu tuyên bố display `div.site-invitation` ngay trên footer;
-Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã mời.
+Cuối mọi trang: lưới thông tin liên hệ `footer.site-footer`. Trang chủ, Tin tức và trang bài viết thêm
+lời mời liên hệ `div.site-invitation.plan-cta` ngay trên footer (trang công trình: khối `contact-quick` cuối, cùng dạng);
+Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã mời. Lời mời là
+[khu cuối trang](../../../docs/designs/site/site-shell.md#r14-khu-cuối-trang): lấp đúng phần màn hình giữa navbar và footer,
+là một bản vẽ mặt bằng (owner 2026-12-26).
 
 ## Cấu trúc
 
-- Lời mời: link chữ hoa 700, viền dưới 1px, cao tối thiểu 44px.
+- Lời mời: câu mời và nút Zalo là nhân vật chính, bản vẽ là sân khấu (owner 2026-12-26). Câu mời nét 600 màu `ink`, dòng hai nghiêng, cỡ `min(5.7vw, 8rem, 14% chiều cao khu)`.
+  Phòng Zalo nền `ink`, chữ `white` nét 600, là link; icon Zalo trên trái, mũi tên trên phải, nhãn chữ hoa dưới trái. Tường ngoài `--plan-wall` 8px màu `rule`, cách navbar, footer và hai biên một `gutter`;
+  cửa sổ, cầu thang, cửa nét 1 tới 1,5px màu `ink` pha 38%; lối đi chấm tròn màu `ink`. Màn hẹp hoặc thấp không có bản vẽ. Rê chuột hoặc focus: mũi tên nhích chéo.
 - Footer cách nội dung trên `footer-top-gap`, padding ngang `gutter`, nền
-  `white`. Trang Advertising lúc duyệt dùng `0` vì batch skeleton lấp chỗ đó.
-- Tuyên bố: font 600, `clamp(2.8rem, 4.5vw, 5.4rem)`, tracking và
-  word-spacing display.
+  `white`. Trang có khu cuối thì khu đó nối liền tới footer (`.detail-cta` có ảnh cách footer một `gutter`).
 - Không logo (header đã có), không dòng bản quyền. Viền trên `line` tràn ra
   mép trang, không viền dưới.
 - Đệm dọc `clamp(40px, 3.5vw, 64px)`, lề hai bên `gutter`; không chừa làn
@@ -49,7 +51,7 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
   là link mở place trên Google Maps ở tab mới; bôi đen copy được như hai số (click sau khi bôi đen không mở Maps).
 - Ba icon mạng xã hội tròn 38px (glyph trắng trong đĩa `ink`) cách nhau 16px, xếp ngang, theo thứ tự Facebook (chữ f), TikTok,
   YouTube (Remix Icon 4.6.0); link lấy từ `contact.json`
-  (TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
+  (Facebook, TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
 
 ## Footer gọn
 

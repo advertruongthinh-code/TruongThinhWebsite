@@ -50,7 +50,8 @@ mở full menu. Markup ở mọi trang (`<header class="site-header">`), style �
 | `is-collapsed` | `scrollY > 100` | Nền `white`, viền dưới 1px `#d3d3d3`, chữ `#2f2f2f` |
 | `is-brand-color` | Sticky hoặc nền trắng | Mark CMYK ([state machine](../../brand.md#state-machine-màu)) |
 | `is-hidden` | Cuộn xuống giữa trang | `translateY(-100%)`; `:focus-within` luôn hiện |
-| `is-scroll-away` | Trang chi tiết Advertising có chuột, header đang trôi theo trang | `translateY(-scrollY)` inline, không transition |
+| `is-scroll-away` | Máy có chuột, header đang trôi theo trang hoặc theo hình | `translateY` inline, không transition |
+| `is-gliding` | Chuột hoặc focus vừa gọi header ra hay thả về | Mở lại transition `1s` tới khi trượt xong |
 
 Timing collapse, ẩn/hiện ở [Motion](../../motion.md#shell). Collapse: nền trắng quét theo mép nghiêng từ logo ra và thu về logo trong
 `0.24s` tới `0.45s` theo tốc độ cuộn, màu đổi đúng tại mép (lớp `.header-reel`, chỉ có trong lúc chạy); lúc nghỉ nền là `.is-surface` vẽ ở `::before`

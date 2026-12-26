@@ -44,7 +44,6 @@ Không đổi font.
 | `hero-line` | Tiêu đề hero mọi trang | `min(7rem, bề rộng khung / 12,5)`, chữ hoa 500 xen 700, 1.4 ([Hero](components/Hero/README.md)) |
 | `cta-title` | Tiêu đề "Giữ nghề", CTA trang con | `clamp(3.2rem, 6vw, 7rem)`, 600, 0.98 |
 | `section-heading` | Tiêu đề khối trang con, About | `clamp(3rem, 5.8vw, 6.8rem)`, 600, 1.1 |
-| `footer-statement` | Câu tuyên bố trên footer | `clamp(2.8rem, 4.5vw, 5.4rem)`, 600 |
 | `portal-*` | Kicker, title, tagline portal | `min(4rem, 12cqw)` 600; kicker, tagline 700 |
 | `gallery-title` | Tiêu đề [Gallery ngang](components/Gallery/README.md) | `clamp(2.5rem, 4.45vw, 4rem)`, 300, 1.1, phần cuối nghiêng |
 | `menu-title` | Nhóm link trong full menu | 1.8rem, 600, title dài wrap |

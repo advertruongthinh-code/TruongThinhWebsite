@@ -7,7 +7,7 @@ import { previewContext, renderPreview, unsafeFields, viewData } from "../../src
 import { KINDS } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { siteRoot } from "../../scripts/site/lib.mjs";
-import { contact, readPageSource } from "../../scripts/site/sync-site-menu.mjs";
+import { contact, readFrameSource } from "../../scripts/site/sync-site-menu.mjs";
 import { seed } from "./seed.mjs";
 
 const PAYLOAD = '"><img src=x onerror=PWN>';
@@ -32,7 +32,7 @@ test("no string of a draft reaches the preview HTML as markup", async () => {
         try {
           const view = await viewData(type, draft, ctx.mediaById);
           if (unsafeFields(view).length || (await shapeErrors(type, view, { id: page.id, mediaById: ctx.mediaById })).length) continue; // the editor keeps the old preview
-          const frame = readPageSource(`${KINDS[kind].frame(view)}/index.html`);
+          const frame = readFrameSource(KINDS[kind].frame(view));
           html = renderPreview(type, frame, view, previewContext(content, contact, type, view), { finish });
         } catch {
           continue; // the build cannot render it at all: nothing reaches the iframe

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { GROUP_SLUG_EN } from "../../scripts/site/lib-pure.mjs";
-import { SECTORS, renderBlockPage, renderHomeNews, renderProjectPage } from "../../scripts/site/block-pages.mjs";
+import { SECTORS, newestFirst, renderBlockPage, renderHomeNews, renderProjectPage } from "../../scripts/site/block-pages.mjs";
 
 const siteRoot = fileURLToPath(new URL("../../src/site/", import.meta.url));
 const templateOf = (sector) => readPageSource(`${sector}/index.html`);
@@ -113,11 +113,15 @@ test("home News strip: every post of the home set, newest first, each with group
   assert.ok(!html.includes(" hidden"), "the build hides nothing with display: none");
 });
 
-test("every page links to News from the hamburger menu only", () => {
+test("every page links to News from the hamburger menu only: title, all news and the three newest posts", () => {
+  const newest = newestFirst(news).slice(0, 3).map(({ slugVi }) => slugVi);
   for (const file of ["index.html", "about/index.html", "residential/index.html", "commercial/index.html", "advertising-products/index.html", "404.html"]) {
     const html = readPageSource(file);
-    assert.equal((html.match(/href="\/news\/"/g) ?? []).length, 1, file);
-    assert.match(html, /<a class="menu-option" href="\/news\/" data-en="News">Tin tức<\/a>/, file);
+    assert.equal((html.match(/href="\/news\/"/g) ?? []).length, 2, file);
+    const group = html.match(/<a class="menu-group__title" href="\/news\/"[\s\S]*?<\/div>/)[0];
+    assert.match(group, /<a class="menu-option" href="\/news\/" data-en="All news"[^>]*>Tất cả tin tức<\/a>/, file);
+    // Owner 2026-12-26: the box lists the newest posts, so a new post shows here without an edit to menu.json.
+    assert.deepEqual([...group.matchAll(/href="\/news\/([^/"]+)\/"/g)].map(([, slug]) => slug), newest, file);
   }
 });
 

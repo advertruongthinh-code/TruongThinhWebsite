@@ -52,7 +52,7 @@ test("fillContact writes href, label span and aria; leaves aria of a labelled bu
 test("a channel's text goes in its strong or in the link; an empty channel renders the disabled form and a filled one enables it", () => {
   const html = '<a class="f" href="#" data-channel="hotline" draggable="false"><svg></svg><span>Hotline</span> <strong>0</strong></a><a href="#" data-channel="office">0</a>'
     + '<a class="s" data-channel="facebook" role="link" aria-disabled="true" tabindex="-1" aria-label="Facebook">F</a>';
-  const out = fillContact(html, contact);
+  const out = fillContact(html, copy({ channels: { ...contact.channels, facebook: { href: "" } } }));
   assert.match(out, /<a class="f" href="tel:\+84949131050" data-channel="hotline" draggable="false"><svg><\/svg><span>Hotline<\/span> <strong>\+84 949 131 050<\/strong><\/a>/);
   assert.match(out, /<a href="tel:\+842753813753" data-channel="office">\+84 275 381 3753<\/a>/);
   assert.match(out, /<a class="s" data-channel="facebook" role="link" aria-disabled="true" tabindex="-1" aria-label="Facebook">F<\/a>/, "an empty channel keeps the disabled link as is");
@@ -75,10 +75,17 @@ test("fillContact stops on an unknown cta key and on a link left as #", () => {
 });
 
 test("the contact-quick block reads its button from ctx.contact, disabled when the channel is empty", () => {
-  const page = { blocks: [{ id: "c", type: "contact-quick", title: { vi: "Tư vấn", en: "Talk" } }] };
+  const block = { id: "c", type: "contact-quick", title: { vi: "Tư vấn", en: "Talk" } };
+  const page = { blocks: [block, { id: "p", type: "paragraph", text: { vi: "Đoạn", en: "Text" } }] };
   assert.match(renderBlocks(page, { contact }), /<a class="blk-contact__zalo" href="https:\/\/zalo.me\/0949131050" target="_blank" rel="noopener" data-en="Chat on Zalo">Nhắn Zalo<\/a>/);
   const off = copy({ channels: { ...contact.channels, zalo: { href: "" } }, cta: { ...contact.cta, "contact-quick": { vi: "Gọi", en: "Call", channel: "zalo" } } });
   assert.match(renderBlocks(page, { contact: off }), /<a class="blk-contact__zalo" role="link" aria-disabled="true" tabindex="-1" data-en="Call">Gọi<\/a>/);
+  // As the last block it is the floor-plan page end (site-shell R14, owner 2026-12-26): same sentence, channel and label.
+  const end = renderBlocks({ blocks: [block] }, { contact });
+  assert.match(end, /<section class="blk blk-contact plan-cta[^>]*data-page-end/);
+  assert.match(end, /<h2 class="plan-cta__title"[^>]*>Tư vấn<\/h2>/);
+  assert.match(end, /<a class="plan-cta__room" href="https:\/\/zalo.me\/0949131050"[\s\S]*Nhắn Zalo[\s\S]*<\/a>/);
+  assert.match(renderBlocks({ blocks: [block] }, { contact: off }), /<a class="plan-cta__room" role="link" aria-disabled="true" tabindex="-1"/);
 });
 
 test("contact contract: six channels, fixed cta keys, safe href; a button on an empty channel is missing", async () => {
@@ -111,7 +118,7 @@ test("menu: 5 or 7 groups is a shape error (400); a link to a trashed project is
 
 test("menu render: navbar is the first four groups; items resolve links, take the project title, drop a gone project, keep disabled channels", () => {
   const project = { id: "p", slugVi: "nha-p", slugEn: "house-p", title: { vi: "Nhà P", en: "House P" } };
-  const ctx = { projects: new Map([["p", project]]), news: new Map(), clusters: [], projectTypes: [], contact: copy({ channels: { ...contact.channels, tiktok: { href: "https://tiktok.com/@tt" } } }) };
+  const ctx = { projects: new Map([["p", project]]), news: new Map(), clusters: [], projectTypes: [], contact: copy({ channels: { ...contact.channels, facebook: { href: "" }, tiktok: { href: "https://tiktok.com/@tt" } } }) };
   const test = { groups: [
     { title: { vi: "Một", en: "One" }, aria: { vi: "Nhóm một", en: "Group one" }, link: "page:residential", items: [{ link: "page:project/p" }, { link: "page:project/gone" }] },
     { title: { vi: "Hai", en: "Two" }, link: "page:commercial", items: [] },

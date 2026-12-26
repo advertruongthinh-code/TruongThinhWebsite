@@ -10,7 +10,7 @@ import { headInlineSource } from "./head-inline-source.mjs";
 import { ADVERTISING_CARDS, ADVERTISING_CATEGORIES, ADVERTISING_LEGACY_CATEGORIES, ADVERTISING_PAGES, ADVERTISING_PRODUCT_CHIPS, ADVERTISING_ROOT_PAGE, buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
 import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxonomy.mjs";
 import "./sync-brand-lockup.mjs";
-import { MENU_PAGES, contact, readPageSource } from "./sync-site-menu.mjs";
+import { MENU_PAGES, contact, readFrameSource, readPageSource } from "./sync-site-menu.mjs";
 import { nonPublicSourceAssets } from "./non-public-source-assets.mjs";
 import { accessLoginLogo } from "./access-login-logo.mjs";
 import { expandHero, validateHeroSlides } from "./hero-slides.mjs";
@@ -378,11 +378,11 @@ const frameTemplates = new Map();
 for (const [kind, pages] of Object.entries(blockContent)) {
   for (const page of pages) {
     const frame = KINDS[kind].frame(page);
-    if (!frameTemplates.has(frame)) frameTemplates.set(frame, readPageSource(`${frame}/index.html`));
+    if (!frameTemplates.has(frame)) frameTemplates.set(frame, readFrameSource(frame));
     await emit(path.join(outputRoot, pageSource(kind, page)), renderBlockPage(kind, frameTemplates.get(frame), page, blockContext));
   }
 }
-if (!frameTemplates.has("about")) frameTemplates.set("about", readPageSource("about/index.html"));
+if (!frameTemplates.has("about")) frameTemplates.set("about", readFrameSource("about"));
 for (const listPage of ["vi", "en"].flatMap((locale) => newsListPages(blockContent.news, locale))) {
   await emit(path.join(outputRoot, newsListSource(listPage)), renderNewsListPage(frameTemplates.get("about"), listPage));
 }

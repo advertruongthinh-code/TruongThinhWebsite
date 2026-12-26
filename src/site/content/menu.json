@@ -48,19 +48,17 @@
       ]
     },
     {
-      "title": { "vi": "Về chúng tôi", "en": "About us" },
-      "link": "page:about",
+      "title": { "vi": "Tin tức", "en": "News" },
+      "link": "page:news",
       "items": [
-        { "label": { "vi": "Di sản", "en": "Heritage" }, "link": "page:about/heritage" },
-        { "label": { "vi": "Cách làm", "en": "How we work" }, "link": "page:about/process" },
-        { "label": { "vi": "Cam kết", "en": "Commitment" }, "link": "page:about/commitment" },
-        { "label": { "vi": "Tin tức", "en": "News" }, "link": "page:news" }
+        { "label": { "vi": "Tất cả tin tức", "en": "All news" }, "link": "page:news" }
       ]
     },
     {
       "title": { "vi": "Liên hệ", "en": "Contact" },
       "link": "page:about/contact",
       "items": [
+        { "label": { "vi": "Về chúng tôi", "en": "About us" }, "link": "page:about" },
         { "label": { "vi": "Facebook", "en": "Facebook" }, "link": "contact:facebook" },
         { "label": { "vi": "TikTok", "en": "TikTok" }, "link": "contact:tiktok" },
         { "label": { "vi": "YouTube", "en": "YouTube" }, "link": "contact:youtube" }

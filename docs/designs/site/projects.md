@@ -12,7 +12,7 @@ tests:
   - tests/site/block-pages.test.mjs
   - tests/site/block-pages.e2e.mjs
   - tests/site/project-hero-motion.e2e.mjs
-updated: 2026-11-29
+updated: 2026-12-25
 ---
 
 # Công trình nhà ở và kinh doanh
@@ -149,7 +149,7 @@ Sáu trang có trước CMS mà chuỗi khác bảng (`can-ho-go-soi`, `nha-gien
 như Espacio `-layout-parrafo -layout-right`). Trang 6 ảnh xen kẽ theo thứ tự chữ cái: trang chẵn `media-carousel`, `facts-grid`,
 `media-text`, `paragraph`, `media-single` rộng; trang lẻ `facts-grid`, `media-text`, `paragraph`, `media-single` 2/3 trái,
 `media-carousel` cuối. Hai nhà phố thêm `image-pair` và hai `image-single`; Japandi dùng 10 ảnh thật (owner duyệt), ảnh tủ giày dọc thành `image-text`, chữ khớp ảnh (tường vuông, chỉ đồ gỗ bo). Homestay nhà gỗ ven sông dùng 8 ảnh thật 16:9 bộ E (owner 2026-11-15, chưa phóng to): hero cắt giữa thành 3:2, card dùng 16:9 nguyên khung, thêm một cặp `paragraph`, `image-pair` (bàn ăn, bếp) so với hàng 6-7. Tiệm bánh ngọt dùng 7 ảnh thật (owner duyệt bộ v11 2026-11-15, 3 ngang 4 dọc): hero ngang, `gallery-carousel` 3 ảnh dọc, `image-text` ảnh dọc, hai cặp `paragraph`, `image-single` (rộng, 2/3 trái); card và cover dùng ảnh dọc. Bốn trang
-có ảnh riêng giữ chuỗi riêng theo ảnh. Mọi trang kết thúc bằng đoạn xưởng, câu kết, `project-slider`, `cta-arrow`, `contact-quick`: khối CTA Zalo luôn cuối, ngay trên footer (owner 2026-11-22), `content-contract` chặn dữ liệu sai thứ tự.
+có ảnh riêng giữ chuỗi riêng theo ảnh. Mọi trang kết thúc bằng đoạn xưởng, câu kết, `project-slider`, `cta-arrow`, `contact-quick`: khối CTA Zalo luôn cuối, ngay trên footer (owner 2026-11-22), là [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (owner 2026-12-25), `content-contract` chặn dữ liệu sai thứ tự.
 
 ```gherkin
 Given bản nháp công trình mới có ảnh AI tạo chưa qua gate

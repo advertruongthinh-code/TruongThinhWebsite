@@ -75,8 +75,10 @@ const scan = () => {
 const browser = await chromium.launch();
 const failures = [];
 try {
-  const page = await browser.newPage({ reducedMotion: "reduce" });
-  for (const width of widths) {
+  const page = await browser.newPage();
+  // Both motion modes: with motion SplitText puts each word in an inline-block, and a line may break beside one in spite of the no-break space.
+  for (const reducedMotion of ["reduce", "no-preference"]) for (const width of widths) {
+    await page.emulateMedia({ reducedMotion });
     await page.setViewportSize({ width, height: 900 });
     for (const route of routes) {
       await page.goto(origin + route, { waitUntil: "load" });
@@ -96,4 +98,4 @@ try {
   await browser.close();
 }
 assert.deepEqual(failures, [], failures.join("\n"));
-console.log(`orphan-words: PASS (${routes.length} routes x ${widths.length} widths)`);
+console.log(`orphan-words: PASS (${routes.length} routes x ${widths.length} widths x 2 motion modes)`);

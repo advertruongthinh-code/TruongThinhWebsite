@@ -913,6 +913,11 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     // Opened and closed again without a pick, it still is.
     await page.click(".search-bar__more");
     await page.waitForFunction(() => document.querySelector(".search-bar__chiprow").scrollLeft === 0, null, { timeout: 3000 });
+    // Under the open lines the row stays at its start: a new width once sent it back to the pressed chip, which a slow machine showed too.
+    await page.evaluate(() => { const row = document.querySelector(".search-bar__chiprow"); row.style.maxWidth = `${row.clientWidth - 8}px`; });
+    await quietFor(page, 500);
+    assert.equal(await page.evaluate(() => document.querySelector(".search-bar__chiprow").scrollLeft), 0, "the row stays at its start under the open panel");
+    await page.evaluate(() => { document.querySelector(".search-bar__chiprow").style.maxWidth = ""; });
     await page.click(".search-bar__more");
     assert(await inSight(), "the picked chip is in sight after the panel closes");
     // Picking a chip keeps the whole row (owner 2026-11-23).

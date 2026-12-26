@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxonomy.mjs";
-import { PROJECT_TYPES } from "./block-pages.mjs";
+import { PROJECT_TYPES, newestFirst } from "./block-pages.mjs";
 import { contentDirOf, loadBlockContent } from "./content-files.mjs";
 import { escapeHtml, readJsonSync, siteRoot } from "./lib.mjs";
 import { PUBLIC_ORIGIN, ldScript, localized, replaceCounted } from "./lib-pure.mjs";
@@ -42,8 +42,13 @@ const item = ({ label, link }, ctx) => {
   return option({ vi: target.vi, en: target.en, label: label ?? record.title });
 };
 
+// The News group lists its newest posts under its own items (site-shell R4, owner 2026-12-26); 3, so the box is as tall as its neighbours.
+const NEWEST_POSTS = 3;
+const newestPosts = (ctx) => newestFirst([...ctx.news.values()]).slice(0, NEWEST_POSTS).map(({ id }) => ({ link: `page:news/${id}` }));
+
 const group = (number, { title, aria, link, items }, ctx) => {
   const target = resolveLink(link, ctx);
+  const entries = link === "page:news" ? [...items, ...newestPosts(ctx)] : items;
   return [
     '          <div class="menu-group">',
     `            <span class="menu-group__number">${String(number).padStart(2, "0")}</span>`,
@@ -52,7 +57,7 @@ const group = (number, { title, aria, link, items }, ctx) => {
     `              <span data-vi="${escapeHtml(title.vi)}" data-en="${escapeHtml(title.en)}">${escapeHtml(title.vi)}</span>`,
     "            </a>",
     '            <div class="menu-group__links">',
-    ...items.map((entry) => item(entry, ctx)).filter(Boolean).map((markup) => `              ${markup}`),
+    ...entries.map((entry) => item(entry, ctx)).filter(Boolean).map((markup) => `              ${markup}`),
     "            </div>",
     "          </div>",
   ].join("\n");
@@ -99,11 +104,20 @@ export const readPageSource = (relativePath) => {
   const source = fillClientLogos(fillContact(renderShell(renderDataParts(readFileSync(path.join(siteRoot, relativePath), "utf8")), relativePath), contact), clientLogos, relativePath);
   if (!navMarker.test(source)) throw new Error(`${relativePath} is missing <!-- menu-nav -->`);
   if (!desktopMarker.test(source)) throw new Error(`${relativePath} is missing <!-- desktop-nav -->`);
-  // A page's own group title carries a static aria-current; pages built from blocks remove it in block-pages.
+  // A page's own group title, or its menu item (About), carries a static aria-current; pages built from blocks remove it in block-pages.
   const section = relativePath.split("/")[1] ? relativePath.split("/")[0] : null;
-  const current = section ? nav.replace(`class="menu-group__title" href="/${section}/"`, `class="menu-group__title" href="/${section}/" aria-current="page"`) : nav;
+  const current = section ? nav.replace(new RegExp(`class="menu-(?:group__title|option)" href="/${section}/"`), '$& aria-current="page"') : nav;
   const markCurrent = (list) => section ? list.replace(`<li><a href="/${section}/"`, `<li class="selected"><a href="/${section}/" aria-current="page"`) : list;
   return (relativePath === "index.html" ? replaceCounted(source, "</head>", () => `  ${officeLd()}\n  </head>`, "office ld") : source)
     .replace(navMarker, (_match, indent) => `${indent}${current}`)
     .replace(desktopMarker, (_match, indent) => `${indent}${markCurrent(desktop(indent))}`);
+};
+
+// Frame page of the block-built kinds (KINDS in block-pages). Only News uses About, and its pages close with the home page's contact
+// invitation (news R6, owner 2026-12-25).
+export const readFrameSource = (frame) => {
+  const source = readPageSource(`${frame}/index.html`);
+  if (frame !== "about") return source;
+  const invitation = readPageSource("index.html").match(/<div class="site-invitation[\s\S]*?<\/div>/)[0];
+  return replaceCounted(source, "</main>", () => `</main>\n\n      ${invitation}`, "news invitation");
 };

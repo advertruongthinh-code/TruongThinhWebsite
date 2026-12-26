@@ -128,8 +128,9 @@ function attachDiagnostics(page) {
     }
   });
   page.on("requestfailed", (request) => {
-    // Chromium cancels lazy image or video fetches that get replaced (srcset/variant/src change, unmount); not a load error.
-    if (["image", "media"].includes(request.resourceType()) && request.failure()?.errorText === "net::ERR_ABORTED") return;
+    // Chromium cancels lazy image or video fetches that get replaced (srcset/variant/src change, unmount), and module preloads the page
+    // leaves behind when the test opens the next address; not a load error. A module that fails to load reports another error or a status.
+    if (["image", "media", "script", "other"].includes(request.resourceType()) && request.failure()?.errorText === "net::ERR_ABORTED") return;
     if (isStreamedOriginalAbort(request)) return;
     if (isLocalUrl(request.url())) issues.push({ kind: "requestfailed", url: request.url(), error: request.failure()?.errorText || "unknown" });
   });

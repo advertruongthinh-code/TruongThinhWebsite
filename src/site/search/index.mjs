@@ -357,7 +357,8 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     // No button, no way to close: a panel left open when the row stops overflowing closes with it.
     if (more.hidden && isOpen()) setPanel(false);
     if (isOpen()) sizeFrame();
-    showPressed(row);
+    // Open, the row lies at its start over the first line.
+    else showPressed(row);
     fadeRow(row);
   });
   signal?.addEventListener("abort", () => rowObserver.disconnect(), { once: true });
@@ -396,7 +397,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     frame.replaceChildren(panel, row, more);
     if (focused) more.focus({ preventScroll: true });
     setPanel(isOpen() && total > 0);
-    row.scrollLeft = scrollLeft;
+    row.scrollLeft = isOpen() ? 0 : scrollLeft;
     row.addEventListener("scroll", () => fadeRow(row), { passive: true });
     // The row's width follows the bar (the results morph, resize): the button shows while any chip is cut off.
     rowObserver.disconnect();

@@ -106,7 +106,8 @@ try {
     // A JXL original with a threshold for the tier on screen shows a partial copy first, then the whole file, both from the one stream (R2, R10).
     const { steps, threshold } = await page.evaluate(async (pathname) => ({ steps: window.__upgradeSteps,
       threshold: (await (await fetch("/assets/content/jxl-thresholds.json")).json())[pathname.slice(1)] }), heroOriginal);
-    if (heroOriginal.endsWith(".jxl") && threshold) {
+    // The hero turns to its next photo meanwhile; one that fits with its original from the start (above) shows no copies.
+    if (heroOriginal.endsWith(".jxl") && threshold && shown.has(heroOriginal.replace(/\.\w+$/, ""))) {
       assert.ok(steps.length >= 2 && steps.every((kind) => kind === "copy"), `hero shows a partial copy, then the whole copy ${JSON.stringify(steps)}`);
     }
     await page.close();

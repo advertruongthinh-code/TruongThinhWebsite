@@ -26,7 +26,7 @@ tests:
   - tests/site/home-commitments-order.e2e.mjs
   - tests/site/soft/home-fixed-frames.e2e.mjs
   - tests/site/soft/project-strip-whole-cards.e2e.mjs
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Trang chủ
@@ -44,7 +44,7 @@ vệt sáng chờ ảnh thuộc [tải ảnh](media-delivery.md).
 ### R1. Section và nội dung
 
 `main#noi-dung` có một `h1` (hero) và tám section theo bảng; section News và section 2 đến 5 có `h2` `.sr-only`, closer có
-`h2` hiện, marquee dùng `aria-label`. Closer (CTA) luôn là section cuối của `main` (owner 2026-11-22). Sau `main` là lời mời dùng chung với ba trang detail rồi footer
+`h2` hiện, marquee dùng `aria-label`. Closer (CTA) luôn là section cuối của `main` (owner 2026-11-22). Sau `main` là lời mời, dùng chung với [News](news.md#r6-lời-mời-cuối-trang) và là [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (owner 2026-12-25), rồi footer
 ([shell R10](site-shell.md#r10-floating-cta-và-footer)); cột Tone là `data-header-tone` ([shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop)).
 
 Khoảng cách như trang chủ Espacio (owner 2026-12-13, đo lại 390 tới 1440 ngày 2026-12-14): các khối cách nhau 90px, từ 960px 60px, từ 578px 30px (`--section-gap` trên `[data-barba-namespace="home"]`); khung trong một khối (News, portal, cam kết, Trụ sở/Xưởng/Tư vấn) cách nhau 70px, từ 1200px 50px, từ 750px 30px (`--home-item-gap`); thẻ dải công trình cách nhau 70px, 50px, rồi 15px từ 750px.
@@ -56,10 +56,10 @@ Khoảng cách như trang chủ Espacio (owner 2026-12-13, đo lại 390 tới 1
 | 2 | `#dich-vu` | Ba `a.service-portal`: Không gian Nhà ở, Không gian Kinh doanh, Sản phẩm Quảng cáo, mỗi portal một phụ đề | `/residential/`, `/commercial/`, `/advertising-products/` | ink |
 | 3 | `#tay-nghe` | Heritage: bốn hàng "Kinh nghiệm và / sáng tạo là / cam kết trong / Từng sản phẩm" xen bốn ảnh nhỏ | "Xem cách chúng tôi làm" tới `/about/` | ink |
 | 4 | `#nang-luc` | Bốn cam kết (owner 2026-11-16), bốn `article.service-portal` không link, chữ góc dưới trái: tiêu đề Tư vấn, Sản xuất, Chất lượng, Hậu mãi (EN Consultation, Production, Quality, Aftercare), phụ đề hai dòng, nội dung; không số thứ tự; ảnh và chữ phục vụ đều nhà ở, kinh doanh, sản phẩm quảng cáo (owner 2026-11-17) | Không | ink |
-| 5 | `.blk-projects`, rồi `.detail-heading#ghe-tham` + `.detail-places` | Dải công trình dùng chung (R8), PC có chuột từ 1024px thẻ 300 × 420px, gap 70px, so le 180px, dải từ gutter tới mép phải cửa sổ như Espacio (owner 2026-12-15); còn lại 200 × 300px, gap 50px, so le 120px, chỉ thẻ trọn (R8): card link sang trang công trình, dòng "Xem tất cả công trình". Sau đó `h2` một dòng, một kiểu chữ, không eyebrow như "Come and visit our kitchen showrooms" của Espacio: "Gặp chúng tôi tại văn phòng và xưởng" (owner 2026-11-22), ba thẻ như khối showroom trang kitchens của Espacio, không kicker trên thẻ (owner 2026-11-22) (ảnh cao như portal 600 / 500 / 400px, tên in hoa gạch chân khi hover, ảnh phóng khi hover): Trụ sở (địa chỉ, điện thoại), Xưởng (địa chỉ đang cập nhật), Tư vấn (hotline); 3 cột, từ 960px 1 cột (owner 2026-12-13); chuyển từ trang Kinh doanh (owner 2026-11-22); thẻ Trụ sở mở đúng place trên Google Maps và ghi địa chỉ theo listing (VI, EN dạng Google tự ghi; owner 2026-11-29, [PRODUCT](../../../PRODUCT.md)), thẻ Tư vấn mở Zalo | Có | ink |
+| 5 | `.blk-projects`, rồi `.detail-heading#ghe-tham` + `.detail-places` | Dải công trình dùng chung (R8), PC có chuột từ 1024px thẻ 300 × 420px, gap 70px, so le 180px, dải từ gutter tới mép phải cửa sổ như Espacio (owner 2026-12-15); còn lại 200 × 300px, gap 50px, so le 120px, chỉ thẻ trọn (R8): card link sang trang công trình, dòng "Xem tất cả công trình". Sau đó `h2` một dòng, một kiểu chữ, không eyebrow như "Come and visit our kitchen showrooms" của Espacio: "Gặp chúng tôi tại văn phòng và xưởng" (owner 2026-11-22), ba thẻ như khối showroom trang kitchens của Espacio, không kicker trên thẻ (owner 2026-11-22) (ảnh cao như portal 600 / 500 / 400px, tên in hoa gạch chân khi hover, ảnh phóng khi hover): Trụ sở (chỉ địa chỉ), Xưởng (địa chỉ đang cập nhật), Tư vấn (mỗi dòng một link: Zalo, Hotline, Văn phòng, từ `contact.json`, không có mạng xã hội; owner 2026-12-26); 3 cột, từ 960px 1 cột (owner 2026-12-13); chuyển từ trang Kinh doanh (owner 2026-11-22); thẻ Trụ sở mở đúng place trên Google Maps và ghi địa chỉ theo listing (VI, EN dạng Google tự ghi; owner 2026-11-29, [PRODUCT](../../../PRODUCT.md)), thẻ Tư vấn mở Zalo | Có | ink |
 | 6 | `.capability-marquee--clients` | Marquee 12 logo khách hàng (R9) | Không | ink |
 | 7 | `.legacy-closer` | Banner CTA theo Espacio: ảnh xưởng toàn cảnh, `h2` "Giữ nghề / Không ngừng làm mới" (không dấu phẩy) cỡ CTA chung, mỗi dòng không xuống dòng và chỉ co khi không vừa khung ([chữ hero R1](hero-typography.md#r1-xuống-dòng-theo-chốt-của-owner)), bố cục căn giữa dùng chung CTA trang con, link "VỀ CHÚNG TÔI" sang About ([cảm giác cuộn R5](scroll-feel.md#r5-khối-giữ-nghề-theo-banner-cta-của-espacio)) | Không | inverse |
-| sau | `.site-invitation` | "Có mặt bằng? / Mời chúng tôi đến xem" | "Gọi Zalo tư vấn" mở `https://zalo.me/0949131050` ở tab mới | ink |
+| sau | `.site-invitation.plan-cta` | "Có mặt bằng? / Mời chúng tôi đến xem" trong [mặt bằng](site-shell.md#r14-khu-cuối-trang) | "Gọi Zalo tư vấn" mở `https://zalo.me/0949131050` ở tab mới | ink |
 
 ```gherkin
 Given output đã build

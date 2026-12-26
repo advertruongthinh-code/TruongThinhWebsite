@@ -2,7 +2,7 @@
 // src/site/partials/NAME.html in their place, filling {{key}} from the page's row in SHELL_PAGES.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { galleryTrack, portalCards, renderBlocks } from "./blocks.mjs";
+import { PLAN_CTA, galleryTrack, portalCards, renderBlocks } from "./blocks.mjs";
 import { siteRoot } from "./lib.mjs";
 
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos", "editorial-digits"];
@@ -62,6 +62,7 @@ export const renderShell = (source, pageId) => {
 
 // Page parts filled from data: <!-- gallery:NAME --> becomes the Residential or Commercial gallery track the media-carousel block
 // also uses (partials/galleries.json), <!-- portal-cards:NAME --> a run of commitment or typology cards (partials/portal-cards.json),
+// <!-- plan-cta:NAME --> the drawing or icons of the floor-plan invitation (blocks.mjs),
 // <!-- blocks:NAME --> a text page's sections in the News block set (partials/NAME.json, { blocks }, through renderBlocks).
 // Readers of a page's slots (build, seed, assign-slots) run it on the raw source first.
 // Each file is read at its first marker: a source tree without markers (main's src/site/ in red-before) builds without it.
@@ -76,7 +77,8 @@ const DATA_PARTS = {
   gallery: (name) => galleryTrack(entry("galleries.json", "gallery", name)),
   "portal-cards": (name) => portalCards(entry("portal-cards.json", "portal-cards", name)),
   // No link context: text with page: or contact: links stays in the page (the privacy rights paragraph and its data-channel numbers).
+  "plan-cta": (name) => PLAN_CTA[name].split("\n"),
   blocks: (name) => renderBlocks(readPart(`${name}.json`), {}).split("\n"),
 };
-export const renderDataParts = (source) => source.replace(/^( *)<!-- (gallery|portal-cards|blocks):([a-z-]+) -->/gm, (_match, indent, kind, name) =>
+export const renderDataParts = (source) => source.replace(/^( *)<!-- (gallery|portal-cards|plan-cta|blocks):([a-z-]+) -->/gm, (_match, indent, kind, name) =>
   DATA_PARTS[kind](name).map((line) => indent + line).join("\n"));

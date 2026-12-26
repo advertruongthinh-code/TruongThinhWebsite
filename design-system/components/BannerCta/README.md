@@ -18,6 +18,9 @@ Markup `section.legacy-closer` trong `src/site/index.html`; số đo và hành v
 | 579 tới 750px | 400px | 15px | 60px |
 | Tới 578px | 400px | 15px | 30px |
 
+Bảng trên là của khối "Giữ nghề". `.detail-cta` có ảnh là [khu cuối trang](../../../docs/designs/site/site-shell.md#r14-khu-cuối-trang)
+(owner 2026-12-25): cao bằng phần màn hình giữa navbar và footer, cách mỗi phía một `gutter`.
+
 - Ảnh phủ kín (`object-fit: cover`), lớp đen opacity `0.2`, không parallax.
 - Vùng chữ rộng 85% khối, căn giữa, khối cao theo chữ khi chữ dài. Tiêu đề style
   `cta-title`: chữ thường, weight 500, cỡ `--cta-title-size`
