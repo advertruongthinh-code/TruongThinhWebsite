@@ -82,7 +82,7 @@ jobs:
           runs=$(sort -n <<< "$lines" | cut -d " " -f 2 | xargs)
           echo "static-release on $sha: ${runs:-none}"
           if [ -n "$COMMIT" ]; then [[ " $runs " == *" success "* ]] && exit 0; elif [ "${runs##* }" = success ]; then exit 0; fi
-          echo "::error::CI trên main chưa xanh cho commit này; chờ CI chạy xong rồi chạy lại"
+          echo "::error::CI trên main chưa xanh cho commit này; chờ CI chạy xong rồi mở một lần phát hành mới"
           exit 1
 
   release:

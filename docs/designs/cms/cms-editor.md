@@ -200,7 +200,7 @@ Then lệnh trả 409, biểu mẫu ghi "Trang phải còn ít nhất một ản
 
 Mọi thay đổi ghi ngay vào nháp trên máy, với `baseVersion` là `version` của bản đã tải, rồi lên server theo tài khoản; khóa, nhịp gửi, chỗ báo đã lên server hay chưa và hộp thoại hai bản nháp ở [tài khoản CMS R5](cms-account.md#r5-nháp-trên-server). Nhãn trên thanh đáy (R1): "Nháp" hoặc "Đã đăng" theo bản ghi của tab đang chọn, thêm "Chưa lưu · n thay đổi" khi có nháp; tab có nháp hiện chấm chưa lưu ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)). Hoàn tác theo từng thao tác, gõ liên tục một ô gộp một mốc. Panel Nháp liệt kê mọi bản ghi có nháp của tài khoản, mỗi dòng có "Mở" và "Bỏ nháp".
 
-Bấm Lưu gọi `save` với `baseVersion`. Editor chỉ gửi `mediaId` và `crop` cho chỗ đặt media.
+Bấm Lưu gọi `save` với `baseVersion`. Editor chỉ gửi `mediaId` và `crop` cho chỗ đặt media. Lưu không đổi site chính: site chính chỉ nhận nội dung qua phát hành, và lần phát hành dừng khi có người vừa lưu thêm so với bản staging đang hiện ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)).
 
 | Trả về | Editor làm |
 | --- | --- |
