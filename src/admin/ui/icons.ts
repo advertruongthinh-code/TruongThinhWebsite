@@ -29,9 +29,10 @@ export const ICONS = {
   "triangle-alert": "M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01",
   // Shared parts
   x: "M18 6 6 18M6 6l12 12",
+  plus: "M5 12h14M12 5v14",
+  "chevron-up": "M18 15l-6-6-6 6",
   "chevron-down": "M6 9l6 6 6-6",
   "chevron-right": "M9 18l6-6-6-6",
-  plus: "M5 12h14M12 5v14",
   search: "M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
   info: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 16v-4M12 8h.01",
   "loader-circle": "M21 12a9 9 0 1 1-6.219-8.56",
