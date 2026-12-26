@@ -5,10 +5,11 @@ import { createSession, draftKey, listDrafts, wireData } from "../../src/cms/dra
 const memory = (limit = Infinity) => {
   const map = new Map();
   return {
+    limit,
     get length() { return map.size; },
     key: (index) => [...map.keys()][index],
     getItem: (key) => map.get(key) ?? null,
-    setItem: (key, value) => { if (value.length > limit) throw Object.assign(new Error("full"), { name: "QuotaExceededError" }); map.set(key, value); },
+    setItem(key, value) { if (value.length > this.limit) throw Object.assign(new Error("full"), { name: "QuotaExceededError" }); map.set(key, value); },
     removeItem: (key) => map.delete(key),
   };
 };
@@ -67,8 +68,7 @@ test("a record that answers after the user opened another one changes nothing", 
   const waiting = {};
   const call = (_command, { query }) => new Promise((resolve) => { waiting[query.id] = () => resolve({ status: 200, error: null, data: { ...record(page({ id: query.id })), id: query.id } }); });
   const session = createSession({ call, storage: memory() });
-  let last = "";
-  const open = (id) => { last = id; return session.open("news", id, () => last === id); };
+  const open = (id) => session.open("news", id);
   let heard = 0;
   session.events.addEventListener("open", () => { heard += 1; });
   const both = [open("dau"), open("bam")];
@@ -305,4 +305,296 @@ test("a save that went through but could not reload: the next save starts from t
   session.mutate((s) => { s.data.title.vi = "Mới hơn"; });
   await session.save();
   assert.deepEqual(api.calls.filter(([command]) => command === "save").map(([, { body }]) => body.version), [4, 5]);
+});
+
+// Two records on one server, "a" and "b"; a request named in `hold` ("save", "get a") waits until `release(name)`. `refuse` is the next
+// answer of a save, and `down` the records whose get fails.
+const twoRecords = async (hold) => {
+  const server = { a: 4, b: 4 };
+  const waiting = new Map();
+  const api = { hold: new Set(), refuse: null, down: new Set(), saves: [], release: (name, count = Infinity) => waiting.get(name)?.splice(0, count).forEach((go) => go()) };
+  const call = async (command, { query, body }) => {
+    const id = query?.id ?? body.id;
+    const name = command === "get" ? `get ${id}` : "save";
+    if (command === "save") api.saves.push([id, body.version]);
+    const got = { ...record(page({ id, title: { vi: `Bài ${id}`, en: id } }), server[id]), id }; // read when the request arrives
+    if (api.hold.has(name)) await new Promise((resolve) => { waiting.set(name, [...waiting.get(name) ?? [], resolve]); });
+    if (command === "get") return api.down.has(id) ? { status: 0, error: "offline", data: null } : { status: 200, error: null, data: got };
+    if (api.refuse) return api.refuse;
+    server[id] += 1;
+    return { status: 200, error: null, data: { version: server[id], status: "published", missing: [], pending: 0 } };
+  };
+  const storage = memory();
+  const draft = (id) => JSON.parse(storage.getItem(draftKey("news", id)));
+  const session = createSession({ call, storage });
+  const type = (text) => session.mutate((s) => { s.data.title.vi = text; }, { group: "title.vi" });
+  await session.open("news", "b");
+  type("B của tôi");
+  await session.open("news", "a");
+  type("A của tôi");
+  api.hold = new Set(hold);
+  return { api, server, session, storage, draft, type };
+};
+const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+const shown = ({ state }) => ({ id: state.record.id, title: state.data.title.vi, version: state.baseVersion, changes: state.changes, conflict: state.conflict !== null });
+const B = { id: "b", title: "B của tôi", version: 4, changes: 1, conflict: false };
+
+test("a save that comes back after another record was opened leaves that record and its draft alone", async () => {
+  const { api, session, draft } = await twoRecords(["save"]);
+  const saving = session.save();
+  await session.open("news", "b");
+  api.release("save");
+  const result = await saving;
+  assert.deepEqual(shown(session), B);
+  assert.equal(draft("b").data.title.vi, "B của tôi");
+  assert.equal(draft("a"), null);
+  assert.deepEqual([result.kind, result.away], ["saved", "A của tôi"]);
+});
+
+test("a save that comes back while another record is on its way does not take its place", async () => {
+  const { api, session, draft } = await twoRecords(["save", "get a", "get b"]);
+  const saving = session.save();
+  const opening = session.open("news", "b");
+  api.release("save");
+  await settle();
+  api.release("get b");
+  await opening;
+  api.release("get a");
+  assert.equal((await saving).kind, "saved");
+  assert.equal(draft("a"), null);
+  assert.deepEqual(shown(session), B);
+  assert.equal(draft("b").data.title.vi, "B của tôi");
+});
+
+test("a record opened while the saved one reloads stays open", async () => {
+  const { api, session, draft } = await twoRecords(["get a"]);
+  const saving = session.save();
+  await settle();
+  await session.open("news", "b");
+  api.release("get a");
+  await saving;
+  assert.deepEqual(shown(session), B);
+  assert.equal(draft("b").data.title.vi, "B của tôi");
+});
+
+test("text typed after the send survives in the draft of its own record, on the saved version", async () => {
+  const { api, session, draft, type } = await twoRecords(["save"]);
+  const saving = session.save();
+  type("A sau khi gửi");
+  await session.open("news", "b");
+  api.release("save");
+  await saving;
+  const { baseVersion, changes, data } = draft("a");
+  assert.deepEqual([baseVersion, changes, data.title.vi], [5, 1, "A sau khi gửi"]);
+  assert.deepEqual(shown(session), B);
+  await session.open("news", "a");
+  assert.deepEqual(shown(session), { id: "a", title: "A sau khi gửi", version: 5, changes: 1, conflict: false });
+});
+
+test("a refused save of a record that is no longer open keeps both drafts and puts no dialog on the open one", async () => {
+  const current = { version: 5, data: page({ id: "a" }), updatedBy: "owner@x.vn", updatedAt: "2026-11-28T02:00:00Z" };
+  for (const [refuse, kind] of [[{ status: 409, error: "version", data: { current } }, "conflict"], [{ status: 400, error: "shape", data: { errors: [{ message: "x" }] } }, "invalid"]]) {
+    const { api, server, session, draft } = await twoRecords(["save"]);
+    api.refuse = refuse;
+    const saving = session.save();
+    await session.open("news", "b");
+    api.release("save");
+    const result = await saving;
+    assert.deepEqual(shown(session), B, kind);
+    assert.deepEqual([result.kind, result.away], [kind, "A của tôi"]);
+    assert.ok(result.message, "the person is told");
+    assert.deepEqual([draft("a").data.title.vi, draft("a").baseVersion, draft("b").data.title.vi], ["A của tôi", 4, "B của tôi"]);
+    if (kind !== "conflict") continue;
+    server.a = 5;
+    await session.open("news", "a");
+    assert.equal(session.state.conflict.current.version, 5, "the dialog waits on the record it is about");
+  }
+});
+
+test("a record left and opened again before its save is back ends on the saved version, without a dialog", async () => {
+  const { api, session, draft } = await twoRecords(["save"]);
+  const saving = session.save();
+  await session.open("news", "b");
+  await session.open("news", "a");
+  api.release("save");
+  assert.equal((await saving).away, undefined);
+  assert.deepEqual([shown(session).id, shown(session).version, shown(session).changes, shown(session).conflict], ["a", 5, 0, false]);
+  assert.equal(draft("a"), null);
+  assert.equal(draft("b").data.title.vi, "B của tôi");
+});
+
+test("when the other record cannot be opened, the saved one goes on from its new version", async () => {
+  const { api, session, draft, type } = await twoRecords(["save", "get b"]);
+  const saving = session.save();
+  const opening = session.open("news", "b");
+  api.down.add("b");
+  api.release("save");
+  await saving;
+  api.release("get b");
+  assert.equal((await opening).error, "offline");
+  type("A lần hai");
+  assert.equal(draft("a").data.title.vi, "A lần hai");
+  api.hold.clear();
+  assert.equal((await session.save()).kind, "saved");
+  assert.deepEqual(api.saves, [["a", 4], ["a", 5]]);
+});
+
+test("a letter typed between the save answer and the reloaded record is kept and counts as unsaved", async () => {
+  for (const limit of [Infinity, 10]) { // 10: a full storage, so the text is only in memory
+    const storage = memory(limit);
+    let version = 4;
+    let reloaded;
+    const call = async (command) => {
+      if (command === "save") return { status: 200, error: null, data: { version: version += 1, status: "published", missing: [], pending: 0 } };
+      if (version > 4) await new Promise((resolve) => { reloaded = resolve; });
+      return { status: 200, error: null, data: structuredClone(record(page(), version)) };
+    };
+    const session = createSession({ call, storage, now: () => 0 }); // all of it inside the 800 ms of one undo step
+    const type = (text) => session.mutate((s) => { s.data.title.vi = text; }, { group: "title.vi" });
+    await session.open("news", "bai");
+    type("Ab");
+    const saving = session.save();
+    await settle();
+    type("Abc");
+    reloaded();
+    assert.equal((await saving).kind, "saved");
+    const { data, changes, baseVersion, conflict } = session.state;
+    assert.deepEqual([data.title.vi, changes, baseVersion, conflict], ["Abc", 1, 5, null], `limit ${limit}`);
+    if (limit === Infinity) assert.equal(JSON.parse(storage.getItem(draftKey("news", "bai"))).data.title.vi, "Abc");
+  }
+});
+
+test("with a full storage, text typed after the send stays on screen when the save is back", async () => {
+  const slow = slowSave();
+  const session = createSession({ call: slow.call, storage: memory(10) });
+  await session.open("news", "bai");
+  session.mutate((s) => { s.data.title.vi = "Một"; });
+  const saving = session.save();
+  session.mutate((s) => { s.data.title.vi = "Hai"; });
+  slow.release();
+  await saving;
+  assert.deepEqual([session.state.data.title.vi, session.state.changes, session.state.baseVersion], ["Hai", 1, 5]);
+});
+
+test("Lấy bản mới that fails puts the draft back on its own record, not on the one opened since", async () => {
+  const { api, session, server, draft } = await twoRecords([]);
+  server.a = 5;
+  await session.open("news", "a");
+  assert.ok(session.state.conflict);
+  api.hold.add("get a");
+  const taking = session.resolve("take");
+  await session.open("news", "b");
+  api.down.add("a");
+  api.release("get a");
+  await taking;
+  assert.equal(draft("a").data.title.vi, "A của tôi");
+  assert.equal(draft("b").data.title.vi, "B của tôi");
+});
+
+test("with a full storage, the older draft left there does not come back over the saved text", async () => {
+  for (const back of [false, true]) {
+    const { api, session, storage, draft, type } = await twoRecords(["save"]);
+    session.mutate((s) => { s.data.title.en = "x"; }); // the draft on this machine stays "A của tôi"
+    storage.limit = 10;
+    type("A mới");
+    const saving = session.save();
+    await session.open("news", "b");
+    if (back) await session.open("news", "a");
+    storage.limit = Infinity;
+    api.release("save");
+    await saving;
+    assert.equal(draft("a"), null);
+    await session.open("news", "a");
+    assert.deepEqual([shown(session).version, shown(session).changes], [5, 0]);
+  }
+});
+
+test("an undo back to the start while the save is out is a draft of its record", async () => {
+  const { api, session, draft, type } = await twoRecords(["save"]);
+  session.discard();
+  await session.open("news", "a");
+  type("A đã xóa chữ");
+  const saving = session.save();
+  session.undo();
+  await session.open("news", "b");
+  api.release("save");
+  await saving;
+  assert.deepEqual([draft("a").data.title.vi, draft("a").baseVersion, draft("a").changes], ["Bài a", 5, 1]);
+  assert.deepEqual(shown(session), B);
+});
+
+test("an undo back to the start leaves no draft when the save is refused", async () => {
+  const { api, session, draft, type } = await twoRecords([]);
+  session.discard();
+  await session.open("news", "a");
+  type("A đã xóa chữ");
+  api.refuse = { status: 400, error: "shape", data: { errors: [] } };
+  const saving = session.save();
+  session.undo();
+  await saving;
+  assert.equal(draft("a"), null);
+  assert.equal(session.state.changes, 0);
+});
+
+test("Bỏ nháp while the save is out stays dropped", async () => {
+  const { api, session, draft, type } = await twoRecords(["save", "get a"]);
+  const saving = session.save();
+  type("A gõ thêm rồi bỏ");
+  session.discard();
+  const opening = session.open("news", "a");
+  await settle();
+  api.hold.clear();
+  api.release("save");
+  await saving;
+  api.release("get a");
+  await opening;
+  assert.equal(draft("a"), null);
+  assert.deepEqual([shown(session).version, shown(session).changes], [5, 0]);
+});
+
+test("Lấy bản mới that fails keeps the text typed while it was out", async () => {
+  const { api, session, server, draft, type } = await twoRecords([]);
+  server.a = 5;
+  await session.open("news", "a");
+  api.hold.add("get a");
+  const taking = session.resolve("take");
+  type("A gõ thêm");
+  await session.open("news", "b");
+  api.down.add("a");
+  api.release("get a");
+  await taking;
+  assert.equal(draft("a").data.title.vi, "A gõ thêm");
+});
+
+test("Giữ bản của tôi waits for the save of another record, then saves its own", async () => {
+  const { api, server, session } = await twoRecords(["save"]);
+  server.b = 5;
+  const saving = session.save();
+  await session.open("news", "b");
+  assert.ok(session.state.conflict);
+  const keeping = session.resolve("keep");
+  api.hold.clear();
+  api.release("save");
+  await saving;
+  const result = await keeping;
+  assert.deepEqual([result.kind, result.away], ["saved", undefined]);
+  assert.deepEqual(api.saves, [["a", 4], ["b", 5]]);
+});
+
+test("opening a record that the save opens again answers with that second opening", async () => {
+  const { api, session } = await twoRecords(["save"]);
+  const saving = session.save();
+  await session.open("news", "b");
+  api.hold.add("get a");
+  const opening = session.open("news", "a");
+  await settle();
+  api.release("save");
+  await settle();
+  api.release("get a", 1); // the answer of the first opening is good, the one of the second is not
+  await settle();
+  api.down.add("a");
+  api.release("get a");
+  assert.equal((await opening).error, "offline");
+  await saving;
+  assert.deepEqual(shown(session), B);
 });
