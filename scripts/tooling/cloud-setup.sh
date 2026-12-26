@@ -24,7 +24,7 @@ ok() { echo "OK   $*"; }; fail() { echo "FAIL $*"; }
 # (1) Runtime for Serena (pinned uvx in setup.mjs); chrome-devtools uses node and the image Chromium.
 if [ -n "${CLOUD_SETUP_OFFLINE:-}" ]; then echo "SKIP runtime: offline"
 elif ! command -v uv >/dev/null; then fail "runtime: uv missing, Serena will not start"
-elif uv python install -q 3.13; then ok "runtime: uv $(uv --version), Python 3.13"
+elif timeout 90 uv python install -q 3.13; then ok "runtime: uv $(uv --version), Python 3.13"
 else fail "runtime: uv python install 3.13"; fi
 # (2) User hooks mirroring .claude/settings.json; a missing script passes and says so as hook JSON on stdout.
 if node -e '

@@ -6,6 +6,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { installGitHooks } from '../hooks/install.mjs';
+import { timeLeft } from './sources.mjs';
 
 const posix = (path) => path.replace(/\\/g, '/');
 const WIN = process.platform === 'win32';
@@ -121,9 +122,6 @@ function chromeDevtoolsEntry(root) {
 
 // ---- runtimes --------------------------------------------------------------------------------------------------------
 
-// The cloud Setup script has about 5 minutes in all: cloud-setup.sh exports when its time is up (epoch seconds), and a step
-// still running then is cut off and logged as FAIL. A run by hand has no limit.
-const timeLeft = () => (process.env.CLOUD_SETUP_DEADLINE ? { timeout: Math.max(1, Number(process.env.CLOUD_SETUP_DEADLINE) * 1000 - Date.now()) } : {});
 const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, { ...timeLeft(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...options });
   if (result.error || result.status !== 0) {

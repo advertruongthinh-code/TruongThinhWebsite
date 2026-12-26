@@ -109,6 +109,14 @@ test("resume in a fresh clone prints the note from the card comment of this acco
   assert.match(resume(repo.dir, { run: gh.run }), /^card #7, [\s\S]*Tiếp: f$/);
   assert.match(save(repo.dir, { done: "g", next: "h" }, { run: gh.run }).said, /another machine:[\s\S]*Tiếp: f$/);
   const offline = { run: () => { throw new Error("offline"); } };
+  // A note saved while the card could not be reached is newer than this machine's own comment.
+  save(repo.dir, { done: "i", next: "k" }, offline);
+  assert.match(resume(repo.dir, { run: gh.run }), /^claude\/x card #7 [\s\S]*Tiếp: k$/);
+  assert.doesNotMatch(save(repo.dir, { done: "g", next: "h" }, { run: gh.run }).said, /another machine/);
+  // Another machine wrote to the card, then this one saved offline: both are shown.
+  gh.run("", "api", "x", "-X", "PATCH", "-f", "body=<!-- handoff:claude/x -->\ncloud note");
+  save(repo.dir, { done: "g", next: "h" }, offline);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, cloud note\nGhi chú local chưa lên card:\n[\s\S]*Tiếp: h$/);
   assert.match(resume(repo.dir, offline), /Tiếp: h; card #7 could not be read \(offline\)$/);
   rmSync(notes);
   assert.match(resume(repo.dir, offline), /^handoff: no note for claude\/x; card #7 could not be read \(offline\)$/);

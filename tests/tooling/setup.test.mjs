@@ -612,6 +612,21 @@ test("the Codex config carries every server of .mcp.json, Serena in the codex co
   assert.deepEqual(codexServers("C:\\repo", { ...versions, mcp: { graphify: { enabled: false }, serena: { enabled: false }, "chrome-devtools": { enabled: false } } }), {});
 });
 
+test("--cloud past its deadline cuts the skill fetches, says so and still writes the MCP servers and host.json", () => {
+  const f = fixture();
+  try {
+    const result = spawnSync(process.execPath, [SETUP, "--cloud"], { cwd: f.root, encoding: "utf8",
+      env: isolatedEnv(f.dir, { SETUP_ROOT: f.root, CLAUDE_CONFIG_DIR: f.user, HOME: f.user, USERPROFILE: f.user, CLOUD_SETUP_DEADLINE: "1" }) });
+    ok(result);
+    assert.match(result.stderr, /^FAIL skills: .*ETIMEDOUT/m);
+    assert.ok(existsSync(join(f.user, "skills/truongthinh-website/.mcp.json")));
+    assert.ok(existsSync(join(f.user, "skills/truongthinh-website/.claude-plugin/plugin.json")));
+    assert.deepEqual(JSON.parse(read(join(f.root, ".tooling/host.json"))).failed, ["skills"]);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test("a cloud thread gets Serena on the clone, since its working folder is outside it, and no Graphify", async () => {
   const { mcpConfig } = await import("../../scripts/tooling/setup/mcp.mjs");
   const { mcpServers } = mcpConfig("/home/user/site", { tools: { "serena-agent": "2.1.0", python: "3.13" }, mcp: {} }, { host: "cloud" });

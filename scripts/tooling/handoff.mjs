@@ -66,8 +66,10 @@ const cardComment = (run, top, card, branch) => {
     .map((line) => JSON.parse(line)).find(([, login, text]) => login === me && String(text).startsWith(MARK(branch)));
 };
 
-// True when the card's comment is not the text this machine saved last: another machine wrote it after.
-const fromElsewhere = (text, note) => text.replace(/\r\n/g, "\n").trim() !== (note?.saved ? commentBody(note).trim() : "");
+// `posted` is the comment text this machine last put on the card (a note saved offline is not there yet; a note of an older
+// version has no `posted`). Any other text on the card was written by another machine.
+const posted = (note) => note?.posted ?? (note?.saved ? commentBody(note) : "");
+const fromElsewhere = (text, note) => text.replace(/\r\n/g, "\n").trim() !== posted(note).trim();
 
 // save: the note, then the one marked comment on the card (edited, never a second one) and the card's x/y for statusLine.
 // `auto` (PreCompact) keeps the agent's text, makes no network call and does not count as a note for the HK23 gate.
@@ -93,6 +95,7 @@ export function save(dir, { done = "", next = "", blocked = "", card = "", auto 
       const body = `body=${commentBody(note)}`;
       if (id) run(at.top, "api", "-X", "PATCH", `repos/${CARD_REPO}/issues/comments/${id}`, "-f", body);
       else run(at.top, "api", "-X", "POST", `${repo}/comments`, "-f", body);
+      note.posted = commentBody(note);
       said += `, comment on card #${note.card} ${id ? "edited" : "added"}`;
       if (id && fromElsewhere(before, old)) said += `; it replaced the note of another machine:\n${before}`;
     } catch (error) {
@@ -145,22 +148,25 @@ export function overview(dir, { run = gh, max = 12 } = {}) {
   return lines.length > 1 ? lines.slice(0, max).join("\n") : "";
 }
 
-// The note of the branch, or the card's comment when another machine (a cloud thread, another PC) saved the later one.
+// The note of the branch, or the card's comment when another machine (a cloud thread, another PC) wrote it; both when this
+// machine also has a note that never reached the card.
 export const resume = (dir, { run = gh, card: asked = "" } = {}) => {
   const at = where(dir);
   const note = at && readNote(at.notes, at.branch);
   const card = at && (asked || note?.card || branchCard(at.top));
   let unread = "";
+  let other = "";
   if (card) {
     try {
       const comment = cardComment(run, at.top, card, at.branch);
-      if (comment && fromElsewhere(comment[2], note)) return `card #${card}, ${comment[2].slice(MARK(at.branch).length).trim()}`;
+      if (comment && fromElsewhere(comment[2], note)) other = `card #${card}, ${comment[2].slice(MARK(at.branch).length).trim()}`;
     } catch (error) {
       unread = `; card #${card} could not be read (${String(error.message).split("\n")[0]})`;
     }
   }
+  if (other && (!note?.saved || posted(note) === commentBody(note))) return other;
   if (!note?.saved) return `handoff: no note for ${at?.branch ?? "this checkout"}${unread || (card ? "" : "; name its card: resume --card <n>")}`;
-  return [`${note.branch}${note.card ? ` card #${note.card} ${note.progress ?? ""}` : ""} (${note.saved})`, `Xong: ${note.done}`,
+  return [...(other ? [other, "Ghi chú local chưa lên card:"] : []), `${note.branch}${note.card ? ` card #${note.card} ${note.progress ?? ""}` : ""} (${note.saved})`, `Xong: ${note.done}`,
     ...(note.blocked ? [`Vướng: ${note.blocked}`] : []), `Tiếp: ${note.next}${unread}`].join("\n");
 };
 

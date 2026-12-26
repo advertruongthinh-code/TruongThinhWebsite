@@ -38,9 +38,12 @@ export const CATALOGUE = {
 };
 
 const SHA = /^[0-9a-f]{40}$/;
+// The cloud Setup script has about 5 minutes in all: cloud-setup.sh exports when its time is up (epoch seconds), and a step
+// still running then is cut off and logged as FAIL. A run by hand has no limit.
+export const timeLeft = () => (process.env.CLOUD_SETUP_DEADLINE ? { timeout: Math.max(1, Number(process.env.CLOUD_SETUP_DEADLINE) * 1000 - Date.now()) } : {});
 const git = (cwd, args, options = {}) =>
   execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'advice.detachedHead=false', ...args], {
-    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options,
+    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...timeLeft(), ...options,
   }).trim();
 
 // tooling-skills.json of origin/skills-state after a fetch. A failed fetch falls back to the last fetched copy.
