@@ -18,7 +18,7 @@ const said = (what: string) => (title: string) => `${what} ${title}`;
 /** Something of the CMS inside an element that Dockview places; Dock.tsx draws it there. */
 export type Part = { key: string; element: HTMLElement } & (
   | { kind: "tab"; panel: DockviewPanelApi }
-  | { kind: "title" | "close" | "maximize"; group: DockviewGroupPanel }
+  | { kind: "title" | "maximize"; group: DockviewGroupPanel }
   | { kind: "watermark" | "bottom" });
 type PartContent = Part extends infer P ? (P extends Part ? Omit<P, "key" | "element"> : never) : never;
 interface EdgeGroup { id: string; active: string | undefined; tabs: { id: string; title: string }[] }
@@ -35,6 +35,7 @@ let dragged: IDockviewPanel | null = null;
 let busy = false; // a load or a sash drag: what the docks say meanwhile is no change of the user yet
 let queued = false;
 let resizing: ReturnType<typeof setTimeout> | undefined; // the window changes its size: what moves now is no step
+let filling = 0;
 let fitted = { width: 0, height: 0 }; // the room the workspace's groups needed when the edges last made way for them
 let held: { node: Element; id: string | undefined; inPanel: boolean } | null = null; // what had the keyboard focus in the dock
 let made = 0;
@@ -174,14 +175,24 @@ function show(loading = false) {
     root.dataset[edge] = loading || edge === "left" || groupsOf(edge).length ? edges[edge].state : "none";
   }
 }
-/** Both docks at the size they have now. The workspace takes its size from the group around it: Dockview moves the element a frame
-    later, and a size that comes late would look like a change of the user. */
+const resize = (dock: DockviewApi, width: number, height: number) => { if (dock.width !== width || dock.height !== height) dock.layout(width, height); };
+/** The workspace takes its size from the group around it, at every change of that one: a size that comes late would look like a change
+    of the user. Dockview's own observer cannot be turned off, and gives the size of the frame before at the start of the next one:
+    the second call, asked for before Dockview asks to place the panels, takes that back before anything is drawn. */
+function layOutInner() {
+  const fill = () => {
+    const middle = centre();
+    if (middle) resize(inner, middle.api.width, middle.api.height - (edges.bottom.state === "strip" && groupsOf("bottom").length ? BOTTOM_STRIP : 0));
+  };
+  cancelAnimationFrame(filling);
+  filling = requestAnimationFrame(fill);
+  fill();
+}
+/** Both docks at the size they have now. */
 function layOut() {
   const box = root.querySelector<HTMLElement>(".dock-outer")!;
-  const resize = (dock: DockviewApi, width: number, height: number) => { if (dock.width !== width || dock.height !== height) dock.layout(width, height); };
   resize(outer, box.clientWidth, box.clientHeight);
-  const { width, height } = centre()!.api;
-  resize(inner, width, height - (edges.bottom.state === "strip" && groupsOf("bottom").length ? BOTTOM_STRIP : 0));
+  layOutInner();
 }
 function setEdge(edge: Edge, next: EdgeState) {
   rest();
@@ -225,8 +236,8 @@ function holdFocus() {
 }
 
 export const switchEdge = (edge: Edge) => setEdge(edge, toggleEdge(edges[edge]));
-/** "Thu mép" and a press on the shown panel's icon: the strip stays. */
-export const collapseEdge = (edge: Edge) => setEdge(edge, closeEdge("strip"));
+/** A press on the shown panel's icon: the strip stays. */
+const collapseEdge = (edge: Edge) => setEdge(edge, closeEdge("strip"));
 export const openEdge = (edge: Edge) => setEdge(edge, { ...edges[edge], state: "open" });
 /** A press on the tab or icon of an edge panel: shows it, or closes the edge that shows it. */
 export function pressTab(id: string) {
@@ -466,9 +477,10 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   };
   outer = createDockview(box, {
     ...shared,
-    createComponent: ({ name }) => ({ element: name === WORKSPACE ? middle : panelHost(name), init() {} }),
+    createComponent: ({ name }) => (name === WORKSPACE
+      ? { element: middle, init: ({ api }) => { api.onDidDimensionsChange(layOutInner); } }
+      : { element: panelHost(name), init() {} }),
     createPrefixHeaderActionComponent: (group) => part(() => ({ kind: "title", group })),
-    createRightHeaderActionComponent: (group) => part(() => ({ kind: "close", group })),
   });
   inner = createDockview(workspace, {
     ...shared,
@@ -568,6 +580,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
 
   return () => {
     gone.abort();
+    cancelAnimationFrame(filling);
     clearTimeout(resizing);
     resizing = undefined;
     held = null;

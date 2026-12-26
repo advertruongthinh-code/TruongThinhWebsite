@@ -39,24 +39,24 @@ Mọi màu trong CMS lấy từ token ở `src/admin/ui/tokens.css`; component v
 
 | Token | Vai trò | Sáng | Tối |
 | --- | --- | --- | --- |
-| `--paper` | Nền trang, nền workspace | `#ffffff` | `#191919` |
-| `--card` | Nền panel ở mép, thanh trên, dải icon | `#fafafa` | `#1f1f1f` |
-| `--pop` (mới) | Nền lớp nổi: menu, popover, tooltip, ô nhập | `#ffffff` | `#303030` |
-| `--stage` | Nền canvas xem thử, sau các viewport | `#f3f3f3` | `#141414` |
-| `--ink` | Chữ chính | đen 90% | trắng 93% |
-| `--muted` | Chữ phụ, icon nghỉ | đen 60% | trắng 57% |
+| `--paper` | Nền trang, nền workspace | `#f8f8f8` | `#202020` |
+| `--card` | Nền panel ở mép, thanh trên, dải icon | `#f2f2f2` | `#262626` |
+| `--pop` (mới) | Nền lớp nổi: menu, popover, tooltip, ô nhập | `#fcfcfc` | `#333333` |
+| `--stage` | Nền canvas xem thử, sau các viewport | `#eaeaea` | `#1a1a1a` |
+| `--ink` | Chữ chính | đen 80% | trắng 82% |
+| `--muted` | Chữ phụ, icon nghỉ | đen 60% | trắng 58% |
 | `--line` | Viền chia vùng, viền lớp nổi | đen 12% | trắng 12% |
 | `--line-soft` | Vạch chia trong một vùng | đen 8% | trắng 4% |
-| `--line-strong` (mới) | Viền ô nhập, ô chọn | đen 45% | trắng 36% |
+| `--line-strong` (mới) | Viền ô nhập, ô chọn | đen 45% | trắng 37% |
 | `--hover` (mới) | Nền khi rê chuột | đen 5% | trắng 7,5% |
-| `--selected` (mới) | Nền mục đang chọn, tab đang mở | đen 10% | trắng 15% |
-| `--primary`, `--on-primary` (mới) | Nút chính và chữ trên nó | `#191919`, `#ffffff` | `#efefef`, `#191919` |
+| `--selected` (mới) | Nền mục đang chọn, tab đang mở | đen 10% | trắng 13% |
+| `--primary`, `--on-primary` (mới) | Nút chính và chữ trên nó | `#3a3a3a`, `#fcfcfc` | `#d4d4d4`, `#202020` |
 | `--danger` | Chữ và viền lỗi, nút nguy hiểm | `#a42528` | `#f49090` |
 | `--ok-text` | Chữ báo xong | `#006c10` | `#53c556` |
 | `--warn-text` | Chữ cảnh báo | `#895902` | `#e49c06` |
 | `--resize` (mới) | Vạch báo khi kéo đổi cỡ vùng | `#257de0` | `#257de0` |
 | `--danger-fill` (mới) | Nền đặc báo sắp ẩn khi kéo vạch chia, chữ trên nó màu trắng | `#d63435` | `#d63435` |
-| `--accent` | Màu nhấn, xem R2 | `#ba5b3c` | `#d97757` |
+| `--accent` | Màu nhấn, xem R2 | `#b25537` | `#d97757` |
 
 Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào `--paper`, viết bằng
 `color-mix()`; không thêm mã màu mới. Nền này đặc, không trong suốt: pha vào trong suốt thì chữ cảnh báo tối chỉ còn 4,46:1 trên
@@ -70,9 +70,13 @@ Vai trò khi panel đó được dựng lại.
 
 Trong lúc chờ dựng lại, editor đang chạy đã dùng bộ token này cho màu, chữ và bo góc; bố cục của nó chưa đổi.
 
-Tương phản đã tính (WCAG 2.1): chữ chính 17,6:1 (sáng) và 15,3:1 (tối); chữ phụ 5,7:1 trên `--card` sáng, 6,4:1 trên
-`--paper` tối, 5,4:1 trên `--pop` tối; ba màu báo từ 6,0:1 tới 7,9:1 trên `--paper`; `--line-strong` từ 3,1:1 tới 3,4:1
-trên nền của nó. Trên nền `--selected` của lớp nổi tối, chữ phụ chỉ 3,9:1: mục đang chọn trong lớp nổi chỉ dùng chữ `--ink`. `--line` chỉ 1,3:1 tới 1,4:1 nên chỉ dùng để chia vùng, không dùng làm viền duy nhất của một ô nhập.
+Độ tương phản giảm nhẹ ở cả hai theme để đỡ mỏi mắt khi làm lâu (owner 2026-12-26): không nền nào trắng hẳn, nền tối
+sáng hơn claude.ai một bậc, chữ chính và nút chính quanh 11:1 tới 12:1 trên `--paper`. Không giảm chữ phụ, màu báo, viền ô
+nhập và vòng focus, vì chúng đã gần mức tối thiểu.
+
+Tương phản đã tính (WCAG 2.1): chữ chính 12,1:1 (sáng) và 11,3:1 (tối); chữ phụ 5,5:1 trên `--card` sáng, 6,3:1 trên
+`--paper` tối, 5,4:1 trên `--pop` tối; ba màu báo từ 5,7:1 tới 7,4:1 trên `--paper`; `--line-strong` từ 3,1:1 tới 3,4:1
+trên nền của nó. Trên nền `--selected` của lớp nổi tối, chữ phụ chỉ 4,1:1: mục đang chọn trong lớp nổi chỉ dùng chữ `--ink`. `--line` chỉ 1,3:1 tới 1,5:1 nên chỉ dùng để chia vùng, không dùng làm viền duy nhất của một ô nhập.
 
 Trang trong viewport xem thử giữ giao diện của site public, không theo theme của CMS.
 
@@ -89,12 +93,13 @@ CMS có một màu nhấn và dùng nó ở đúng ba chỗ: vòng focus, link, 
 đang chọn và vùng thả dùng nền trung tính, như claude.ai. Nút chính không dùng màu nhấn mà dùng `--primary` (trung tính), giống
 claude.ai. Màu nhấn không dùng làm nền cho vùng lớn.
 
-Màu nhấn lấy theo claude.ai cho cả hai theme (owner 2026-12-14): `#ba5b3c` ở theme sáng, `#d97757` ở theme tối.
+Màu nhấn lấy theo claude.ai cho cả hai theme (owner 2026-12-14): `#d97757` ở theme tối, `#b25537` ở theme sáng; màu
+sáng đậm hơn claude.ai (`#ba5b3c`) một chút để link còn đủ 4,5:1 trên nền đã dịu.
 
 | Theme | Màu nhấn | Tương phản trên nền |
 | --- | --- | --- |
-| Sáng | `#ba5b3c` | 4,5:1 trên `#ffffff`; 4,3:1 trên `#fafafa` |
-| Tối | `#d97757` | 5,6:1 trên `#191919`; 5,3:1 trên `#1f1f1f`; 4,2:1 trên `#303030` |
+| Sáng | `#b25537` | 4,7:1 trên `#f8f8f8`; 4,4:1 trên `#f2f2f2` |
+| Tối | `#d97757` | 5,2:1 trên `#202020`; 4,8:1 trên `#262626`; 4,0:1 trên `#333333` |
 
 Hai chỗ dưới 4,5:1 là nền panel sáng (`--card`) và nền lớp nổi tối (`--pop`): ở đó màu nhấn không dùng cho chữ nhỏ, và
 link có gạch chân: chữ link màu `--ink`, gạch chân màu nhấn. Vòng focus, vạch và viền chỉ cần 3:1 nên đạt ở mọi nền. Màu nhấn gần màu cảnh báo, nên chỗ nào dùng
@@ -318,7 +323,7 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | --- | --- | --- |
 | Dãy tab của group workspace | Thanh cao 44px, nền `--paper`, một vạch `--line-soft` phía dưới. Tab cao 32px, bo 8px, lề trái 9px và phải 10px, icon 20px rồi tên chữ thân 14px, cách nhau 6px; tên dài bị cắt bằng cách mờ dần ở cuối, không dùng dấu ba chấm; tab cách nhau 4px; không vạch chia giữa các tab. Bên phải thanh là nút phóng to của group, kiểu Ẩn 28px | biến; cỡ và lề bằng selector `.dockview-theme-tt .dv-tab` |
 | Trạng thái tab | Mọi tab chữ `--ink`. Tab đang mở: nền `--paper` và viền 1px `--line` (viên có viền, không tô nền đậm); trong group không làm việc viền nhạt hơn (`--line-soft`). Tab khác: không nền, không viền; rê: nền `--hover`. Tab tạm (mở một lần bấm): tên in nghiêng. Có thay đổi chưa lưu: chấm 6px màu nhấn ở chỗ nút đóng, rê thì hiện nút đóng. Người khác đang sửa bản ghi: icon của tab đổi thành dấu cảnh báo màu `--warn-text` ([báo người khác đang sửa R3](cms-presence.md#r3-ô-báo-không-làm-nhảy-giao-diện)) | biến, selector |
-| Nút đóng tab | 22 x 22px, bo 6px, icon 16px, cách mép phải của tab 5px. Ẩn lúc nghỉ, hiện khi rê tab hoặc tab đang focus, và đè lên phần cuối của tên (tên bị cắt, tab không đổi bề rộng). Tab của nhóm mép không có nút đóng | selector |
+| Nút đóng tab | 22 x 22px, bo 6px, icon 16px, cách mép phải của tab 5px. Ẩn lúc nghỉ, hiện khi rê tab hoặc tab đang focus; tab luôn chừa sẵn chỗ của nút nên nút không che tên (owner 2026-12-26) và tab không đổi bề rộng. Tab của nhóm mép không có nút đóng | selector |
 | Tab ghim | Chỉ ở group workspace. Xếp trước các tab thường, chỉ còn icon, rộng 36px; rê hiện tooltip tên; không có nút đóng. Dãy tab bị tràn thì tab ghim vẫn đứng yên ở đầu dãy (`position: sticky`) | tự dựng |
 | Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; không có vạch màu dưới các tab trong nhóm (owner 2026-12-14). Sáu màu theo R9 | biến, selector |
 | Tràn tab | Tab giữ bề rộng tự nhiên. Ngay sau tab cuối là một nút mũi tên xuống 28px bo 8px, tô nền `--selected` khi danh sách đang mở. Danh sách là một menu theo R8 rộng 320px, canh mép phải của nút; đầu menu là ô tìm (owner 2026-12-14), không khớp thì một dòng "Không có tab nào khớp". Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
@@ -326,17 +331,17 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
 | Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn. Rê hoặc focus một icon: tooltip theo R8 ghi tên panel rồi phím của mép. Mép trái có nhiều nhóm mép thì mỗi nhóm là một cụm, theo thứ tự từ trên xuống; panel đang hiện của mỗi nhóm có nền `--selected` | selector |
 | Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab. Mép dưới có nhiều nhóm mép thì dải thu có mọi tab theo thứ tự nhóm, hai nhóm cách nhau một vạch 1px `--line-soft` cao 16px (agent đề xuất) | selector |
-| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel rồi nút "Thu mép", kiểu Ẩn cỡ 28px bo 8px; tooltip của nút "Thu mép" có phím của mép. Không có nút ghim ở đầu panel (owner 2026-12-14). Luật ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) | tự dựng |
+| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel nếu có. Không có nút thu mép (owner 2026-12-26: "nút này thừa"): thu bằng icon của panel đang hiện, phím của mép hoặc kéo vạch. Không có nút ghim ở đầu panel (owner 2026-12-14). Luật ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) | tự dựng |
 | Thẻ nổi của dải | Lớp nổi theo R5, nền `--pop`, bo 14px, rộng 320px, cao theo nội dung tới tối đa 8 dòng; đặt sát cạnh dải về phía workspace, đầu thẻ ngang icon được rê; mép dưới: thẻ ở phía trên dãy tab. Đầu thẻ là tên panel kiểu Tiêu đề panel và phím trong khung `kbd`; dòng theo Dòng danh sách của R8. Hiện bằng mờ 120 ms, ẩn ngay như menu, không đẩy bố cục. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) (agent đề xuất cỡ) | tự dựng |
 | Vùng mép khi mép tắt hẳn | Vùng bắt chuột rộng 12px dọc cạnh cửa sổ, trong suốt; rê thì hiện vạch 1px `--resize` và tooltip "Kéo để đổi cỡ, bấm để mở"; con trỏ đổi cỡ. Không chiếm chỗ của workspace | tự dựng |
-| Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên. Vạch của Dockview rộng 4px, không có `role` và không nhận focus, nên cả ba phần tự thêm | biến, tự dựng |
-| Sắp ẩn | Khi kéo vạch chia làm một vùng nhỏ hơn cỡ tối thiểu, nội dung vùng đó trượt và mờ dần, vạch vẫn màu `--resize` ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)). Vào trạng thái sắp ẩn: phần còn lại của vùng phủ một lớp `--danger-fill` đậm 10%; vạch chia đổi sang `--danger-fill`; cạnh con trỏ, lệch phải 14px và xuống 9px, có viên chữ "Ẩn": nền `--danger-fill`, chữ trắng (4,8:1), chữ thân 14px / 20px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột, luôn nằm trong cửa sổ. Lớp đỏ và viên hiện trong 120 ms; giảm chuyển động thì hiện ngay. Hết sắp ẩn thì cả ba tắt, vạch về `--resize` | tự dựng |
+| Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Con trỏ trên vạch luôn là con trỏ đổi cỡ, kể cả khi một bên đang ở cỡ nhỏ nhất (owner 2026-12-26). Đang kéo thì con trỏ đó giữ nguyên dù chuột chạy trước vạch; chỉ còn kéo được một chiều thì con trỏ chỉ chiều đó. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên. Vạch của Dockview rộng 4px, không có `role` và không nhận focus, nên cả ba phần tự thêm | biến, tự dựng |
+| Sắp ẩn | Khi kéo vạch chia làm một vùng nhỏ hơn cỡ tối thiểu, nội dung vùng đó trượt và mờ dần, vạch vẫn màu `--resize` ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)). Vào trạng thái sắp ẩn: phần còn lại của vùng phủ một lớp `--danger-fill` đậm 10%; vạch chia đổi sang `--danger-fill`; trong vùng đó có viên chữ "Ẩn", cách vạch 14px và ngang con trỏ, ở vạch nằm ngang thì giữa vùng: nền `--danger-fill`, chữ trắng (4,8:1), chữ thân 14px / 20px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột, luôn cách cạnh cửa sổ ít nhất 8px. Lớp đỏ, viên và vạch luôn đi cùng nhau theo vùng, cả lúc kéo vào lẫn lúc kéo ngược ra (owner 2026-12-26, học mockup PrintWork). Lớp đỏ và viên hiện trong 120 ms; giảm chuyển động thì hiện ngay. Hết sắp ẩn hoặc thả chuột thì cả ba tắt ngay, không mờ dần tại chỗ cũ, vạch về `--resize` | tự dựng |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
 | Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; chữ tắt hoặc phím canh phải; các cụm cách nhau bằng vạch chia. Không có kiểu mục làm mờ. Mục nào có ở chỗ bấm nào: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
 | Phóng to group | Nút phóng to đổi icon và tooltip thành "Hiện lại bố cục" khi group đang phóng to, như nút "Show session" của claude.ai (owner 2026-12-15, theo claude.ai). Hành vi ở [bố cục CMS R8](cms-layout.md#r8-phóng-to-group) | có sẵn, đổi icon |
-| Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là câu hướng dẫn chữ thân `--muted`, rồi danh sách panel mở được: mỗi dòng theo Dòng danh sách của R8, tên bên trái, phím trong khung `kbd` canh phải; danh sách rộng 280px, giữa vùng. Không có dòng mẹo đổi theo nhịp (owner 2026-12-15, theo claude.ai). Nội dung ở [bố cục CMS R13](cms-layout.md#r13-watermark) | tự dựng qua `watermarkComponent` |
+| Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px, màu theo quy tắc của site public: nền sáng bốn màu thương hiệu, nền tối màu trắng (owner 2026-12-26), dưới là câu hướng dẫn chữ thân `--muted`, rồi danh sách panel mở được: mỗi dòng theo Dòng danh sách của R8, tên bên trái, phím trong khung `kbd` canh phải; danh sách rộng 280px, giữa vùng. Không có dòng mẹo đổi theo nhịp (owner 2026-12-15, theo claude.ai). Nội dung ở [bố cục CMS R13](cms-layout.md#r13-watermark) | tự dựng qua `watermarkComponent` |
 | Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính: CMS chép stylesheet lúc mở và đổi theme theo cửa sổ chính; trên cùng là một dải 36px có tên panel và nút "Đưa về cửa sổ chính" | tự dựng |
-| Thanh cuộn | Mảnh như claude.ai (`scrollbar-width: thin`), không có rãnh nền, tay nắm màu chữ của theme pha 25% vào trong suốt nên tự đổi theo theme (owner 2026-12-14). Không tự vẽ thanh cuộn; tay nắm không đổi màu khi rê vì thuộc tính chuẩn không có trạng thái đó | biến |
+| Thanh cuộn | Mảnh như claude.ai (`scrollbar-width: thin`), không có rãnh nền, tay nắm màu chữ của theme pha 25% vào trong suốt nên tự đổi theo theme (owner 2026-12-14). Chỉ hiện khi con trỏ nằm trong vùng cuộn hoặc khi cuộn bằng phím (owner 2026-12-26, như claude.ai), chỗ của nó vẫn giữ sẵn. Máy không có chuột và người bật tương phản cao thì luôn hiện. Không tự vẽ thanh cuộn | biến |
 | Tương phản thanh cuộn | Tay nắm tương phản ít nhất 3:1 với nền phía sau ở cả hai theme (WCAG 1.4.11), vì rãnh trong suốt. Màu của dòng trên phải đạt mức này khi đo; không đạt thì tay nắm dùng `--line-strong`. Không cần nhánh `::-webkit-scrollbar` cho trình duyệt có `scrollbar-color` (Chrome, Edge 121+, Firefox, Safari 26.2+) | biến |
 
 ```gherkin
@@ -349,9 +354,11 @@ Then chấm đổi thành nút đóng
 
 ```gherkin
 Given mép trái mở và người dùng đang kéo vạch chia của nó
-When mép trái còn 40% cỡ tối thiểu
-Then mép trái phủ lớp đỏ nhạt, vạch chia màu đỏ và cạnh con trỏ có viên "Ẩn"
-When người dùng kéo lại quá ngưỡng đó thêm 20px
+When mép trái còn nửa cỡ tối thiểu
+Then mép trái phủ lớp đỏ nhạt, vạch chia màu đỏ và trong mép có viên "Ẩn" ngang con trỏ
+When người dùng kéo ngược ra
+Then lớp đỏ, vạch đỏ và viên "Ẩn" theo mép rộng ra
+When mép trái quá nửa cỡ tối thiểu
 Then lớp đỏ, vạch đỏ và viên "Ẩn" mất, vạch kéo màu `--resize` hiện lại
 ```
 

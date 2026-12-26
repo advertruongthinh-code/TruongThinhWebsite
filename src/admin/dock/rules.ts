@@ -43,8 +43,8 @@ export const hiddenEdge = (gap: number): EdgeState => closeEdge(gap <= 20 ? "off
 
 // ---------- Drag to hide (R15) ----------
 
-/** Would a release hide the area? `hiding` is the answer before this move, so the state does not flicker at the threshold. */
-export const isHiding = (size: number, min: number, hiding: boolean): boolean => size <= min * 0.4 + (hiding ? 20 : 0);
+/** Would a release hide the area? One threshold for both ways, so on the way out the red goes where it came. */
+export const isHiding = (size: number, min: number): boolean => size <= min / 2;
 export const fade = (size: number, min: number): number => Math.min(1, Math.max(0.1, 1 - 1.1 * (1 - size / min)));
 
 // ---------- Pinned tabs (R6) ----------

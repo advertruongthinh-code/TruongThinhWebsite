@@ -4,27 +4,27 @@
   color-scheme: light dark;
 
   /* Grounds: page and workspace, edge panel and top bar, floating layer and input, canvas behind the viewports. */
-  --paper: light-dark(#ffffff, #191919);
-  --card: light-dark(#fafafa, #1f1f1f);
-  --pop: light-dark(#ffffff, #303030);
-  --stage: light-dark(#f3f3f3, #141414);
+  --paper: light-dark(#f8f8f8, #202020);
+  --card: light-dark(#f2f2f2, #262626);
+  --pop: light-dark(#fcfcfc, #333333);
+  --stage: light-dark(#eaeaea, #1a1a1a);
 
-  --ink: light-dark(rgb(0 0 0 / 0.9), rgb(255 255 255 / 0.93));
-  --muted: light-dark(rgb(0 0 0 / 0.6), rgb(255 255 255 / 0.57));
+  --ink: light-dark(rgb(0 0 0 / 0.8), rgb(255 255 255 / 0.82));
+  --muted: light-dark(rgb(0 0 0 / 0.6), rgb(255 255 255 / 0.58));
 
   /* line and line-soft only divide areas; the one border of an input is line-strong (3:1). */
   --line: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.12));
   --line-soft: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.04));
-  --line-strong: light-dark(rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.36));
+  --line-strong: light-dark(rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.37));
 
   --hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.075));
-  --selected: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.15));
+  --selected: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.13));
 
-  --primary: light-dark(#191919, #efefef);
-  --on-primary: light-dark(#ffffff, #191919);
+  --primary: light-dark(#3a3a3a, #d4d4d4);
+  --on-primary: light-dark(#fcfcfc, #202020);
 
   /* Focus ring, link and the dot of an unsaved change, nothing else (R2). */
-  --accent: light-dark(#ba5b3c, #d97757);
+  --accent: light-dark(#b25537, #d97757);
 
   /* The soft grounds are opaque, so their text keeps its contrast on a hovered or selected row too. */
   --danger: light-dark(#a42528, #f49090);

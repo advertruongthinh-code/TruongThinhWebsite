@@ -21,6 +21,7 @@ interface Area { view: HTMLElement; groups: Groups; min: number; canHide: boolea
 
 const STEP = 16;
 const BACK_MS = 180;
+const PILL_GAP = 14;
 const replayed = new WeakSet<Event>(); // events of a settling drag, for Dockview only
 const send = (target: EventTarget, type: string, [clientX, clientY]: Point) => {
   const event = new PointerEvent(type, { bubbles: true, clientX, clientY });
@@ -116,13 +117,16 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
     for (const group of others) if (group.api.isVisible) limit(group, wide, wide ? group.api.width : group.api.height, wide ? group.api.width : group.api.height);
     for (const area of areas) for (const group of area.groups) limit(group, wide, area.canHide ? 0 : rules.min(group, wide), rules.max(area.groups, wide));
     sash.classList.add("is-dragged");
+    if (down.pointerId) sash.setPointerCapture(down.pointerId); // the resize cursor stays when the pointer runs ahead of the sash; the keys have no pointer
+    /** Can the sash still take room from `from` for `to`? */
+    const gives = (from: Area, to: Area) => sizeOf(from.view, wide) > (from.canHide ? 0 : from.min) && sizeOf(to.view, wide) < rules.max(to.groups, wide);
 
     const paint = (event?: PointerEvent) => {
       for (const area of areas) {
         const { view, groups, min } = area;
         const size = sizeOf(view, wide);
         const short = size < min;
-        area.hiding = !settling && area.canHide && isHiding(size, min, area.hiding);
+        area.hiding = !settling && area.canHide && isHiding(size, min);
         view.classList.toggle("is-short", short);
         view.classList.toggle("is-before", area === areas[0]);
         view.classList.toggle("is-wide", wide);
@@ -139,12 +143,20 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
           cover.style.setProperty("--cut", `inset(${[edge.top - inside.top, inside.right - edge.right, inside.bottom - edge.bottom, edge.left - inside.left].map((gap) => `${Math.max(0, gap)}px`).join(" ")})`);
         }
       }
+      const [before, after] = areas;
+      const [back, on] = [gives(before, after), gives(after, before)];
+      sash.style.cursor = settling || back === on ? "" : wide ? (back ? "w-resize" : "e-resize") : back ? "n-resize" : "s-resize";
       const hiding = areas.find((area) => area.hiding);
       for (const node of [red, pill, sash]) node.classList.toggle("is-hiding", hiding !== undefined);
       if (!hiding) return;
-      const at = hiding.view.getBoundingClientRect();
-      Object.assign(red.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` });
-      if (event) Object.assign(pill.style, { left: `${Math.min(event.clientX + 14, innerWidth - pill.offsetWidth)}px`, top: `${Math.min(event.clientY + 9, innerHeight - pill.offsetHeight)}px` });
+      const { left, top, right, bottom, width, height } = hiding.view.getBoundingClientRect();
+      Object.assign(red.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+      // The word lies in the area, beside the sash, and moves with both.
+      const [w, h] = [pill.offsetWidth, pill.offsetHeight];
+      const x = !wide ? (left + right - w) / 2 : hiding === before ? right - w - PILL_GAP : left + PILL_GAP;
+      const y = wide ? (event ?? down).clientY - h / 2 : (top + bottom - h) / 2;
+      const inside = (at: number, room: number) => `${Math.max(8, Math.min(at, room - 8))}px`;
+      Object.assign(pill.style, { left: inside(x, innerWidth - w), top: inside(y, innerHeight - h) });
     };
 
     // Dockview's drag and ours end together, with the sash at `delta`. Until the caller goes on, the dock is as if it had been put there.
@@ -239,7 +251,7 @@ export function pullEdge(down: PointerEvent, open: () => HTMLElement | undefined
     const sash = open();
     if (!sash) return;
     const [clientX, clientY] = middle(sash);
-    sash.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX, clientY }));
+    sash.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX, clientY, pointerId: event.pointerId }));
     document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: event.clientX, clientY: event.clientY }));
   }, { signal: gone.signal });
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => gone.abort(), { signal: gone.signal });
