@@ -66,7 +66,8 @@ export function recordName({ state: { record, data } }: Session): string {
 }
 
 // Top bar and conflict dialog from the session (R8); "draft" on `state` tells the lists that a "Chưa lưu" label came or went.
-export function syncRecord(target: Store, session: Session, state: EventTarget) {
+// Without `ask` the dialogs stay as they are.
+export function syncRecord(target: Store, session: Session, state: EventTarget, ask = true) {
   const { record, changes, conflict } = session.state;
   if (!record) return;
   const at = recordKey(record.type, record.id);
@@ -74,15 +75,25 @@ export function syncRecord(target: Store, session: Session, state: EventTarget) 
   const clash = session.drafts.clash(at);
   const before = target.get().sync;
   const flipped = before === undefined || (before === null) !== (sync === null);
-  target.set({ name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), conflict: clash ? null : conflict, clash, sync });
+  target.set({ name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), sync, ...(ask && { conflict: clash ? null : conflict, clash }) });
   if (flipped) state.dispatchEvent(new Event("draft"));
 }
 
+const clashOf = ({ state: { record }, drafts }: Session) => (record && drafts.clash(recordKey(record.type, record.id))?.server) ?? null;
 export function followSession(target: Store, session: Session, state: EventTarget) {
   const gone = new AbortController();
   const { signal } = gone;
-  for (const name of ["open", "change"]) session.events.addEventListener(name, () => syncRecord(target, session, state), { signal });
-  session.drafts.events.addEventListener("change", () => syncRecord(target, session, state), { signal });
+  let asked = clashOf(session);
+  for (const name of ["open", "change"]) session.events.addEventListener(name, () => {
+    syncRecord(target, session, state);
+    asked = clashOf(session);
+  }, { signal });
+  // A put that comes or goes only moves the mark: a dialog the person put away comes back with their next change, not by itself.
+  session.drafts.events.addEventListener("change", () => {
+    const clash = clashOf(session);
+    syncRecord(target, session, state, clash !== asked);
+    asked = clash;
+  }, { signal });
   session.events.addEventListener("storage-full", () => show(target, "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm."), { signal });
   return () => gone.abort();
 }

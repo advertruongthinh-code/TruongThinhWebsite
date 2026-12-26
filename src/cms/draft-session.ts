@@ -32,7 +32,7 @@ export interface Drafts {
   /** A save starts: no draft goes up until release(). The promise is the request that is still out. */
   hold(at: string): Promise<void> | null;
   /** The server's draft as this page knows it: a save drops that one, never a newer one. */
-  known(at: string): { rev: number; puts: string[] } | undefined;
+  known(at: string): { rev: number; puts: string[] };
   /** `saved`: the save went through, and the server dropped its draft with it. */
   release(at: string, saved: boolean): void;
   sync(at: string): "synced" | "waiting" | "large" | "clash" | null;

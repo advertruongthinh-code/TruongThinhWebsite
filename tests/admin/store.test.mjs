@@ -72,6 +72,8 @@ test("a version conflict reaches the dialog, and comes back with the next change
   await session.save();
   assert.deepEqual(store.get().conflict, { current });
   store.set({ conflict: null });
+  session.drafts.events.dispatchEvent(new Event("change")); // a draft that goes up by itself does not ask
+  assert.equal(store.get().conflict, null);
   session.mutate(rename("Bài C"));
   assert.deepEqual(store.get().conflict, { current });
 });

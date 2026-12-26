@@ -646,6 +646,53 @@ test("the list has the drafts of the server and of this machine; a failed list s
   assert.deepEqual(drafts.list().rows, []);
 });
 
+test("Bỏ nháp before the two drafts were compared drops only the one of this machine, and the list shows the other", async () => {
+  const { server, local } = await twoDrafts();
+  const { drafts } = newPage(server, local);
+  await drafts.load();
+  drafts.write("news:a", null);
+  await drafts.flush();
+  assert.deepEqual([server.draft("a"), local.draft("a"), drafts.list().rows.length], ["Của máy kia", null, 1]);
+});
+
+test("a save after Bỏ nháp that could not read the record again keeps the other draft", async () => {
+  const { server, local } = await twoDrafts();
+  const { session, open, type, clash } = await editing(server, local);
+  assert.ok(clash("a"));
+  session.discard();
+  server.fail.get = OFFLINE;
+  await open("a");
+  server.fail = {};
+  type("Mới");
+  assert.equal((await session.save()).kind, "saved");
+  assert.deepEqual([server.records.get("a").title, server.draft("a")], ["Mới", "Của máy kia"]);
+});
+
+test("with a full browser storage the older text of this machine does not come back as a second draft", async () => {
+  const { server, local, drafts, type } = await editing();
+  type("Cũ");
+  local.limit = 10;
+  type("Mới nhất");
+  await after(3000);
+  drafts.stop();
+  const next = await editing(server, local);
+  assert.deepEqual([next.title(), next.clash("a")], ["Mới nhất", null]);
+});
+
+test("a long time offline after a lost answer ends without a question", async () => {
+  const { server, type, clash, drafts } = await editing();
+  server.lose.add("draft-put");
+  type("Một");
+  await after(3000);
+  server.lose.clear();
+  server.fail["draft-put"] = OFFLINE;
+  for (let minute = 0; minute < 25; minute += 1) await after(60_000);
+  type("Hai");
+  server.fail = {};
+  await drafts.flush();
+  assert.deepEqual([server.draft("a"), clash("a")], ["Hai", null]);
+});
+
 test("the real Worker takes the draft, gives it to another browser and drops it with the save", async () => {
   const { env, one } = seededEnv();
   const { id } = one("SELECT id FROM records WHERE type = 'news' AND status = 'published' ORDER BY position LIMIT 1");

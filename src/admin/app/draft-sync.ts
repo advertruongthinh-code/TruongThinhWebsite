@@ -30,6 +30,8 @@ const newEntry = (type: string, id: string) => ({
   edited: 0, // time of the last change
   rev: 0, // of the server's draft this one goes on from; 0: the server has none
   dirty: false, // the server does not have this text, or still has a draft that was dropped here
+  whole: false, // the drop is of the server's draft itself, whatever its rev: this machine had none of its own
+  put: null as { id: string; text: string } | null, // the last one sent; the same text goes again under the same id
   tried: [] as string[], // ids of the puts since the last good answer: any of them may have arrived
   known: false, // compared with the server in this page; from then on only this page writes it (R3)
   due: Infinity, // the latest time for the first change that has not gone out
@@ -81,11 +83,12 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
       else storage.setItem(key, `${text.slice(0, -1)},${JSON.stringify({ rev, dirty, tried, edited }).slice(1)}`);
       return true;
     } catch {
+      if (!dirty) storage.removeItem(key); // the server has the newer text, so the older one here must not come back as a second draft
       return false;
     }
   }
 
-  const knownOf = ({ known, rev, tried }: Entry) => (known ? { rev, puts: tried } : undefined);
+  const knownOf = ({ rev, tried }: Entry) => ({ rev, puts: tried });
   const mayGo = (entry: Entry) => prefix !== "" && entry.dirty && !entry.out && !entry.held && !entry.clash && entry.text !== entry.refused;
 
   function schedule(entry: Entry) {
@@ -114,24 +117,26 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     let size = 0;
     let answer: Answer;
     entry.due = Infinity;
-    if (text === null) answer = await call("draft-delete", { body: { type, id, draft: knownOf(entry) }, keepalive: true });
+    if (text === null) answer = await call("draft-delete", { body: { type, id, draft: entry.whole ? undefined : knownOf(entry) }, keepalive: true });
     else {
-      const put = crypto.randomUUID();
+      if (entry.put?.text !== text) entry.put = { id: crypto.randomUUID(), text };
+      const put = entry.put.id;
       const body = { ...JSON.parse(text), put };
       size = new Blob([JSON.stringify(body)]).size;
       if (size >= entry.limit) {
         entry.refused = text;
         return;
       }
-      entry.tried = [...entry.tried, put].slice(-TRIED_MAX);
+      entry.tried = [...new Set([...entry.tried, put])].slice(-TRIED_MAX);
       keep(entry); // before it goes: a page that closes now never hears the answer, and the next one must know the draft as its own
       answer = await call("draft-put", { query: { type, id, rev, baseVersion: body.baseVersion, changes: body.changes ?? 1 }, body, keepalive: size < KEEPALIVE_BYTES });
     }
     if (!prefix) return; // another page may already write these keys
     const { status, error, data } = answer;
     if (!error) {
-      Object.assign(entry, { rev: text === null ? 0 : data.rev, dirty: entry.text !== text, tried: [], known: true, failures: 0, refused: undefined, limit: Infinity });
+      Object.assign(entry, { rev: text === null ? 0 : data.rev, dirty: entry.text !== text, tried: [], known: entry.known || entry.whole || text !== null, failures: 0, refused: undefined, limit: Infinity });
       keep(entry);
+      if (!entry.known) await load(); // a draft from elsewhere may still be there, and this page never compared: the list shows it
     } else if (error === "stale") {
       const got = await call("get", { query: { type, id } });
       if (!prefix) return;
@@ -173,6 +178,14 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     return rows;
   }
 
+  /** The names of the drafts on the server, for the Nháp panel and the "Chưa lưu" labels. */
+  async function load() {
+    const { error, data } = await call("draft-list");
+    failed = error !== null;
+    if (!failed) remote = data;
+    emit();
+  }
+
   const forSession: Drafts = {
     events,
     opened(at, server, take) {
@@ -203,6 +216,7 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
       const before = entry.text;
       setDraft(entry, draft);
       if (entry.text === before && entry.known) return keep(entry);
+      entry.whole = draft === null && !entry.known && (entry.whole || !entry.dirty);
       entry.dirty = draft !== null || !entry.known || entry.rev > 0 || entry.out !== null || entry.tried.length > 0;
       entry.edited = Date.now();
       entry.due = Math.min(entry.due, entry.edited + LONGEST_MS);
@@ -233,7 +247,7 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     release(at, saved) {
       const entry = entryOf(at);
       entry.held = false;
-      if (saved) Object.assign(entry, { rev: 0, dirty: entry.text !== null, tried: [], known: true, failures: 0, refused: undefined });
+      if (saved) Object.assign(entry, { rev: 0, dirty: entry.text !== null, tried: [], failures: 0, refused: undefined });
       schedule(entry);
     },
     sync: (at) => all().get(at)?.sync ?? null,
@@ -259,13 +273,7 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
       }
       emit();
     },
-    /** The names of the drafts on the server, for the Nháp panel and the "Chưa lưu" labels. */
-    async load() {
-      const { error, data } = await call("draft-list");
-      failed = error !== null;
-      if (!failed) remote = data;
-      emit();
-    },
+    load,
     list: () => view ??= { rows: [...all().values()].toSorted((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id, "vi")), failed },
     /** Sends everything that waits, without its delay; also when the page may go away. */
     async flush() {

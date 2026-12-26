@@ -166,3 +166,16 @@ test("no answer to a settings save opens the login gate; without a connection or
   globalThis.fetch = fetch;
   delete globalThis.window;
 });
+
+test("requests that outlive the page share the 64 KiB the browser gives them; the next one goes without", async () => {
+  const seen = [];
+  const answers = [];
+  globalThis.fetch = (_url, { keepalive }) => new Promise((resolve) => { seen.push(keepalive); answers.push(() => resolve(Response.json({}))); });
+  const send = (length) => call("draft-put", { body: { text: "x".repeat(length) }, keepalive: true });
+  const first = [send(35_000), send(35_000), send(20_000)];
+  assert.deepEqual(seen, [true, false, true]);
+  answers.forEach((answer) => answer());
+  await Promise.all(first);
+  void send(50_000);
+  assert.equal(seen.at(-1), true);
+});
