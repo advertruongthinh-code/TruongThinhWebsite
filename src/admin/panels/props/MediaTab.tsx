@@ -45,8 +45,8 @@ function Row({ item, index, list, mediaById }: { item: PageMedia; index: number;
   };
   const drop = (event: DragEvent) => {
     event.preventDefault();
-    const from = Number.parseInt(event.dataTransfer.getData("text/plain"), 10);
-    if (from >= 0 && from < list.length) move(from, index);
+    const text = event.dataTransfer.getData("text/plain"); // a Content row carries its record id, which may start with a digit
+    if (/^\d+$/.test(text) && Number(text) < list.length) move(Number(text), index);
   };
   return (
     <li className="media-row" draggable onDragStart={(event) => event.dataTransfer.setData("text/plain", String(index))} onDragOver={(event) => event.preventDefault()} onDrop={drop}>
