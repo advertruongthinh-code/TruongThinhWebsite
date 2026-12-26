@@ -31,7 +31,7 @@ tests:
   - tests/site/bfcache-restore.e2e.mjs
   - tests/site/leave-back-scroll.e2e.mjs
   - tests/site/soft/zalo-disc-size.e2e.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Shell website
@@ -54,7 +54,7 @@ Then lúc mở menu phủ header, scrollbar và CTA; sau khi đóng thumb scroll
 
 ### R2. Header: tone, thu gọn, lockup và nav desktop
 
-Cuộn quá 100px thì header `is-collapsed`: nền trắng và viền quét từ logo ra hết navbar sau một mép nghiêng song song các dải của mark; cuộn về (hoặc bấm logo) thì nền thu lại về logo. Mép tới đâu thì mark, chữ, nav và hamburger đổi màu đúng tới đó, mark không lật; cỡ logo, nav và nền đổi trong cùng lượt `0.24s` tới `0.45s` theo tốc độ cuộn, hai chiều cùng nhịp, mép đi chậm qua cụm logo, qua khỏi một đoạn thì nhanh dần, đổi hướng giữa chừng thì đi ngược từ chỗ đang đứng, nền không chớp (owner 2026-12-24, [Brand](../../../design-system/brand.md#motion)). Màn cảm ứng quét như PC, header giữ một cỡ. Lớp quét `.header-reel` là bản sao header `inert`, `aria-hidden`, chỉ có trong lúc chạy; lúc nghỉ nền là `is-surface` vẽ ở `::before`. Bấm chuyển trang giữa lượt thì lượt quét chạy nốt ([logo đổi màu R5](logo-route-crossfade.md#r5-chuyển-giữa-chừng)). Reduced motion đổi ngay. Header ink khi thu gọn, khi veil
+Cuộn quá 100px thì header `is-collapsed`: nền trắng và viền quét từ logo ra hết navbar sau một mép nghiêng song song các dải của mark; cuộn về (hoặc bấm logo) thì nền thu lại về logo. Mép tới đâu thì mark, chữ, nav và hamburger đổi màu đúng tới đó, mark không lật; cỡ logo, nav và nền đổi trong cùng lượt `0.24s` tới `0.45s` theo tốc độ cuộn, hai chiều cùng nhịp, mép đi chậm qua cụm logo, qua khỏi một đoạn thì nhanh dần, đổi hướng giữa chừng thì đi ngược từ chỗ đang đứng, nền không chớp (owner 2026-12-24, [Brand](../../../design-system/brand.md#motion)). Màn cảm ứng quét như PC, header giữ một cỡ. Trên PC chỉ trang có hero là hình quét nền ([bảng R3](#r3-header-trôi-theo-trang)); trang nền trắng bỏ vệt chạy ngang: logo, nav co giãn cùng nhịp, nền trắng đổi ngay, viền dưới crossfade tại chỗ. Header đang ở ngoài màn hình thì đổi cỡ ngay, không hiệu ứng, rồi vào màn hình ở cỡ lớn (owner 2026-12-26: "ko có motion kiểu line chạy ngang", "giữ như hiện tại chỉ viền là crossfade"). Lớp quét `.header-reel` là bản sao header `inert`, `aria-hidden`, chỉ có trong lúc chạy; lúc nghỉ nền là `is-surface` vẽ ở `::before`. Bấm chuyển trang giữa lượt thì lượt quét chạy nốt ([logo đổi màu R5](logo-route-crossfade.md#r5-chuyển-giữa-chừng)). Reduced motion đổi ngay. Header ink khi thu gọn, khi veil
 chuyển route đang phủ kín, hoặc khi section dưới điểm dò `scrollY + min(80px, 12% chiều cao cửa sổ)` có
 `data-header-tone="ink"`; còn lại trắng. Màu chữ, hamburger đổi ngay, không tween. Đổi cỡ header khi chuyển trang thì lockup chạy FLIP scale; màu mark theo
 [state machine](../../../design-system/brand.md#state-machine-màu) (class `is-brand-*`). Nav desktop
@@ -76,7 +76,7 @@ Trên máy có chuột, header trôi theo trang như nội dung (`translateY`, `
 
 | Trang | Thu nhỏ (`is-collapsed`) | Bắt đầu trôi |
 | --- | --- | --- |
-| Hero là hình (`.hero` có `.hero-slides` hoặc `.hero-photo`: trang chủ, Nhà ở, Kinh doanh, Giới thiệu, chi tiết công trình) | Ngay khi cuộn quá 4px, đứng yên trên hình | Cạnh dưới hình chạm cạnh dưới header, rồi đi cùng hình |
+| Hero là hình (`.hero` có `.hero-slides` hoặc `.hero-photo`: trang chủ, Nhà ở, Kinh doanh, Giới thiệu, chi tiết công trình) | Ngay khi cuộn xuống quá 4px, đứng yên trên hình; cuộn lên còn cách đầu trang 100px thì lớn lại, đang ở giữa mà cuộn xuống 4px thì lại nhỏ (owner 2026-12-26) | Cạnh dưới hình chạm cạnh dưới header, rồi đi cùng hình |
 | Trang khác (Tin tức, Công trình, Sản phẩm quảng cáo, Bảo mật) | Quá 100px (R2) | Ngay từ đầu trang |
 | Chi tiết Advertising (`body.is-detail`) | Luôn thu nhỏ | Ngay từ đầu trang (owner 2026-11-23) |
 
@@ -91,6 +91,8 @@ bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi 
 Given trang chủ hoặc Nhà ở ở 1440×900 với chuột
 When cuộn 30px
 Then header nhỏ lại và đứng yên trên hình
+When cuộn xuống 400px rồi lên 90px
+Then header lớn lại, không chờ tới sát đầu trang
 When cuộn tới khi hình chỉ còn 40px trên màn hình
 Then header lệch lên, cạnh dưới trùng cạnh dưới hình; hình khuất hẳn thì header cũng khuất
 
@@ -377,7 +379,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `pnpm qa:static`; khối media không bôi đen: `TT_E2E_STATIC_ONLY` (soft); `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
-| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `header-reel.e2e.mjs` (đổi hướng nhanh vẫn về đúng trạng thái, không sót lớp quét, bấm được giữa lượt, nền không chớp khi mở ra), `soft/header-reel.e2e.mjs` (bản sao khớp header thật, đổi hướng không nhảy, không lật), `shared-header-single-line.e2e.mjs` |
+| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `header-reel.e2e.mjs` (đổi hướng nhanh vẫn về đúng trạng thái, không sót lớp quét, bấm được giữa lượt, nền không chớp khi mở ra; PC: mốc 4px và 100px trên hình, trang nền trắng không quét, header ngoài màn hình đổi cỡ ngay), `soft/header-reel.e2e.mjs` (bản sao khớp header thật, đổi hướng không nhảy, không lật), `shared-header-single-line.e2e.mjs` |
 | R3 | `shared-header-detail-scroll.e2e.mjs` (trang chủ, Nhà ở, Giới thiệu: thu nhỏ khi cuộn 30px, đứng yên, khuất cùng cạnh dưới hình; Tin tức và chi tiết Advertising: lệch cùng trang; chuột ở mép trên), `shared-header-bottom-p7-1.e2e.mjs` (còn khuất ngay trước cuối trang, hiện ở cuối và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
 | R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; đóng menu thì trang dùng được ngay, mở lại giữa lúc đóng; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |

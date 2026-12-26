@@ -616,6 +616,21 @@
     });
   }
 
+  // The collapsed header's bottom line fades where it stands while the white background changes at once (owner 2026-12-26). Height 0: no fade.
+  let headerLine;
+  const fadeHeaderLine = (collapsed, heightBefore) => {
+    const from = headerLine?.playState === "running"
+      ? getComputedStyle(header, "::before").borderBottomColor
+      : collapsed ? "transparent" : "var(--rule)";
+    headerLine?.cancel();
+    if (!heightBefore) return;
+    const line = collapsed ? {} : { opacity: 1, background: "transparent", bottom: `${header.offsetHeight - heightBefore}px` };
+    headerLine = header.animate(
+      [{ ...line, borderBottomColor: from }, { ...line, borderBottomColor: collapsed ? "var(--rule)" : "transparent" }],
+      { pseudoElement: "::before", duration: headerBeatNow * 1000 },
+    );
+  };
+
   // Header reel (brand.md Motion, owner 2026-12-24): on collapse and open while scrolling, a white surface sweeps out of the logo and back into it behind
   // an edge parallel to the mark's strips. The surface carries an ink and CMYK copy of the header, held still by the inverse transform, so every
   // letter and strip changes color exactly where the edge crosses it. Every run starts from where the header stands on screen, so turning round midway
@@ -809,17 +824,26 @@
     const color = ink ? "#2f2f2f" : "#ffffff";
     if (color !== currentHeaderColor) colorHeader(color);
   };
+  // Over a hero picture the PC header collapses once the page moves down 4px and opens on the way up from 100px (owner 2026-12-26). `turn` is the
+  // farthest scroll since it last changed; a page restored between the two marks starts collapsed.
+  const collapsesOverPicture = (scrollY) => {
+    const turn = pageState?.headerTurn ?? { collapsed: false, y: 0 };
+    const collapsed = scrollY > (turn.collapsed ? Math.max(4, turn.y - 4) : turn.y + 4);
+    const y = collapsed !== turn.collapsed ? scrollY : Math[collapsed ? "max" : "min"](turn.y, scrollY);
+    if (pageState) pageState.headerTurn = { collapsed, y };
+    return collapsed;
+  };
   const updateHeader = (scrollY = getPageScroll()) => {
     const routeTransitionActive =
       document.body.classList.contains("is-transitioning") ||
       document.documentElement.classList.contains("route-enter");
+    const overPicture = heroPictureBottom > 0 && !headerStays();
     const probeY = scrollY + Math.min(80, window.innerHeight * 0.12);
     const activeSection = toneRanges.find(
       ({ top, bottom }) => top <= probeY && bottom > probeY,
     )?.section;
-    // Over a hero picture the PC header collapses as soon as the page moves (owner 2026-12-26). Advertising photo detail has no hero so
-    // the header is always collapsed (advertising-detail R10).
-    const collapsed = scrollY > (heroPictureBottom && !headerStays() ? 4 : 100) || document.body.classList.contains("is-detail");
+    // Advertising photo detail has no hero so the header is always collapsed (advertising-detail R10).
+    const collapsed = (overPicture && collapsesOverPicture(scrollY)) || scrollY > 100 || document.body.classList.contains("is-detail");
     // The page's own tone, ignoring the route pin layer; playRouteEnter reads it to change the mark when the veil opens.
     pageHeaderInk = collapsed || activeSection?.dataset.headerTone === "ink";
     // Soft route (routeMarkHeld): veil tone from the click until the destination page mounts; direct entry: until the destination page is ready.
@@ -829,8 +853,11 @@
     const scrollSpeed = sampleScrollSpeed(scrollY);
     // Opening and collapsing run the same beat (owner 2026-12-13).
     if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed);
-    // Only scrolling plays the reel: under a route veil the header changes tone with the route (logo-route-crossfade).
-    const reels = collapsedChanged && env.animate() && !routeTransitionActive && !routeMarkHeld;
+    // Only scrolling plays the reel: under a route veil the header changes tone with the route (logo-route-crossfade). A PC page without a hero picture
+    // resizes the logo and nav and fades the bottom line, no reel; a header that is off screen changes at once (owner 2026-12-26).
+    const scrolls = collapsedChanged && env.animate() && !routeTransitionActive && !routeMarkHeld;
+    const away = scrolls && header.getBoundingClientRect().bottom <= 1;
+    const reels = scrolls && !away && (overPicture || headerStays());
     const left = reels ? leaveHeaderState() : null;
     const logoBeforeRect =
       collapsedChanged && headerLogo instanceof HTMLElement
@@ -838,7 +865,11 @@
         : null;
     // Padding changes immediately (no layout transition); nav and menu button slide by transform from the old position.
     const slideBefore = collapsedChanged ? headerSlideTargets().map((el) => [el, el.getBoundingClientRect().top]) : null;
+    const heightBefore = scrolls && !away && !reels ? header.offsetHeight : 0;
+    // The boxes above hold a resize still running; the new one starts from them.
+    if (scrolls && !reels) leaveHeaderState();
     header.classList.toggle("is-collapsed", collapsed);
+    if (scrolls) fadeHeaderLine(collapsed, heightBefore);
     paintHeaderSurface(ink, collapsed);
     if (collapsedChanged) headerMarkLeadFor = 0;
     if (!routeMarkHeld && (activeSection || routeTransitionActive || collapsed)) {
@@ -851,8 +882,10 @@
       playHeaderReel(collapsed, left);
     } else if (collapsedChanged) {
       finishHeaderReel();
-      playHeaderLockupScaleMotion(logoBeforeRect);
-      playHeaderSlideMotion(slideBefore);
+      if (!away) {
+        playHeaderLockupScaleMotion(logoBeforeRect);
+        playHeaderSlideMotion(slideBefore);
+      }
     }
     lastHeaderCollapsed = collapsed;
 
