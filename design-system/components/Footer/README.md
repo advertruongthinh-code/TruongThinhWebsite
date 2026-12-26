@@ -10,9 +10,9 @@ là một bản vẽ mặt bằng (owner 2026-12-26).
 
 ## Cấu trúc
 
-- Lời mời: tường ngoài `--plan-wall` 8px (điện thoại 6px) màu `ink`, cách navbar, footer và hai biên một `gutter`; câu mời nét 400 trong phòng lớn, dòng hai nghiêng,
-  cỡ `min(4.9vw, 6.4rem, 11.5% chiều cao khu)`. Phòng Zalo nền `ink`, chữ `white`, là link; icon Zalo trên trái, mũi tên trên phải, nhãn chữ hoa dưới trái.
-  Cửa sổ, cầu thang, cửa nét 1 tới 1,5px; lối đi chấm tròn. Rê chuột hoặc focus: mũi tên nhích chéo.
+- Lời mời: câu mời và nút Zalo là nhân vật chính, bản vẽ là sân khấu (owner 2026-12-26). Câu mời nét 600 màu `ink`, dòng hai nghiêng, cỡ `min(5.7vw, 8rem, 14% chiều cao khu)`.
+  Phòng Zalo nền `ink`, chữ `white` nét 600, là link; icon Zalo trên trái, mũi tên trên phải, nhãn chữ hoa dưới trái. Tường ngoài `--plan-wall` 8px màu `rule`, cách navbar, footer và hai biên một `gutter`;
+  cửa sổ, cầu thang, cửa nét 1 tới 1,5px màu `ink` pha 38%; lối đi chấm tròn màu `ink`. Màn hẹp hoặc thấp không có bản vẽ. Rê chuột hoặc focus: mũi tên nhích chéo.
 - Footer cách nội dung trên `footer-top-gap`, padding ngang `gutter`, nền
   `white`. Trang có khu cuối thì khu đó nối liền tới footer (`.detail-cta` có ảnh cách footer một `gutter`).
 - Không logo (header đã có), không dòng bản quyền. Viền trên `line` tràn ra

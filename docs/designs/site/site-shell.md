@@ -332,7 +332,9 @@ Mặt bằng `.plan-cta` (owner 2026-12-26 chọn mẫu C: "opt c nhìn 'wow', n
 Chuyển động ở [motion](../../../design-system/motion.md#shell). Khối `contact-quick` giữa bài viết không đổi.
 
 Cửa và màn hẹp (owner 2026-12-26: "kiểu có motion càng tốt, có nhiều loại cửa", "đối với các kiểu màng hình quá hẹp, quá nhỏ -> ko cẩn bản vẻ dạng C"):
-- Sáu cửa trên bản vẽ: cửa đi hai cánh, cửa đi một cánh, cửa lùa, cửa xếp, cửa sổ mở quay, cửa sổ lùa. Khi khu cuối vào màn, tường vẽ ra rồi các cửa lần lượt mở; rê chuột vào cửa nào thì cửa đó đóng lại. Chấm lối đi chạy dưới 5 giây, rồi chỉ chạy khi trỏ vào nút Zalo. Giảm chuyển động: hiện ngay bản vẽ xong.
+- Vai (owner 2026-12-26: "các dòng CTA phải nổi hơn", "các thứ khác là sân khấu, các dòng CTA là người biểu diễn"): câu mời và nút Zalo là nhân vật chính, chữ lớn, đậm, màu `ink`; tường, cửa, cầu thang là sân khấu, màu xám (`rule` và `ink` pha 38%). Lối đi chấm giữ màu `ink` vì nối câu mời với nút.
+- Sáu cửa, đặt theo công năng và tránh vùng chữ: mặt tiền (cạnh dưới) có cửa đi hai cánh và cửa sổ lùa; cửa lùa mở ra sân sau ở cạnh trên, lệch phải; cửa xếp vào sảnh cầu thang; cửa sổ mở quay cho sảnh ở tường phải; cửa đi một cánh vào phòng Zalo. Tường trái để trống sau câu mời. Rê chuột vào cửa nào thì cửa đó đóng lại.
+- Chuyển động chạy một lần (owner 2026-12-26: "tút lại phần motion bản vẻ mặt bằng cho CTA"). Câu mời vào trước, từng dòng trồi lên, ngay khi thấy 60% câu. Khi nửa phòng Zalo đã vào màn: tường vẽ ra từ cửa chính theo hai phía rồi khép góc; cửa chính mở, lối đi chấm đi vào, đi tới đâu cửa ở đó mở; tới cửa phòng Zalo thì mực tràn đầy phòng. Nút bấm được, chữ trên nút đọc được từ đầu. Chấm chỉ chạy tiếp khi trỏ hoặc focus nút Zalo. Giảm chuyển động: hiện đủ ngay. Trình duyệt không có `@property`: cửa đổi trạng thái ngay, còn lại như trên.
 - Rộng tới 750px hoặc cao tới 640px: không có bản vẽ, chỉ còn câu mời và khối Zalo tô đặc.
 
 ```gherkin

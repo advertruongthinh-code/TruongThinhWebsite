@@ -2447,8 +2447,12 @@ em {
 }
 
 /* The floor-plan invitation (site-shell R14, owner 2026-12-26: "opt C"): the page end drawn as a room plan. The title stands in the big room,
-   the Zalo button is the solid room at the end of the dotted walk. Everything sits on one grid; the outer wall is the drawing's border. */
+   the Zalo button is the solid room at the end of the dotted walk. Everything sits on one grid; the outer wall is the drawing's border.
+   The title and the button are the performers, the plan is their stage (owner 2026-12-26): only they, and the walk that joins them, are
+   in ink; walls and doors stay grey. */
 .plan-cta {
+  --plan-stage: var(--rule);
+  --plan-fitting: color-mix(in srgb, var(--ink) 38%, var(--white));
   --plan-wall: 8px;
   --plan-line: 1.5px;
   --plan-tread: 24px;
@@ -2458,23 +2462,24 @@ em {
   display: grid;
   box-sizing: border-box;
   padding: var(--gutter);
-  grid-template: minmax(0, 43fr) minmax(0, 57fr) / minmax(0, 7fr) minmax(0, 3fr);
+  grid-template: minmax(0, 43fr) minmax(0, 57fr) / minmax(0, 74fr) minmax(0, 26fr);
 }
 
 .plan-cta__title {
-  height: 68%;
-  margin: 0 0 0 calc(var(--plan-wall) + 4.5vw);
-  align-content: center;
+  position: relative;
+  top: -16%;
+  margin: 0 0 0 calc(var(--plan-wall) + 3.6vw);
+  align-self: center;
   grid-area: 1 / 1 / -1 / 2;
-  font-size: min(4.9vw, 6.4rem, var(--page-end-room) * 0.115);
-  font-weight: 500;
+  font-size: min(5.7vw, 8rem, var(--page-end-room) * 0.14);
+  font-weight: 600;
   letter-spacing: var(--tracking-display);
   line-height: 1.16;
   word-spacing: var(--word-spacing-display);
 }
 
-/* Its own block, so a wrapped second line is balanced apart from the first. */
-.plan-cta__title em {
+/* Each line its own block: a wrapped second one is balanced apart from the first, and each makes its own entrance. */
+.site-invitation .plan-cta__title > :is(span, em) {
   display: inline-block;
 }
 
@@ -2494,13 +2499,22 @@ em {
   padding: var(--plan-inset);
   align-items: end;
   grid-area: 2 / 2;
-  background: var(--ink);
+  isolation: isolate;
   color: var(--white);
-  font-size: clamp(1rem, 1.6vw, 1.75rem);
-  font-weight: 500;
+  font-size: clamp(1rem, 1.85vw, 2.1rem);
+  font-weight: 600;
   line-height: 1.3;
   text-decoration: none;
   text-transform: uppercase;
+}
+
+/* The ink that fills the room, from its door. */
+.plan-cta__room::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--ink);
+  content: "";
 }
 
 .plan-cta__room:focus-visible {
@@ -2534,7 +2548,7 @@ em {
   display: grid;
   grid-area: 1 / 1 / -1 / -1;
   grid-template: subgrid / subgrid;
-  border: var(--plan-wall) solid var(--ink);
+  border: var(--plan-wall) solid transparent;
   pointer-events: none;
 }
 
@@ -2544,9 +2558,57 @@ em {
   box-sizing: border-box;
 }
 
-/* The stairwell: its left side is the partition wall; the folding door closes the gap beside the solid room. */
+/* Walls, one bar each, so each can be drawn along its own length. The bottom one is in two parts: both pens start at the main door. */
+.plan-cta__drawing .plan-cta__wall {
+  position: absolute;
+  inset: calc(-1 * var(--plan-wall));
+  background: var(--plan-stage);
+}
+
+.plan-cta__drawing :is(.plan-cta__wall--corner, .plan-cta__wall--bottom) {
+  top: 100%;
+  right: 90.9%;
+  transform-origin: 100% 50%;
+}
+
+.plan-cta__drawing .plan-cta__wall--bottom {
+  right: calc(-1 * var(--plan-wall));
+  left: 9.1%;
+  transform-origin: 0 50%;
+}
+
+.plan-cta__drawing .plan-cta__wall--left {
+  right: 100%;
+  transform-origin: 50% 100%;
+}
+
+.plan-cta__drawing .plan-cta__wall--top {
+  bottom: 100%;
+  transform-origin: 0 50%;
+}
+
+.plan-cta__drawing .plan-cta__wall--right {
+  left: 100%;
+  transform-origin: 50% 100%;
+}
+
+/* The partition, and the top of the solid room before its ink. */
+.plan-cta__drawing .plan-cta__wall--partition {
+  inset: 0 auto 0 0;
+  width: var(--plan-wall);
+  grid-area: 1 / 2 / -1 / 3;
+  transform-origin: 50% 0;
+}
+
+.plan-cta__drawing .plan-cta__wall--room {
+  inset: 0 0 auto;
+  height: var(--plan-wall);
+  grid-area: 2 / 2;
+  transform-origin: 0 50%;
+}
+
+/* The stairwell; the folding door closes the gap beside the solid room. */
 .plan-cta__stairs {
-  border-left: var(--plan-wall) solid var(--ink);
   grid-area: 1 / 2;
 }
 
@@ -2554,9 +2616,9 @@ em {
   width: calc(12 * var(--plan-tread));
   height: 42%;
   margin-left: auto;
-  border: solid var(--ink);
+  border: solid var(--plan-fitting);
   border-width: 0 0 var(--plan-line) var(--plan-line);
-  background: repeating-linear-gradient(to left, transparent 0 calc(var(--plan-tread) - 1px), var(--ink) calc(var(--plan-tread) - 1px) var(--plan-tread));
+  background: repeating-linear-gradient(to left, transparent 0 calc(var(--plan-tread) - 1px), var(--plan-fitting) calc(var(--plan-tread) - 1px) var(--plan-tread));
 }
 
 .plan-cta__stairs > i::before,
@@ -2569,24 +2631,31 @@ em {
 
 .plan-cta__stairs > i::before {
   left: 4%;
-  border-top: var(--plan-line) solid var(--ink);
+  border-top: var(--plan-line) solid var(--plan-fitting);
 }
 
 .plan-cta__stairs > i::after {
   width: 8px;
   height: 8px;
-  border: solid var(--ink);
+  border: solid var(--plan-fitting);
   border-width: var(--plan-line) var(--plan-line) 0 0;
   transform: translateY(calc(var(--plan-line) / 2 - 50%)) rotate(45deg);
 }
 
-/* Doors and windows (owner 2026-12-26: "có nhiều loại cửa"). Each box is the gap it cuts in a wall; --open runs its parts from shut (0) to
-   open (1), --at is its turn when the plan draws itself. The mouse on one shuts it. */
+/* Doors and windows (owner 2026-12-26: "có nhiều loại cửa"). Each box is the gap it cuts in a wall; --plan-open moves all its parts from shut
+   (0) to open (1), --at is its turn when the plan draws itself. The mouse on one shuts it. A browser without @property shows the two
+   states with nothing between them. */
+@property --plan-open {
+  inherits: true;
+  initial-value: 1;
+  syntax: "<number>";
+}
+
 .plan-cta__opening {
-  --open: 1;
+  --plan-open: 1;
   background: var(--white);
   /* Covers the hairline of wall left where the box ends between two pixels. */
-  box-shadow: 0 0 0 0.6px var(--white);
+  box-shadow: 0 0 0 1px var(--white);
   pointer-events: auto;
 }
 
@@ -2597,21 +2666,13 @@ em {
   content: "";
 }
 
-.plan-cta__opening i {
-  transition: transform 0.7s cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-/* A swinging leaf: the box is its quarter circle over the gap, ::before the leaf, hinged bottom left. */
+/* A swinging leaf: the box stands over the gap, ::before is the leaf, hinged bottom left, ::after the quarter circle its end has drawn. */
 .plan-cta__drawing .plan-cta__leaf {
   position: absolute;
   bottom: 100%;
   left: 0;
   width: var(--leaf);
   height: var(--leaf);
-  border: solid var(--ink);
-  border-width: var(--plan-line) var(--plan-line) 0 0;
-  border-radius: 0 100% 0 0;
-  transition: none;
 }
 
 .plan-cta__leaf::before {
@@ -2620,17 +2681,27 @@ em {
   left: 0;
   width: 4px;
   height: 100%;
-  background: var(--ink);
+  background: var(--plan-fitting);
   content: "";
-  transform: rotate(calc((1 - var(--open)) * 90deg));
+  transform: rotate(calc((1 - var(--plan-open)) * 90deg));
   transform-origin: 0 100%;
-  transition: transform 0.7s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.plan-cta__leaf::after {
+  position: absolute;
+  box-sizing: border-box;
+  inset: 0;
+  border: solid var(--plan-fitting);
+  border-width: var(--plan-line) var(--plan-line) 0 0;
+  border-radius: 0 100% 0 0;
+  content: "";
+  mask: conic-gradient(at 0 100%, transparent calc((1 - var(--plan-open)) * 90deg), #000 0);
 }
 
 /* Main door: two leaves. */
 .plan-cta__opening--entry {
   --leaf: calc(var(--plan-door) * 0.8);
-  --at: 1s;
+  --at: 0.8s;
   top: var(--plan-wall);
   width: calc(2 * var(--leaf));
   height: var(--plan-wall);
@@ -2647,7 +2718,7 @@ em {
 /* Door to the solid room: one leaf. The box is turned so the leaf's own shape stays the same. */
 .plan-cta__opening--room {
   --leaf: var(--plan-door);
-  --at: 1.9s;
+  --at: 1.6s;
   left: calc(100% + var(--plan-wall) / 2 - var(--leaf) / 2);
   width: var(--leaf);
   height: var(--plan-wall);
@@ -2656,16 +2727,17 @@ em {
   transform: rotate(-90deg);
 }
 
-/* Casement window: two small leaves. */
+/* Casement window: two small leaves, light for the landing under the stairs. */
 .plan-cta__opening--casement {
   --leaf: calc(var(--plan-door) * 0.42);
-  --at: 0.7s;
-  left: calc(var(--plan-wall) / -2 - var(--leaf));
+  --at: 1.5s;
+  top: -29%;
+  left: calc(100% + var(--plan-wall) / 2 - var(--leaf));
   width: calc(2 * var(--leaf));
   height: var(--plan-wall);
-  align-self: center;
-  grid-area: 1 / 1 / -1 / 2;
-  transform: rotate(90deg);
+  align-self: end;
+  grid-area: 1 / 2;
+  transform: translateY(50%) rotate(-90deg);
 }
 
 .plan-cta__opening--casement .plan-cta__leaf + .plan-cta__leaf {
@@ -2673,25 +2745,26 @@ em {
   transform: scaleX(-1);
 }
 
-/* Sliding door and sliding window: two panels on two tracks, one runs behind the other. */
+/* Two panels on two tracks, one runs behind the other. The sliding window is the shop front beside the main door, the sliding door opens
+   to the back, clear of the title. */
 .plan-cta__opening--slide,
 .plan-cta__opening--sash {
-  --at: 1.2s;
+  --at: 1.15s;
   top: var(--plan-wall);
-  width: calc(2.6 * var(--plan-door));
+  width: 32%;
   height: var(--plan-wall);
   margin-left: 46%;
-  border: solid var(--ink);
+  border: solid var(--plan-fitting);
   border-width: 1px var(--plan-line);
   align-self: end;
   grid-area: 2 / 1;
 }
 
-.plan-cta__opening--sash {
-  --at: 0.8s;
+.plan-cta__opening--slide {
+  --at: 1.3s;
   top: calc(-1 * var(--plan-wall));
-  width: 46%;
-  margin-left: 26%;
+  width: 30%;
+  margin-left: 62%;
   align-self: start;
   grid-area: 1 / 1;
 }
@@ -2702,26 +2775,26 @@ em {
   left: 0;
   width: 52%;
   height: 3px;
-  background: var(--ink);
+  background: var(--plan-fitting);
 }
 
 /* The moving panel: the window's runs in the wall, the door's along the inner face of the wall. */
 .plan-cta__drawing :is(.plan-cta__opening--slide, .plan-cta__opening--sash) i:last-child {
   right: 0;
   left: auto;
-  transform: translateX(calc(var(--open) * -60%));
+  transform: translateX(calc(var(--plan-open) * -60%));
 }
 
 .plan-cta__drawing .plan-cta__opening--slide i:last-child {
-  top: -9px;
+  top: calc(100% + 3px);
   height: 6px;
-  transform: translateX(calc(var(--open) * -84%));
+  transform: translateX(calc(var(--plan-open) * -84%));
 }
 
 /* Folding door: four panels, each hinged to the end of the one before it. */
 .plan-cta__opening--fold {
   --panel: calc(min(var(--plan-door) * 1.35, var(--page-end-room) * 0.21) / 4);
-  --at: 1.1s;
+  --at: 1.45s;
   width: var(--plan-wall);
   height: calc(4 * var(--panel));
   align-self: end;
@@ -2729,29 +2802,29 @@ em {
 }
 
 .plan-cta__opening--fold i {
-  --turn: calc(var(--open) * 124deg);
+  --turn: calc(var(--plan-open) * 124deg);
   position: absolute;
   top: 100%;
   left: 0;
   width: 3px;
   height: var(--panel);
-  background: var(--ink);
+  background: var(--plan-fitting);
   transform: rotate(var(--turn));
   transform-origin: 50% 0;
 }
 
 .plan-cta__opening--fold > i {
-  --turn: calc(var(--open) * -62deg);
+  --turn: calc(var(--plan-open) * -62deg);
   top: 0;
   left: calc(50% - 1.5px);
 }
 
 .plan-cta__opening--fold > i > i > i {
-  --turn: calc(var(--open) * -124deg);
+  --turn: calc(var(--plan-open) * -124deg);
 }
 
 .plan-cta__opening--fold > i > i > i > i {
-  --turn: calc(var(--open) * 124deg);
+  --turn: calc(var(--plan-open) * 124deg);
 }
 
 .plan-cta__walk {
@@ -2761,14 +2834,20 @@ em {
   height: 100%;
   grid-area: 1 / 1 / -1 / 2;
   fill: none;
+}
+
+.plan-cta__dots {
   stroke: var(--ink);
   stroke-dasharray: 0 11;
   stroke-linecap: round;
   stroke-width: 3.5;
+  vector-effect: non-scaling-stroke;
 }
 
-.plan-cta__walk path {
-  vector-effect: non-scaling-stroke;
+.plan-cta__trace {
+  stroke: #fff;
+  stroke-dasharray: 1;
+  stroke-width: 6;
 }
 
 @media (max-width: 1200px) {
@@ -2784,8 +2863,12 @@ em {
   }
 
   .plan-cta__title {
-    font-size: 6.6vw;
+    font-size: 8.6vw;
     text-wrap: balance;
+  }
+
+  .plan-cta__room {
+    font-size: max(1rem, 2.2vw);
   }
 }
 
@@ -2802,7 +2885,7 @@ em {
   }
 
   .plan-cta .plan-cta__title {
-    height: auto;
+    top: 0;
     margin: 0;
     grid-area: 1 / 1;
     font-size: clamp(1.5rem, var(--page-end-room) * 0.17, 5.2vw);
@@ -2811,6 +2894,7 @@ em {
 
   .plan-cta__room {
     grid-area: 1 / 2;
+    font-size: 1.25rem;
   }
 }
 
@@ -2845,49 +2929,91 @@ em {
   }
 }
 
-/* The plan draws itself when it comes on screen: walls left to right, then every door and window opens in turn, the solid room fills and the
-   walk leads to its door. */
-.plan-cta__drawing,
-.plan-cta__walk,
-.plan-cta__room {
-  clip-path: inset(0);
-  transition: clip-path 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+/* The title rises, the stage is drawn round it and visited (site-shell R14, owner 2026-12-26), 2.4s in all: two pens leave the main door
+   and meet at the far corner; the main door opens, the dotted walk comes in, each door and window opens as it goes by; at the last door
+   the ink fills the Zalo room. Without the class or with reduced motion: the finished plan. */
+/* A line rises out of a slot under its own place; the slot leaves room for Vietnamese marks. */
+@keyframes plan-line {
+  from {
+    clip-path: inset(-0.3em -0.2em calc(100% + 0.3em));
+    transform: translateY(calc(100% + 0.6em));
+  }
+
+  to {
+    clip-path: inset(-0.3em -0.2em);
+  }
 }
 
-.plan-cta__room {
-  transition-delay: 0.7s;
-  transition-duration: 0.7s;
+@keyframes plan-x {
+  from {
+    transform: scaleX(0);
+  }
 }
 
-.plan-cta__walk {
-  transition-delay: 1.3s;
+@keyframes plan-y {
+  from {
+    transform: scaleY(0);
+  }
 }
 
-html.motion-enabled .plan-cta:not(.is-inview) {
-  .plan-cta__drawing,
-  .plan-cta__walk {
+@keyframes plan-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plan-open {
+  from {
+    --plan-open: 0;
+  }
+}
+
+@keyframes plan-steps {
+  from {
     clip-path: inset(0 100% 0 0);
   }
 
-  .plan-cta__room {
-    clip-path: inset(100% 0 0);
-  }
-
-  .plan-cta__opening {
-    --open: 0;
+  to {
+    clip-path: inset(0);
   }
 }
 
-/* Held shut until its turn. Not a transition delay: the mouse gets its answer at once. */
-@keyframes plan-shut {
+@keyframes plan-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes plan-ink {
+  from {
+    clip-path: circle(0 at 0 50%);
+  }
+
+  to {
+    clip-path: circle(142% at 0 50%);
+  }
+}
+
+/* The words turn white exactly where the ink has reached them. */
+@keyframes plan-words {
   from,
   to {
-    --open: 0;
+    mix-blend-mode: difference;
   }
 }
 
-html.motion-enabled .plan-cta.is-inview .plan-cta__opening {
-  animation: plan-shut var(--at);
+@keyframes plan-paper {
+  from,
+  to {
+    background: var(--white);
+  }
+}
+
+@keyframes plan-arrow {
+  from {
+    opacity: 0;
+    transform: translate(-1.4em, 1.4em);
+  }
 }
 
 @keyframes plan-walk {
@@ -2896,18 +3022,116 @@ html.motion-enabled .plan-cta.is-inview .plan-cta__opening {
   }
 }
 
-/* The dots walk to the door for under five seconds, then only while the button is pointed at. */
-html.motion-enabled .plan-cta.is-inview .plan-cta__walk path {
-  animation: plan-walk 0.6s linear 1.6s 7;
+.plan-cta {
+  --plan-ink-at: 1.8s;
 }
 
-html.motion-enabled .plan-cta:has(.plan-cta__room:is(:hover, :focus-visible)) .plan-cta__walk path {
-  animation: plan-walk 0.4s linear infinite;
+@media (max-width: 750px), (max-height: 640px) {
+  .plan-cta {
+    --plan-ink-at: 0.1s;
+  }
+}
+
+html.motion-enabled .plan-cta:not(.is-inview) {
+  .plan-cta__drawing,
+  .plan-cta__room::before,
+  .plan-cta__room svg {
+    visibility: hidden;
+  }
+
+  .plan-cta__room {
+    color: var(--ink);
+  }
+}
+
+/* The title enters by itself, as soon as it is in sight: the stage follows. */
+html.motion-enabled .plan-cta__title:not(.is-inview) {
+  opacity: 0;
+}
+
+html.motion-enabled :is(.blk-contact .plan-cta__title.is-inview, .site-invitation .plan-cta__title.is-inview > *) {
+  animation: plan-line 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+html.motion-enabled .site-invitation .plan-cta__title.is-inview > em {
+  animation-delay: 0.14s;
+}
+
+html.motion-enabled .plan-cta.is-inview {
+  .plan-cta__wall--corner {
+    animation: plan-x 0.07s linear backwards;
+  }
+
+  .plan-cta__wall--left {
+    animation: plan-y 0.23s linear 0.07s backwards;
+  }
+
+  .plan-cta__wall--top {
+    animation: plan-x 0.65s cubic-bezier(0.4, 0.5, 0.5, 1) 0.3s backwards;
+  }
+
+  .plan-cta__wall--bottom {
+    animation: plan-x 0.45s linear backwards;
+  }
+
+  .plan-cta__wall--right {
+    animation: plan-y 0.45s cubic-bezier(0.3, 0.6, 0.4, 1) 0.45s backwards;
+  }
+
+  .plan-cta__wall--partition {
+    animation: plan-y 0.5s cubic-bezier(0.3, 0.6, 0.4, 1) 0.55s backwards;
+  }
+
+  .plan-cta__wall--room {
+    animation: plan-x 0.4s cubic-bezier(0.3, 0.6, 0.4, 1) 0.75s backwards;
+  }
+
+  /* Tread by tread, up the flight. */
+  .plan-cta__stairs > i {
+    animation: plan-steps 0.6s steps(12) 0.8s backwards;
+  }
+
+  .plan-cta__opening {
+    animation: plan-show 0.12s linear calc(var(--at) - 0.3s) backwards, plan-open 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--at) backwards;
+  }
+
+  .plan-cta__trace {
+    animation: plan-trace 0.85s cubic-bezier(0.3, 0.5, 0.6, 1) 1s backwards;
+  }
+
+  .plan-cta__room {
+    animation: plan-paper 0.65s var(--plan-ink-at) backwards;
+  }
+
+  .plan-cta__room > span {
+    animation: plan-words 0.65s var(--plan-ink-at) backwards;
+  }
+
+  .plan-cta__room::before {
+    animation: plan-ink 0.65s cubic-bezier(0.33, 0, 0.3, 1) var(--plan-ink-at) backwards;
+  }
+
+  .plan-cta__zalo {
+    animation: plan-show 0.25s linear calc(var(--plan-ink-at) + 0.22s) backwards;
+  }
+
+  .plan-cta__arrow {
+    animation: plan-arrow 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--plan-ink-at) + 0.3s) backwards;
+  }
+
+  /* While the button is pointed at, the dots walk to its door. */
+  &:has(.plan-cta__room:is(:hover, :focus-visible)) .plan-cta__dots {
+    animation: plan-walk 0.4s linear infinite;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
+  html.motion-enabled .plan-cta__opening {
+    transition: --plan-open 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   .plan-cta__opening:hover {
-    --open: 0;
+    --plan-open: 0;
   }
 
   .plan-cta__room:hover .plan-cta__arrow {

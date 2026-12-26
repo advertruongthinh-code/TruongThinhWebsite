@@ -1689,6 +1689,7 @@
       const heritageTextMasks = selectAll(".heritage-text");
       const heritageImages = selectAll(".heritage-image");
       const planCtas = selectAll(".plan-cta");
+      const planTitles = selectAll(".plan-cta__title");
       const portalCards = selectAll(".service-portal");
       const portalTitles = portalCards.map((card) => ({
         card,
@@ -1770,7 +1771,7 @@
             { y: "-0.1em" },
           ),
         );
-        [...heritageImages, ...planCtas].forEach((node) => node.classList.add("is-inview"));
+        [...heritageImages, ...planCtas, ...planTitles].forEach((node) => node.classList.add("is-inview"));
         portalSubtitles.forEach(({ card }) =>
           card.classList.add("is-subtitle-inview"),
         );
@@ -1811,8 +1812,13 @@
           }
         }),
         onceInView(watch(heritageImages), (target) => target.classList.add("is-inview")),
-        // The floor-plan invitation draws itself once a good part of it shows (site-shell R14).
-        onceInView(watch(planCtas), (target) => target.classList.add("is-inview"), { threshold: 0.35 }),
+        onceInView(watch(planTitles), (target) => target.classList.add("is-inview"), { threshold: 0.6 }),
+        // The floor-plan invitation draws itself once half of its Zalo room, where the drawing ends, shows (site-shell R14).
+        onceInView(
+          watch(planCtas.map((cta) => cta.querySelector(".plan-cta__room") || cta)),
+          (target) => target.closest(".plan-cta").classList.add("is-inview"),
+          { threshold: 0.5 },
+        ),
         onceInView(watch(portalTitles.map(({ target }) => target)), (target) => {
           const portal = portalTitles.find((item) => item.target === target);
           // Left to right within the card's own grid row (page-home R5); a one-column stack keeps the old 3-beat cycle.
