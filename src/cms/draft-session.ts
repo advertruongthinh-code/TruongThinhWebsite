@@ -215,7 +215,9 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
       s.baseVersion = current.version;
       s.conflict = null;
       persist();
-      return this.save();
+      const done = this.save();
+      emit("change"); // it is being saved
+      return done;
     },
     // "Lấy bản trên server" (take) or "Giữ bản trên máy này" (keep) when this machine and the server have different drafts (cms-account R5).
     async resolveDraft(choice: "take" | "keep"): Promise<CallResult | null> {

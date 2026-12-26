@@ -127,7 +127,7 @@ test("the slot has the first line of the table that is true, and the popover a l
   assert.equal(two.spoken, "b, c đang sửa bài này");
 
   const newer = says(by("b"), version(4));
-  assert.equal(slot(newer).text, "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại để xem.");
+  assert.equal(slot(newer).text, "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại.");
   assert.equal(slot(newer, { changes: 2 }).text, "Bài này đã có bản lưu mới hơn. Lưu sẽ hỏi giữ bản nào.");
   assert.deepEqual(slot(newer, { changes: 2 }).lines, ["X đã có bản lưu mới hơn. Lưu sẽ hỏi giữ bản nào.", "b đang sửa X. Ai lưu sau sẽ được hỏi giữ bản nào."]);
   assert.equal(slot(newer, { saving: true }).text, "b đang sửa bài này", "it may be the version of the save that is out");
@@ -135,4 +135,5 @@ test("the slot has the first line of the table that is true, and the popover a l
   assert.equal(slot(newer, { at: "news:y" }).text, "", "about another record");
   assert.deepEqual(slot({ error: "offline", data: {} }), { text: "Không kiểm được ai đang sửa", spoken: "Không kiểm được ai đang sửa", lines: [] });
   assert.equal(slot({ error: "offline", data: {} }, { at: "" }).text, "");
+  assert.equal(slot(newer, { gate: "CMS đang mở ở nơi khác" }).text, "", "this page asks no more, so what it knew gets old");
 });

@@ -22,8 +22,10 @@ type Answer = { error: string | null; data: any };
 export const gateMessage = (error: string) =>
   error === "forbidden" ? "Tài khoản của bạn chưa được mở trong CMS." : error === "session" ? MESSAGES.session : "Chưa kết nối được CMS. Tải lại trang sau ít phút.";
 
+const ANSWERED_MS = 20_000;
+
 export function createPlace({ call, setClient, channel, lock, tab, local, origin, gate, go, reload, watch, heard }: {
-  call: (command: string, request?: { body: unknown }) => Promise<Answer>;
+  call: (command: string, request?: { body: unknown; timeout?: number }) => Promise<Answer>;
   setClient: (id: string) => void;
   channel: Pick<BroadcastChannel, "postMessage" | "onmessage">;
   lock: <T>(run: () => Promise<T>) => Promise<T>; // one tab of this browser at a time
@@ -98,7 +100,7 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
     await (out ??= report().finally(() => { out = null; }));
   }
   async function report() {
-    const answer = await call("presence", { body: { watch: watch?.() } });
+    const answer = await call("presence", { body: { watch: watch?.() }, timeout: ANSWERED_MS }); // one that hangs must not stop the beat: the place is lost after 180 seconds
     if (answer.data.active?.mine === false) moved();
     else heard?.(answer);
   }

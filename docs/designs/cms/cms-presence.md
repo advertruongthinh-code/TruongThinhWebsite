@@ -120,21 +120,22 @@ xuống:
 | --- | --- |
 | Lần gọi lỗi (R2) | "Không kiểm được ai đang sửa" |
 | `version` trên server khác bản đang mở, người dùng có nháp chưa lưu của bản ghi | "Bài này đã có bản lưu mới hơn. Lưu sẽ hỏi giữ bản nào." |
-| `version` trên server khác bản đang mở, người dùng không có nháp | "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại để xem." |
+| `version` trên server khác bản đang mở, người dùng không có nháp | "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại." |
 | Từ hai người sửa | "<tên người sửa gần nhất> +n đang sửa bài này" |
 | Một người sửa | "<tên> đang sửa bài này" |
 | Không ai khác sửa | Trống, vẫn giữ chỗ |
 
 "Khác" ở bảng là lớn hơn: `version` chỉ tăng, và ngay sau khi trang này lưu thì câu trả lời gần nhất còn mang số cũ. Trong lúc một lần
 lưu của trang này chưa về, hai dòng bản lưu mới hơn không áp dụng, vì số mới có thể là của chính nó. Câu trả lời không có gì mới thì trang
-không vẽ lại gì.
+không vẽ lại gì. Trang đã mất chỗ sửa (dòng thay cho dock đang hiện) thì ô trống. Nút trong ô biến mất lúc đang có focus thì ô giữ focus. Lần gọi quá 20 giây
+chưa có câu trả lời tính là lỗi, để nhịp giữ chỗ 60 giây không dừng.
 
 Trong ô có một dòng ẩn `role="status"` để trình đọc màn hình đọc khi chữ đổi. Dòng ẩn và nhãn của dấu ghi đủ tên theo thứ tự chữ cái
 ("b, c đang sửa bài này"), nên hai người thay nhau gõ không làm nó đọc lại sau mỗi lần gọi. Thanh trên dưới 800px thì ô chỉ còn icon,
 rê chuột hiện câu đầy đủ. Câu "Không kiểm được ai đang sửa" không bấm được vì không có gì để liệt kê. Bấm ô mở một popover đè lên trên, không đẩy nội dung.
 Popover liệt kê các bản ghi đang mở có người khác sửa hoặc có bản lưu mới hơn. Mỗi người sửa là một dòng: "<tên> đang
 sửa <tên bản ghi>. Ai lưu sau sẽ được hỏi giữ bản nào." Bản ghi có bản lưu mới hơn là một dòng: "<tên bản ghi> đã có bản
-lưu mới hơn." rồi "Lưu sẽ hỏi giữ bản nào." khi có nháp, hoặc "Đóng tab rồi mở lại để xem." khi không có nháp. Không
+lưu mới hơn." rồi "Lưu sẽ hỏi giữ bản nào." khi có nháp, hoặc "Đóng tab rồi mở lại." khi không có nháp. Không
 có nút xem bản của người kia: API hiện có không cho đọc nháp của người khác. Phương án còn lại là thêm một lệnh đọc nháp
 chỉ đọc; chưa làm vì hộp thoại xung đột lúc lưu đã cho chọn bản.
 

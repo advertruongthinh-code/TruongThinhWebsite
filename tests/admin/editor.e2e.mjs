@@ -1755,7 +1755,7 @@ try {
     assert.equal(still.fits, true, `${width}px`);
     assert.deepEqual([await label("#undo"), await label("#save")], [words, words], `${width}px`);
     await page.locator('[data-field="title"] input').first().fill("Một tên bài rất dài để thử thanh trên ".repeat(8));
-    await page.evaluate(() => { globalThis.document.querySelector("#presence").textContent = "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại để xem. ".repeat(4); });
+    await page.evaluate(() => { globalThis.document.querySelector("#presence").textContent = "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại. ".repeat(4); });
     assert.deepEqual(await bar(), still, `${width}px, everything at once`);
     assert.equal(await unsaved(page).isVisible(), true);
     await page.keyboard.press("Control+s");

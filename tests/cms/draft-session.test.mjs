@@ -137,7 +137,10 @@ test("409 version: the draft survives; Giữ bản của tôi saves again on the
   assert.equal((await session.save()).kind, "conflict");
   assert.equal(session.state.conflict.current.updatedBy, "owner@x.vn");
   assert.notEqual(storage.getItem(draftKey("news", "bai")), null);
+  const saving = [];
+  session.events.addEventListener("change", () => saving.push(session.saving()));
   const kept = await session.resolve("keep");
+  assert.ok(saving.includes(true), "the page hears that this save is out");
   assert.equal(kept.kind, "saved");
   assert.equal(api.calls.filter(([command]) => command === "save").at(-1)[1].body.version, 5);
   assert.equal(storage.getItem(draftKey("news", "bai")), null);

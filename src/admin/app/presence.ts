@@ -25,13 +25,13 @@ export function readPresence(before: Presence, { error, data }: { error: string 
 export const editors = ({ editing }: Presence, at: string) => (editing[at]?.length ? `${[...editing[at]].sort().join(", ")} đang sửa bài này` : "");
 
 /** The slot for the open record (the first line of the table in R3 that is true), the same for a screen reader, and the popover's lines. */
-export function notice({ presence, at, name, version, changes, saving }: Pick<App, "presence" | "at" | "name" | "version" | "changes" | "saving">) {
-  if (!at) return { text: "", spoken: "", lines: [] };
+export function notice({ presence, at, name, version, changes, saving, gate }: Pick<App, "gate" | "presence" | "at" | "name" | "version" | "changes" | "saving">) {
+  if (!at || gate) return { text: "", spoken: "", lines: [] };
   if (presence.failed) return { text: FAILED, spoken: FAILED, lines: [] };
   const by = presence.editing[at] ?? [];
   // Greater, not other: after a save here the last answer is the older one. While that save is out, the newer version may be its own.
   const newer = !saving && (presence.versions[at] ?? 0) > version;
-  const next = changes ? "Lưu sẽ hỏi giữ bản nào." : "Đóng tab rồi mở lại để xem.";
+  const next = changes ? "Lưu sẽ hỏi giữ bản nào." : "Đóng tab rồi mở lại.";
   const text = newer ? `Bài này đã có bản lưu mới hơn. ${next}` : by.length ? `${by[0]}${by.length > 1 ? ` +${by.length - 1}` : ""} đang sửa bài này` : "";
   return {
     text,

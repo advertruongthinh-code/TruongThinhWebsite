@@ -98,11 +98,12 @@ try {
   assert.equal(await slot.getByRole("button").evaluate((node) => node === globalThis.document.activeElement), true);
 
   // A newer version comes before the people, a failed call before everything.
-  await beat(others(["b"], 99), "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại để xem.");
+  await beat(others(["b"], 99), "Bài này đã có bản lưu mới hơn. Đóng tab rồi mở lại.");
   await slot.getByRole("button").click();
-  assert.deepEqual(await list.locator("li").allTextContents(), [`${name} đã có bản lưu mới hơn. Đóng tab rồi mở lại để xem.`, `b đang sửa ${name}. Ai lưu sau sẽ được hỏi giữ bản nào.`]);
+  assert.deepEqual(await list.locator("li").allTextContents(), [`${name} đã có bản lưu mới hơn. Đóng tab rồi mở lại.`, `b đang sửa ${name}. Ai lưu sau sẽ được hỏi giữ bản nào.`]);
   await page.keyboard.press("Escape");
   await beat(() => null, "Không kiểm được ai đang sửa");
+  assert.equal(await slot.evaluate((node) => node === globalThis.document.activeElement), true, "the button is gone, the focus is not");
   assert.equal(await mark.count(), 0);
   assert.deepEqual(await places(), still);
 
