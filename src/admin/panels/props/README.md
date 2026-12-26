@@ -2,18 +2,22 @@
 
 ## Overview
 
-Panel Thuộc tính của editor CMS: bài News và trang dự án có các tab Thông tin, Media của bài và Layout; card quảng cáo có một trang ô sửa. Mọi chỉnh sửa đi qua phiên nháp (`../../drafts.js`), tab chỉ đọc lại từ đó. Spec sở hữu: [cms-editor.md](../../../../docs/designs/cms/cms-editor.md).
+Panel Thuộc tính của editor CMS: bài News và trang dự án có các tab Thông tin, Media của bài và Layout, trang dự án thêm tab Card; card quảng cáo, trang chuẩn, ảnh hero, logo, Menu, Liên hệ và Dải công trình mỗi loại có một trang ô sửa. Mọi chỉnh sửa đi qua phiên nháp (`../../drafts.js`), tab chỉ đọc lại từ đó. Spec sở hữu: [cms-editor.md](../../../../docs/designs/cms/cms-editor.md).
 
 ## Interface
 
 - `PageProps.tsx:PageProps`: panel, dải tab và tab Thông tin (kèm chữ của khối đang chọn). `MediaTab.tsx`, `LayoutTab.tsx`: hai tab kia; `Row` và `Picker` của `MediaTab.tsx` dùng chung với card.
+- `CardTab.tsx:CardTab`: tab Card của trang dự án, card lấy media của chính bài.
 - `CardProps.tsx:CardProps`: ô sửa của card quảng cáo; `ProductOptions`: danh sách sản phẩm theo cụm cho một ô chọn.
+- `SiteProps.tsx:MenuProps`, `ContactProps`, `HomeProjectsProps`: ô sửa của dữ liệu chung.
+- `StandardProps.tsx:StandardProps`: ô sửa của bốn trang chuẩn, theo slot; chọn slot trên xem trước và focus ở ô luôn đi cùng nhau.
+- `SlideProps.tsx:SlideProps`, `LogoProps`: ô sửa của một ảnh hero và một logo khách hàng, kèm nút gỡ (`../../app/record.ts:trashRecord`).
 - `page.ts:startPageProps({ onCount, reveal })`: nghe phiên nháp, kiểm bài sau mỗi thay đổi; `onCount` nhận số mục còn thiếu, `reveal` mở panel. Trả `{ show, showErrors }` cho `../../app/record.ts`.
 - `page.ts:useView`, `setView`, `edit`, `inputOf`: bản chép của phiên nháp mà hai panel đọc, và cách sửa một giá trị.
 
 ## Invariants
 
-- Logic bố cục và media của trang nằm ở `src/cms/page-model.ts`, của card ở `src/cms/card-model.ts`; các file này chỉ vẽ giao diện và gọi phiên nháp.
+- Logic bố cục và media của trang nằm ở `src/cms/page-model.ts`, của card ở `src/cms/card-model.ts`, của Menu và Liên hệ ở `src/cms/site-model.ts`; các file này chỉ vẽ giao diện và gọi phiên nháp.
 - Phiên nháp sửa dữ liệu tại chỗ, nên React chỉ biết có thay đổi qua `setView`.
 - Khi lưu xong, phiên nháp mở lại bản ghi rồi mới đặt lại chữ gõ thêm; `page.ts` chờ cả hai bước mới vẽ, nếu không ô đang gõ mất con trỏ.
 

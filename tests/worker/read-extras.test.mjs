@@ -63,7 +63,7 @@ test("list gives variantError, and who trashed a trashed record", async () => {
   assert.equal(projects[0].trashedBy, undefined);
 });
 
-test("list gives the editor slugVi, the News date and the card's main product", async () => {
+test("list gives the editor slugVi, the News date and the card's main product, and the page of a hero slide", async () => {
   const t = seededEnv();
   const news = t.one("SELECT id, slug_vi, json_extract(data, '$.published') AS published FROM records WHERE type = 'news' ORDER BY position LIMIT 1");
   const item = (await t.call("list", undefined, "?type=news")).body.items.find((entry) => entry.id === news.id);
@@ -72,6 +72,9 @@ test("list gives the editor slugVi, the News date and the card's main product", 
   const listed = (await t.call("list", undefined, "?type=advertising-card")).body.items[0];
   assert.deepEqual([listed.id, listed.product, listed.slugVi, listed.published], [card.id, card.product, undefined, undefined]);
   assert.ok(card.product);
+  const slides = (await t.call("list", undefined, "?type=hero-slide")).body.items;
+  assert.deepEqual([...new Set(slides.map(({ page }) => page))].toSorted(), ["commercial", "home", "residential"]);
+  assert.equal(item.page, undefined);
 });
 
 test("list reads a 100-row page with one D1 query", async () => {

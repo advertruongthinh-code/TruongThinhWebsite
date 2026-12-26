@@ -7,8 +7,8 @@ Các panel dock của editor: Nội dung, Nháp và Kiểm tra hiển thị (Rea
 ## Interface
 
 - `Content.tsx:Content({ open })`: danh sách bản ghi theo nhóm, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove(target)` trả hàm dời dòng đang focus cho bảng phím (`../app/keymap.ts`); `useContentRows()`: các dòng đang hiện, theo thứ tự của panel, cho thẻ nổi của dải. Sự kiện `create` trên `../state.js` mở hộp thoại tạo bài News.
-- `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`).
-- `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`).
+- `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`). `CreateSlide`: chọn trang và ảnh để thêm ảnh hero.
+- `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`), `renew` (dòng của bản ghi vừa mở hay vừa lưu).
 - `content-records.ts`: bảng nhóm và bộ lọc, `nameOf(type, item)` (tên hiển thị), `stagingUrl`, dữ liệu bản ghi mới; không cần DOM.
 - `Drafts.tsx:Drafts({ open })`: panel Nháp, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ nháp".
 - `preview.js:mountPreview(root)`: panel Bài, vẽ trang đang mở trong iframe, HTML do `src/cms/preview-data.ts` dựng. Tab bị đóng thì iframe bỏ `src`; mở lại thì dựng lại, tải đúng một lần.

@@ -1,19 +1,22 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { ID } from "../../cms/contract.ts";
+import { HERO_PAGES, ID, type Media } from "../../cms/contract.ts";
+import { recordKey } from "../../cms/draft-session.ts";
 import { NEWS_GROUPS } from "../../../scripts/site/blocks.mjs";
 import { call, MESSAGES } from "../api.js";
+import { drafts } from "../drafts.js";
 import { slugOf } from "../slug.mjs";
 import { Button } from "../ui/Button.tsx";
 import { Field } from "../ui/Field.tsx";
 import { ProductOptions } from "./props/CardProps.tsx";
-import { CREATE_TITLE, newRecord, projectTypes, SECTORS, type Creatable } from "./content-records.ts";
+import { Picker } from "./props/MediaTab.tsx";
+import { CREATE_TITLE, newRecord, pageName, projectTypes, SECTORS, type Creatable } from "./content-records.ts";
 
 const RULE = "chỉ gồm chữ thường không dấu, số và gạch ngang, tối đa 80 ký tự.";
 
 // The Create dialog (cms-editor R2). The id and the VI slug follow the name until the author types their own. A refused record keeps all
 // that was typed and says why under its field.
-export function CreateDialog({ type, onClose, onCreated }: { type: Creatable; onClose: () => void; onCreated: (id: string, product?: string) => void }) {
+export function CreateDialog({ type, onClose, onCreated }: { type: Exclude<Creatable, "hero-slide">; onClose: () => void; onCreated: (id: string, product?: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [name, setName] = useState<string>(); // undefined: nothing typed yet, so nothing is wrong yet
@@ -68,6 +71,41 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Creatable; on
           <Button type="submit" kind="primary" label="Tạo" busy={busy} disabled={!ready} />
         </div>
       </form>
+    </dialog>,
+    document.body,
+  );
+}
+
+// A hero slide is its photo: choosing one creates the slide. It is complete at once, so it opens with a draft for Lưu to publish.
+export function CreateSlide({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const [page, setPage] = useState<string>(HERO_PAGES[0]);
+  const [refused, setRefused] = useState(false);
+  const busy = useRef(false);
+  useEffect(() => dialog.current!.showModal(), []);
+  async function create({ id: mediaId }: Media) {
+    if (busy.current) return;
+    busy.current = true;
+    // The same photo may come back after its slide went to the trash, which keeps the id.
+    const id = `${page}-hero-${mediaId.slice(0, 50)}-${crypto.randomUUID().slice(0, 4)}`;
+    const data = { id, page, mediaId, focal: { x: 50, y: 50 }, phoneMove: { kind: "zoom-out" } };
+    const { error } = await call("create", { body: { type: "hero-slide", id, data } });
+    busy.current = false;
+    if (error) return setRefused(true);
+    drafts.write(recordKey("hero-slide", id), { baseVersion: 1, data: data as never, changes: 1 });
+    dialog.current?.close();
+    onCreated(id);
+  }
+  return createPortal(
+    <dialog className="dialog" ref={dialog} aria-labelledby={title} onClose={onClose}>
+      <div className="dialog__form">
+        <h2 id={title}>{CREATE_TITLE["hero-slide"]}</h2>
+        <Select label="Trang" value={page} onChange={(event) => setPage(event.target.value)}>{HERO_PAGES.map((id) => <option key={id} value={id}>{pageName(id)}</option>)}</Select>
+        <Picker onPick={create} />
+        {refused && <p className="dialog__error" role="alert">Chưa thêm được. Thử lại sau.</p>}
+        <div className="dialog__actions"><Button label="Hủy" onClick={() => dialog.current!.close()} /></div>
+      </div>
     </dialog>,
     document.body,
   );

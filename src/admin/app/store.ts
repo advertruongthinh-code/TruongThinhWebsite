@@ -66,10 +66,10 @@ const show = (target: Store, text: string) => target.set({ toast: { text, shown:
 export const toast = (text: string) => show(store, text);
 
 // Every record type opens here, and each keeps its name in one of these fields.
-type Named = { title?: { vi?: string }; titleVi?: string; name?: string } | null;
+type Named = { title?: { vi?: string }; titleVi?: string; name?: string; page?: string } | null;
 export function recordName({ state: { record, data } }: Session): string {
   const named = data as Named;
-  return record ? nameOf(record.type, { id: record.id, name: named?.title?.vi ?? named?.titleVi ?? named?.name }) : "";
+  return record ? nameOf(record.type, { id: record.id, name: named?.title?.vi ?? named?.titleVi ?? named?.name, page: named?.page }) : "";
 }
 
 // Top bar and conflict dialog from the session (R8); "draft" on `state` tells the lists that a "Chưa lưu" label came or went.

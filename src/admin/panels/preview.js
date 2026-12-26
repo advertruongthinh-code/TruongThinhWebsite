@@ -124,8 +124,10 @@ export function mountPreview(root) {
         frame.hidden = true;
         return say("Card chưa có ảnh nên chưa xem trước được.");
       }
+      // The site shows its hero slides in a random order: here the open one is the only one.
+      const alone = { ...context, shared: { ...context.shared, "hero-slide": [] } };
       const result = card ? card.html : standard
-        ? renderStandardPreview(record.type, await loadStandardPage(standard), view, context, { ...options, orderScript: await loadHeroOrder() })
+        ? renderStandardPreview(record.type, await loadStandardPage(standard), view, record.type === "hero-slide" ? alone : context, { ...options, orderScript: await loadHeroOrder() })
         : renderPreview(record.type, await loadFrame(KINDS[kindOf(record.type)].frame(view)), view, previewContext(context, context.shared.contact[0], record.type, view, { editor: true }), options);
       if (mine !== token || !frame.isConnected) return;
       html = result;

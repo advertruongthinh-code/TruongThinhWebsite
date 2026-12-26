@@ -1,7 +1,7 @@
 // What the Thuộc tính and Kiểm tra hiển thị panels show (cms-editor R4): the open record, the chosen tab and what is missing or wrong.
 // Every edit goes through the draft session (undo, draft in storage); the panels only read this copy of it.
 import { useSyncExternalStore } from "react";
-import { fullErrors, shapeErrors, type CardData, type PageData, type RecordError } from "../../../cms/contract.ts";
+import { fullErrors, shapeErrors, type PageData, type RecordDataMap, type RecordError, type RecordType } from "../../../cms/contract.ts";
 import { explain } from "../../../cms/errors-vi.ts";
 import type { Loose } from "../../../cms/media-ref.ts";
 import type { PageMedia } from "../../../cms/page-model.ts";
@@ -12,13 +12,13 @@ import { validationContext } from "../../site-context.js";
 import { state } from "../../state.js";
 
 export const session: Session = draftSession;
-export type Tab = "info" | "media" | "layout";
+export type Tab = "info" | "media" | "layout" | "card";
 export type Problem = ReturnType<typeof explain> & Pick<RecordError, "level">;
 
 // The session edits its data in place, so React sees a change as a new `view`, never by comparing data.
 const copy = () => {
   const { record, data, media, mediaById } = session.state;
-  return { record, data, media, mediaById, block: state.block as number | null };
+  return { record, data, media, mediaById, block: state.block };
 };
 let view = { ...copy(), tab: "info" as Tab, picking: false, problems: [] as Problem[] };
 export type View = typeof view;
@@ -37,10 +37,11 @@ const subscribe = (listener: () => void) => {
 };
 export const useView = () => useSyncExternalStore(subscribe, () => view);
 export const isPage = (value: View): value is Page => value.record !== null && ["news", "project"].includes(value.record.type);
-export type Card = Omit<View, "data"> & { record: NonNullable<View["record"]>; data: CardData };
-export const isCard = (value: View) => value.record?.type === "advertising-card";
-// Types the browser checks; the others wait for their inputs.
-export const isChecked = (value: View) => isPage(value) || isCard(value);
+export type Open<T extends RecordType> = Omit<View, "data"> & { record: NonNullable<View["record"]>; data: RecordDataMap[T] };
+export type Card = Open<"advertising-card">;
+// Types the browser checks, with what the panels call them; the others wait for their inputs.
+const NOUNS: Record<string, string> = { news: "Bài", project: "Bài", "advertising-card": "Card", menu: "Menu", contact: "Liên hệ", "page-copy": "Trang", "home-projects": "Dải công trình", "hero-slide": "Ảnh hero", "client-logo": "Logo" };
+export const nounOf = ({ record }: View): string | undefined => NOUNS[record?.type ?? ""];
 
 type Path = (string | number)[];
 export const valueAt = (data: PageData, path: Path) => (path.reduce<unknown>((node, key) => (node as Loose | undefined)?.[key], data) ?? "") as string;
@@ -56,7 +57,7 @@ export const inputOf = ({ field, chip }: Problem) => (chip?.startsWith("EN") && 
 let validating = 0;
 async function validate() {
   const mine = ++validating;
-  if (!isChecked(view)) return;
+  if (!nounOf(view)) return;
   const { record, data, mediaById } = view as Page;
   try {
     const page = await viewData(record.type, data, mediaById);

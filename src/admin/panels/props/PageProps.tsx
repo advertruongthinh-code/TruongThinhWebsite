@@ -8,12 +8,17 @@ import { Help } from "../../ui/Tooltip.tsx";
 import { LayoutTab } from "./LayoutTab.tsx";
 import { MediaTab, nameOfImage, thumbOf } from "./MediaTab.tsx";
 import { CardProps } from "./CardProps.tsx";
-import { edit, inputOf, isCard, isPage, session, setView, useView, valueAt, type Card, type Page } from "./page.ts";
+import { CardTab } from "./CardTab.tsx";
+import { ContactProps, HomeProjectsProps, MenuProps } from "./SiteProps.tsx";
+import { LogoProps, SlideProps } from "./SlideProps.tsx";
+import { StandardProps } from "./StandardProps.tsx";
+import { edit, inputOf, isPage, session, setView, useView, valueAt, type Card, type Open, type Page } from "./page.ts";
 
 const TABS = [
   { id: "info", label: "Thông tin", Body: InfoTab },
   { id: "media", label: "Media của bài", Body: MediaTab },
   { id: "layout", label: "Layout", Body: LayoutTab },
+  { id: "card", label: "Card", Body: CardTab },
 ] as const;
 const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ" };
 
@@ -21,14 +26,21 @@ const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "secti
 export function PageProps() {
   const view = useView();
   if (!view.record) return null;
-  if (isCard(view)) return <CardProps key={view.record.id} card={view as unknown as Card} />;
+  if (view.record.type === "advertising-card") return <CardProps key={view.record.id} card={view as unknown as Card} />;
+  if (view.record.type === "menu") return <MenuProps menu={view as unknown as Open<"menu">} />;
+  if (view.record.type === "contact") return <ContactProps contact={view as unknown as Open<"contact">} />;
+  if (view.record.type === "home-projects") return <HomeProjectsProps strip={view as unknown as Open<"home-projects">} />;
+  if (view.record.type === "page-copy") return <StandardProps key={view.record.id} page={view as unknown as Open<"page-copy">} />;
+  if (view.record.type === "hero-slide") return <SlideProps key={view.record.id} slide={view as unknown as Open<"hero-slide">} />;
+  if (view.record.type === "client-logo") return <LogoProps key={view.record.id} logo={view as unknown as Open<"client-logo">} />;
   if (!isPage(view)) return <div className="empty"><p className="empty__title">Thuộc tính</p><p>Các trường của loại này có ở bản sau.</p></div>;
-  const { label, Body } = TABS.find(({ id }) => id === view.tab)!;
+  const tabs = view.record.type === "project" ? TABS : TABS.filter(({ id }) => id !== "card");
+  const { id: now, label, Body } = tabs.find(({ id }) => id === view.tab) ?? tabs[0];
   return (
     <>
       <div className="props__head">
         <div className="segs props__tabs" role="tablist" aria-label="Phần của bài">
-          {TABS.map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === view.tab} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
+          {tabs.map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === now} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
         </div>
         {view.problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${view.problems.length}`}</Badge>}
       </div>
@@ -103,15 +115,16 @@ function Cover({ page: { data, mediaById, problems } }: { page: Page }) {
 
 // The texts of the block selected on the preview.
 function BlockTexts({ page }: { page: Page }) {
-  const { block: index, data } = page;
-  const block = index === null ? undefined : data.blocks?.[index];
+  const { data } = page;
+  const index = Number(page.block);
+  const block = page.block === null ? undefined : data.blocks?.[index];
   const help = <Help about="cách sửa chữ của một khối">Bấm một khối trên xem trước để sửa chữ của khối đó.</Help>;
   if (!block) return <p className="props__none note">Chưa chọn khối nào{help}</p>;
   const texts = blockTexts(block);
   return (
     <section key={index} className="block-fields">
-      <h3>{`Khối ${index! + 1}: ${BLOCK_NAMES[block.type] ?? block.type}`}{help}</h3>
-      {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={path.filter((key) => Number.isNaN(Number(key))).join(" ")} path={["blocks", index!, ...path]} rows={3} />)}
+      <h3>{`Khối ${index + 1}: ${BLOCK_NAMES[block.type] ?? block.type}`}{help}</h3>
+      {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={path.filter((key) => Number.isNaN(Number(key))).join(" ")} path={["blocks", index, ...path]} rows={3} />)}
       {!texts.length && <p className="note">Khối này không có chữ để sửa.</p>}
     </section>
   );

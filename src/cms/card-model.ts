@@ -1,7 +1,7 @@
 // Edits of an Advertising card (cms-editor-media R6). Pure module: the editor and the tests share it. Every media of a card has one
 // frame (media-card R1); `media` is a copy of the cover, as the build reads it.
 import { ADVERTISING_PRODUCTS } from "../site/advertising-products/taxonomy.mjs";
-import type { CardData, CardMedia, Media } from "./contract.ts";
+import type { CardData, CardMedia, Media, ProjectData } from "./contract.ts";
 import type { Crop, MediaById } from "./media-ref.ts";
 import { CARD_RATIOS, matchesRatio, type Ratio } from "./ratios.ts";
 
@@ -45,4 +45,18 @@ export function setCardProducts(data: CardData, ids: string[]) {
   const cluster = (id?: string) => ADVERTISING_PRODUCTS.find((product) => product.id === id)?.cluster;
   if (cluster(ids[0]) !== cluster(data.productIds?.[0])) delete data.category;
   data.productIds = ids;
+}
+
+// The card of a project (cms-editor-media R7): media of its own page in one frame, the first one is the cover. width and height hold the
+// frame, also before the first media.
+type ProjectCard = NonNullable<ProjectData["card"]>;
+export const projectFrame = (card?: ProjectCard): Ratio | undefined => (card?.width && card.height ? CARD_RATIOS.find((ratio) => matchesRatio([0, 0, card.width!, card.height!], ratio)) : undefined);
+export function addProjectMedia(card: ProjectCard | undefined, media: Media): ProjectCard {
+  const frame = projectFrame(card) ?? nearest(media);
+  return { width: frame[0], height: frame[1], ...card, media: [...(card?.media ?? []), { mediaId: media.id, crop: centredCrop(media, frame) }] };
+}
+// A seeded photo of a card is a file cut for its old frame, mostly of no use to the page: it goes with that frame.
+export function setProjectFrame(card: ProjectCard | undefined, frame: Ratio, onPage: Set<unknown>, mediaById: MediaById): ProjectCard {
+  const kept = (card?.media ?? []).filter(({ mediaId }) => onPage.has(mediaId) && mediaById.has(mediaId));
+  return { width: frame[0], height: frame[1], media: kept.map(({ mediaId }) => ({ mediaId, crop: centredCrop(mediaById.get(mediaId)!, frame) })) };
 }

@@ -14,7 +14,7 @@ import { Menu, openAtPointer } from "../ui/Menu.tsx";
 import { Help } from "../ui/Tooltip.tsx";
 import { NOTHING, useLists } from "./content-lists.ts";
 import { CREATE_TITLE, FILTERS, fold, GROUPS, inOrder, nameOf, stagingUrl, type Creatable, type Group, type Item } from "./content-records.ts";
-import { CreateDialog } from "./ContentCreate.tsx";
+import { CreateDialog, CreateSlide } from "./ContentCreate.tsx";
 
 type Open = (type: string, id: string) => void;
 const isOpenRecord = (type: string, id: string) => state.open?.type === type && state.open.id === id;
@@ -31,7 +31,7 @@ export const useContentRows = () => useSyncExternalStore(onShown, () => shown);
 // Content panel (cms-editor R2): records by group. The panel mounts once (Panel.tsx), so its search, filter and open groups are plain
 // state and outlive every change of the layout. memo: the frame draws again on every key typed into a record, this list only for its own.
 export const Content = memo(function Content({ open }: { open: Open }) {
-  const { lists, load, reorder } = useLists();
+  const { lists, load, reorder, renew } = useLists();
   const [text, setText] = useState("");
   const [filter, setFilter] = useState(FILTERS[0]);
   const [expanded, setExpanded] = useState(() => new Set(GROUPS.filter((group) => !group.closed).map((group) => group.key)));
@@ -44,7 +44,9 @@ export const Content = memo(function Content({ open }: { open: Open }) {
   useEffect(() => {
     const gone = new AbortController();
     for (const type of ["open", "draft"]) state.addEventListener(type, redraw, { signal: gone.signal });
+    state.addEventListener("open", () => state.open && renew(state.open.type, state.open as unknown as Item), { signal: gone.signal });
     state.addEventListener("create", () => setCreating("news"), { signal: gone.signal }); // "Tạo bài mới" of the empty workspace
+    state.addEventListener("trashed", (event) => load((event as CustomEvent<string>).detail, { whole: true, reset: true }), { signal: gone.signal });
     return () => gone.abort();
   }, []);
 
@@ -172,7 +174,8 @@ export const Content = memo(function Content({ open }: { open: Open }) {
         })}
       </div>
       {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={[{ label: "Mở trên staging", run: () => window.open(menu.url, "_blank", "noopener") }]} />}
-      {creating && <CreateDialog type={creating} onClose={() => setCreating(null)} onCreated={(id, product) => created(creating, id, product)} />}
+      {creating === "hero-slide" && <CreateSlide onClose={() => setCreating(null)} onCreated={(id) => created(creating, id)} />}
+      {creating && creating !== "hero-slide" && <CreateDialog type={creating} onClose={() => setCreating(null)} onCreated={(id, product) => created(creating, id, product)} />}
     </>
   );
 });

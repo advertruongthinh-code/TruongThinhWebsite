@@ -114,7 +114,7 @@ try {
   assert.deepEqual(await layoutOf(page), [...DEFAULT_EDGES, "ws: Trang chủ"]);
   assert.equal(await tabOf(page, "record:open").getAttribute("aria-description"), "Đã đăng");
   await page.locator('.group[data-group="pages"] .row').first().waitFor(); // each group lists on its own request
-  assert.deepEqual(await rowNames(page, "pages"), ["Trang chủ", "Nhà ở", "Kinh doanh", "Giới thiệu"]);
+  assert.deepEqual(await rowNames(page, "pages"), ["Trang chủ", "Nhà ở", "Kinh doanh", "Giới thiệu", "Dải công trình trang chủ"]);
   assert.equal(await page.getByRole("button", { name: "Đăng xuất" }).getAttribute("data-tip"), "Đăng xuất (admin@localhost)");
   await shot(page, "1-mac-dinh");
 
@@ -2090,6 +2090,154 @@ try {
   await part("mediaItems").getByRole("button", { name: /^Lưu alt/ }).waitFor({ state: "detached" });
   assert.equal((await read("hop-den-thu")).data.mediaItems[0].altVi, "Hộp đèn mica trước quán");
   await page.context().close();
+
+  // Thuộc tính of the menu and the contact record (cms-editor R7): the preview is the homepage, which draws both.
+  {
+    page = await open();
+    // The message of the save before may still be on screen, so its answer tells.
+    const save = async () => {
+      const [answer] = await Promise.all([page.waitForResponse((response) => response.url().endsWith("/api/admin/save")), page.keyboard.press("Control+s")]);
+      assert.equal(answer.status(), 200, await answer.text());
+    };
+    const panel = page.locator(".props__head").locator("..");
+    const site = page.frameLocator(".preview__frame");
+    const group = (index) => panel.locator(`[data-field="groups.${index}"]`);
+    // Photos of its own: the cases before put some of the library on their pages (one photo, one page).
+    const [pageShot, heroShot] = [await upload("anh-trang-chu"), await upload("anh-hero-moi")];
+    const tileOf = (scope, { id }) => scope.locator(".picker__tile", { has: page.locator(`img[src*="${id}"]`) });
+    const choose = (scope, label) => scope.getByLabel("Link tới").selectOption({ label });
+    await page.locator('.group[data-group="site"] .row', { hasText: "Menu" }).dblclick();
+    await panel.getByRole("button", { name: /^Nhà ở · \d+ mục con$/ }).click();
+    assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi menu" }).count(), await group(0).locator(".media-row__more > .media-list > li").count()); // the six groups stay
+    await group(0).getByLabel("Tên đầy đủ (VI)", { exact: true }).fill("Không gian sống");
+    await site.locator(".desktop-nav, .site-nav, header").getByText("Không gian sống").first().waitFor();
+    await group(0).getByRole("button", { name: "Thêm mục con" }).click();
+    await group(0).getByText(/^Mục lớn 1, mục con \d+: cần tên/).waitFor();
+    await choose(group(0).locator("li").last(), "Căn hộ gỗ sồi ấm"); // a project names itself
+    await group(0).getByText(/^Mục lớn 1, mục con/).waitFor({ state: "detached" });
+    await shot(page, "16-menu");
+    await group(0).getByRole("button", { name: "Xuống" }).first().click();
+    assert.match(await group(1).locator(".media-row__name").first().textContent(), /^Nhà ở/);
+    await save();
+    const { groups } = (await api(page, "get?type=menu&id=main")).data;
+    assert.deepEqual([groups[1].aria.vi, groups[1].items.at(-1)], ["Không gian sống", { link: "page:project/can-ho-go-soi" }]);
+
+    await page.locator('.group[data-group="site"] .row', { hasText: "Liên hệ" }).dblclick();
+    await panel.getByLabel("Hotline, số điện thoại").fill("0949 000 111");
+    await site.getByText("0949 000 111").first().waitFor({ state: "attached" });
+    await panel.getByLabel("YouTube, link").fill("youtube.com/x");
+    await panel.getByText("Link phải bắt đầu bằng https://.").waitFor();
+    await panel.getByLabel("YouTube, link").fill("https://youtube.com/@x");
+    await panel.getByText("Link phải bắt đầu bằng https://.").waitFor({ state: "detached" });
+    await shot(page, "17-lien-he");
+    await save();
+    assert.deepEqual((await api(page, "get?type=contact&id=main")).data.channels.hotline, { href: "tel:+84949000111", text: "0949 000 111" });
+
+    // Thuộc tính of a standard page (cms-editor R6): a click on the preview leads to the slot, also to a photo under the link of its card.
+    await page.locator('.group[data-group="pages"] .row', { hasText: "Trang chủ" }).first().dblclick();
+    await panel.getByRole("button", { name: "Ba lĩnh vực chính" }).waitFor();
+    await site.locator('[data-slot="dich-vu.text-2"]').click();
+    const texts = panel.getByLabel("Chữ 2 (VI)");
+    await texts.waitFor();
+    assert.equal(await texts.evaluate((node) => node === node.ownerDocument.activeElement), true);
+    // The click scrolled the page in the frame only: the dock and its tab row stay where they are.
+    assert.deepEqual(await page.evaluate(() => [".dock", ".preview__stage", ".preview__fit"].map((box) => globalThis.document.querySelector(box).scrollTop)), [0, 0, 0]);
+    await texts.fill("Nhà của bạn");
+    await site.locator('[data-slot="dich-vu.text-2"]', { hasText: "Nhà của bạn" }).waitFor();
+    await panel.getByLabel("Chữ 2 (EN)").fill("");
+    await panel.getByText("Chưa có chữ tiếng Anh.").waitFor();
+    await panel.getByLabel("Chữ 2 (EN)").fill("Your home");
+    await site.locator('[data-slot="dich-vu.image-1"]').click({ force: true });
+    const photo = panel.locator('[data-field="dich-vu.image-1"]');
+    await photo.getByRole("button", { name: "Đổi ảnh" }).click();
+    await tileOf(photo, pageShot).click();
+    await photo.locator(".picker").waitFor({ state: "detached" });
+    await panel.getByRole("button", { name: "Gỡ ảnh 2" }).click();
+    await panel.getByText("1 chỗ đang hiện chữ mẫu trên site: ").waitFor();
+    await site.locator('[data-slot="dich-vu.image-2"][src*="placeholder"]').waitFor({ state: "attached" });
+    await shot(page, "18-trang-chuan");
+    await save();
+    const { slots } = (await api(page, "get?type=page-copy&id=home")).data;
+    assert.deepEqual([slots["dich-vu.text-2"], slots["dich-vu.image-2"]], [{ vi: "Nhà của bạn", en: "Your home" }, {}]);
+    assert.equal(Math.round((slots["dich-vu.image-1"].width / slots["dich-vu.image-1"].height) * 100), 75);
+
+    // The strip of the homepage: three to five projects.
+    await page.locator('.group[data-group="pages"] .row', { hasText: "Dải công trình" }).dblclick();
+    await panel.getByRole("button", { name: "Gỡ khỏi dải" }).first().click();
+    await panel.getByRole("button", { name: "Gỡ khỏi dải" }).first().click();
+    assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi dải" }).count(), 0);
+    await panel.getByLabel("Thêm công trình").selectOption({ label: "Căn hộ gỗ sồi ấm" });
+    await panel.getByRole("button", { name: "Thêm", exact: true }).click();
+    await panel.getByRole("button", { name: "Gỡ khỏi dải" }).nth(3).waitFor();
+    await shot(page, "19-dai-cong-trinh");
+    await save();
+    assert.deepEqual((await api(page, "get?type=home-projects&id=main")).data.ids, ["nha-gieng-troi", "van-phong-lam-viec-chung", "nha-pho-indochine", "can-ho-go-soi"]);
+
+    // Hero slides: a photo makes a slide, Lưu publishes it, and a page keeps its last one.
+    const listed = (key) => page.locator(`.group[data-group="${key}"]`);
+    await listed("hero").getByRole("button", { name: "Tạo" }).click();
+    const adding = page.getByRole("dialog", { name: "Thêm ảnh hero" });
+    await adding.getByLabel("Trang").selectOption("commercial");
+    await tileOf(adding, heroShot).click();
+    await panel.getByText("Ảnh hero, Kinh doanh").waitFor();
+    await panel.getByLabel("Chuyển động trên điện thoại").selectOption("right");
+    await panel.getByLabel(/^Ngang/).fill("30");
+    await panel.locator(".focal__point--end").waitFor();
+    await site.locator('.hero-slide[data-hero-pan-dir="right"][style*="--hero-focal-x: 30%"]').first().waitFor({ state: "attached" });
+    assert.equal(await site.locator(".hero-slide").count(), 1);
+    await shot(page, "20-anh-hero");
+    await save();
+    const slides = (await api(page, "list?type=hero-slide")).items.filter(({ page: at }) => at === "commercial");
+    const added = slides.at(-1); // a new record goes last
+    assert.equal(added.status, "published");
+    const [row, waits] = [listed("hero").locator('.row[aria-current="true"]'), listed("hero").locator('.row[aria-current="true"] .row__draft')];
+    await row.waitFor();
+    await waits.waitFor({ state: "detached" }); // its row knows that it is out
+    assert.deepEqual((await api(page, `get?type=hero-slide&id=${added.id}`)).data.phoneMove, { kind: "pan", from: { x: 30, y: 50 }, to: { x: 50, y: 50 } });
+    const remove = async () => {
+      await panel.getByRole("button", { name: "Gỡ ảnh này" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Gỡ ảnh này" }).click();
+    };
+    for (const { id } of slides) if (id !== added.id) await api(page, "trash", { type: "hero-slide", id });
+    await remove();
+    await page.getByText("Trang phải còn ít nhất một ảnh hero").waitFor();
+
+    // Client logos: named and put in order here.
+    await listed("logos").locator(".group__toggle").click();
+    await listed("logos").locator(".row").first().click();
+    await panel.getByLabel("Tên (VI)").fill("");
+    await panel.getByText("Chưa có tên tiếng Việt.").waitFor();
+    await panel.getByLabel("Tên (VI)").fill("Tên mới");
+    await shot(page, "21-logo");
+    await save();
+    await listed("logos").locator('.row[draggable="true"]', { hasText: "Tên mới" }).waitFor();
+    const logos = await listed("logos").locator(".row").count();
+    await panel.getByRole("button", { name: "Gỡ logo này" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Gỡ logo này" }).click();
+    await panel.getByRole("heading", { name: "Trang chủ" }).waitFor();
+    await listed("logos").locator(".row").nth(logos - 1).waitFor({ state: "detached" });
+
+    // The Card tab of a project (cms-editor-media R7): media of its own page, in one frame, the first one is the cover.
+    await listed("projects").locator(".row", { hasText: "Căn hộ gỗ sồi ấm" }).click();
+    await panel.getByRole("tab", { name: "Card" }).click();
+    await panel.getByText("Card còn ảnh cắt sẵn cho khung 16:9.").waitFor();
+    await panel.getByRole("button", { name: "3:2", exact: true }).click();
+    const tiles = panel.locator('[data-field="card-media"] .picker__tile');
+    await tiles.first().click();
+    await panel.locator('[data-field="card"]').getByText("Card công trình cần ít nhất 2 media.").waitFor();
+    await tiles.nth(1).click();
+    const inCard = panel.locator('[data-field="card"] .media-list > li');
+    await inCard.nth(1).getByRole("button", { name: "Đặt làm bìa" }).click();
+    await panel.getByText("Card công trình cần ít nhất 2 media.").waitFor({ state: "detached" });
+    await shot(page, "22-card-cong-trinh");
+    const chosen = await inCard.locator(".media-row__name").allTextContents();
+    await save();
+    const { card } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
+    assert.deepEqual([card.media.map(({ altVi }) => altVi), card.width / card.height, card.media.map(({ width, height }) => width / height)], [chosen, 1.5, [1.5, 1.5]]);
+    await panel.getByRole("tab", { name: "Media của bài" }).click();
+    while (!await panel.getByText("Card đang dùng media này").count()) await panel.getByRole("button", { name: "Gỡ khỏi bài" }).first().click();
+    await page.context().close();
+  }
 
   assert.deepEqual(errors, []);
   console.log("[editor.e2e] PASS");

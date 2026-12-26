@@ -68,5 +68,13 @@ export function useLists() {
     if (move.refused && !move.left) put(type, { items: move.saved });
   }
 
-  return { lists, load, reorder };
+  // The row of the record that was just opened or saved, from the answer about that record.
+  function renew(type: string, record: Item) {
+    const { items } = latest.current[type] ?? NOTHING;
+    const at = items.findIndex(({ id }) => id === record.id);
+    const { status, pending, updatedAt, updatedBy, name } = record;
+    if (at >= 0) put(type, { items: items.with(at, { ...items[at], status, pending, updatedAt, updatedBy, name }) });
+  }
+
+  return { lists, load, reorder, renew };
 }

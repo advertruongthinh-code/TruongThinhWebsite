@@ -128,7 +128,7 @@ Script đầu trang (thông số chuyển động cùng `head-inline.js`) do m�
 | Phân loại | Sản phẩm, tag | Mảng Nhà ở hay Kinh doanh, loại công trình |
 | Số media | 1 trở lên | 2 trở lên, luôn là card nhiều media (owner 2026-11-15) |
 | Nguồn media | Upload vào card | Chỉ chọn trong media đã có trên trang chi tiết của công trình đó |
-| Media bìa | `coverMediaId` | `coverMediaId` |
+| Media bìa | `coverMediaId` | Media đầu tiên của card |
 | Alt | Riêng từng media, không trùng trong card | Dùng alt của media trên trang |
 
 Card công trình lưu tham chiếu tới media của trang cộng vùng crop theo khung card, không chép file. Gỡ một media khỏi

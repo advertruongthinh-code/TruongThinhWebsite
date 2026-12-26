@@ -4,6 +4,7 @@ status: planned
 source:
   - src/admin/media/**
   - src/admin/panels/props/CardProps.tsx
+  - src/admin/panels/props/CardTab.tsx
   - src/cms/card-model.ts
 tests:
   - tests/admin/editor.e2e.mjs
@@ -19,7 +20,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Chưa có code; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7), trừ khung crop; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
 
 ## Hành vi
 
@@ -162,8 +163,9 @@ Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ
 ### R7. Card công trình
 
 Tab Card của một công trình: chọn khung card trong 8 tỷ lệ, rồi chọn từ 2 media trở lên trong danh sách media của
-chính trang đó (không upload riêng cho card), kéo thả thứ tự, chọn ảnh bìa, crop từng media theo khung card. Alt lấy
-từ media của trang, không sửa ở đây. Gỡ một media khỏi tab Media của bài khi card còn dùng thì tab đó ghi "Card đang
+chính trang đó (không upload riêng cho card), kéo thả thứ tự, chọn ảnh bìa (media đầu tiên), crop từng media theo khung card (mặc định cắt giữa; khung crop làm ở R4). Alt lấy
+từ media của trang, không sửa ở đây. Ảnh cắt sẵn từ trước khi có CMS chỉ hợp khung cũ: đổi khung thì ảnh đó được gỡ khỏi card, và
+tab nói trước điều này. Gỡ một media khỏi tab Media của bài khi card còn dùng thì tab đó ghi "Card đang
 dùng media này" và lệnh lưu trả 400 `card-foreign`; người soạn bỏ nó khỏi card trước.
 
 ```gherkin
@@ -211,7 +213,7 @@ kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có 
 | R2, R3 | cần: e2e hàng chờ với file sai loại, quá cỡ, 429; chụp poster cùng tỷ lệ video |
 | R4, R5 | cần: đơn vị phép tính crop (phủ kín, đổi tỷ lệ giữ tâm, số nguyên trong ảnh); e2e vùng mờ từng mốc |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, lưu, sửa alt; cần: e2e upload, khung crop |
-| R7 | cần: e2e card công trình dưới 2 media, 400 `card-foreign` khi gỡ media card đang dùng |
+| R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
 
 ## Gate còn mở
 

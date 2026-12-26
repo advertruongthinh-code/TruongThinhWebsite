@@ -50,8 +50,8 @@ export function mediaRefs(type: RecordType, data: unknown): Raw<MediaRef>[] {
   ];
   if (type === "advertising-card") return [...(isObject(data.media) ? [data.media] : []), ...list(data.mediaItems)];
   if (type === "hero-slide" || type === "client-logo") return [data];
-  // Image slots of a standard page: the slot objects that are not text (K7).
-  if (type === "page-copy") return Object.values(isObject(data.slots) ? data.slots : {}).filter((slot): slot is Loose => isObject(slot) && !Object.hasOwn(slot, "vi"));
+  // Image slots of a standard page: the slot objects that are not text (K7). An empty one places nothing: the page shows its placeholder.
+  if (type === "page-copy") return Object.values(isObject(data.slots) ? data.slots : {}).filter((slot): slot is Loose => isObject(slot) && !Object.hasOwn(slot, "vi") && Object.keys(slot).length > 0);
   return [];
 }
 
