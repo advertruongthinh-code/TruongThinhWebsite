@@ -16,9 +16,8 @@ let opened = 0;
 // or the user has opened another record since.
 export async function openRecord(type: string, id: string): Promise<boolean> {
   const turn = opened += 1;
-  const wanted = () => turn === opened;
-  const result = await session.open(type as RecordType, id, wanted); // the server refuses a type it does not know
-  if (!wanted()) return false;
+  const result = await session.open(type as RecordType, id); // the server refuses a type it does not know
+  if (turn !== opened) return false;
   if (result.error) {
     if (result.status === 404 && !(type === "page-copy" && id === "home")) return openRecord("page-copy", "home");
     toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
@@ -38,11 +37,17 @@ export async function saveRecord() {
 }
 
 // R8 table: what the editor shows after a save; the record is already reloaded when it went through.
-function afterSave(result: { kind: string; message: string; errors?: unknown[] }) {
+function afterSave(result: { kind: string; message: string; errors?: unknown[]; away?: string }) {
+  const through = ["saved", "draft"].includes(result.kind);
+  if (through) refreshContext();
+  if (result.away) { // another record is on screen: say how the save went, and leave its panels alone
+    toast(`${result.away}: ${result.message}`);
+    state.dispatchEvent(new Event("draft")); // the "Chưa lưu" label of the saved one
+    return sync();
+  }
   if (result.kind === "conflict") return sync(); // opens the conflict dialog
   toast(result.message);
-  if (["saved", "draft"].includes(result.kind)) {
-    refreshContext();
+  if (through) {
     announce();
     if (result.kind === "draft") pageProps?.show("checks");
   } else if (result.errors) pageProps?.showErrors(result.errors) || pageProps?.show("checks");

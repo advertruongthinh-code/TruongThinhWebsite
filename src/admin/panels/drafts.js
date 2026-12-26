@@ -1,6 +1,7 @@
 // Nháp panel (cms-editor R8): every record that has a draft on this machine, each with "Mở" and "Bỏ nháp".
 import { h } from "../dom.js";
 import { draftKey, listDrafts, session } from "../drafts.js";
+import { state } from "../state.js";
 
 export function mountDrafts(root, { open }) {
   function render() {
@@ -24,6 +25,7 @@ export function mountDrafts(root, { open }) {
     }
   }
   for (const name of ["open", "change", "other-tab"]) session.events.addEventListener(name, render);
+  state.addEventListener("draft", render); // a save that came back for a record that is no longer open
   window.addEventListener("storage", render);
   render();
   return { render };
