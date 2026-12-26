@@ -1198,7 +1198,7 @@
       // Set only after every read above (a read after a write restyles once more), and on the list, which holds all that reads
       // them: set on the section they also restyle the drawing sources beside it, about 6,500 nodes (card #1698).
       list.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
-      list.style.setProperty("--about-journey-bottom", `${bottom}px`);
+      if (!across) list.style.setProperty("--about-journey-bottom", `${bottom}px`);
       list.style.setProperty("--about-journey-cluster", `${cluster}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
@@ -1207,13 +1207,16 @@
       // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar: 210px
       // down to the buttons' bottom line holds the strip and about 150px of milestone.
       journey.classList.toggle("is-across", across);
+      journey.classList.toggle("is-armed", desktop.matches);
       // Phones show marks only; the year stays the button's name, read but not shown (desktop shows it beside the mark).
       index.querySelectorAll(".about-journey__stop-label").forEach((label) => label.classList.toggle("sr-only", !desktop.matches));
-      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 210 : 340);
+      // The width read at the top: reading innerWidth here, after the writes, would lay the page out once more.
+      const roomy = measuredWidth >= 300 && height - stripTop - bottom >= (across ? 210 : 340);
       pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
       // Landscape (owner 2026-12-19): the strip's marks end as far above the screen bottom as the year's ink starts below the
       // header, so the two bands match; the stage ends there instead of at the buttons' bottom line.
-      if (pinned && across) list.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
+      // Written once: measuring again finds the same value and restyles nothing (card #1698).
+      if (across) list.style.setProperty("--about-journey-bottom", `${pinned ? Math.round(yearInkTop()) : bottom}px`);
       if (!pinned) {
         grab = -1;
         unscrub();
@@ -1283,11 +1286,11 @@
       prints.forEach((print) => print.mask?.remove());
       prints = next;
       target = -2;
-      journey.classList.toggle("is-armed", desktop.matches);
+      // Before the rail's own values: update() reads the page first, and after a write that read restyles once more.
+      update();
       list.style.setProperty("--about-journey-rail-top", `${(pinned ? railStart : centers[0]).toFixed(1)}px`);
       list.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
       list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
-      update();
       if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
       syncCopies();
       // Switching timelines keeps the same milestone in view; so does turning the phone while both sides pin, since the
