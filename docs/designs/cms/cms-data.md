@@ -11,8 +11,10 @@ tests:
   - tests/cms/projection.test.mjs
   - tests/tooling/fetch-snapshot.test.mjs
   - tests/tooling/deploy-marker.test.mjs
+  - tests/tooling/release-workflow.test.mjs
+  - tests/tooling/content-rules-hash.test.mjs
   - tests/worker/schema.test.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Dữ liệu và đường xuất bản của CMS
@@ -175,14 +177,32 @@ And không file nào còn thẻ vị trí của bản gốc
 `ci.yml` có input `content`: lần dựng nội dung không chạy bộ test code, dùng nhóm concurrency riêng `ci-content`, mang
 tên run `CMS content build`, chỉ deploy lên staging, và dựng trên commit của bản đang chạy trên staging (đọc
 `build-info.json` bằng service token vì staging nằm sau Access; commit phải là 40 ký tự hex và nằm trên `main`), không lấy `main` mới nhất; staging chưa có `build-info.json` thì job lỗi và không deploy. Biến repo
-`CMS_SNAPSHOT_URL` có giá trị thì mọi lần dựng staging lấy bản chụp; lấy không được thì lần dựng lỗi. Đích `production` của `Deploy demo` không lấy bản chụp và không ghi dấu cho tới khi phần 2 thêm chức năng "Phát hành" ([CMS R6](cms.md#r6-xuất-bản-và-rollback)). Trước deploy chạy
-`pnpm qa:content`, build, `pnpm qa:static`. Bản đang chạy có cùng `commit` và `snapshotId` thì bỏ qua deploy. Sau mỗi
+`CMS_SNAPSHOT_URL` có giá trị thì mọi lần dựng staging lấy bản chụp; lấy không được thì lần dựng lỗi. Đích `production` của `Deploy demo` chỉ lấy bản chụp khi có `snapshot_id` ([CMS R6](cms.md#r6-xuất-bản-và-rollback)); không có thì dựng từ repo. Trước deploy chạy
+`pnpm qa:content`, build, `pnpm qa:static`. Bản staging đang chạy có cùng `commit`, `snapshotId` và mốc so sánh còn khớp site chính ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)) thì bỏ qua deploy. Sau mỗi
 lần deploy staging, job ghi dấu `deploys/<khóa>.json` (version id, commit, `snapshotId`, thời điểm) vào bucket public; admin đọc
 10 dấu gần nhất để hiện trạng thái và cho rollback. Job `content-deploy` của `ci.yml` (không `needs`; runner PC khi `CI_RUNNER` có giá trị và owner chạy trên `main`, không thì runner GitHub) gọi `deploy-demo.yml`; `scripts/ci/staging-commit.sh` đọc `build-info.json` ([CI trên PC](../../../scripts/tooling/pc-ci/README.md)). Workflow rollback hủy lần deploy đang chạy để chạy ngay. Token deploy
 của CI nằm trong environment GitHub `cloudflare-deploy` chỉ nhánh `main` dùng được, không có quyền D1; migration áp
 bằng tay ở gate. Cron của admin Worker gọi dispatch dựng mỗi phút khi có lần lưu cần dựng; lần dispatch lỗi thì Cron gọi lại mỗi 5 phút.
 
-Phát hành (phần 2): lệnh `release` gọi `release.yml` với input `commit`, `snapshot_id`. Workflow checkout `commit`, lấy bản chụp, tính `snapshotId`; khác input thì dừng trước khi build với dòng `snapshot changed`; bằng thì chạy cùng bước kiểm và build như staging, deploy đích `production`, ghi dấu `releases/<khóa>.json` cùng dạng dấu deployment. `rollback` đích `production` chỉ nhận id trong 10 dấu phát hành gần nhất và không đặt cờ tạm dừng.
+Phát hành từ CMS: `release.yml` nhận input `commit`, `snapshot_id` (cả hai hoặc không cái nào). Admin Worker đọc tên bước bị đỏ làm lý do dừng:
+
+| Bước | Dừng khi |
+| --- | --- |
+| `inputs` | Input sai dạng, chỉ có một cái, hoặc `CMS_SNAPSHOT_URL` rỗng. Không input mà biến đó có giá trị cũng dừng: từ lúc CMS bật, dựng từ repo sẽ đè nội dung cũ lên site chính |
+| `staging-changed` | `snapshot_id` khác bản staging đang chạy, hoặc `commit` không phải commit của staging hay của site chính đang chạy |
+| `ci-red` | `commit` chưa có lượt `static-release` nào xanh. Lượt đêm trên cùng commit hay đỏ nên không tính; không input thì lượt mới nhất phải xanh |
+| `snapshot-changed` | Bản chụp vừa lấy có `snapshotId` khác `snapshot_id` (có người vừa lưu); kiểm trước khi dựng |
+
+Qua hết thì `deploy-demo.yml` dựng đúng `commit` (phải nằm trên `main`) với bản chụp đó, chạy cùng bước kiểm như staging, deploy đích `production`. `commit` có thể cũ hơn file workflow nhiều tuần, nên mọi bước của `deploy-demo.yml` phải chạy được trên commit mà site chính đang chạy. Sau `check-main` xanh, kể cả khi lần phát hành đỏ, job `refresh-staging` gọi `ci.yml` với `content`: HUD lấy mốc mới, và staging có nội dung mới sau một lần dừng ở `snapshot-changed`.
+
+Mỗi lúc chỉ một lần `Release site` chạy (`concurrency` ở cấp workflow), lần sau chờ rồi mới kiểm, nên bước kiểm luôn đọc bản đang chạy thật. Lần phát hành đã đỏ thì mở một lần mới, không chạy lại run cũ: job deploy đích `production` dừng khi `GITHUB_RUN_ATTEMPT` khác 1, vì chạy lại riêng job đó sẽ bỏ qua các bước kiểm.
+
+Mọi lần deploy site chính, kể cả không input, ghi dấu `releases/<khóa>.json` cùng dạng dấu deployment.
+
+`build-info.json` có trường `contract`: mã băm của luật nội dung (`scripts/site/content-rules-hash.mjs`), gồm `contract.ts` và `projection.ts` sau khi gom mọi file chúng dùng, thêm chữ nguyên văn của `contract.ts`, `media-ref.ts`, `home-news.mjs`, `collect-snapshot.ts`, `fetch-snapshot.mjs`. Hai bản cùng mã thì nội dung làm cho bản này dựng được bằng code của bản kia. Khác mã thì không: code cũ có thể bỏ qua một trường mới mà không báo lỗi.
+
+Phần 2 còn lại: `rollback` đích `production` chỉ nhận id trong 10 dấu phát hành gần nhất và không đặt cờ tạm dừng.
+
 ```gherkin
 Given staging đang chạy commit X và main đã có commit Y chưa deploy xong
 When một lần lưu nội dung gọi lần dựng
@@ -241,7 +261,7 @@ chưa được dựng); card Advertising giữ đúng các `position` mà card c
 | Code | `src/cms/layouts.ts`, `src/cms/legacy-layouts.ts` | Bảng layout khóa; chuỗi khối đóng băng của trang có trước CMS |
 | Biến môi trường | `TT_CONTENT_DIR` | Thư mục nội dung build đọc, mặc định `src/site/content` |
 | Biến và secret CI | `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN`, `SITE_ORIGIN`, `CMS_ADMIN_ORIGIN`, `R2_PUBLIC_BUCKET`; service token, token R2 chỉ ghi bucket public | R6 |
-| File sinh | `build-info.json` ở gốc site | `commit`, `snapshotId`, `snapshotAt` của bản đang chạy; bản staging thêm `diffBaseline` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)) |
+| File sinh | `build-info.json` ở gốc site | `commit`, `snapshotId`, `snapshotAt`, `contract` (R6) của bản đang chạy; bản staging thêm `diffBaseline` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)) |
 
 ## UI
 
@@ -257,13 +277,13 @@ Trang tạm có style riêng, không theo [hệ giao diện CMS](cms-ui-system.m
 | R2, R3 | `node --test tests/cms/projection.test.mjs` (khứ hồi, `snapshotId`), `tests/worker/snapshot.test.mjs`; redirect: `tests/worker/records.test.mjs` (lịch sử slug) |
 | R4 | `node --test tests/tooling/wrangler-config.test.mjs` |
 | R5 | `node --test tests/cms/build-variants.test.mjs tests/worker/variants.test.mjs tests/worker/media.test.mjs` |
-| R6 | `tests/tooling/fetch-snapshot.test.mjs` (bản chụp chia trang, 423, 500, bỏ qua bản trùng), `tests/tooling/deploy-marker.test.mjs` (khóa dấu deployment), `tests/tooling/wrangler-config.test.mjs` (bước chỉ cho staging); còn một lần đo thật trên CI |
+| R6 | `tests/tooling/fetch-snapshot.test.mjs` (bản chụp chia trang, 423, 500, bỏ qua bản trùng), `tests/tooling/deploy-marker.test.mjs` (khóa dấu deployment, dấu phát hành), `tests/tooling/wrangler-config.test.mjs` (khi nào lấy bản chụp, ghi dấu), `tests/tooling/release-workflow.test.mjs` (từng bước dừng của lần phát hành), `tests/tooling/content-rules-hash.test.mjs` (`contract`); còn một lần đo thật trên CI |
 | R7 | `pnpm qa:worker` (`node --test tests/worker/*.test.mjs`); lệnh của [tài khoản CMS](cms-account.md) theo bảng Kiểm tra của spec đó |
 
 ## Gate còn mở
 
 Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
 biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
-Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2) và bước bỏ qua lần dựng xét `diffBaseline` của
-`build-info.json` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)).
+Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2), lệnh `release` và
+`rollback` đích `production` của Worker (R6).
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.

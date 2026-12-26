@@ -149,3 +149,11 @@ test("release.yml: the release waits for check-main, which reads static-release 
   assert.match(jobs["check-main"].text, /check-runs\?check_name=static-release/);
   assert.match(jobs["check-main"].text, /checks: read/);
 });
+
+test("release.yml: staging builds again after a checked release, red or green, and only that job may dispatch", () => {
+  const { text, jobs } = workflow("release.yml");
+  assert.equal(jobs["refresh-staging"].if, "${{ !cancelled() && needs.check-main.result == 'success' }}");
+  assert.match(jobs["refresh-staging"].text, /^ {4}continue-on-error: true$/m);
+  assert.equal(text.match(/actions: write/g).length, 1);
+  assert.match(jobs["refresh-staging"].text, /actions: write/);
+});

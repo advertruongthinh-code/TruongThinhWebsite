@@ -3,21 +3,9 @@
 // A failed step gives the baseline state "unknown"; it never stops the build.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { PUBLIC_ORIGIN } from "../site/lib-pure.mjs";
+import { liveBaseline } from "./live-baseline.mjs";
 
 const BUILD_INFO = ".site-output/build-info.json";
-
-// The live site is public: no Access header is sent.
-async function liveBaseline() {
-  const response = await fetch(`${PUBLIC_ORIGIN}/build-info.json`, { headers: { "User-Agent": "tt-cms-ci" }, redirect: "error", signal: AbortSignal.timeout(10_000) });
-  if (response.status !== 200) throw new Error(`live build-info.json: HTTP ${response.status}`);
-  const { commit, snapshotAt } = await response.json();
-  // The commit goes into a git argument.
-  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error("live build-info.json: bad commit");
-  // It is copied into two public files.
-  if (snapshotAt && !/^\d{4}-\d\d-\d\dT[\d:.]{8,15}Z$/.test(snapshotAt)) throw new Error("live build-info.json: bad snapshotAt");
-  return snapshotAt ? { state: "ok", commit, snapshotAt } : { state: "no-cms", commit };
-}
 
 // GitHub writes the PR title as the body of its merge commit. merge-base fails when the live commit is not in the history of this
 // build: unknown to the checkout, on another branch, or newer.

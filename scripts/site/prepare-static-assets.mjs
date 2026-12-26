@@ -18,6 +18,7 @@ import { contentDirOf, fileImageCheck, mediaOrigin as mediaOriginOf, loadBlockCo
 import { SLOT_PAGES, fillSlots } from "./slots.mjs";
 import { absoluteSrc, hasFile, manifestOf, variantKeyOf } from "./media-src.mjs";
 import { validateHomeNews } from "./home-news.mjs";
+import { contentRulesHash } from "./content-rules-hash.mjs";
 import { validateHomeProjects } from "./home-projects.mjs";
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, newsListPages, newsListSource, pageSource, renderBlockPage, renderHomeNews, renderNewsListPage } from "./block-pages.mjs";
 import { legacyRedirects, redirectsFile } from "./redirects.mjs";
@@ -500,6 +501,6 @@ for (const cluster of ADVERTISING_PAGES.filter(({ filter, cluster }) => filter =
 }
 if (stagingHud) await addStagingHud(outputRoot);
 // What this build is made of; a CMS content run reads it from staging to rebuild the same commit (docs/designs/cms/cms-data.md R6).
-await writeFile(path.join(outputRoot, "build-info.json"), `${JSON.stringify({ commit: process.env.TT_BUILD_COMMIT || null, snapshotId: process.env.TT_SNAPSHOT_ID || null, snapshotAt: process.env.TT_SNAPSHOT_AT || null })}\n`, "utf8");
+await writeFile(path.join(outputRoot, "build-info.json"), `${JSON.stringify({ commit: process.env.TT_BUILD_COMMIT || null, snapshotId: process.env.TT_SNAPSHOT_ID || null, snapshotAt: process.env.TT_SNAPSHOT_AT || null, contract: await contentRulesHash() })}\n`, "utf8");
 
 console.log(`[prepare-site] copied src/site, generated ${ADVERTISING_LEGACY_CATEGORIES.length} advertising compatibility pages, ${ADVERTISING_PAGES.length * 2} cluster and product pages, ${ADVERTISING_CARDS.length * 2} card pages, and embedded bilingual runtime text`);
