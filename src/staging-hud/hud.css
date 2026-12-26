@@ -9,6 +9,8 @@
   --line: rgb(255 255 255 / 0.12);
   --hover: rgb(255 255 255 / 0.075);
   --accent: #d97757;
+  --ok: #53c556;
+  --danger: #f49090;
   --shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 8px 24px rgb(0 0 0 / 0.32), 0 2px 6px rgb(0 0 0 / 0.2);
   color: var(--ink);
   font: 400 14px/20px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -65,7 +67,8 @@ header {
   padding: 8px 8px 8px 16px;
 }
 
-h2 { flex: 1; min-width: 0; font: inherit; font-weight: 600; }
+header div { display: flex; flex: 1; flex-wrap: wrap; column-gap: 8px; align-items: baseline; min-width: 0; }
+h2 { font: inherit; font-weight: 600; }
 small { flex: none; color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 
 .icon {
@@ -98,3 +101,56 @@ h3 { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); colo
 ul { padding: 4px 0 0; list-style: none; }
 li { display: flex; gap: 8px; align-items: baseline; margin: 0 -8px; padding: 6px 8px; border-radius: 8px; }
 li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+li span small { display: block; }
+
+b { flex: none; padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 16%, #111); color: var(--accent); font-weight: 400; font-size: 12px; line-height: 16px; }
+b.new { color: var(--ok); }
+b.delete { color: var(--danger); }
+
+[role="tablist"] { display: flex; gap: 4px; margin-top: 6px; padding: 3px; border-radius: 10px; background: var(--hover); }
+[role="tab"] {
+  flex: 1 1 auto;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+[role="tab"]:hover { background: var(--hover); color: var(--ink); }
+[role="tab"][aria-selected="true"] { background: rgb(255 255 255 / 0.15); color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+[role="tabpanel"] { padding-bottom: 8px; }
+[role="tabpanel"] p { padding: 8px 0 2px; }
+
+table { width: 100%; margin-top: 4px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { height: 32px; padding: 2px 6px; font-weight: 400; text-align: center; }
+thead th { height: 28px; color: var(--muted); font-size: 12px; line-height: 16px; }
+th:first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+td:last-child { width: 36px; padding: 2px 0; }
+tbody tr { border-top: 1px solid var(--line); }
+tbody tr:hover { background: var(--hover); }
+tr[aria-current] { background: var(--hover); }
+tr[aria-current] th { font-weight: 600; }
+
+.hint { position: relative; cursor: help; }
+.hint::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: -60px;
+  width: 260px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--pop);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 18px;
+  visibility: hidden;
+}
+.hint:not(.off):is(:hover, :focus-visible)::after { visibility: visible; }
