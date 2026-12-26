@@ -60,7 +60,7 @@ Lần diễn tập 2026-11-24 khớp mọi bảng, khoảng 12 giây từ lúc t
 ## Quay staging về bản cũ
 
 `status.html`, mục "Quay về bản cũ" (chỉ owner): Worker tạm dừng tự đăng rồi gọi `rollback.yml` ([cms-editor-ops](../../docs/designs/cms/cms-editor-ops.md)).
-Xong việc bấm "Tiếp tục đăng". Rollback chỉ đổi staging. Khi `CMS_SNAPSHOT_URL` rỗng, lần merge code kế tiếp deploy từ
+Xong việc bấm "Tiếp tục đăng". Nút này chỉ đổi staging; lệnh `rollback` với `target: production` đã có, nút của nó làm cùng panel Trạng thái. Khi `CMS_SNAPSHOT_URL` rỗng, lần merge code kế tiếp deploy từ
 repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen vào) thì bấm lại; đỏ ở bước `grep` là bản chọn đã ra khỏi
 10 deployment gần nhất của Wrangler: chọn bản mới hơn.
 

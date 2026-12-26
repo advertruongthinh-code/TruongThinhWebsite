@@ -136,6 +136,13 @@ quay site chính về bản trước, dòng Site chính ghi "Đã quay về bả
 site chính. Nhân viên thấy hai danh sách nhưng không có nút. Mọi lần deploy site chính đều ghi dấu phát hành, kể cả
 lần dựng từ repo trước khi CMS bật, nên lần phát hành đầu từ CMS vẫn có bản để quay về.
 
+Đang phát hành, từ CMS hay chạy tay trên GitHub, thì chưa quay site chính về được (409 `release-running`): chờ xong, hoặc hủy run ở
+link của nó rồi bấm lại. Lần phát hành chạy tay không có link trong CMS: hủy ở trang GitHub Actions. Khi GitHub không trả lời lúc bấm thì không có link và khóa giữ 30 phút; gấp thì owner chạy workflow
+`Rollback` trên GitHub Actions với `target: production`. Lần quay về ghi `cancelled` (một lần phát hành chạy tay chen vào hàng đợi) thì bấm lại.
+Workflow chỉ nhận bản nằm trong 10 deployment gần nhất của Cloudflare, mà mỗi lần quay về cũng là một deployment không có dấu mới,
+nên bản cũ nhất trong danh sách có thể bị từ chối; chọn bản mới hơn. Danh sách
+của site chính là `releases`, bản đang chạy là `live` của `build-status`; tiến độ xem ở `liveJob` (`kind` là `rollback`).
+
 ```gherkin
 Given owner quay site chính về bản phát hành trước
 When run rollback xong
@@ -214,7 +221,7 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 | --- | --- | --- |
 | File | `src/admin/ops/accounts.js` (Tài khoản); Trạng thái, Thùng rác, Nhật ký chưa có code | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
-| Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id` (chỉ staging) | R2, R3 |
+| Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id`, `target` | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
 
 ## UI
@@ -228,7 +235,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | --- | --- |
 | R1, R7 | cần: e2e dải trạng thái đổi theo `build-status` giả; cảnh báo theo vai trò |
 | R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; cần: e2e hộp thoại; một lần phát hành thật ở task bật hẳn |
-| R3 | cần: đơn vị `rollback` hai đích; diễn tập rollback site chính ở task bật hẳn |
+| R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; cần: e2e hai danh sách; diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
 | R4, R5 | cần: e2e thùng rác (khôi phục, xóa hẳn gõ tên), nhật ký theo vai trò |
 
@@ -241,4 +248,4 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 - Phát hành và rollback site chính chạm Cloudflare: task của phần 2 chạy sau gate owner duyệt như mọi task deploy.
 - [#1858](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1858) muốn GitHub đòi owner duyệt mọi lần deploy site chính. Đặt cho cả lần phát hành từ CMS thì nhân viên bấm xong vẫn phải chờ owner duyệt trên GitHub, trái R2 (owner 2026-12-26); chốt ở card đó trước khi CMS bật hẳn.
 - Tới khi CMS bật hẳn, site chính vẫn phát hành bằng "ok phát hành" theo [phát hành tĩnh](../shared/static-release.md).
-- `release.yml` đã nhận `commit`, `snapshot_id` của R2, ghi dấu phát hành và gọi dựng lại staging ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)); lệnh `release`, `release-changes` và trạng thái phát hành của `build-status` đã có, chưa có giao diện.
+- `release.yml` đã nhận `commit`, `snapshot_id` của R2, ghi dấu phát hành và gọi dựng lại staging ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)); lệnh `release`, `release-changes`, `rollback` hai đích và trạng thái phát hành của `build-status` đã có, chưa có giao diện.
