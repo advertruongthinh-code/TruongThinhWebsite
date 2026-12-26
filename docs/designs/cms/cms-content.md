@@ -6,7 +6,7 @@ source:
   - scripts/site/**
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # Nội dung CMS
@@ -181,6 +181,9 @@ Giá trị gốc của slot thẻ portal và dải ảnh nằm ở `src/site/par
 `scripts/cms/seed.mjs`, `scripts/cms/assign-slots.mjs` cùng dựng qua `renderDataParts` (`scripts/site/shell.mjs`), giữ nguyên khóa slot.
 Chữ trang quyền riêng tư ở `partials/privacy.json` không phải slot, không sửa được qua CMS.
 
+Build và xem thử của CMS điền slot, dải công trình, ảnh hero vào trang bằng cùng hàm `renderStandardPage`
+(`scripts/site/page-source.mjs`), nên chữ mẫu của slot trống cũng hiện như nhau ở cả hai.
+
 ```gherkin
 Given người soạn xóa đoạn giới thiệu trên trang Nhà ở
 When lưu
@@ -205,6 +208,9 @@ riêng từng trang (trang chủ để trống nên theo chữ); đổi kênh kh
 PC đọc bốn nhóm đầu. Nhóm có link `page:news` được build nối thêm 3 bài mới nhất sau mục con đã nhập (owner 2026-12-26). Link có một cú pháp cho menu, chữ và CTA: `page:<trang>` hoặc `page:<loại>/<id>` (trang cố định,
 `project-type`, `about`, `advertising`, `project`, `news`; `page:project-type/<loại>` luôn ghi khóa VI, đích bản EN là slug chữ Anh trong `GROUP_SLUG_EN`), `contact:<kênh>`, hoặc `https://…`. Link trỏ đích không còn
 thì mục menu bị bỏ, chữ có link thành chữ thường, nút CTA hiện dạng tắt, và lần lưu báo thiếu `link-target`.
+
+Menu, cách liên hệ, nút CTA và logo khách hàng được `fillPageSource` (`scripts/site/page-source.mjs`) điền vào khuôn trang; xem thử
+của CMS gọi cùng hàm này.
 
 ```gherkin
 Given menu có 6 mục lớn
@@ -274,7 +280,7 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 | R2 | `tests/worker/records.test.mjs` (bản đã đăng xóa EN trả 400, nháp thiếu EN giữ `draft` rồi đăng khi đủ, slot `page-copy` trống EN trả 400); `tests/site/slots.test.mjs` (slot trống EN dừng lần dựng); `tests/cms/errors-vi.test.mjs` (chip) |
 | R3 | `node --test tests/worker/media.test.mjs` (loại, cỡ, byte đầu, poster, video, `media-file`), `tests/cms/svg.test.mjs` (`isSafeSvg`), `tests/cms/ratios.test.mjs` (crop), `tests/cms/rules.test.mjs` (alt trùng); cần thêm: orphan |
 | R4 | `tests/cms/card-ref.test.mjs` (card dưới 2 media, media ngoài trang), `tests/cms/advertising-card.test.mjs` |
-| R6 | `tests/site/slots.test.mjs` (slot trống hiện chữ mẫu theo khung) |
+| R6 | `tests/site/slots.test.mjs` (slot trống hiện chữ mẫu theo khung); `tests/admin/preview-parity.test.mjs` (xem thử bốn trang chuẩn khớp bản dựng) |
 | R7 | `tests/site/contact-menu.test.mjs`, `tests/cms/links.test.mjs` |
 | R8 | `tests/cms/inline-marks.test.mjs` (dấu, bộ kiểm chữ) |
 | R9 | test thuộc [tìm kiếm Advertising](../site/advertising-search.md); CMS cần: lưu không gọi Workers AI, bản ghi `draft` không vào chỉ mục |
