@@ -1667,7 +1667,10 @@ try {
   await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 300 });
   assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT},Nháp`));
   await title.focus();
-  for (let step = 0; step < 2; step += 1) await page.keyboard.press("Control+Alt+z");
+  // Both steps before the next frame: between them the right edge shows Nháp, and a frame painted there takes the focus off the hidden field.
+  await title.evaluate((input) => {
+    for (let step = 0; step < 2; step += 1) input.dispatchEvent(new globalThis.KeyboardEvent("keydown", { key: "z", code: "KeyZ", ctrlKey: true, altKey: true, bubbles: true, cancelable: true }));
+  });
   await settled(page);
   assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
   assert.equal(await title.evaluate((input) => input === globalThis.document.activeElement && input.value.includes("0123456789") && input.selectionStart === 2 && input.selectionEnd === 5), true, "undo keeps the text, the focus and the selection");
