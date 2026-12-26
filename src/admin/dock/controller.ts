@@ -6,11 +6,11 @@ import { panelHost } from "../app/panel-hosts.ts";
 import { createHistory } from "./history.ts";
 import { DOCKVIEW, EDGE_SIZE, framed, frameOf, readWorkspace, savedSizes, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, type Edge } from "./panels.ts";
-import { canClose, canDrop, canSplit, closeEdge, EDGE_MIN, EDGE_SPLIT, edgeMax, HALF_SHARE, hiddenEdge, pinnedFirst, toggleEdge, WORKSPACE_MIN, type EdgeState, type Half } from "./rules.ts";
-import { dragToHide, pullEdge } from "./sash.ts";
+import { canClose, canDrop, canSplit, closeEdge, EDGE_MIN, EDGE_SPLIT, edgeMax, FOLDED, HALF_SHARE, pinnedFirst, slideState, toggleEdge, WORKSPACE_MIN, type EdgeState, type Half } from "./rules.ts";
+import { dragToHide, followPointer } from "./sash.ts";
 
 const RECORD_TAB = "record:open"; // shortcut: one tab for the open record, until several records open side by side (cms-dock R5)
-const BOTTOM_STRIP = 28;
+const FOOT = 77; // Cài đặt and Đăng xuất at the end of the open left edge (dockview-theme.css)
 const RESIZED_MS = 150; // a window that has kept its size this long is done changing it
 const theme = (colorScheme: "light" | "dark") => ({ name: "tt", className: "dockview-theme-tt", colorScheme, tabAnimation: "smooth", dndOverlayBorder: "1px dashed var(--dv-drag-over-border-color)" }) as const;
 const said = (what: string) => (title: string) => `${what} ${title}`;
@@ -18,10 +18,10 @@ const said = (what: string) => (title: string) => `${what} ${title}`;
 /** Something of the CMS inside an element that Dockview places; Dock.tsx draws it there. */
 export type Part = { key: string; element: HTMLElement } & (
   | { kind: "tab"; panel: DockviewPanelApi }
-  | { kind: "title" | "maximize"; group: DockviewGroupPanel }
-  | { kind: "watermark" | "bottom" });
+  | { kind: "head" | "maximize"; group: DockviewGroupPanel }
+  | { kind: "watermark" | "foot" });
 type PartContent = Part extends infer P ? (P extends Part ? Omit<P, "key" | "element"> : never) : never;
-interface EdgeGroup { id: string; active: string | undefined; tabs: { id: string; title: string }[] }
+export interface EdgeGroup { id: string; active: string | undefined; tabs: { id: string; title: string }[] }
 
 let root: HTMLElement;
 let outer: DockviewApi;
@@ -35,7 +35,8 @@ let dragged: IDockviewPanel | null = null;
 let busy = false; // a load or a sash drag: what the docks say meanwhile is no change of the user yet
 let queued = false;
 let resizing: ReturnType<typeof setTimeout> | undefined; // the window changes its size: what moves now is no step
-let filling = 0;
+let foot: HTMLElement;
+let unslide: (() => void) | null = null; // takes a drag of the left edge back
 let fitted = { width: 0, height: 0 }; // the room the workspace's groups needed when the edges last made way for them
 let held: { node: Element; id: string | undefined; inPanel: boolean } | null = null; // what had the keyboard focus in the dock
 let made = 0;
@@ -44,12 +45,12 @@ const titles = new Map<string, string>(); // names that change while the CMS run
 
 // ---------- What Dock.tsx reads ----------
 
-const read = () => ({
+const read = (drops: Edge[]) => ({
   edges,
   groups: Object.fromEntries(EDGES.map((edge) => [edge, groupsOf(edge).map((group): EdgeGroup => ({ id: group.id, active: group.activePanel?.id, tabs: group.panels.map(({ id, title = id }) => ({ id, title })) }))])) as Record<Edge, EdgeGroup[]>,
   parts: [...parts.values()],
   /** Edges that take the tab being dragged. */
-  drops: dragged ? EDGES.filter((edge) => canDrop(panelOf(dragged!.id)!, edge)) : [],
+  drops,
   maximized: inner.hasMaximizedGroup(),
   split: inner.groups.length > 1,
 });
@@ -68,12 +69,21 @@ function changed() {
   queueMicrotask(() => {
     stale = false;
     if (!sashes.length) return;
+    const last = groupsOf("left").at(-1);
+    if (last && foot.parentElement !== last.element) last.element.append(foot);
+    const drops = dragged ? EDGES.filter((edge) => canDrop(panelOf(dragged!.id)!, edge)) : [];
     for (const group of [...outer.groups, ...inner.groups]) {
-      group.element.dataset.edge = edgeOf(group) ?? "";
+      const edge = edgeOf(group);
+      const { dataset, style } = group.element;
+      dataset.edge = edge ?? "";
+      // The head of a left group grows with its rows: said here, before Dockview measures where the panel goes in the next frame.
+      style.setProperty("--rows", String(group.panels.length));
+      group.element.toggleAttribute("data-foot", group === last);
+      group.element.toggleAttribute("data-takes", edge !== null && drops.includes(edge));
       group.element.inert = !group.api.isVisible; // its area is 0px high or wide, but its tabs would still take the focus
     }
     for (const panel of outer.panels) if (panel.id !== WORKSPACE) panelHost(panel.id).inert = !panel.api.isVisible;
-    view = read();
+    view = read(drops);
     listeners.forEach((listener) => listener());
     sashes.forEach(({ sync }) => sync());
     setTimeout(holdFocus); // after React has drawn
@@ -115,7 +125,7 @@ const isOpen = (edge: Edge) => edges[edge].state === "open";
 const sizeOf = (edge: Edge) => (isOpen(edge) ? groupsOf(edge)[0]?.api[edge === "bottom" ? "height" : "width"] ?? 0 : 0);
 const least = () => ({
   width: Math.max(WORKSPACE_MIN.width, inner.minimumWidth),
-  height: Math.max(WORKSPACE_MIN.height, inner.minimumHeight) + (edges.bottom.state === "strip" ? BOTTOM_STRIP : 0),
+  height: Math.max(WORKSPACE_MIN.height, inner.minimumHeight),
 });
 
 type Limits = Partial<Record<"minimumWidth" | "maximumWidth" | "minimumHeight" | "maximumHeight", number>>;
@@ -123,10 +133,14 @@ type Limits = Partial<Record<"minimumWidth" | "maximumWidth" | "minimumHeight" |
 function limit(group: DockviewGroupPanel | undefined, limits: Limits) {
   if (group && (Object.keys(limits) as (keyof Limits)[]).some((name) => group[name] !== limits[name])) group.api.setConstraints(limits);
 }
+/** The smallest size of a group along the split of its edge (R15). The last left one also holds the foot. */
+const splitMin = (edge: Edge, group: DockviewGroupPanel) => EDGE_SPLIT[edge].min + (group === groupsOf("left").at(-1) ? FOOT : 0);
 /** An open edge keeps its size when the window or another edge changes: its smallest size is its largest one. */
 function resizeEdge(edge: Edge, size: number) {
-  const { min } = EDGE_SPLIT[edge];
-  for (const group of groupsOf(edge)) limit(group, edge === "bottom" ? { minimumHeight: size, maximumHeight: size, minimumWidth: min } : { minimumWidth: size, maximumWidth: size, minimumHeight: min });
+  for (const group of groupsOf(edge)) {
+    const min = splitMin(edge, group);
+    limit(group, edge === "bottom" ? { minimumHeight: size, maximumHeight: size, minimumWidth: min } : { minimumWidth: size, maximumWidth: size, minimumHeight: min });
+  }
 }
 function pin() {
   const sizes = EDGES.map((edge) => [edge, sizeOf(edge)] as const);
@@ -139,6 +153,7 @@ function pin() {
 /** Ends what is under way, so that the next change starts from a layout at rest: a sash drag, its way back, a new window size. Every key
     and press of the user comes here first, and so does what changes the layout by itself. */
 function rest() {
+  unslide?.();
   sashes.forEach(({ stop }) => stop());
   if (resizing === undefined) return;
   clearTimeout(resizing);
@@ -150,43 +165,35 @@ function rest() {
   keep(now);
 }
 
-/** Gives the workspace its smallest size back: the right edge goes to its strip first, then the left one. `kept` was just opened. */
+/** Gives the workspace its smallest size back: the right edge folds first, then the left one. `kept` was just opened. */
 function fit(kept?: Edge) {
   if (!outer.width) return; // not on screen
   const missing = () => sizeOf("left") + sizeOf("right") + least().width - outer.width;
-  for (const edge of ["right", "left"] as const) if (edge !== kept && isOpen(edge) && missing() > 0) setEdge(edge, { ...edges[edge], state: "strip" });
+  for (const edge of ["right", "left"] as const) if (edge !== kept && isOpen(edge) && missing() > 0) place(edge, { ...edges[edge], state: FOLDED[edge] });
   if (kept && kept !== "bottom" && missing() > 0) resizeEdge(kept, Math.max(EDGE_MIN[kept], sizeOf(kept) - missing()));
   const most = Math.floor(edgeMax("bottom", innerHeight));
   if (sizeOf("bottom") > most) resizeEdge("bottom", most);
   const room = outer.height - least().height;
   if (sizeOf("bottom") > room) {
     if (kept === "bottom") resizeEdge("bottom", Math.max(EDGE_MIN.bottom, room));
-    else setEdge("bottom", { ...edges.bottom, state: "strip" });
+    else place("bottom", { ...edges.bottom, state: FOLDED.bottom });
   }
   fitted = { width: inner.minimumWidth, height: inner.minimumHeight };
   pin();
   layOut();
 }
 
-/** The strips follow the edges at once, so the docks are laid out in the room they will have. An edge without panels has none, but
-    the left one also holds Cài đặt. `loading`: the groups are not there to count yet. */
+/** The strip follows the left edge at once, so the docks are laid out in the room they will have. Without panels it stays: it also
+    holds Cài đặt. `loading`: the groups are not there to count yet. */
 function show(loading = false) {
-  for (const edge of EDGES) {
-    root.dataset[edge] = loading || edge === "left" || groupsOf(edge).length ? edges[edge].state : "none";
-  }
+  root.dataset.left = loading || groupsOf("left").length ? edges.left.state : "strip";
 }
 const resize = (dock: DockviewApi, width: number, height: number) => { if (dock.width !== width || dock.height !== height) dock.layout(width, height); };
 /** The workspace takes its size from the group around it, at every change of that one: a size that comes late would look like a change
-    of the user. Dockview's own observer cannot be turned off, and gives the size of the frame before at the start of the next one:
-    the second call, asked for before Dockview asks to place the panels, takes that back before anything is drawn. */
+    of the user. */
 function layOutInner() {
-  const fill = () => {
-    const middle = centre();
-    if (middle) resize(inner, middle.api.width, middle.api.height - (edges.bottom.state === "strip" && groupsOf("bottom").length ? BOTTOM_STRIP : 0));
-  };
-  cancelAnimationFrame(filling);
-  filling = requestAnimationFrame(fill);
-  fill();
+  const middle = centre();
+  if (middle) resize(inner, middle.api.width, middle.api.height);
 }
 /** Both docks at the size they have now. */
 function layOut() {
@@ -196,6 +203,10 @@ function layOut() {
 }
 function setEdge(edge: Edge, next: EdgeState) {
   rest();
+  place(edge, next);
+}
+/** setEdge without the rest: also a step of a change under way. */
+function place(edge: Edge, next: EdgeState) {
   const groups = groupsOf(edge);
   if (!groups.length) return;
   const open = next.state === "open";
@@ -210,6 +221,7 @@ function setEdge(edge: Edge, next: EdgeState) {
     pin();
     layOut();
   }
+  changed();
   queue();
 }
 
@@ -236,28 +248,53 @@ function holdFocus() {
 }
 
 export const switchEdge = (edge: Edge) => setEdge(edge, toggleEdge(edges[edge]));
-/** A press on the shown panel's icon: the strip stays. */
-const collapseEdge = (edge: Edge) => setEdge(edge, closeEdge("strip"));
 export const openEdge = (edge: Edge) => setEdge(edge, { ...edges[edge], state: "open" });
-/** A press on the tab or icon of an edge panel: shows it, or closes the edge that shows it. */
-export function pressTab(id: string) {
-  const { group } = outer.getPanel(id)!;
-  const edge = edgeOf(group)!;
-  if (isOpen(edge) && group.activePanel?.id === id) collapseEdge(edge);
-  else focusPanel(id);
-}
-export const isShown = (panel: IDockviewPanel) => isOpen(edgeOf(panel.group) ?? "left") && panel.group.activePanel === panel;
-export const pull = (edge: Edge, event: PointerEvent) => pullEdge(event, () => {
-  openEdge(edge);
-  sashes.forEach(({ sync }) => sync());
-  const [group] = groupsOf(edge);
-  const { left, right, top } = group.element.getBoundingClientRect();
-  const near = (sash: HTMLElement) => {
-    const box = sash.getBoundingClientRect();
-    return edge === "bottom" ? Math.abs(box.top - top) < 5 && box.width > box.height : Math.abs(box.left - (edge === "left" ? right : left)) < 5 && box.height > box.width;
+
+/** The left edge under the pointer (R5): as wide as the pointer is far, then its smallest size, its strip, nothing. It jumps between
+    them during the drag, and what shows at the release stays. `down` is on its sash, or on the zone that stands for it. */
+export function slide(down: PointerEvent) {
+  rest();
+  const before = edges;
+  const size = groupsOf("left")[0].api.width || EDGE_SIZE.left;
+  const from = isOpen("left") ? size : down.clientX;
+  const to = (x: number) => {
+    const state = slideState(x);
+    if (state !== "open") {
+      if (edges.left.state === state) return;
+      if (isOpen("left")) resizeEdge("left", size); // it opens again at the size before the drag
+      return place("left", closeEdge(state));
+    }
+    if (!isOpen("left")) place("left", { ...before.left, state });
+    const room = outer.width - sizeOf("right") - least().width;
+    resizeEdge("left", Math.max(EDGE_MIN.left, Math.min(x, room, edgeMax("left", innerHeight))));
+    layOut();
   };
-  return [...root.querySelectorAll<HTMLElement>(".dock-outer .dv-sash")].find((sash) => sash.checkVisibility() && near(sash));
-});
+  const done = () => {
+    unslide = null;
+    busy = false;
+    root.classList.remove("is-sliding");
+    pin();
+    changed();
+  };
+  const drag = followPointer(down, root, (x) => {
+    busy = true;
+    root.classList.add("is-sliding");
+    to(from + x);
+  }, () => {
+    done();
+    queue();
+  });
+  unslide = () => {
+    drag.abort();
+    if (busy) {
+      if (isOpen("left")) resizeEdge("left", size);
+      for (const edge of ["left", "right"] as const) if (edges[edge].state !== before[edge].state) place(edge, before[edge]);
+      edges = before;
+    }
+    done();
+  };
+  for (const type of ["pointercancel", "contextmenu"]) window.addEventListener(type, () => unslide?.(), { capture: true, signal: drag.signal });
+}
 
 // ---------- Panels ----------
 
@@ -309,7 +346,9 @@ export function moveToEdge(id: string, edge: Edge, groupId?: string, index?: num
   if (group) {
     const now = group.panels.indexOf(panel);
     // Dockview counts the places without the tab itself.
-    return panel.api.moveTo({ group, position: "center", index: index !== undefined && now >= 0 && now < index ? index - 1 : index });
+    panel.api.moveTo({ group, position: "center", index: index !== undefined && now >= 0 && now < index ? index - 1 : index });
+    if (edges[edge].state === "off") openEdge(edge); // the panel would be gone from the screen
+    return;
   }
   const added = outer.addGroup(edge === "bottom" ? { referenceGroup: centre()!, direction: "below" } : { direction: edge });
   edges = { ...edges, [edge]: { ...edges[edge], state: "open" } };
@@ -369,7 +408,6 @@ export function dropOn(edge: Edge, groupId?: string, index?: number) {
   if (!panel) return;
   endDrag();
   moveToEdge(panel.id, edge, groupId, index);
-  if (edges[edge].state === "off") openEdge(edge);
 }
 
 // ---------- Layout: save, history, load ----------
@@ -409,9 +447,10 @@ function load(value: unknown) {
   const box = root.querySelector<HTMLElement>(".dock-outer")!;
   const readNow = () => readWorkspace(value, { width: box.clientWidth, height: box.clientHeight }, at);
   edges = readNow().edges;
-  show(true); // the strips take their room first
+  show(true); // the strip takes its room first
   const next = readNow();
   ({ edges, canvas } = next);
+  layOut(); // Dockview stretches a layout to the size it has: the one from before the strip came or went
   outer.fromJSON(next.layout.outer, { reuseExistingPanels: true });
   inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });
   const sizes = savedSizes(next.layout.outer);
@@ -459,8 +498,9 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   middle.className = "dock-centre";
   const workspace = document.createElement("div");
   workspace.className = "dock-inner";
-  const bottom = part(() => ({ kind: "bottom" }), "dock-bottom");
-  middle.append(workspace, bottom.element);
+  middle.append(workspace);
+  const end = part(() => ({ kind: "foot" }), "dock-foot dock-foot--rows");
+  foot = end.element;
 
   const shared: Omit<DockviewComponentOptions, "createComponent"> = {
     theme: theme("light"),
@@ -480,7 +520,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     createComponent: ({ name }) => (name === WORKSPACE
       ? { element: middle, init: ({ api }) => { api.onDidDimensionsChange(layOutInner); } }
       : { element: panelHost(name), init() {} }),
-    createPrefixHeaderActionComponent: (group) => part(() => ({ kind: "title", group })),
+    createPrefixHeaderActionComponent: (group) => part(() => ({ kind: "head", group }), "dock-head"),
   });
   inner = createDockview(workspace, {
     ...shared,
@@ -488,7 +528,11 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     createRightHeaderActionComponent: (group) => part(() => ({ kind: "maximize", group })),
     createWatermarkComponent: () => part(() => ({ kind: "watermark" }), "dock-watermark"),
   });
-  bottom.init(null);
+  end.init(null);
+  // Dockview's own observer cannot be turned off, and at the start of a frame gives the size of the one before. This one was made after
+  // it, so it asks for the frame after it, and takes that back before anything is drawn.
+  const late = new ResizeObserver(() => requestAnimationFrame(layOutInner));
+  late.observe(workspace);
 
   load(saved);
   if (firstUse) focusPanel("record"); // only the account's first visit opens a record by itself (R13)
@@ -505,7 +549,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
       min: (group, wide) => {
         const edge = edgeOf(group);
         if (!edge) return wide ? Math.min(least().width, group.api.width) : Math.min(least().height, group.api.height);
-        return wide === (edge !== "bottom") ? EDGE_MIN[edge] : EDGE_SPLIT[edge].min;
+        return wide === (edge !== "bottom") ? EDGE_MIN[edge] : splitMin(edge, group);
       },
       max: ([group, ...more], wide) => {
         const edge = more.some((other) => !edgeOf(other)) ? null : edgeOf(group);
@@ -513,6 +557,11 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
       },
       canHide: (groups) => groups.every(edgeOf),
       name: (groups) => (groups.every(edgeOf) ? groups.map((group) => group.activePanel?.title) : inner.panels.map(({ title }) => title)).join(", ") || "vùng làm việc",
+      takes: (before, after, down) => {
+        const left = edgeOf(before[0]) === "left" && !after.every(edgeOf);
+        if (left && down.button === 0) slide(down);
+        return left;
+      },
       hide: (groups, into, pointer) => {
         const edge = edgeOf(groups[0])!;
         if (into.every(edgeOf)) {
@@ -520,8 +569,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
           if (!pointer) queueMicrotask(() => focusTab(into[0].activePanel?.id));
           return;
         }
-        const gap = pointer && { left: pointer.clientX, right: innerWidth - pointer.clientX, bottom: innerHeight - pointer.clientY }[edge];
-        setEdge(edge, gap === null ? closeEdge("strip") : hiddenEdge(gap));
+        setEdge(edge, closeEdge(FOLDED[edge]));
         if (!pointer) focusWorkspace();
       },
     }, signal),
@@ -529,6 +577,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
       start, settled,
       min: (_, wide) => (wide ? WORKSPACE_MIN.width : WORKSPACE_MIN.height),
       max: () => Infinity,
+      takes: () => false,
       canHide: () => true,
       name: (groups) => groups.flatMap(({ panels }) => panels.map(({ title }) => title)).join(", "),
       hide: (groups, [into], pointer) => {
@@ -555,7 +604,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     if (event.kind !== "content" || position === "center" || !group || !dragged) return;
     const edge = edgeOf(group);
     const alone = dragged.group === group && group.size === 1;
-    if (!edge || alone || !canSplit(panelOf(dragged.id)!, edge, position as Half, { width: group.api.width, height: group.api.height }, groupsOf(edge).length)) event.preventDefault();
+    if (!edge || alone || !canSplit(panelOf(dragged.id)!, edge, position as Half, { width: group.api.width, height: group.api.height - (group === groupsOf("left").at(-1) ? FOOT : 0) }, groupsOf(edge).length)) event.preventDefault();
   });
   document.addEventListener("dragend", endDrag, { capture: true, signal });
   // Dockview moves the tab first. A drag with a finger ends with pointerup only.
@@ -565,6 +614,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     if (resizing === undefined) {
       // A sash drag measures in the old size, and going back to its start is no step. The user's last change still is one, also a sash
       // that had let go. `queued` first: stopping a drag queues too.
+      unslide?.();
       const pending = [queued, ...sashes.map(({ stop }) => stop())].includes(true);
       if (pending) commit();
     }
@@ -580,11 +630,12 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
 
   return () => {
     gone.abort();
-    cancelAnimationFrame(filling);
+    late.disconnect();
     clearTimeout(resizing);
     resizing = undefined;
     held = null;
     sashes = [];
+    unslide = null;
     outer.dispose(); // with the workspace inside it
     inner.dispose();
     parts.clear();

@@ -12,7 +12,7 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 - `state.js:state`, `setOpen`, `lastOpen`, `selectBlock`: trạng thái chung (người dùng, bản ghi đang mở, block chọn).
 - `drafts.js:session`: phiên nháp duy nhất của editor (logic ở `src/cms/draft-session.ts`); `drafts`: nháp của tài khoản trên máy và trên server (`app/draft-sync.ts`); `loadDrafts`: đọc lại danh sách từ server.
 - `site-context.js:loadContext`, `refreshContext`, `loadContact`, `loadFrame`, `loadHeadInline`, `loadRepoFiles`, `validationContext`: dữ liệu preview và kiểm tra, có cache.
-- `dom.js:h`, `time`: dựng DOM và ghi ngày giờ.
+- `dom.js:h`, `time`, `shortTime`: dựng DOM, ghi ngày giờ đủ, và ghi ngắn cho một dòng (giờ của hôm nay, ngày của ngày khác).
 - `theme.mjs:initTheme`, `normalizePref`, `resolveTheme`, `THEME_KEY`, `PREFS`: giao diện sáng, tối, theo hệ thống.
 - `slug.mjs:slugOf`: sinh id và slug VI từ tên.
 - `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn block, viền hover); chuyển phím kèm Ctrl hoặc Alt lên bảng phím của editor (`app/keymap.ts`).

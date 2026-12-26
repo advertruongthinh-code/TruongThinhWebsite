@@ -1,4 +1,4 @@
-// The only table of CMS panels (cms-layout R2, R3): drop rules, menus, the icon strips, the peek card, the tab lists, the watermark
+// The only table of CMS panels (cms-layout R2, R3): drop rules, menus, the left strip, the peek card, the tab lists, the watermark
 // and the default layout all read it. Row order is the tab order of the default layout.
 import type { IconName } from "../ui/icons.ts";
 
@@ -19,7 +19,7 @@ export interface Panel {
   single: boolean;
   /** Has "Làm mới" in its tab menu (R10). */
   reload: boolean;
-  /** Shows a peek card from the strip (R5). */
+  /** Shows a peek card from the strip of the left edge (R5). */
   peek: boolean;
   /** Lucide icon name (cms-ui-system R7). */
   icon: IconName;
@@ -41,9 +41,9 @@ export const PANELS: readonly Panel[] = [
   edge("media-picker", "Media chọn nhanh", "image", "left", ["right", "bottom"], false),
   edge("props", "Thuộc tính", "sliders-horizontal", "right", ["left"], false),
   edge("drafts", "Nháp", "pencil", "right", ["left"], true),
-  edge("checks", "Kiểm tra hiển thị", "circle-alert", "bottom", ["right"], true),
+  edge("checks", "Kiểm tra hiển thị", "circle-alert", "bottom", ["right"], false),
   edge("status", "Trạng thái", "activity", "bottom", [], false),
-  edge("log", "Nhật ký", "history", "bottom", [], true),
+  edge("log", "Nhật ký", "history", "bottom", [], false),
   edge("trash", "Thùng rác", "trash-2", "bottom", ["left"], true),
 ];
 

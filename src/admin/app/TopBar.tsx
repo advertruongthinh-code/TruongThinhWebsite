@@ -1,3 +1,4 @@
+import { EdgeToggle } from "../dock/EdgeToggle.tsx";
 import { session } from "../drafts.js";
 import { Button } from "../ui/Button.tsx";
 import { Segmented, type Option } from "../ui/Segmented.tsx";
@@ -20,6 +21,7 @@ export function TopBar({ onTheme }: OnTheme) {
   const { changes, canUndo, saving } = useApp();
   return (
     <header className="topbar">
+      <EdgeToggle edge="left" />
       <h1 className="topbar__brand">Trường Thịnh CMS</h1>
       <div className="topbar__actions">
         <Button id="undo" kind="ghost" icon="undo-2" label="Hoàn tác" keys={KEYS.undo} disabled={!canUndo} onClick={() => session.undo()} />
@@ -27,6 +29,10 @@ export function TopBar({ onTheme }: OnTheme) {
       </div>
       <PresenceSlot />
       <ThemePicker onTheme={onTheme} />
+      <div className="topbar__actions">
+        <EdgeToggle edge="bottom" />
+        <EdgeToggle edge="right" />
+      </div>
     </header>
   );
 }

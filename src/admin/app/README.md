@@ -7,8 +7,8 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 ## Interface
 
 - `main.tsx`: gắn `Editor` vào `#app` của `../index.html`.
-- `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; `PEEKS` nối dòng của từng panel vào thẻ nổi của dải; hiệu ứng nào cũng có hàm gỡ.
-- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`, `DraftDialog.tsx` (hai hộp chọn một trong hai bản, chung khung `Choice.tsx`): từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md). `ThemePicker`: cụm chọn giao diện, panel Cài đặt cũng dùng.
+- `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; `PEEKS` nối dòng của Nội dung và Nháp vào thẻ nổi của dải; hiệu ứng nào cũng có hàm gỡ.
+- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`, `DraftDialog.tsx` (hai hộp chọn một trong hai bản, chung khung `Choice.tsx`): từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md), và nút của ba mép ở `../dock/EdgeToggle.tsx`. `ThemePicker`: cụm chọn giao diện, panel Cài đặt cũng dùng.
 - `session.ts:createPlace`: trang này là một nơi sửa của tài khoản: id của tab, `claim`, `presence`, bị thay chỗ, đăng xuất. Kho lưu, `BroadcastChannel` và điều hướng do người gọi truyền vào, nên test chạy bằng bản giả.
 - `presence.ts:createPresence`: lúc nào hỏi ai đang sửa bản ghi đang mở (10 giây, và khi có việc cần hỏi ngay), trên lần gọi `presence` của `session.ts`. `readPresence`: câu trả lời thành giá trị của store, trả lại đúng giá trị cũ khi không có gì mới. `notice`, `editors`: câu của ô báo, popover và dấu; theo [cms-presence.md](../../../docs/designs/cms/cms-presence.md).
 - `PresenceSlot.tsx:PresenceSlot`: ô báo trên thanh trên và popover. `EditingMark({ at })`: dấu ở dòng của panel Nội dung, tự đọc store (`store.ts:useEditing`) nên danh sách không vẽ lại.

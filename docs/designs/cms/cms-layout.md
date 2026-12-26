@@ -18,7 +18,7 @@ Owner 2026-12-14 yêu cầu bố cục CMS có đủ các tính năng sau của 
 - nhóm mép (edge group);
 - cửa sổ rời;
 - dock vào mép: chỉ một số panel, mỗi panel chỉ một số mép (gói trả phí, tự làm);
-- mép tự ẩn (gói trả phí, tự làm): nay thay bằng ba trạng thái mép như sidebar của claude.ai (R5, owner 2026-12-15, theo claude.ai);
+- mép tự ẩn (gói trả phí, tự làm): nay thay bằng ba bậc của mép trái và nút ẩn của mép phải, mép dưới, như claude.ai (R5, owner 2026-12-26);
 - phóng to group, chỉ group workspace;
 - tràn tab nâng cao (gói trả phí, tự làm);
 - tab ghim, chỉ group workspace (gói trả phí, tự làm);
@@ -58,11 +58,11 @@ Dock có ba loại group. Mọi luật bên dưới đọc loại group từ đ�
 | Loại group | Ở đâu | Chứa | Chia | Phóng to | Ghim tab | Tab group | Ra cửa sổ rời | Thu thành dải, tắt hẳn |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Group workspace | Vùng giữa | Panel chính (R2) | Có, thành nhiều group | Có | Có | Có | Có | Không |
-| Nhóm mép | Mép trái, phải, dưới | Panel phụ (R3) | Mép trái, mép dưới: có, tới 3 nhóm mép trong một mép (R15); mép phải: không, một nhóm mép. Mỗi nhóm mép mỗi lúc hiện một panel | Không | Không | Không | Không | Có, theo cả mép, không theo từng nhóm (R5) |
+| Nhóm mép | Mép trái, phải, dưới | Panel phụ (R3) | Mép trái, mép dưới: có, tới 3 nhóm mép trong một mép (R15); mép phải: không, một nhóm mép. Mỗi nhóm mép mỗi lúc hiện một panel | Không | Không | Không | Không | Mép trái: cả hai; mép phải, mép dưới: chỉ tắt hẳn. Theo cả mép, không theo từng nhóm (R5) |
 | Cửa sổ rời | Cửa sổ trình duyệt riêng | Một panel chính có `popout` (R12) | Không | Không | Không | Không | Đang là cửa sổ rời | Không |
 
 Không có mép trên: thanh trên là khung cố định. Nhóm mép không có panel thì không chiếm chỗ. Nút Cài đặt và nút Đăng
-xuất ở đáy dải icon mép trái ([editor R1](cms-editor.md#r1-khung-làm-việc)) ẩn theo dải khi mép trái tắt hẳn, như nút tài
+xuất ở đáy mép trái ([editor R1](cms-editor.md#r1-khung-làm-việc)) ẩn theo khi mép trái tắt hẳn, như nút tài
 khoản của claude.ai; lúc đó Cài đặt mở bằng phím, Đăng xuất hiện lại khi mép trái mở hoặc về dải (agent đề xuất). Group
 workspace nhỏ nhất 320 x
 200 px; kéo đường chia không cho nhỏ hơn. Đóng tab cuối của một group workspace thì group đó gộp vào group bên cạnh.
@@ -110,19 +110,19 @@ Panel phụ chỉ nằm trong nhóm mép, chỉ ở các mép trong cột Mép �
 | Media chọn nhanh | `media-picker` | Lưới nhỏ để kéo ảnh vào trường ảnh của Thuộc tính | Trái, phải, dưới | Trái | Sau Nội dung | Không |
 | Thuộc tính | `props` | Trường của bản ghi hoặc chỗ đang chọn | Phải, trái | Phải | Panel đang hiện của mép phải; mép mở | Không |
 | Nháp | `drafts` | Thay đổi chưa lưu của mình | Phải, trái | Phải | Sau Thuộc tính | Có |
-| Kiểm tra hiển thị | `checks` | Chỗ còn thiếu và lỗi theo viewport của bản ghi đang mở | Dưới, phải | Dưới | Panel đang hiện của mép dưới; mép thu về dãy tab | Có |
+| Kiểm tra hiển thị | `checks` | Chỗ còn thiếu và lỗi theo viewport của bản ghi đang mở | Dưới, phải | Dưới | Panel đang hiện của mép dưới; mép tắt hẳn (owner 2026-12-26) | Không, vì không vào mép trái |
 | Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Dưới | Dưới | Sau Kiểm tra hiển thị | Không |
-| Nhật ký | `log` | Ai làm gì, lúc nào | Dưới | Dưới | Sau Trạng thái | Có |
+| Nhật ký | `log` | Ai làm gì, lúc nào | Dưới | Dưới | Sau Trạng thái | Không, vì không vào mép trái |
 | Thùng rác | `trash` | Bản ghi đã xóa trong 30 ngày | Dưới, trái | Dưới | Sau Nhật ký | Có |
 
 Media có hai panel: Media ở workspace để quản lý (R2), Media chọn nhanh ở mép để kéo ảnh vào bản ghi (owner chọn phương
-án A, 2026-12-14). Thứ tự trong cột Lúc đầu là thứ tự tab trong mép. Tab ở mép trái, phải là icon; tab ở mép dưới là
-icon kèm chữ; kéo một panel giữa mép bên và mép dưới thì tab đổi dạng theo
+án A, 2026-12-14). Thứ tự trong cột Lúc đầu là thứ tự tab trong mép. Ở mép trái mỗi
+panel là một dòng icon kèm chữ, hoặc một icon khi mép ở dải; ở mép phải, mép dưới là tab icon kèm chữ; kéo một panel giữa các mép thì nó đổi dạng theo
 [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview).
 
 ```gherkin
 Given bố cục mặc định
-When người dùng mở menu chuột phải của icon "Nháp" ở mép phải, chọn "Chuyển tới"
+When người dùng mở menu chuột phải của tab "Nháp" ở mép phải, chọn "Chuyển tới"
 Then menu con chỉ có "Mép trái"
 ```
 
@@ -132,7 +132,7 @@ Then menu con chỉ có "Mép trái"
   group (trên, dưới, trái, phải) thì group chia đôi ở đó và tab nằm ở nửa mới (owner 2026-12-15, theo claude.ai).
 - Mỗi vạch chia mang tên hai vùng hai bên: "Đổi cỡ" rồi tên các tab bên này, "và", tên các tab bên kia, ví dụ "Đổi cỡ
   Nội dung và Bảng hiệu A, Media"; phía mép dùng tên panel đang hiện (owner 2026-12-15, theo claude.ai).
-- Panel phụ thả được vào dãy tab của một mép có trong `edges` của nó. Mép đang trống mà được phép thì hiện vùng thả dọc
+- Panel phụ thả được vào dãy tab, các dòng hoặc dải icon của một mép có trong `edges` của nó. Mép đang trống hoặc tắt hẳn mà được phép thì hiện vùng thả dọc
   theo cạnh cửa sổ trong lúc kéo. Kéo trong cùng mép thì đổi thứ tự tab. Thả vào một nửa của nhóm mép ở mép trái, mép
   dưới thì chia mép đó theo R15.
 - "Một nửa" bắt đầu từ 30% bề rộng hoặc bề cao tính từ mỗi cạnh của group; phần ở giữa là vùng giữa (agent đề xuất).
@@ -149,56 +149,68 @@ Given bố cục mặc định
 When người dùng kéo tab "Nháp" về phía mép dưới rồi thả
 Then trong lúc kéo mép dưới không sáng và "Nháp" về lại mép phải
 When người dùng kéo tab "Nháp" sang mép trái
-Then mép trái có thêm tab icon "Nháp" và mép phải còn "Thuộc tính"
+Then mép trái có thêm dòng "Nháp" và mép phải còn "Thuộc tính"
 When người dùng kéo tab "Media chọn nhanh" vào giữa workspace
 Then không chỗ nào trong workspace sáng và "Media chọn nhanh" về lại mép cũ
 ```
 
 ### R5. Ba trạng thái của mép
 
-Mép trái, phải và dưới có ba trạng thái như sidebar của claude.ai (owner 2026-12-15, theo claude.ai). Không có nút ghim,
-không có lệnh tự ẩn, không có panel trượt: kéo mép tới khi sắp ẩn rồi thả thì về dải, kéo tới sát cạnh cửa sổ rồi thả thì
-tắt hẳn (owner 2026-12-25, theo số đo trên claude.ai).
+Mép trái có ba bậc như sidebar của claude.ai: mở, dải icon, tắt hẳn (owner 2026-12-26: "claude.ai có 3 bậc: show hết, show
+icon, ẩn hết"). Mép phải và mép dưới có dãy tab ở đầu và chỉ có hai trạng thái: mở hoặc ẩn hẳn (owner 2026-12-26: "Tab ở đầu,
+thu là ẩn hẳn", "Ẩn hẳn như mép phải"). Không có nút ghim, không có lệnh tự ẩn, không có panel trượt.
 
-| Trạng thái | Vào bằng | Trông thế nào |
-| --- | --- | --- |
-| Mở | Phím của mép, bấm icon ở dải, bấm vùng mép khi mép tắt hẳn | Dải icon và panel; panel đẩy workspace hẹp lại; kéo vạch chia để đổi cỡ |
-| Thu về dải | Thả vạch chia trong trạng thái sắp ẩn (R15), bấm icon của một panel đang hiện, phím của mép | Mép trái, phải còn dải icon; mép dưới còn dãy tab chỉ có tên tab |
-| Tắt hẳn | Thả vạch chia khi con trỏ cách cạnh cửa sổ 20px trở xuống, phím của mép | Rộng 0, chỉ còn một vùng mép mảnh; rê vào vùng mép hiện tooltip "Kéo để đổi cỡ, bấm để mở"; bấm thì mở, kéo thì mở theo cỡ kéo |
+| Trạng thái | Mép nào | Vào bằng | Trông thế nào |
+| --- | --- | --- | --- |
+| Mở | Trái, phải, dưới | Nút của mép ở thanh trên, phím của mép, bấm icon ở dải, vùng mép trái | Mép trái: mỗi panel một dòng icon và chữ ở đầu nhóm mép, đáy có Cài đặt, Đăng xuất. Mép phải, dưới: dãy tab icon và chữ. Panel đẩy workspace hẹp lại; kéo vạch chia để đổi cỡ |
+| Thu về dải | Trái | Nút, phím của mép, kéo vạch chia khi con trỏ cách cạnh cửa sổ 21px tới 99px | Dải icon 52px, đáy có Cài đặt, Đăng xuất |
+| Tắt hẳn | Trái, phải, dưới | Trái: kéo vạch chia khi con trỏ cách cạnh cửa sổ 20px trở xuống, phím của mép. Phải, dưới: nút, phím của mép, kéo để ẩn (R15) | Rộng 0. Mép trái còn một vùng mép mảnh; mép phải, dưới chỉ còn nút của nó ở thanh trên |
 
+- Thanh trên có một nút cho mỗi mép (owner 2026-12-26: "Một nút ở thanh trên"): mép trái ở đầu thanh; mép dưới, mép phải ở cuối
+  thanh. Nút ghi "Mở mép trái", "Thu mép trái", "Mở mép phải", "Ẩn mép phải", tương tự với mép dưới, và làm như phím của mép.
+  Mép không có panel nào thì nút tắt mà vẫn giữ chỗ (agent đề xuất).
 - Cỡ của mép khi mở: mép trái từ 200px, mép phải từ 280px, cả hai tới 560px; mép dưới từ 120px tới 60% chiều cao cửa sổ.
-  Hai mức 200px và 280px là số đo của sidebar và panel bên trên claude.ai; các mức còn lại (agent đề xuất). Kéo nhỏ hơn
-  mức tối thiểu thì theo R15.
-- Phím của mép ([bảng phím](cms-keymap.md#r2-bảng-phím)) đổi giữa Mở và trạng thái thu người dùng chọn lần cuối cho mép
-  đó: thu bằng nút, bấm icon của một panel đang hiện hoặc kéo để ẩn là chọn dải, kéo tới tắt hẳn là chọn tắt hẳn. Mỗi mép nhớ lựa
-  chọn này riêng, lưu cùng bố cục (R14); lúc đầu là dải. Mở lại thì mép về cỡ trước lần thu, với đúng các nhóm mép và cỡ
-  của chúng (R15).
+  Hai mức 200px và 280px là số đo của sidebar và panel bên trên claude.ai; các mức còn lại (agent đề xuất).
+- Kéo vạch chia của mép trái thì mép đổi bậc ngay dưới con trỏ: từ 100px trở lên thì mở và rộng bằng khoảng cách từ con trỏ tới
+  cạnh cửa sổ, ít nhất 200px; 21px tới 99px là dải icon; 20px trở xuống là tắt hẳn. Kéo ngược ra thì mép hiện lại theo cùng các mốc.
+  Không có lớp đỏ và viên "Ẩn"; đang ở bậc nào lúc thả thì giữ bậc đó. Phím, chuột phải hoặc cửa sổ đổi cỡ giữa lúc kéo thì mép về như
+  trước lần kéo.
+- Phím của mép ([bảng phím](cms-keymap.md#r2-bảng-phím)) và nút của mép đổi giữa Mở và trạng thái thu người dùng chọn lần cuối cho
+  mép đó. Mép trái nhớ dải hoặc tắt hẳn, lúc đầu là dải; mép phải, mép dưới luôn là tắt hẳn. Lựa chọn lưu cùng bố cục (R14). Mở lại thì mép về
+  cỡ trước lần thu, với đúng các nhóm mép và cỡ của chúng (R15).
+- Bấm dòng, icon hoặc tab của một panel thì hiện panel đó và mở mép; bấm panel đang hiện thì không thu mép (owner 2026-12-26).
+- Vùng mép của mép trái: ở dải nó nằm trên vạch giữa dải và workspace, ở tắt hẳn nó nằm sát cạnh cửa sổ. Rê thì hiện tooltip "Kéo
+  để đổi cỡ, bấm để mở"; bấm thì mở về cỡ cũ, kéo thì mép theo con trỏ như trên.
 - Rê hoặc focus icon ở dải thì hiện tooltip tên panel và phím của mép.
-- Khi mép đang thu về dải, panel có `peek: true` (R3) hiện thẻ nổi thay cho tooltip: thẻ nằm cạnh dải, đè lên workspace, không đẩy bố cục. Đầu thẻ
+- Khi mép trái thu về dải, panel có `peek: true` (R3) hiện thẻ nổi thay cho tooltip: thẻ nằm cạnh dải, đè lên workspace, không đẩy bố cục. Đầu thẻ
   là tên panel và phím của mép; dưới là tối đa 8 dòng đầu đang hiện trong panel, đọc từ dữ liệu của chính panel (agent đề xuất); không có dòng
   nào thì là một câu trạng thái, ví dụ "Chưa có nháp". Bấm một dòng thì làm như bấm dòng
   đó trong panel. Thẻ đóng khi chuột rời cả icon lẫn thẻ, khi nhấn Esc hoặc bấm ra ngoài; mỗi lúc chỉ một thẻ.
-  Panel `peek: true` chưa có nội dung (Nhật ký, Thùng rác) vẫn hiện tooltip.
+  Panel `peek: true` chưa có nội dung (Thùng rác) vẫn hiện tooltip.
 - Thẻ nổi mở sau 500 ms như tooltip. Đang có thẻ mở thì đổi sang icon khác hoặc đóng sau 200 ms, nên chuột lướt qua các icon hay đi
   chéo vào thẻ không làm thẻ nhấp nháy. Có menu đang mở thì thẻ không mở. Bằng phím: focus vào icon thì thẻ mở, Tab đi từ icon vào các
   dòng, Esc đóng thẻ và trả focus về icon; icon nhận focus vì mép vừa thu thì không mở thẻ (agent đề xuất).
-- Bấm icon ở dải thì mép mở với panel đó. Chọn panel phụ ở chuyển tab nhanh (R7) cũng mở mép, kể cả khi mép tắt hẳn.
-- Mép dưới làm như mép trái, phải: dạng thu là dãy tab của nó; thẻ nổi hiện phía trên dãy tab.
-- Luật "mở một mép mà workspace quá hẹp thì mép bên kia tự thu" của dock R3 đưa mép bên kia về dải.
-
+- Chọn panel phụ ở chuyển tab nhanh (R7), chuyển hoặc thả một panel vào một mép đang tắt hẳn thì mép đó mở.
+- Luật "mở một mép mà workspace quá hẹp thì mép bên kia tự thu" của dock R3 đưa mép trái về dải, mép phải về tắt hẳn.
 - Mép thu về dải hay tắt hẳn không dựng lại panel: chữ đang gõ, vị trí cuộn và khung xem thử còn nguyên. Lúc đó panel
   không nhận focus (`inert`).
 
 ```gherkin
 Given mép trái mở rộng 280px, trạng thái thu chọn lần cuối là dải
-When người dùng kéo vạch chia của mép trái tới sát cạnh cửa sổ rồi thả
+When người dùng kéo vạch chia của mép trái tới khi con trỏ cách cạnh cửa sổ 60px
+Then mép trái thành dải icon ngay trong lúc kéo
+When người dùng kéo tiếp tới sát cạnh cửa sổ rồi thả
 Then mép trái tắt hẳn, chỉ còn vùng mép, và workspace rộng ra
 When người dùng nhấn Ctrl+B hai lần
 Then mép trái mở lại rộng 280px rồi tắt hẳn
-When người dùng bấm vùng mép trái rồi bấm icon của panel đang hiện
-Then mép trái còn dải icon
+When người dùng bấm vùng mép trái rồi bấm "Thu mép trái" ở thanh trên
+Then mép trái mở rồi tắt hẳn, vì đó là trạng thái thu chọn lần cuối
+Given mép trái đang ở dải
 When người dùng rê chuột lên icon "Nội dung"
 Then một thẻ nổi liệt kê các dòng đầu của Nội dung hiện cạnh dải và bề rộng workspace không đổi
+Given mép phải đang mở
+When người dùng bấm "Ẩn mép phải" ở thanh trên
+Then mép phải ẩn hẳn, workspace rộng tới cạnh cửa sổ và nút ghi "Mở mép phải"
 ```
 
 ### R6. Tab ghim
@@ -311,7 +323,7 @@ Dấu "·" là vạch chia giữa hai cụm; "›" là mục có menu con; chữ
 | --- | --- |
 | Tab của group workspace | Đóng tab, Đóng các tab khác, Đóng tất cả · Làm mới (L) · Ghim tab, Phóng to group, Thêm vào nhóm tab › (N) · Sắp lại › (Sang trái, Sang phải), Chuyển tới › (Trái, Phải, Trên, Dưới, Chia phải, Chia dưới, từng group workspace khác), Mở thành cửa sổ riêng (R) |
 | Tab của cửa sổ rời | Đóng tab · Làm mới (L) · Đưa về cửa sổ chính |
-| Icon ở dải mép trái, phải, hoặc tab ở mép dưới | Chuyển tới › (các mép được phép khác của panel đó) |
+| Dòng hoặc icon ở mép trái, tab ở mép phải, mép dưới | Chuyển tới › (các mép được phép khác của panel đó) |
 | Chip của tab group | Đổi tên, Màu ›, Bỏ nhóm, Đóng các tab trong nhóm |
 
 Menu tab theo menu tab của panel bên trên claude.ai (owner 2026-12-15, theo claude.ai):
@@ -331,7 +343,7 @@ Menu tab theo menu tab của panel bên trên claude.ai (owner 2026-12-15, theo 
 Given bố cục mặc định, workspace có tab "Cài đặt" đứng đầu group
 When người dùng chuột phải tab "Cài đặt"
 Then menu không có "Làm mới", "Sang trái" và "Mở thành cửa sổ riêng"
-When người dùng chuột phải icon "Thuộc tính" ở mép phải
+When người dùng chuột phải tab "Thuộc tính" ở mép phải
 Then menu chỉ có "Chuyển tới", không có "Phóng to group" và "Ghim tab"
 When người dùng chuột phải một tab Bài rồi nhấn L
 Then menu đóng và các khung xem thử của tab đó tải lại
@@ -407,7 +419,7 @@ Then panel Media mở ở group workspace
 ### R14. Bố cục mặc định và lưu
 
 Bố cục mặc định dựng từ `panels.ts`: workspace một group (trống, trừ lần đầu dùng CMS); mỗi mép một nhóm mép; mỗi panel phụ ở mép mặc định,
-theo thứ tự và trạng thái cột Lúc đầu của R3; trạng thái thu chọn lần cuối của mọi mép là dải (R5); mép trái mở rộng 280 px, mép phải 380 px; cửa sổ hẹp theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép).
+theo thứ tự và trạng thái cột Lúc đầu của R3; trạng thái thu chọn lần cuối của mép trái là dải, của mép phải và mép dưới là tắt hẳn (R5); mép trái mở rộng 280 px, mép phải 380 px; cửa sổ hẹp theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép).
 
 Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố cục đang dùng lưu trên server trong
 `account_prefs.workspace`, tự lưu sau thay đổi cuối; bố cục cũ trong `localStorage` không chuyển. Dạng lưu:
@@ -417,7 +429,7 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
 | `v` | Số dạng lưu; chỉ đổi khi dạng lưu đổi, thêm bớt panel không đổi `v` |
 | `dockview` | Bản major.minor của Dockview đã ghi `layout` |
 | `layout` | `{ outer, inner }`: `toJSON()` của hai dock (mục Cách dựng). `outer` có các nhóm mép và cỡ của chúng (R15); `inner` là workspace, kèm `params.pinned` của từng panel (R6) và tab group (R9) |
-| `edges` | Trạng thái của từng mép (mở, dải, tắt hẳn) và trạng thái thu chọn lần cuối (R5) |
+| `edges` | Trạng thái của từng mép (mở, dải, tắt hẳn) và trạng thái thu chọn lần cuối (R5). Mép phải, mép dưới đã lưu là dải thì đọc thành tắt hẳn |
 | `canvas` | Bố cục canvas theo loại nội dung ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) |
 
 - Trước khi lưu, panel đang ở cửa sổ rời được ghi vào group cũ của nó, nên tải lại hay lỗi trang vẫn còn tab đó.
@@ -425,8 +437,8 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
   ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); panel phụ thiếu về mép mặc định; panel chính thiếu thì không
   mở; panel phụ ở mép không được phép, hoặc panel chính ở mép, thì về mép mặc định hoặc group workspace; mép có nhiều nhóm
   mép hơn mức tối đa của R15 thì các nhóm thừa gộp vào nhóm đứng trước chúng.
-- Đọc bố cục, kể cả Mặc định, mà mép trái và mép phải đang mở để lại cho workspace dưới 320px thì mép phải về dải; vẫn chưa đủ
-  thì mép trái cũng về dải. Cỡ và trạng thái thu chọn lần cuối của mép giữ nguyên (agent đề xuất).
+- Đọc bố cục, kể cả Mặc định, mà mép trái và mép phải đang mở để lại cho workspace dưới 320px thì mép phải tắt hẳn; vẫn chưa đủ
+  thì mép trái về dải. Cỡ và trạng thái thu chọn lần cuối của mép giữ nguyên (agent đề xuất).
 - Khác bản major.minor của Dockview thì `layout` về Mặc định; `edges` và `canvas` giữ nguyên.
 - Bố cục có tên giữ cả `edges`, vì đó là một phần của khung.
 - Server từ chối lần lưu, hoặc dạng lưu vượt giới hạn của [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục), thì CMS
@@ -441,26 +453,25 @@ Then "Nháp" nằm ở mép phải, các panel khác giữ chỗ đã lưu
 ### R15. Chia mép trái, mép dưới và kéo để ẩn
 
 Mép trái và mép dưới chia được thành nhiều nhóm mép (owner 2026-12-15, theo claude.ai); mép phải không chia. Mọi vạch chia
-kéo được để ẩn, như panel của claude.ai (owner 2026-12-25). Panel phụ vẫn chỉ vào mép, panel chính vẫn không vào mép (R4).
+kéo được để ẩn, như panel của claude.ai (owner 2026-12-25); vạch của mép trái theo R5. Panel phụ vẫn chỉ vào mép, panel chính vẫn không vào mép (R4).
 
 Chia mép:
 
 - Thả tab của một panel phụ vào một nửa của nhóm mép thì nhóm đó chia đôi và tab nằm ở nửa mới, như chia workspace ở
   R4. Mép trái xếp các nhóm từ trên xuống nên chỉ có nửa trên, nửa dưới; mép dưới xếp các nhóm từ trái sang phải nên chỉ
   có nửa trái, nửa phải.
-- Mỗi mép có tối đa 3 nhóm mép. Nhóm mép trong mép trái cao tối thiểu 120px; nhóm mép trong mép dưới rộng tối thiểu
+- Mỗi mép có tối đa 3 nhóm mép. Nhóm mép trong mép trái cao tối thiểu 120px, nhóm cuối thêm 77px cho Cài đặt và Đăng xuất; nhóm mép trong mép dưới rộng tối thiểu
   170px (agent đề xuất cả ba số). Mép đã đủ 3 nhóm, hoặc nhóm không đủ chỗ cho hai nửa đạt cỡ tối thiểu, thì hai nửa
   không sáng khi kéo; thả vào dãy tab vẫn được.
 - Mỗi nhóm mép có dãy tab và đầu panel riêng. Nhóm mép mất tab cuối vì tab bị kéo đi thì nhóm đó mất, nhóm bên cạnh
   chiếm chỗ. Mép chỉ còn một nhóm thì trở lại một dãy tab như trước.
 - Vạch chia giữa hai nhóm mép đổi cỡ hai nhóm, mang tên theo R4, ví dụ "Đổi cỡ Nội dung và Media chọn nhanh".
-- Thu về dải, tắt hẳn, phím của mép và thẻ nổi (R5) tính theo cả mép, không theo từng nhóm: bấm icon của panel đang
-  hiện ở nhóm nào cũng thu cả mép. Ở dải, mỗi panel giữ icon của nó; panel đang hiện ở nhóm nào cũng được đánh dấu đang mở. Dạng thu của
-  mép dưới là một dãy tab gồm mọi tab của mép, theo thứ tự các nhóm.
+- Thu về dải, tắt hẳn, nút và phím của mép, thẻ nổi (R5) tính theo cả mép, không theo từng nhóm. Ở dải, mỗi panel giữ icon của nó, mỗi
+  nhóm là một cụm.
 
 Kéo để ẩn:
 
-- Áp cho vạch chia giữa một mép và workspace, giữa hai nhóm mép, và giữa hai group workspace. Cách trượt và mờ dưới đây là số đo
+- Áp cho vạch chia giữa workspace và mép phải hoặc mép dưới, giữa hai nhóm mép, và giữa hai group workspace; vạch giữa mép trái và workspace theo R5. Cách trượt và mờ dưới đây là số đo
   trên claude.ai ngày 2026-12-25; mốc sắp ẩn theo mockup PrintWork (owner 2026-12-26).
 - Vạch chia luôn theo con trỏ, kể cả khi vùng đang kéo nhỏ hơn cỡ tối thiểu. Từ đó nội dung của vùng giữ cỡ tối thiểu, bám
   vào vạch chia, trượt khuất sau cạnh bên kia và mờ dần: độ đậm bằng `1 - 1,1 x (1 - cỡ / cỡ tối thiểu)`, không dưới 0,1.
@@ -468,8 +479,7 @@ Kéo để ẩn:
 - Thả khi vùng nhỏ hơn cỡ tối thiểu mà chưa sắp ẩn: vùng bật về cỡ tối thiểu trong 180 ms; người dùng bật giảm chuyển động
   thì về ngay.
 - Thả trong trạng thái sắp ẩn:
-  - ở vạch giữa mép và workspace: mép về dải, hoặc tắt hẳn khi con trỏ sát cạnh cửa sổ (R5); mở lại thì về đúng các nhóm
-    và cỡ cũ;
+  - ở vạch giữa workspace và mép phải hoặc mép dưới: mép tắt hẳn (R5); mở lại thì về đúng các nhóm và cỡ cũ;
   - ở vạch giữa hai nhóm mép: nhóm sắp ẩn mất, các tab của nó nối vào sau các tab của nhóm bên kia vạch, không tab nào
     bị đóng; nhóm bên kia giữ panel đang hiện và chiếm chỗ (agent đề xuất thứ tự nối);
   - ở vạch giữa hai group workspace: làm như giữa hai nhóm mép, tab của group bị ẩn sang group bên kia.
@@ -485,11 +495,11 @@ Kéo để ẩn:
 Given bố cục mặc định, cửa sổ cao 900px, mép trái mở với tab "Nội dung" và "Media chọn nhanh"
 When người dùng kéo tab "Media chọn nhanh" vào nửa dưới của nhóm mép trái rồi thả
 Then mép trái có hai nhóm xếp chồng, nhóm dưới chỉ có "Media chọn nhanh"
-When người dùng kéo vạch chia giữa hai nhóm xuống tới khi nhóm dưới còn cao 80px
+When người dùng kéo vạch chia giữa hai nhóm xuống tới khi nhóm dưới còn cao 110px
 Then vạch theo con trỏ, nội dung nhóm dưới mờ đi và chưa có viên "Ẩn"
 When người dùng thả
-Then nhóm dưới bật về cao 120px
-When người dùng kéo lại tới khi nhóm dưới còn cao 40px
+Then nhóm dưới bật về cao 197px
+When người dùng kéo lại tới khi nhóm dưới còn cao 80px
 Then vạch ở trạng thái sắp ẩn
 When người dùng thả
 Then mép trái còn một nhóm có tab "Nội dung" và "Media chọn nhanh"
@@ -501,18 +511,18 @@ Then mép trái thu về dải và focus về group workspace đang chọn
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/dock/panels.ts` | Bảng panel duy nhất: `{ id, kind: 'main' \| 'edge', edges, homeEdge, popout, single, reload, peek, icon, title }` (R2, R3). Luật thả, menu chuột phải, dải icon mép, thẻ nổi, danh sách tab, watermark và bố cục mặc định đọc từ bảng này |
-| File | `src/admin/dock/sash.ts` | Kéo để ẩn, tên và phím của vạch chia, kéo mép ra từ trạng thái tắt hẳn (R4, R5, R15) |
+| File | `src/admin/dock/panels.ts` | Bảng panel duy nhất: `{ id, kind: 'main' \| 'edge', edges, homeEdge, popout, single, reload, peek, icon, title }` (R2, R3). Luật thả, menu chuột phải, dòng và icon ở mép trái, thẻ nổi, danh sách tab, watermark và bố cục mặc định đọc từ bảng này |
+| File | `src/admin/dock/sash.ts` | Kéo để ẩn, tên và phím của vạch chia (R4, R15); theo con trỏ khi kéo mép trái (R5) |
 | File | `src/admin/dock/popout.ts` | Mở, đưa về và đồng bộ theme cửa sổ rời (R12) |
-| File | `src/admin/dock/rules.ts` | Phần quyết định không cần DOM: cỡ tối thiểu, chỗ thả và nửa được phép (R4, R15), đổi trạng thái mép (R5), ngưỡng và độ mờ khi kéo để ẩn (R15), thứ tự và việc đóng tab ghim (R6) |
+| File | `src/admin/dock/rules.ts` | Phần quyết định không cần DOM: cỡ tối thiểu, chỗ thả và nửa được phép (R4, R15), đổi trạng thái mép và các mốc kéo mép trái (R5), ngưỡng và độ mờ khi kéo để ẩn (R15), thứ tự và việc đóng tab ghim (R6) |
 | File | `src/admin/dock/history.ts` | Các bước của lịch sử bố cục, nhận bản chụp bố cục (R11) |
 | File | `src/admin/dock/controller.ts` | Nối `rules.ts`, `history.ts`, `layout.ts` vào hai dock: luật thả (R4), ba trạng thái của mép (R5), chia mép và kéo để ẩn (R15), tab ghim (R6), phóng to chỉ cho group workspace (R8), lịch sử bố cục (R11). Nhận bố cục đã lưu từ người gọi và báo bố cục mới sau mỗi thay đổi (R14); `src/admin/app/prefs.ts` gửi lên server |
-| Component | `src/admin/dock/Dock.tsx` | Khung quanh hai dock: dải icon, dãy tab của mép dưới đang thu, vùng mép khi mép tắt hẳn, vùng thả ở mép trống, tab, menu chuột phải (R4, R5, R10) |
+| Component | `src/admin/dock/Dock.tsx` | Khung quanh hai dock: dòng, dải icon và đáy của mép trái, vùng mép trái, vùng thả ở mép trống, tab, menu chuột phải (R4, R5, R10) |
 | File | `src/admin/dock/layout.ts` | Bố cục mặc định, đọc và ghi dạng lưu, khung của bố cục có tên (R14) |
 | File | `src/admin/dock/tab-menu.ts` | Mục menu chuột phải theo chỗ bấm và `kind`, bỏ mục không áp dụng được (R10) |
 | Component | `src/admin/dock/TabList.tsx` | Một danh sách tab có ô tìm, vẽ bằng `ui/Menu.tsx`; phạm vi một group (tràn tab) hoặc mọi group (chuyển tab nhanh); thứ tự trên dãy tab hoặc mới dùng trước (R7) |
 | Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true` (R5); dòng của thẻ do từng panel đưa ra, `src/admin/app/Editor.tsx` nối theo id panel |
-| Component | `src/admin/dock/EdgeHeader.tsx` | Đầu panel mép: tên panel (R5) |
+| Component | `src/admin/dock/EdgeToggle.tsx` | Nút của một mép ở thanh trên (R5) |
 | Component | `src/admin/dock/Watermark.tsx` | Watermark (R13) |
 | File | `src/admin/popout.html`, `src/admin/dock/PopoutBar.tsx` | Trang của cửa sổ rời và dải đầu của nó (R12) |
 | Data | `layout`, `edges` của `account_prefs.workspace` | Dạng lưu (R14) |
@@ -526,7 +536,8 @@ của thư viện:
   mép như group thường, quanh một group giữa có `locked = "no-drop-target"`, ẩn đầu group và `renderer: "always"`. Group giữa
   chứa dock trong là workspace. Kéo giữa workspace và mép vì vậy luôn bị từ chối (R4), phóng to và watermark chỉ ở workspace
   (R8, R13).
-- Dải icon tự dựng. Mép đang mở có cỡ tối thiểu bằng cỡ tối đa để cửa sổ đổi cỡ không kéo giãn nó; đặt lại sau mỗi lần nạp
+- Dòng và dải icon của mép trái tự dựng: các dòng vẽ vào đầu nhóm mép, dãy tab của Dockview ở đó bị ẩn. Vạch chia của mép trái không để Dockview kéo: CMS tự đặt
+  cỡ và bậc theo con trỏ (R5). Mép đang mở có cỡ tối thiểu bằng cỡ tối đa để cửa sổ đổi cỡ không kéo giãn nó; đặt lại sau mỗi lần nạp
   bố cục.
 - Mọi panel dùng `renderer: "always"`, và mọi lần nạp bố cục gọi `fromJSON(json, { reuseExistingPanels: true })`. Thiếu một
   trong hai thì hoàn tác tải lại khung xem thử.
@@ -538,7 +549,7 @@ của thư viện:
   đó, hoàn tác bố cục đóng cửa sổ. Khung xem thử trong cửa sổ rời đọc dữ liệu qua `window.parent.opener.TTPreview`, nên trang
   CMS không gửi header cắt `opener`.
 - Dock workspace lấy cỡ từ group quanh nó ngay khi group đổi cỡ. Bộ theo dõi cỡ của Dockview không tắt được và báo trễ một
-  khung hình, nên CMS đặt lại cỡ đúng trước khi khung đó được vẽ; thiếu bước này thì kéo nhanh một mép làm hở nền cạnh
+  khung hình, nên CMS đặt lại cỡ đúng ngay sau nó, trước khi khung đó được vẽ; thiếu bước này thì kéo nhanh một mép làm hở nền cạnh
   workspace (owner báo 2026-12-26).
 - Chặn thả (R4): lúc bắt đầu kéo thì khóa các group không hợp lệ bằng `locked`, hết kéo thì mở khóa; không lưu bố cục trong lúc
   kéo. `onWillShowOverlay` không báo trên dãy tab khi theme có `tabAnimation: "smooth"`. Cỡ của "một nửa" đặt bằng
@@ -546,8 +557,8 @@ của thư viện:
 
 ## UI
 
-Mọi phần nhìn thấy của dock (dãy tab, tab ghim, chip tab group, nút tràn tab, danh sách tab, dải icon mép, đầu panel
-mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp ẩn, vùng thả, menu chuột phải, watermark, cửa sổ rời) theo
+Mọi phần nhìn thấy của dock (dãy tab, tab ghim, chip tab group, nút tràn tab, danh sách tab, dòng và dải icon của mép trái, nút của mép ở
+thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn, vùng thả, menu chuột phải, watermark, cửa sổ rời) theo
 [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); spec này không giữ luật giao diện.
 
 ## Kiểm tra
@@ -555,8 +566,8 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
-| R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trên dải, "Chuyển tới", tên vạch chia) |
-| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px); `tests/admin/editor.e2e.mjs` (kéo để ẩn thì về dải, 21px và 20px cách cạnh cửa sổ, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm icon của panel đang hiện, cửa sổ 768px; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím, thẻ của mép dưới nằm trên dãy tab, Nhật ký giữ tooltip); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
+| R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, "Chuyển tới", tên vạch chia) |
+| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px và 100px, mép phải và mép dưới không có dải); `tests/admin/editor.e2e.mjs` (ba bậc của mép trái ngay trong lúc kéo, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm dòng của panel đang hiện không thu mép, nút ở thanh trên, mép phải và mép dưới ẩn hẳn, cửa sổ 768px; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
 | R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab"); cần thêm: tab cửa sổ rời không ghim được, "Đóng tất cả" bỏ qua tab ghim |
 | R7 | chưa có test; cần e2e nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, phím chuyển tab nhanh tới panel phụ |
 | R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về) |
@@ -565,7 +576,7 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 | R12 | chưa có test; cần e2e mở cửa sổ rời rồi đóng thì tab về chỗ cũ, mở cửa sổ rời rồi tải lại thì tab ở group cũ, kéo tab khác vào cửa sổ rời không nhận |
 | R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở, "Tạo bài mới" mở hộp thoại tạo bài News) |
 | R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài, khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (giữ sau khi tải lại, panel ở mép không được phép về mép mặc định, dữ liệu hỏng, `prefs-set` trả lỗi thì bố cục trên màn hình không đổi) |
-| R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 3 nhóm, ngưỡng sắp ẩn, độ mờ); `tests/admin/editor.e2e.mjs` kéo bằng chuột thật: chia mép trái, mép phải không chia, mốc nửa cỡ tối thiểu, lớp đỏ theo vùng và workspace lấp đầy chỗ của nó ở từng khung hình, bật về cỡ tối thiểu, gộp tab khi ẩn một nhóm, mũi tên và Shift+Mũi tên trên vạch, giảm chuyển động. Chạy lại cả file này mỗi khi nâng Dockview |
+| R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 3 nhóm, ngưỡng sắp ẩn, độ mờ); `tests/admin/editor.e2e.mjs` kéo bằng chuột thật: chia mép trái, mép phải không chia, mốc nửa cỡ tối thiểu, lớp đỏ theo vùng, workspace và panel trong nó lấp đầy chỗ ở từng khung hình được vẽ, bật về cỡ tối thiểu, gộp tab khi ẩn một nhóm, mũi tên và Shift+Mũi tên trên vạch, giảm chuyển động. Chạy lại cả file này mỗi khi nâng Dockview |
 
 ## Gate còn mở
 
@@ -574,22 +585,22 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 - Chưa có code: danh sách tab và chuyển tab nhanh (R7), tab group (R9), các mục còn lại của menu chuột phải
   (R10), cửa sổ rời (R12), nhiều tab Bài (R2). Tới khi có R7, tab thừa mở bằng
   danh sách có sẵn của Dockview. Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
-- Watermark (R13) mới có bốn dòng Nội dung, Nháp, Cài đặt, Tạo bài mới (tạo bài News); dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt. Dải icon trái giữ chỗ cả khi mép trái không còn panel nào, vì nút Cài đặt nằm ở đó (suy luận của agent).
+- Watermark (R13) mới có bốn dòng Nội dung, Nháp, Cài đặt, Tạo bài mới (tạo bài News); dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt. Mép trái không còn panel nào thì giữ dải icon, vì nút Cài đặt nằm ở đó (suy luận của agent).
 
 ## Chú thích thuật ngữ
 
 - **Group**: một khung chứa các tab trong Dockview.
 - **Group workspace**: group ở vùng giữa, chứa panel chính, chia được thành nhiều group.
-- **Mép**: vùng bám cạnh trái, phải hoặc dưới của cửa sổ, chứa một hoặc vài nhóm mép; cả mép thu được thành dải icon
-  hoặc dãy tab, hoặc tắt hẳn.
+- **Mép**: vùng bám cạnh trái, phải hoặc dưới của cửa sổ, chứa một hoặc vài nhóm mép; mép trái thu được thành dải icon,
+  mép nào cũng tắt hẳn được.
 - **Nhóm mép (edge group)**: group nằm trong một mép, có dãy tab riêng; mép trái và mép dưới có tới 3 nhóm, mép phải có
   một.
 - **Sắp ẩn**: trạng thái của vạch chia khi kéo một vùng còn nửa cỡ tối thiểu trở xuống; thả lúc đó thì vùng ẩn.
-- **Dải icon**: cột icon của mép trái hoặc mép phải; mỗi icon là một panel phụ.
+- **Dải icon**: dạng thu của mép trái, một cột icon; mỗi icon là một panel phụ.
 - **Panel chính**: panel chỉ nằm trong group workspace hoặc cửa sổ rời.
 - **Panel phụ**: panel chỉ nằm trong nhóm mép.
-- **Mép tắt hẳn**: mép rộng 0, chỉ còn vùng mép để bấm mở hoặc kéo ra.
-- **Vùng mép**: dải mảnh ở cạnh cửa sổ của một mép đang tắt hẳn.
+- **Mép tắt hẳn**: mép rộng 0; mở lại bằng nút ở thanh trên, phím của mép, hoặc vùng mép với mép trái.
+- **Vùng mép**: dải mảnh để bấm hoặc kéo mép trái ra khi nó ở dải hoặc tắt hẳn.
 - **Thẻ nổi của dải**: thẻ hiện cạnh dải khi rê lên icon của panel danh sách, đè lên workspace, liệt kê các dòng đầu.
 - **Tab ghim**: tab giữ đầu group, không bị đóng nhầm.
 - **Tab tạm**: tab mở bằng một lần bấm, bị thay khi mở bản ghi khác.

@@ -5,7 +5,7 @@ import test from "node:test";
 import { createHistory } from "../../src/admin/dock/history.ts";
 import { defaultWorkspace, DOCKVIEW, framed, frameOf, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
 import { EDGES, panelOf, PANELS } from "../../src/admin/dock/panels.ts";
-import { canClose, canDrop, canSplit, closeEdge, fade, hiddenEdge, isHiding, pinnedFirst, toggleEdge } from "../../src/admin/dock/rules.ts";
+import { canClose, canDrop, canSplit, closeEdge, fade, isHiding, pinnedFirst, slideState, toggleEdge } from "../../src/admin/dock/rules.ts";
 
 const DOCK = { width: 1388, height: 850 };
 const WINDOW = { width: 1440, height: 900 };
@@ -60,8 +60,8 @@ test("halves: left stacks, bottom sits side by side, right never splits, 3 group
 });
 
 test("edge states: the key returns to the closed state chosen last (R5)", () => {
-  assert.deepEqual([hiddenEdge(20).state, hiddenEdge(21).state], ["off", "strip"]);
-  const off = hiddenEdge(0);
+  assert.deepEqual([20, 21, 99, 100].map(slideState), ["off", "strip", "strip", "open"], "the left edge under the pointer");
+  const off = closeEdge("off");
   const open = toggleEdge(off);
   assert.deepEqual([open.state, toggleEdge(open).state], ["open", "off"]);
   assert.equal(toggleEdge(toggleEdge(closeEdge("strip"))).state, "strip");
@@ -87,10 +87,10 @@ test("default layout: panels at home, bottom closed, side edges closed too under
   assert.deepEqual(innerOf(value), []);
   const [left, middle, right] = value.layout.outer.grid.root.data;
   assert.deepEqual([left.size, middle.size, right.size, left.data.activeView], [280, 728, 380, "content"]);
-  assert.deepEqual(EDGES.map((edge) => value.edges[edge]), [{ state: "open", closed: "strip" }, { state: "open", closed: "strip" }, { state: "strip", closed: "strip" }]);
+  assert.deepEqual(EDGES.map((edge) => value.edges[edge]), [{ state: "open", closed: "strip" }, { state: "open", closed: "off" }, { state: "off", closed: "off" }]);
   assert.equal(middle.data[1].visible, false);
   const states = (width) => EDGES.map((edge) => defaultWorkspace(DOCK, { width, height: 900 }).edges[edge].state);
-  assert.deepEqual([states(1024), states(1023)], [["open", "open", "strip"], ["strip", "strip", "strip"]]);
+  assert.deepEqual([states(1024), states(1023)], [["open", "open", "off"], ["strip", "off", "off"]]);
 });
 
 const LEFT = branch(leaf(["content"]), leaf(["media-picker"]));
@@ -101,7 +101,7 @@ test("read keeps the places it was given: split edges, order, shown tab, sizes, 
   const params = { pinned: true, type: "news" };
   const tabGroups = [{ id: "tg-1", label: "Công trình", color: "blue", collapsed: true, panelIds: ["b"] }];
   const inner = dock(branch(leaf(["a", "b"], { activeView: "b", tabGroups }), branch(leaf(["settings"]), leaf(["c"]))), { ...mains("b", "settings", "c"), a: record("a", params) }, { activeGroup: "c" });
-  const edges = { left: { state: "off", closed: "off" }, right: { state: "open", closed: "off" }, bottom: { state: "open", closed: "strip" } };
+  const edges = { left: { state: "off", closed: "off" }, right: { state: "open", closed: "off" }, bottom: { state: "open", closed: "off" } };
   const value = read(saved({ outer, inner }, { edges, canvas: { news: { zoom: 0.3 } } }));
   assert.deepEqual(edgesOf(value), { left: [["content"], ["media-picker"]], right: [["drafts", "props"]], bottom: [["trash", "checks", "log", "status"]] });
   assert.equal(value.layout.outer.grid.root.data[0].size, 333);
@@ -135,6 +135,11 @@ test("read merges the groups an edge may not have into the ones before them (R15
   assert.deepEqual(edgesOf(read(saved({ outer }))).left, [["content"], ["media-picker"], ["props", "drafts", "trash"]]);
   const right = outerWith(leaf(["content"]), leaf(["status"]), branch(leaf(["props"]), leaf(["drafts"], { activeView: "drafts" }), leaf(["checks"])));
   assert.deepEqual(edgesOf(read(saved({ outer: right }))).right, [["props", "drafts", "checks"]]);
+});
+
+test("only the left edge has a strip: a layout saved with the others on theirs has them off (R5)", () => {
+  const folded = Object.fromEntries(EDGES.map((edge) => [edge, { state: "strip", closed: "strip" }]));
+  assert.deepEqual(read(saved({}, { edges: folded })).edges, { left: folded.left, right: closeEdge("off"), bottom: closeEdge("off") });
 });
 
 test("another Dockview resets the layout only; an unknown v or a broken value gives the default", () => {
@@ -231,10 +236,10 @@ test("read closes the right edge, then the left one, when the workspace would ge
     return { states: [value.edges.left.state, value.edges.right.state], closed: [value.edges.left.closed, value.edges.right.closed], sizes: [left.size, middle.size, right.size], hidden: [left.visible, right.visible] };
   };
   assert.deepEqual(at(1380), { states: ["open", "open"], closed: ["off", "off"], sizes: [500, 320, 560], hidden: [undefined, undefined] });
-  assert.deepEqual(at(1048), { states: ["open", "strip"], closed: ["off", "off"], sizes: [500, 548, 560], hidden: [undefined, false] });
-  assert.deepEqual(at(819), { states: ["strip", "strip"], closed: ["off", "off"], sizes: [500, 819, 560], hidden: [false, false] });
+  assert.deepEqual(at(1048), { states: ["open", "off"], closed: ["off", "off"], sizes: [500, 548, 560], hidden: [undefined, false] });
+  assert.deepEqual(at(819), { states: ["strip", "off"], closed: ["off", "off"], sizes: [500, 819, 560], hidden: [false, false] });
   const narrow = defaultWorkspace({ width: 972, height: 850 }, { width: 1024, height: 900 });
-  assert.deepEqual(EDGES.map((edge) => narrow.edges[edge].state), ["open", "strip", "strip"]);
+  assert.deepEqual(EDGES.map((edge) => narrow.edges[edge].state), ["open", "off", "off"]);
 });
 
 test("reading a written layout again changes nothing", () => {

@@ -32,14 +32,16 @@ export function canSplit(panel: Panel, edge: Edge | null, half: Half, group: Siz
 // ---------- Edge states (R5) ----------
 
 export type Closed = "strip" | "off";
+/** How an edge folds. Only the left one has a strip of icons; the others go away and leave their button in the top bar. */
+export const FOLDED: Record<Edge, Closed> = { left: "strip", right: "off", bottom: "off" };
 /** `closed` is the closed state the user chose last: the edge's key goes back to it. */
 export interface EdgeState { state: "open" | Closed; closed: Closed }
 
 /** The user closes an edge this way. An edge closed to make room for the other one keeps its own `closed` instead. */
 export const closeEdge = (how: Closed): EdgeState => ({ state: how, closed: how });
 export const toggleEdge = ({ state, closed }: EdgeState): EdgeState => ({ state: state === "open" ? closed : "open", closed });
-/** The edge after a release while hiding; `gap` is the distance from the pointer to the window's side. */
-export const hiddenEdge = (gap: number): EdgeState => closeEdge(gap <= 20 ? "off" : "strip");
+/** What the left edge shows while its sash is dragged to `x`, counted from the window's side (measured on claude.ai's sidebar). */
+export const slideState = (x: number): EdgeState["state"] => (x <= 20 ? "off" : x < 100 ? "strip" : "open");
 
 // ---------- Drag to hide (R15) ----------
 

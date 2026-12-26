@@ -45,7 +45,7 @@ try {
     if (text) assert.equal(await slot.locator(".presence__text").textContent(), text);
   };
   // Every part of the page that a notice could push away.
-  const places = () => page.evaluate(() => [...globalThis.document.querySelectorAll(".topbar, .topbar > *, .topbar button, .dv-tab, .dock-tab__name, .content__groups .row, .row__name, .row__line, .dv-groupview")]
+  const places = () => page.evaluate(() => [...globalThis.document.querySelectorAll(".topbar, .topbar > *, .topbar button, .dv-tab, .dock-tab__name, .content__groups .row, .row__name, .row__when, .dv-groupview")]
     .filter((node) => !node.matches("#presence *")).map((node) => {
       const { x, y, width, height } = node.getBoundingClientRect();
       return [node.className, x, y, width, height].join(" ");
@@ -58,7 +58,7 @@ try {
   const name = await row.locator(".row__name").textContent();
   const tab = page.locator('.dv-tab[data-tab-panel-id="record:open"]');
   await tab.locator(".dock-tab__name", { hasText: name }).waitFor();
-  const mark = page.locator(".row [role=img]");
+  const mark = page.locator(".row__mark [role=img]");
 
   // Nobody: an empty slot that has its place.
   await beat(others([]), "");
@@ -70,7 +70,7 @@ try {
   await beat(others(["b"]), "b đang sửa bài này");
   assert.equal(await slot.getByRole("status").textContent(), "b đang sửa bài này");
   assert.equal(await mark.count(), 1);
-  assert.equal(await row.locator("[role=img]").getAttribute("aria-label"), "b đang sửa bài này");
+  assert.equal(await row.locator(".row__mark [role=img]").getAttribute("aria-label"), "b đang sửa bài này");
   assert.match(await tab.getAttribute("aria-description"), /b đang sửa bài này/);
   assert.deepEqual(await places(), still);
 

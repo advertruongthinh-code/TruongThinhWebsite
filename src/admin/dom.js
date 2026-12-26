@@ -11,3 +11,10 @@ const DATE = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit"
 const CLOCK = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
 // "23/11/2026 22:47"
 export const time = (iso) => (iso ? `${DATE.format(new Date(iso))} ${CLOCK.format(new Date(iso))}` : "");
+/** The same in the room of a list row: "22:47" today, "23/11" this year, "23/11/2026" before. */
+export const shortTime = (iso, now = new Date()) => {
+  if (!iso) return "";
+  const at = new Date(iso);
+  if (at.toDateString() === now.toDateString()) return CLOCK.format(at);
+  return DATE.format(at).slice(0, at.getFullYear() === now.getFullYear() ? 5 : undefined); // without the year vi-VN writes "23-11"
+};

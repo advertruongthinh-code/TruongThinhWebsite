@@ -144,7 +144,7 @@ Thang khoảng cách: 4, 6, 8, 12, 16, 24px. Thang bo góc: 4px (ô chọn, nút
 | --- | --- |
 | Thanh trên | cao 48px |
 | Dãy tab của group workspace | thanh cao 44px, tab cao 32px, tab cách nhau 4px |
-| Dải icon ở mép trái, phải | rộng 52px, mỗi nút 32 x 32px bo 8px, nút cách nhau 2px |
+| Dải icon ở mép trái | rộng 52px, mỗi nút 32 x 32px bo 8px, nút cách nhau 2px |
 | Dòng danh sách | cao 32px, lề 6px 12px, khoảng 8px giữa icon và chữ |
 | Mục menu một dòng | cao 28px, lề 4px 10px, khoảng 8px giữa icon và chữ |
 | Nút | nhỏ 28px, vừa 32px, lớn 36px |
@@ -227,7 +227,7 @@ Then không còn icon mặc định nào của Dockview
 
 | Thành phần | Luật |
 | --- | --- |
-| Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng |
+| Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng. Dòng của panel Nội dung là một dòng chữ: tên bên trái, cắt bằng dấu ba chấm; bên phải là ngày sửa cuối kiểu `--muted` (giờ nếu là hôm nay, ngày/tháng trong năm, thêm năm nếu cũ hơn), hoặc nhãn "Lỗi media", "Đang xử lý media", "Chưa lưu" thay chỗ của ngày (owner 2026-12-26: "Một dòng, có ngày bên phải"). Bài nháp có một vòng nhỏ sau tên; tooltip của dòng ghi đủ tên, trạng thái, người sửa và giờ |
 | Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
 | Menu, popover | Nền `--pop`, bo 14px (đo trên claude.ai 2026-12-15), lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`; chữ tắt hoặc phím của mục canh phải, chữ 13px `--muted`, không khung. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
 | Cách dựng menu | `ui/Menu.tsx`: `popover="auto"` của trình duyệt lo Esc, bấm ra ngoài, trả focus và lớp trên cùng. Popover là Baseline Newly available (2025-01); Chrome, Edge, trình duyệt của CMS ([bảng phím R1](cms-keymap.md#r1-luật-chung)), có từ bản 116 nên không có đường lùi. Mở bằng phím thì focus vào mục đầu, mở bằng chuột thì chưa mục nào được chọn |
@@ -329,11 +329,12 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Tràn tab | Tab giữ bề rộng tự nhiên. Ngay sau tab cuối là một nút mũi tên xuống 28px bo 8px, tô nền `--selected` khi danh sách đang mở. Danh sách là một menu theo R8 rộng 320px, canh mép phải của nút; đầu menu là ô tìm (owner 2026-12-14), không khớp thì một dòng "Không có tab nào khớp". Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
 | Chuyển tab nhanh | Vẽ như Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê các tab, dòng cao 36px. Đáy là dải gợi ý phím như bảng tìm của claude.ai (owner 2026-12-15, theo claude.ai): Đóng (Esc), Chọn (Mũi tên lên, xuống), Mở (Enter). Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) | tự dựng |
 | Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
-| Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn. Rê hoặc focus một icon: tooltip theo R8 ghi tên panel rồi phím của mép. Mép trái có nhiều nhóm mép thì mỗi nhóm là một cụm, theo thứ tự từ trên xuống; panel đang hiện của mỗi nhóm có nền `--selected` | selector |
-| Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab. Mép dưới có nhiều nhóm mép thì dải thu có mọi tab theo thứ tự nhóm, hai nhóm cách nhau một vạch 1px `--line-soft` cao 16px (agent đề xuất) | selector |
-| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel nếu có. Không có nút thu mép (owner 2026-12-26: "nút này thừa"): thu bằng icon của panel đang hiện, phím của mép hoặc kéo vạch. Không có nút ghim ở đầu panel (owner 2026-12-14). Luật ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) | tự dựng |
-| Thẻ nổi của dải | Lớp nổi theo R5, nền `--pop`, bo 14px, rộng 320px, cao theo nội dung tới tối đa 8 dòng; đặt sát cạnh dải về phía workspace, đầu thẻ ngang icon được rê; mép dưới: thẻ ở phía trên dãy tab. Đầu thẻ là tên panel kiểu Tiêu đề panel và phím trong khung `kbd`; dòng theo Dòng danh sách của R8. Hiện bằng mờ 120 ms, ẩn ngay như menu, không đẩy bố cục. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) (agent đề xuất cỡ) | tự dựng |
-| Vùng mép khi mép tắt hẳn | Vùng bắt chuột rộng 12px dọc cạnh cửa sổ, trong suốt; rê thì hiện vạch 1px `--resize` và tooltip "Kéo để đổi cỡ, bấm để mở"; con trỏ đổi cỡ. Không chiếm chỗ của workspace | tự dựng |
+| Dòng panel ở mép trái | Mép trái mở: mỗi panel một dòng cao 32px, bo 8px, cách nhau 2px, icon 20px và tên panel, xếp dọc ở đầu nhóm mép, như sidebar của claude.ai (owner 2026-12-26: "Dòng có icon và chữ"). Rê: nền `--hover`; panel đang hiện: nền `--selected`. Dưới các dòng là một vạch `--line-soft`. Đáy của nhóm cuối là hai dòng cùng kiểu: Cài đặt, Đăng xuất | tự dựng, selector |
+| Dải icon của mép trái | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px, cách nhau 2px, icon 20px màu `--ink`, cùng chỗ với icon của dòng panel khi mép mở nên icon không nhảy; các cụm cách nhau 14px. Rê: nền `--hover`. Không có vạch màu nhấn. Rê hoặc focus một icon: tooltip theo R8 ghi tên panel rồi phím của mép. Mép trái có nhiều nhóm mép thì mỗi nhóm là một cụm, theo thứ tự từ trên xuống | tự dựng |
+| Nhóm mép phải, mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px, icon kèm chữ) nhưng không nút đóng, không nút thu ở đầu mép (owner 2026-12-26: "nút này thừa"). Tắt hẳn thì không còn gì của mép | selector |
+| Nút của mép ở thanh trên | Nút Ẩn chỉ có icon theo R7: khung cửa sổ có vạch ở phía của mép. Mép trái ở đầu thanh, trước tên CMS; mép dưới, mép phải ở cuối thanh, sau nút giao diện. Tooltip ghi việc sẽ làm và phím của mép. Luật ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) | tự dựng |
+| Thẻ nổi của dải | Lớp nổi theo R5, nền `--pop`, bo 14px, rộng 320px, cao theo nội dung tới tối đa 8 dòng; đặt sát cạnh dải về phía workspace, đầu thẻ ngang icon được rê. Đầu thẻ là tên panel kiểu Tiêu đề panel và phím trong khung `kbd`; dòng theo Dòng danh sách của R8. Hiện bằng mờ 120 ms, ẩn ngay như menu, không đẩy bố cục. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) (agent đề xuất cỡ) | tự dựng |
+| Vùng mép trái | Vùng bắt chuột rộng 12px, dọc vạch của dải icon hoặc dọc cạnh cửa sổ khi mép tắt hẳn, trong suốt; rê thì hiện vạch 1px `--resize` và tooltip "Kéo để đổi cỡ, bấm để mở"; con trỏ đổi cỡ. Không chiếm chỗ của workspace | tự dựng |
 | Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Con trỏ trên vạch luôn là con trỏ đổi cỡ, kể cả khi một bên đang ở cỡ nhỏ nhất (owner 2026-12-26). Đang kéo thì con trỏ đó giữ nguyên dù chuột chạy trước vạch; chỉ còn kéo được một chiều thì con trỏ chỉ chiều đó. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên. Vạch của Dockview rộng 4px, không có `role` và không nhận focus, nên cả ba phần tự thêm | biến, tự dựng |
 | Sắp ẩn | Khi kéo vạch chia làm một vùng nhỏ hơn cỡ tối thiểu, nội dung vùng đó trượt và mờ dần, vạch vẫn màu `--resize` ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)). Vào trạng thái sắp ẩn: phần còn lại của vùng phủ một lớp `--danger-fill` đậm 10%; vạch chia đổi sang `--danger-fill`; trong vùng đó có viên chữ "Ẩn", cách vạch 14px và ngang con trỏ, ở vạch nằm ngang thì giữa vùng: nền `--danger-fill`, chữ trắng (4,8:1), chữ thân 14px / 20px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột, luôn cách cạnh cửa sổ ít nhất 8px. Lớp đỏ, viên và vạch luôn đi cùng nhau theo vùng, cả lúc kéo vào lẫn lúc kéo ngược ra (owner 2026-12-26, học mockup PrintWork). Lớp đỏ và viên hiện trong 120 ms; giảm chuyển động thì hiện ngay. Hết sắp ẩn hoặc thả chuột thì cả ba tắt ngay, không mờ dần tại chỗ cũ, vạch về `--resize` | tự dựng |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
@@ -353,12 +354,12 @@ Then chấm đổi thành nút đóng
 ```
 
 ```gherkin
-Given mép trái mở và người dùng đang kéo vạch chia của nó
-When mép trái còn nửa cỡ tối thiểu
-Then mép trái phủ lớp đỏ nhạt, vạch chia màu đỏ và trong mép có viên "Ẩn" ngang con trỏ
+Given mép phải mở và người dùng đang kéo vạch chia của nó
+When mép phải còn nửa cỡ tối thiểu
+Then mép phải phủ lớp đỏ nhạt, vạch chia màu đỏ và trong mép có viên "Ẩn" ngang con trỏ
 When người dùng kéo ngược ra
 Then lớp đỏ, vạch đỏ và viên "Ẩn" theo mép rộng ra
-When mép trái quá nửa cỡ tối thiểu
+When mép phải quá nửa cỡ tối thiểu
 Then lớp đỏ, vạch đỏ và viên "Ẩn" mất, vạch kéo màu `--resize` hiện lại
 ```
 
@@ -388,7 +389,7 @@ And thả ra thì panel về lại chỗ cũ
 
 ```gherkin
 Given người dùng chỉ dùng bàn phím
-When nhấn Tab đi qua thanh trên, dải icon, dãy tab và một vạch kéo
+When nhấn Tab đi qua thanh trên, mép trái, dãy tab và một vạch kéo
 Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 ```
 
@@ -403,7 +404,7 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | Component | `src/admin/ui/DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
-| Component | watermark, đầu panel mép, tab ghim, tràn tab, thẻ nổi của dải, vùng mép khi mép tắt hẳn, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
+| Component | watermark, dòng và dải icon của mép trái, nút của mép, tab ghim, tràn tab, thẻ nổi của dải, vùng mép trái, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
 
 Thứ tự làm nằm ở [card thiết kế lại CMS](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
 
