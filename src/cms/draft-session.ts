@@ -74,7 +74,9 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
   const undoStack: Pick<OpenState, "data" | "media" | "changes">[] = [];
   let lastGroup: string | null = null;
   let lastAt = 0;
-  let opening: { at: string } | null = null; // the record on its way: only the last one asked for gets the editor
+  // The record on its way: only the last one asked for gets the editor. `again`: the same record asked for once more meanwhile.
+  let opening: { at: string; again?: Promise<CallResult> } | null = null;
+  let sending: SessionRecord | null = null; // the open record of the save that has no answer yet
   let inflight: Promise<SaveResult> | null = null;
   // record: { type, id, status, version, pending, updatedBy, updatedAt, variants }; conflict: { current } of R8's 409 dialog.
   // Inside the session every function but open runs on an open record, so s is typed as open; `state` below shows the nulls.
@@ -82,7 +84,9 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
   const key = () => draftKey(s.record.type, s.record.id);
   const isPage = () => s.record.type === "news" || s.record.type === "project";
 
-  const draftNow = (): StoredDraft | null => (s.changes === 0 ? null : { baseVersion: s.baseVersion, data: s.data, media: s.media, changes: s.changes, records: placedRecords() });
+  // An undo back to the server copy is still a draft while the save is out: that save may put the undone text on the server.
+  const draftNow = (): StoredDraft | null => (s.changes === 0 && s.record !== sending ? null
+    : { baseVersion: s.baseVersion, data: s.data, media: s.media, changes: s.changes || 1, records: placedRecords() });
   const persist = () => write(key(), draftNow());
   function write(at: string, draft: StoredDraft | null) {
     try {
@@ -124,10 +128,16 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
     events,
     fit,
     // An answer that comes after another record was asked for changes nothing. `draftOf` is asked when the answer is here.
-    async open(type: RecordType, id: string, draftOf = loadDraft): Promise<CallResult> {
-      const turn = opening = { at: draftKey(type, id) };
+    open(type: RecordType, id: string, draftOf = loadDraft): Promise<CallResult> {
+      const before = opening;
+      const turn: NonNullable<typeof opening> = opening = { at: draftKey(type, id) };
+      const done = this.load(turn, type, id, draftOf);
+      if (before?.at === turn.at) before.again = done;
+      return done;
+    },
+    async load(turn: NonNullable<typeof opening>, type: RecordType, id: string, draftOf: typeof loadDraft): Promise<CallResult> {
       const result = await call("get", { query: { type, id } });
-      if (opening !== turn) return result;
+      if (opening !== turn) return turn.again ?? result;
       opening = null;
       if (result.error) return result;
       const { data, media, ...record } = result.data as GetAnswer;
@@ -202,6 +212,7 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
       emit("change");
     },
     discard() {
+      s.record = { ...s.record }; // a save that is out finds no edits of its own here
       s.changes = 0;
       persist();
     },
@@ -214,9 +225,12 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
         const kept = storage.getItem(at);
         storage.removeItem(at);
         const result = await this.open(s.record.type, s.record.id);
-        if (result.error && kept !== null) storage.setItem(at, kept);
+        if (result.error && kept !== null && storage.getItem(at) === null) storage.setItem(at, kept); // text typed meanwhile is newer
         return result;
       }
+      const { record } = s;
+      await inflight; // the save of another record: `save` would hand out that one
+      if (s.record !== record) return { kind: "conflict", message: "" };
       s.baseVersion = current.version;
       s.conflict = null;
       persist();
@@ -242,14 +256,20 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
       const at = key();
       const sent = content(s);
       const sentChanges = s.changes;
+      const kept = loadDraft();
+      const stale = kept && content(kept); // older than what is sent when the storage is full
+      sending = record;
       const result = await call("save", { body: { type, id, version: s.baseVersion, data: wireData(type, s.data) } });
+      sending = null;
+      if (result.error && s.record === record) persist(); // an undo back to the server copy is no draft any more
       if (!result.error) {
         const { version, status, missing, pending } = result.data as SaveAnswer;
         // Edits made while the request was out stay as a draft on top of the saved version. Once the user opened another record,
         // `s` is about that one: the saved one is then only its draft on this machine.
         const here = key() === at;
         const draft = !here ? loadDraft(at) : s.record === record || s.changes > 0 ? s : null; // opened again without a draft: nothing is left
-        const changes = draft && content(draft) !== sent ? Math.max(1, (draft.changes ?? 1) - sentChanges) : 0;
+        const edited = draft && content(draft) !== sent && (s.record === record || content(draft) !== stale);
+        const changes = edited ? Math.max(1, (draft.changes ?? 1) - sentChanges) : 0;
         if (here) {
           Object.assign(s, { baseVersion: version, changes, conflict: null });
           forget(); // the next letter is a change of its own, also right after the last one
