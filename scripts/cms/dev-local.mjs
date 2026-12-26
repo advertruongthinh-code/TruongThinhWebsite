@@ -16,8 +16,9 @@ run(["prepare:site"]);
 const admin = spawnSync("node", ["scripts/cms/build-admin.mjs"], { stdio: "inherit" });
 if (admin.status !== 0) process.exit(admin.status ?? 1);
 run(["demo:wrangler", "d1", "migrations", "apply", "DB", "--local", "--config", CONFIG]);
-// First run: seed the local D1 from the repo content (cms-editor R9); later runs keep what was typed locally.
-const count = spawnSync("pnpm", ["-s", "demo:wrangler", "d1", "execute", "DB", "--local", "--config", CONFIG, "--json", "--command", "SELECT COUNT(*) AS n FROM records"], { encoding: "utf8", shell: process.platform === "win32" });
+// First run: seed the local D1 from the repo content (cms-editor R9); later runs keep what was typed locally. The Windows
+// shell splits an argument with spaces unless it is quoted.
+const count = spawnSync("pnpm", ["-s", "demo:wrangler", "d1", "execute", "DB", "--local", "--config", CONFIG, "--json", "--command", process.platform === "win32" ? '"SELECT COUNT(*) AS n FROM records"' : "SELECT COUNT(*) AS n FROM records"], { encoding: "utf8", shell: process.platform === "win32" });
 if (/"n":\s*0\b/.test(count.stdout)) {
   run(["exec", "node", "scripts/cms/seed.mjs", "--out", ".tmp/cms/dev-seed.sql"]);
   run(["demo:wrangler", "d1", "execute", "DB", "--local", "--config", CONFIG, "--file", ".tmp/cms/dev-seed.sql"]);

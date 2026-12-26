@@ -20,6 +20,7 @@ export const DOCK_KEYS = { left: "Ctrl+B", right: "Ctrl+Alt+B", bottom: "Ctrl+J"
 // The first enabled entry wins, so the order of the Esc entries is the order things close in.
 export function keymap(on: {
   dialogOpen: () => boolean;
+  peek: Closable; // the card of a strip icon
   maximized: Closable;
   maximize: () => void;
   switchEdge: (edge: "left" | "right" | "bottom") => void;
@@ -33,6 +34,7 @@ export function keymap(on: {
 }): Key[] {
   return [
     { id: "dialog.close", keys: ["Esc"], label: "Đóng hộp thoại", enabled: on.dialogOpen, run: null }, // the browser closes a modal dialog
+    { id: "peek.close", keys: ["Esc"], label: "Đóng thẻ nổi của dải", enabled: on.peek.isOpen, run: on.peek.close },
     { id: "group.restore", keys: ["Esc"], label: "Trả group đang phóng to về cỡ cũ", enabled: (event) => !typing(event) && on.maximized.isOpen(), run: on.maximized.close },
     // Always taken, so the browser never offers to save the page; behind a dialog it does nothing.
     { id: "record.save", keys: [KEYS.save], label: "Lưu", enabled: always, run: () => { if (!on.dialogOpen()) on.save(); } },

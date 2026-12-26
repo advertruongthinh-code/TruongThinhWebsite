@@ -7,13 +7,14 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 ## Interface
 
 - `main.tsx`: gắn `Editor` vào `#app` của `../index.html`.
-- `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; hiệu ứng nào cũng có hàm gỡ.
-- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`: từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md). `ThemePicker`: cụm chọn giao diện, panel Cài đặt cũng dùng.
+- `Editor.tsx:Editor`: chờ `account.ts:startAccount` nhận chỗ sửa, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; `PEEKS` nối dòng của từng panel vào thẻ nổi của dải; hiệu ứng nào cũng có hàm gỡ.
+- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`, `DraftDialog.tsx` (hai hộp chọn một trong hai bản, chung khung `Choice.tsx`): từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md). `ThemePicker`: cụm chọn giao diện, panel Cài đặt cũng dùng.
 - `session.ts:createPlace`: trang này là một nơi sửa của tài khoản: id của tab, `claim`, `presence`, bị thay chỗ, đăng xuất. Kho lưu, `BroadcastChannel` và điều hướng do người gọi truyền vào, nên test chạy bằng bản giả.
 - `prefs.ts:createPrefs`: lịch lưu giao diện và bố cục lên server: 3 giây sau thay đổi cuối, chỉ gửi giá trị đã đổi, mỗi lúc một lệnh; `stop` thì thôi gửi.
-- `account.ts:place`, `prefs`, `startAccount`, `saveLayouts`: `createPlace` và `createPrefs` trên trình duyệt thật. `signOut` (còn nháp thì hỏi trước), `leave`, `signOutEverywhere`: gửi nốt bố cục rồi đăng xuất.
+- `draft-sync.ts:createDraftSync`: nháp của một tài khoản giữa `localStorage` và server: gửi, thử lại, so `rev`, hỏi khi có hai bản. API và kho lưu do người gọi truyền vào. `accountPrefix`: tiền tố khóa của một tài khoản.
+- `account.ts:place`, `prefs`, `startAccount`, `saveLayouts`: `createPlace` và `createPrefs` trên trình duyệt thật. `signOut` (còn nháp chưa lên server thì hỏi trước), `leave`, `signOutEverywhere`: gửi nốt bố cục và nháp rồi đăng xuất.
 - `store.ts:store`, `useApp`, `toast`: trạng thái khung đang hiện; `followSession`, `syncRecord` chép từ phiên nháp sang; `createStore` cho test.
-- `record.ts:openRecord`, `saveRecord` (nút Lưu và Ctrl+S; không có thay đổi hoặc đang lưu thì không làm gì), `resolveConflict`, `onStorage`: lệnh trên bản ghi đang mở (bảng R8).
+- `record.ts:openRecord`, `saveRecord` (nút Lưu và Ctrl+S; không có thay đổi hoặc đang lưu thì không làm gì), `resolveConflict`, `resolveDraft`: lệnh trên bản ghi đang mở (bảng R8). `discardDraft`: "Bỏ nháp" của một bản ghi bất kỳ.
 - `keymap.ts:keymap`, `listenKeys`: một bảng phím, một bộ nghe `keydown`; dòng đầu tiên khớp phím và đang bật thì chạy, nên thứ tự các dòng Esc là thứ tự đóng. `KEYS`: phím mà nút hoặc mục menu cũng hiện. `DOCK_KEYS`: phím của các lệnh dock, tooltip và menu đọc từ đây.
 - `panel-hosts.ts:panelHost(id)`, `mountPanels`: phần tử chứa của panel theo id của `../dock/panels.ts`, và việc gắn các panel cũ vào đó.
 - `Panel.tsx:Panel`, `EmptyPanel`: panel React vẽ vào phần tử chứa, có khung chặn lỗi riêng.
@@ -23,8 +24,8 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 - Phần tử chứa của một panel chỉ tạo một lần; dock mượn nó, không dựng lại panel khi đổi bố cục.
 - Không có tác dụng phụ trong lúc render; không dùng `innerHTML` hay `dangerouslySetInnerHTML`.
 - Phím mới của editor là một dòng trong `keymap.ts`, không thêm bộ nghe `keydown` trên `document`. Phím trên tab, icon của dải và vạch chia ở `../dock/`.
-- `keymap.ts`, `session.ts` và phần logic của `store.ts` chạy được trong Node, không cần DOM.
-- Mọi trang chặn đi qua `showGate` của `account.ts`: trang đứng sau nó không được ghi bố cục lên server, vì nơi khác có thể đang ghi.
+- `keymap.ts`, `session.ts`, `draft-sync.ts` và phần logic của `store.ts` chạy được trong Node, không cần DOM.
+- Mọi trang chặn đi qua `showGate` của `account.ts`: trang đứng sau nó không được ghi bố cục hay nháp, vì nơi khác có thể đang ghi.
 - Mở bản ghi từ giao diện luôn qua `openRecord`: lần mở trả lời muộn hơn lần sau nó thì bị bỏ.
 
 ## Side Effects

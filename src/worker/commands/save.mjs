@@ -3,6 +3,7 @@ import { OPEN_TYPES, ID, SINGLETON_TYPES, fullErrors, recordName, recordSlugs, s
 import { materialize } from "../../cms/media-ref.ts";
 import { cronStale, dispatchVariants, flushBuild, wantBuildStatement } from "../dispatch.mjs";
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.mjs";
+import { dropDraft } from "./draft-delete.mjs";
 import { contentRevStatement, FIXED_TYPES, guard, isUniqueSlug, lastSlide, mediaUses, slugStatements, validationContext } from "../records.mjs";
 
 const MAX_DATA_CHARS = 512_000;
@@ -41,7 +42,7 @@ export async function prepare(env, type, id, data, target) {
 export default {
   method: "POST",
   async run(request, env, ctx, actor) {
-    const { type, id, version, data } = await readJson(request);
+    const { type, id, version, data, draft } = await readJson(request);
     const single = FIXED_TYPES.includes(type);
     if (!OPEN_TYPES.includes(type) || type === "media" || typeof id !== "string" || !ID.test(id) || (SINGLETON_TYPES.includes(type) && id !== "main") || !Number.isInteger(version) || !isPlainObject(data)) throw new HttpError(400, { error: "shape" });
     const target = { type, id };
@@ -80,7 +81,7 @@ export default {
         wantBuildStatement(env, { sql: "EXISTS (SELECT 1 FROM records WHERE type = ? AND id = ? AND write_id = ? AND status = 'published' AND pending = 0)", args: G.args }),
         auditStatement(env, actor, "save", type, id, "ok", { guard: G }),
         // The saved record covers the caller's server draft (cms-account R5); the client waits for its in-flight draft-put first.
-        env.DB.prepare(`DELETE FROM drafts WHERE email = ? AND type = ? AND id = ? AND ${G.sql}`).bind(actor.email, type, id, ...G.args),
+        dropDraft(env, actor.email, { type, id, draft }, G),
         env.DB.prepare("SELECT pending, (SELECT value FROM settings WHERE key = 'cron_at') AS cron_at FROM records WHERE type = ? AND id = ? AND write_id = ?").bind(type, id, writeId),
       ]);
     } catch (error) {

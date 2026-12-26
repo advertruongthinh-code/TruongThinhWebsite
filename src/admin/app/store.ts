@@ -1,16 +1,21 @@
 // What the React frame shows: one small store read with useSyncExternalStore, fed by the draft session and by the frame itself.
 import { useSyncExternalStore } from "react";
-import type { createSession } from "../../cms/draft-session.ts";
+import { recordKey, type createSession } from "../../cms/draft-session.ts";
 import { nameOf } from "../panels/content-records.ts";
-import { hasDraft } from "../state.js";
+import type { Clash } from "./DraftDialog.tsx";
+import type { Sync } from "./draft-sync.ts";
 import type { Prefs } from "./prefs.ts";
 
-export type User = { email: string; role: string; stagingOrigin: string | null; prefs: Prefs | null; firstUse: boolean };
+export type User = { email: string; accountKey: string; role: string; stagingOrigin: string | null; prefs: Prefs | null; firstUse: boolean };
 export type Conflict = { current: { updatedBy: string | null; updatedAt: string } };
 export type Session = ReturnType<typeof createSession>;
 
 /** Words for a record's status. */
 export const STATUS: Record<string, string> = { draft: "Nháp", published: "Đã đăng", trashed: "Trong thùng rác" };
+/** Words for where a draft is (cms-account R5). */
+export const SYNC: Record<Sync, string> = {
+  synced: "Nháp đã lên server", waiting: "Nháp chưa đồng bộ", large: "Nháp quá lớn để lên server, hãy Lưu", clash: "Khác nháp trên server, mở bài để chọn",
+};
 
 const initial = {
   user: null as User | null,
@@ -23,7 +28,8 @@ const initial = {
   canUndo: false,
   saving: false,
   conflict: null as Conflict | null, // Esc takes it off the screen; the next session event asks again
-  drafted: null as boolean | null,
+  sync: undefined as Sync | null | undefined, // of the open record's draft; null: it has none
+  clash: null as Clash | null, // like `conflict`, for two drafts of one account; it is asked first
   losing: 0, // drafts that Đăng xuất would drop, while it asks
 };
 export type App = typeof initial;
@@ -60,19 +66,34 @@ export function recordName({ state: { record, data } }: Session): string {
 }
 
 // Top bar and conflict dialog from the session (R8); "draft" on `state` tells the lists that a "Chưa lưu" label came or went.
-export function syncRecord(target: Store, session: Session, state: EventTarget) {
+// Without `ask` the dialogs stay as they are.
+export function syncRecord(target: Store, session: Session, state: EventTarget, ask = true) {
   const { record, changes, conflict } = session.state;
   if (!record) return;
-  const drafted = hasDraft(record.type, record.id);
-  const flipped = drafted !== target.get().drafted;
-  target.set({ name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), conflict, drafted });
+  const at = recordKey(record.type, record.id);
+  const sync = session.drafts.sync(at);
+  const clash = session.drafts.clash(at);
+  const before = target.get().sync;
+  const flipped = before === undefined || (before === null) !== (sync === null);
+  target.set({ name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), sync, ...(ask && { conflict: clash ? null : conflict, clash }) });
   if (flipped) state.dispatchEvent(new Event("draft"));
 }
 
+const clashOf = ({ state: { record }, drafts }: Session) => (record && drafts.clash(recordKey(record.type, record.id))?.server) ?? null;
 export function followSession(target: Store, session: Session, state: EventTarget) {
   const gone = new AbortController();
   const { signal } = gone;
-  for (const name of ["open", "change", "other-tab"]) session.events.addEventListener(name, () => syncRecord(target, session, state), { signal });
+  let asked = clashOf(session);
+  for (const name of ["open", "change"]) session.events.addEventListener(name, () => {
+    syncRecord(target, session, state);
+    asked = clashOf(session);
+  }, { signal });
+  // A put that comes or goes only moves the mark: a dialog the person put away comes back with their next change, not by itself.
+  session.drafts.events.addEventListener("change", () => {
+    const clash = clashOf(session);
+    syncRecord(target, session, state, clash !== asked);
+    asked = clash;
+  }, { signal });
   session.events.addEventListener("storage-full", () => show(target, "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm."), { signal });
   return () => gone.abort();
 }

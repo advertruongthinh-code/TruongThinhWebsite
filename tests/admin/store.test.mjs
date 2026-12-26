@@ -1,26 +1,31 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
+import { createDraftSync } from "../../src/admin/app/draft-sync.ts";
 import { createStore, followSession } from "../../src/admin/app/store.ts";
 import { createSession } from "../../src/cms/draft-session.ts";
 
 // The store of the React frame (cms-editor R1, R8) on a real draft session with a fake API and storage.
 function fakeStorage() {
   const items = new Map();
-  return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => items.set(key, value), removeItem: (key) => items.delete(key) };
+  return { items, length: 0, key: () => null, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => items.set(key, value), removeItem: (key) => items.delete(key) };
 }
 async function setup(call) {
   const storage = fakeStorage();
-  globalThis.localStorage = storage; // hasDraft reads it
   const record = { type: "contact", id: "x", status: "published", version: 3, data: { name: "Bài A" } };
-  const session = createSession({ storage, call: async (...args) => call?.(...args) ?? { error: null, status: 200, data: structuredClone(record) } });
+  const answer = async (...args) => call?.(...args) ?? { error: null, status: 200, data: structuredClone(record) };
+  const drafts = createDraftSync({ storage, call: answer });
+  drafts.start("0123456789abcdef");
+  const session = createSession({ call: answer, drafts });
   const store = createStore();
   const state = new EventTarget();
-  let drafts = 0;
-  state.addEventListener("draft", () => (drafts += 1));
+  let labels = 0;
+  state.addEventListener("draft", () => (labels += 1));
   const stop = followSession(store, session, state);
   await session.open("contact", "x");
-  return { store, session, storage, stop, drafts: () => drafts };
+  return { store, session, storage, stop, drafts: () => labels };
 }
+test.beforeEach(() => mock.timers.enable({ apis: ["setTimeout"] })); // no draft goes to the server here
+test.afterEach(() => mock.timers.reset());
 const rename = (name) => (draft) => { draft.data.name = name; };
 
 test("a patch that changes nothing keeps the snapshot and wakes nobody", () => {
@@ -67,6 +72,8 @@ test("a version conflict reaches the dialog, and comes back with the next change
   await session.save();
   assert.deepEqual(store.get().conflict, { current });
   store.set({ conflict: null });
+  session.drafts.events.dispatchEvent(new Event("change")); // a draft that goes up by itself does not ask
+  assert.equal(store.get().conflict, null);
   session.mutate(rename("Bài C"));
   assert.deepEqual(store.get().conflict, { current });
 });

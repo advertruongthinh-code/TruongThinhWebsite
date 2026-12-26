@@ -1,8 +1,11 @@
-import { memo, useEffect, useReducer, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { memo, useEffect, useReducer, useRef, useState, useSyncExternalStore, type DragEvent, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
+import { recordKey } from "../../cms/draft-session.ts";
+import type { Peek } from "../dock/EdgePeek.tsx";
 import { time } from "../dom.js";
-import { hasDraft, state } from "../state.js";
+import { drafts } from "../drafts.js";
+import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -13,7 +16,16 @@ import { CREATE_TITLE, FILTERS, fold, GROUPS, inOrder, nameOf, stagingUrl, type 
 import { CreateDialog } from "./ContentCreate.tsx";
 
 type Open = (type: string, id: string) => void;
+const isOpenRecord = (type: string, id: string) => state.open?.type === type && state.open.id === id;
 const flip = (set: Set<string>, key: string) => new Set(set.has(key) ? [...set].filter((other) => other !== key) : [...set, key]);
+
+// The rows on show in the panel, in its order, for the card of its strip icon (cms-layout R5).
+let shown: Peek = { rows: [], empty: "Đang tải" };
+const onShown = (listener: () => void) => {
+  state.addEventListener("content", listener);
+  return () => state.removeEventListener("content", listener);
+};
+export const useContentRows = () => useSyncExternalStore(onShown, () => shown);
 
 // Content panel (cms-editor R2): records by group. The panel mounts once (Panel.tsx), so its search, filter and open groups are plain
 // state and outlive every change of the layout. memo: the frame draws again on every key typed into a record, this list only for its own.
@@ -31,6 +43,7 @@ export const Content = memo(function Content({ open }: { open: Open }) {
   useEffect(() => {
     const gone = new AbortController();
     for (const type of ["open", "draft"]) state.addEventListener(type, redraw, { signal: gone.signal });
+    state.addEventListener("create", () => setCreating("news"), { signal: gone.signal }); // "Tạo bài mới" of the empty workspace
     return () => gone.abort();
   }, []);
 
@@ -43,14 +56,23 @@ export const Content = memo(function Content({ open }: { open: Open }) {
   const matching = (type: string, items: Item[]) => items.filter((item) => filter.takes(item) && fold(nameOf(type, item)).includes(query));
   const share = (shown: number, total: number) => (filtering && total ? `${shown}/${total}` : String(total));
 
-  const rows = (type: string, items: Item[], { order, more }: { order?: (ids: string[]) => void; more?: ReactNode } = {}) => (
-    <Rows type={type} items={matching(type, items)} order={filtering ? undefined : order} open={open} more={more}
-      onMenu={(event, item) => {
-        const url = stagingUrl(type, item, state.user?.stagingOrigin);
-        if (url) openAtPointer(event, (at) => setMenu({ name: nameOf(type, item), url, at }));
-        else event.preventDefault(); // no entry applies, so there is no menu
-      }} />
-  );
+  const drawn: Peek["rows"] = [];
+  useEffect(() => {
+    shown = { rows: drawn, empty: Object.values(lists).some(({ loading }) => loading) ? "Đang tải" : "Không có dòng nào đang hiện" };
+    state.dispatchEvent(new Event("content"));
+  });
+  const rows = (type: string, items: Item[], { order, more }: { order?: (ids: string[]) => void; more?: ReactNode } = {}) => {
+    const matched = matching(type, items);
+    drawn.push(...matched.map((item) => ({ text: nameOf(type, item), current: isOpenRecord(type, item.id), run: () => open(type, item.id) })));
+    return (
+      <Rows type={type} items={matched} order={filtering ? undefined : order} open={open} more={more}
+        onMenu={(event, item) => {
+          const url = stagingUrl(type, item, state.user?.stagingOrigin);
+          if (url) openAtPointer(event, (at) => setMenu({ name: nameOf(type, item), url, at }));
+          else event.preventDefault(); // no entry applies, so there is no menu
+        }} />
+    );
+  };
   const problem = (type: string, whole?: true) => {
     const { error, done, items } = lists[type] ?? NOTHING;
     if (error) return <p className="group__note">Chưa tải được danh sách. <button type="button" className="link" onClick={() => load(type, { whole })}>Thử lại</button></p>;
@@ -198,7 +220,7 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
         return (
           <li key={item.id} onDragOver={(event) => over(event, index)}>
             <button type="button" className={`row${drag?.id === item.id ? " is-dragging" : ""}${mark}`} draggable={Boolean(order)}
-              aria-current={state.open?.type === type && state.open.id === item.id ? "true" : undefined}
+              aria-current={isOpenRecord(type, item.id) ? "true" : undefined}
               ref={(node) => {
                 if (!node || !order) return;
                 moves.set(node, (step) => move(index, index + step));
@@ -217,7 +239,7 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
                 {item.status === "draft" && <Badge>Nháp</Badge>}
                 {item.pending > 0 && <Badge>Đang xử lý media</Badge>}
                 {item.variantError && <Badge tone="danger">Lỗi media</Badge>}
-                {hasDraft(type, item.id) && <Badge tone="warn">Chưa lưu</Badge>}
+                {drafts.sync(recordKey(type, item.id)) && <Badge tone="warn">Chưa lưu</Badge>}
                 {/* The email of the last editor (owner 2026-11-28) gives its room first; the time is never cut. */}
                 <span className="row__meta" title={[updatedBy, time(updatedAt)].filter(Boolean).join(" · ")}>
                   <span className="row__who">{updatedBy}</span>{updatedBy && updatedAt && " · "}<span className="row__when">{time(updatedAt)}</span>

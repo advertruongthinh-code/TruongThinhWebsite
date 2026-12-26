@@ -24,15 +24,6 @@ export function lastOpen() {
   return { type: "page-copy", id: "home" };
 }
 
-// "Chưa lưu" label: a draft of this record on this machine (cms-editor R8; E13 writes them).
-export const hasDraft = (type, id) => {
-  try {
-    return localStorage.getItem(`tt-cms-draft:${type}:${id}`) !== null;
-  } catch {
-    return false;
-  }
-};
-
 // The block selected on the preview (index into the page's blocks) or null; the Thông tin tab shows its text fields.
 export function selectBlock(index) {
   state.block = index;

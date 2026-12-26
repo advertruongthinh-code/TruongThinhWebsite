@@ -18,7 +18,17 @@ const errors = [];
 const FREE = { mine: false, free: true, at: null };
 const WHOAMI = await (await fetch(`${baseUrl}/api/admin/whoami`)).json();
 
-async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
+// Drafts are on the server by account (cms-account R5), so a new browser starts with the ones of the case before unless they go first.
+async function dropDrafts() {
+  for (const { type, id } of await (await fetch(`${baseUrl}/api/admin/draft-list`)).json()) {
+    await fetch(`${baseUrl}/api/admin/draft-delete`, { method: "POST", headers: { "Content-Type": "application/json", Origin: baseUrl }, body: JSON.stringify({ type, id }) });
+  }
+}
+const DRAFTS = `tt-cms-draft:${WHOAMI.accountKey}:`;
+const draftHere = (page, id) => page.evaluate((key) => localStorage.getItem(key), `${DRAFTS}news:${id}`);
+
+async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false } = {}) {
+  if (!keepDrafts) await dropDrafts();
   const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
   // E2E_DELAY=<ms> answers every admin API call after a random wait up to that long, to reproduce slow-CI races locally.
@@ -234,7 +244,7 @@ try {
   await shot(page, "6-moc-384");
   assert.match(await recordSays(page), /, Chưa lưu 1 thay đổi$/);
   assert.match(await tabOf(page, "record:open").getAttribute("aria-description"), /Chưa lưu 1 thay đổi/);
-  assert.ok(await page.evaluate((id) => localStorage.getItem(`tt-cms-draft:news:${id}`), post.id));
+  assert.ok(await draftHere(page, post.id));
   await page.locator(".preview__bar .seg", { hasText: "1440" }).click();
   // A click on a block selects it on the preview and opens its text fields.
   await page.waitForFunction(() => document.querySelector(".preview__frame")?.offsetWidth === 1440);
@@ -292,7 +302,7 @@ try {
   page.on("request", (request) => request.url().endsWith("/api/admin/save") && (saved = request.postDataJSON()));
   await page.click("#save");
   await page.getByText(/Chưa lưu được: còn thiếu/).waitFor();
-  assert.ok(await page.evaluate((id) => localStorage.getItem(`tt-cms-draft:news:${id}`), post.id), "the draft stays after a 400");
+  assert.ok(await draftHere(page, post.id), "the draft stays after a 400");
   const placements = JSON.stringify(saved.data).match(/"mediaId":"[^"]+"[^{}]*/g) ?? [];
   assert.ok(placements.length >= 6 && placements.every((text) => !/"src"|"width"|"altVi"/.test(text)), "placements are mediaId and crop only");
   // The Kiểm tra hiển thị panel opens by itself in the bottom edge and names its count.
@@ -319,11 +329,11 @@ try {
   await conflict.waitFor();
   await shot(page, "11-xung-dot");
   assert.match(await conflict.textContent(), /admin@localhost đã lưu bản mới lúc/);
-  assert.ok(await page.evaluate((id) => localStorage.getItem(`tt-cms-draft:news:${id}`), post.id));
+  assert.ok(await draftHere(page, post.id));
   await conflict.getByRole("button", { name: "Giữ bản của tôi" }).click();
   await page.getByText(/^Đã lưu/).waitFor();
   assert.doesNotMatch(await recordSays(page), /Chưa lưu/);
-  assert.equal(await page.evaluate((id) => localStorage.getItem(`tt-cms-draft:news:${id}`), post.id), null, "a saved draft is gone");
+  assert.equal(await draftHere(page, post.id), null, "a saved draft is gone");
   assert.equal((await api(page, `get?type=news&id=${post.id}`)).data.title.vi, "Tiêu đề thử E13");
 
   // No network: the save fails, says so and keeps the draft; the draft is listed in Nháp and survives a reload.
@@ -951,6 +961,156 @@ try {
       await press("Control+Alt+z");
       await edgeIs("left", "open", 280);
     },
+    "a window resize while a sash springs back keeps the step": async () => {
+      await sash(page, "left", [150]);
+      await page.evaluate(() => globalThis.addEventListener("mouseup", () => setTimeout(() => globalThis.dispatchEvent(new globalThis.Event("resize")), 50), { once: true }));
+      await page.mouse.up();
+      await page.waitForTimeout(800);
+      await edgeIs("left", "open", 200);
+      await press("Control+Alt+z");
+      await edgeIs("left", "open", 280);
+    },
+    // R5: the card of a strip icon.
+    "the card of a folded panel lists its first rows and moves nothing": async () => {
+      const names = (await page.locator(".content__groups .row__name").allTextContents()).slice(0, 8);
+      await press("Control+b");
+      const width = await inWorkspace(page);
+      const card = page.getByRole("group", { name: "Nội dung", exact: true });
+      await edgeTab(page, "Nội dung").hover();
+      await card.waitFor();
+      assert.deepEqual(await card.getByRole("button").allTextContents(), names);
+      assert.equal(await inWorkspace(page), width);
+      await shot(page, "17-the-noi");
+      await card.getByRole("button").nth(1).hover();
+      await settled(page);
+      assert.equal(await card.count(), 1, "the pointer may go on to the card");
+      await edgeTab(page, "Nội dung").hover();
+      await page.waitForTimeout(500);
+      assert.equal(await card.count(), 1, "and back to the icon");
+      await card.getByRole("button").nth(1).click();
+      await nameIs(page, names[1]);
+      await settled(page);
+      assert.equal(await card.count(), 0);
+      await edgeIs("left", "strip");
+    },
+    "a card opens after a rest and closes when the pointer leaves, on Esc and on a press outside": async () => {
+      await press("Control+b");
+      const card = page.locator(".dock-peek");
+      const icon = edgeTab(page, "Nội dung");
+      const away = () => page.mouse.move(700, 450);
+      await icon.hover();
+      await away();
+      await page.waitForTimeout(700);
+      assert.equal(await card.count(), 0, "a pointer that only passes opens nothing");
+      await icon.hover();
+      await card.waitFor();
+      await away();
+      await card.waitFor({ state: "detached" });
+      await icon.hover();
+      await card.waitFor();
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(700);
+      assert.equal(await card.count(), 0, "and it stays closed under the resting pointer");
+      await away();
+      // A panel without rows keeps its tooltip.
+      await edgeTab(page, "Nhật ký").hover();
+      await page.getByRole("tooltip").getByText("Nhật ký").waitFor();
+      assert.equal(await card.count(), 0);
+      await away();
+      await edgeTab(page, "Media chọn nhanh").focus();
+      await page.keyboard.press("ArrowUp");
+      await card.waitFor();
+      await page.locator(".topbar__brand").click();
+      await card.waitFor({ state: "detached" });
+    },
+    "a card by keyboard: Tab goes in, Esc gives the focus back": async () => {
+      await page.getByLabel("Tìm theo tên").focus();
+      await press("Control+b");
+      await page.waitForTimeout(400);
+      const card = page.locator(".dock-peek");
+      assert.equal(await card.count(), 0, "the icon that takes the focus of a folding edge shows no card");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowUp");
+      await card.waitFor();
+      await page.keyboard.press("Tab");
+      assert.equal(await card.getByRole("button").first().evaluate((node) => node === globalThis.document.activeElement), true);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(700);
+      assert.deepEqual([await card.count(), await focusAt()], [0, "content"]);
+      // Tab goes in from an icon whose panel is not the shown one of its group too, and a pointer that leaves drops no focus.
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await edgeIs("left", "open", 280);
+      await press("Control+b");
+      await page.waitForTimeout(400);
+      await edgeTab(page, "Media chọn nhanh").focus();
+      await page.keyboard.press("ArrowUp");
+      await card.waitFor();
+      await card.getByRole("button").first().hover();
+      await page.keyboard.press("Tab");
+      assert.equal(await card.getByRole("button").first().evaluate((node) => node === globalThis.document.activeElement), true);
+      await page.mouse.move(700, 450);
+      await card.waitFor({ state: "detached" });
+      assert.equal(await focusAt(), "content");
+    },
+    "a layout change under an open card leaves the page standing": async () => {
+      await drag(page, edgeTab(page, "Media chọn nhanh"), { x: 190, y: 800 });
+      await press("Control+b");
+      const at = await edgeTab(page, "Media chọn nhanh").boundingBox();
+      await drag(page, edgeTab(page, "Nội dung"), { x: at.x + at.width / 2, y: at.y + at.height - 4 });
+      assert.ok((await layoutOf(page)).includes("left[dải]: Media chọn nhanh,Nội dung"));
+      const card = page.locator(".dock-peek");
+      await edgeTab(page, "Nội dung").hover();
+      await card.waitFor();
+      await press("Control+Alt+z");
+      assert.deepEqual((await layoutOf(page)).filter((line) => line.startsWith("left")), ["left[dải]: Media chọn nhanh", "left[dải]: Nội dung"]);
+      await card.waitFor({ state: "detached" });
+    },
+    "the cards of the bottom and the right strip do what their panels do": async () => {
+      const row = page.locator('.group[data-group="news"] .row').first();
+      const name = await row.locator(".row__name").textContent();
+      await row.click();
+      await nameIs(page, name);
+      const title = page.locator('[data-field="title"] input').first();
+      await title.fill("");
+      const icon = page.locator('.dock-strip--bottom [data-tab-panel-id="checks"]');
+      await icon.filter({ hasText: /\(\d+\)/ }).waitFor();
+      await press("Control+Alt+b");
+      await icon.hover();
+      const card = page.locator(".dock-peek");
+      await card.waitFor();
+      const [low, strip] = [await card.boundingBox(), await page.locator(".dock-strip--bottom").boundingBox()];
+      assert.ok(low.y + low.height <= strip.y, "the card is above the tab row");
+      await card.getByRole("button", { name: "Còn trống VI: Tên" }).click();
+      await settled(page);
+      assert.equal(await title.evaluate((node) => node === globalThis.document.activeElement), true, "the edge of the missing field opens and the field takes the focus");
+      await press("Control+Alt+b");
+      await edgeTab(page, "Nháp").hover();
+      await card.waitFor();
+      assert.equal(await card.getByRole("button").count(), 1, "the one draft");
+      await edgeIs("right", "strip");
+    },
+    // R13
+    "the empty workspace starts a new post": async () => {
+      await press("Control+b");
+      await tabOf(page, "record:open").focus();
+      await press("Delete");
+      await page.locator(".dock-watermark button", { hasText: "Tạo bài mới" }).click();
+      await page.getByRole("dialog", { name: "Tạo bài News" }).waitFor();
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+      await edgeIs("left", "strip");
+    },
+    // cms-editor R3
+    "a block at the top of the preview does not scroll the dock": async () => {
+      await page.locator('.group[data-group="news"] .row').nth(1).click();
+      await page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
+      const tops = () => page.evaluate(() => [".dock-strip--left", ".preview__frame"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
+      const before = await tops();
+      await page.evaluate(() => globalThis.document.querySelector(".preview__frame").contentDocument.querySelector("[data-block-index]").click());
+      await page.frameLocator(".preview__frame").locator(".tt-selected").waitFor();
+      assert.deepEqual(await tops(), before);
+    },
     // R2
     "the record of the start does not replace the one picked meanwhile": async () => {
       let late;
@@ -1448,17 +1608,20 @@ try {
   assert.equal(await page.textContent(NAME), "Bộ nhớ đầy");
   await page.context().close();
 
-  // (i) cms-account R1, R3. Another machine takes the place: this one says so, then signs out by itself and keeps its drafts (until G4c).
+  // (i) cms-account R1, R3, R5. Another machine takes the place: this one says so, then signs out by itself and keeps its drafts.
   const LOGOUT = `${baseUrl}/cdn-cgi/access/logout?returnTo=${encodeURIComponent(baseUrl)}`;
-  const signIn = async () => {
-    page = await open();
+  const signIn = async (options) => {
+    page = await open(options);
     await page.route("**/cdn-cgi/access/logout*", (route) => route.fulfill({ contentType: "text/html", body: "<title>Access</title>" }));
     await nameIs(page, "Trang chủ");
   };
   const keysLeft = () => page.evaluate(() => Object.keys({ ...globalThis.localStorage, ...globalThis.sessionStorage }).filter((key) => key.startsWith("tt-cms-")));
-  const change = async () => {
-    await page.locator('.group[data-group="news"] .row').nth(3).click();
-    await page.locator('[data-field="title"] input').first().fill("Nháp ở máy này");
+  const noDraftUp = () => page.route("**/api/admin/draft-put*", (route) => route.abort());
+  const change = async (index = 3, text = "Nháp ở máy này") => {
+    const row = page.locator('.group[data-group="news"] .row').nth(index);
+    await row.click();
+    await page.locator('.row[aria-current="true"]').and(row).waitFor();
+    await page.locator('[data-field="title"] input').first().fill(text);
     await unsaved(page).waitFor();
   };
   await signIn();
@@ -1468,9 +1631,10 @@ try {
   await previous.evaluate(() => globalThis.dispatchEvent(new globalThis.Event("focus")));
   await previous.getByText("CMS đã mở ở nơi khác, máy này đăng xuất").waitFor();
   await previous.waitForURL(LOGOUT);
-  assert.ok((await previous.evaluate(() => Object.keys(globalThis.localStorage))).every((key) => key.startsWith("tt-cms-draft:news:")));
+  assert.ok((await previous.evaluate(() => Object.keys(globalThis.localStorage))).every((key) => key.startsWith("tt-cms-draft:")));
   await previous.context().close();
   // Đăng xuất asks while a draft would go with it; then nothing of the CMS stays in the browser.
+  await noDraftUp();
   await change();
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   await page.getByText("Còn 1 nháp chưa lên server. Đăng xuất bây giờ sẽ mất phần đó.").waitFor();
@@ -1487,8 +1651,59 @@ try {
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   await page.waitForURL(LOGOUT);
   await page.context().close();
+  // A draft that waits goes up first, so there is nothing to ask; the next browser of the account goes on from it.
+  await signIn();
+  await change();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await page.waitForURL(LOGOUT);
+  assert.deepEqual(await keysLeft(), []);
+  await page.context().close();
+  await signIn({ keepDrafts: true });
+  await page.locator('.group[data-group="news"] .row').nth(3).getByText("Chưa lưu").waitFor();
+  await edgeTab(page, "Nháp").click();
+  await page.locator(".panel--drafts").getByText("Nháp đã lên server").waitFor();
+  await page.locator(".drafts__row").getByRole("button", { name: "Mở" }).click();
+  await nameIs(page, "Nháp ở máy này");
+  await unsaved(page, "Nháp đã lên server, Chưa lưu 1 thay đổi").waitFor();
+  assert.equal(await page.locator("#save").isEnabled(), true);
+
+  // Two drafts of one record: the server's stays until the person chooses, and that is asked while they type.
+  await edgeTab(page, "Thuộc tính").click();
+  const { id: both } = (await api(page, "draft-list"))[0];
+  const { version, draft } = await api(page, `get?type=news&id=${both}`);
+  const elsewhere = { ...structuredClone(draft.body), put: "another-machine", changes: 7 };
+  elsewhere.data.title.vi = "Nháp ở máy khác";
+  await api(page, `draft-put?type=news&id=${both}&rev=${draft.rev}&baseVersion=${version}&changes=7`, elsewhere);
+  const titleHere = page.locator('[data-field="title"] input').first();
+  await titleHere.fill("Nháp ở máy này, thêm");
+  const two = page.getByRole("dialog", { name: "Bài này có hai bản nháp" });
+  await two.getByText(/7 thay đổi/).waitFor();
+  await shot(page, "12-hai-ban-nhap");
+  assert.equal((await api(page, `get?type=news&id=${both}`)).draft.body.data.title.vi, "Nháp ở máy khác");
+  await two.getByRole("button", { name: "Lấy bản trên server" }).click();
+  await nameIs(page, "Nháp ở máy khác");
+  assert.equal(await titleHere.inputValue(), "Nháp ở máy khác");
+
+  // "Bỏ nháp" gives the focus to the row that comes next, then to the panel (it was lost with the button).
+  await change(4, "Bài nháp thứ hai");
+  await edgeTab(page, "Nháp").click();
+  const dropFirst = page.locator(".drafts__row").first().getByRole("button", { name: "Bỏ nháp" });
+  const focused = () => page.evaluate(() => globalThis.document.activeElement.textContent);
+  await shot(page, "13-panel-nhap");
+  await dropFirst.press("Enter");
+  await page.locator(".drafts__row").nth(1).waitFor({ state: "detached" });
+  assert.equal(await focused(), "Mở");
+  const gone = page.waitForResponse((response) => response.url().includes("draft-delete"));
+  await dropFirst.press("Enter");
+  await page.getByText("Chưa có nháp").waitFor();
+  await gone;
+  assert.match(await focused(), /^Chưa có nháp/);
+  await page.context().close();
+  assert.deepEqual(await (await fetch(`${baseUrl}/api/admin/draft-list`)).json(), []);
+
   // Text typed while the last layout is on its way up counts as a draft too.
   await signIn();
+  await noDraftUp();
   let received;
   await page.route("**/api/admin/prefs-set", (route) => { received = () => route.fulfill({ json: {} }); });
   await page.keyboard.press("Control+j");
@@ -1499,8 +1714,9 @@ try {
   await received();
   await page.getByText("Còn 1 nháp chưa lên server.").waitFor();
   await page.context().close();
-  // R2: "Đăng xuất khỏi mọi máy" asks, ends every session of the account, then signs this browser out; its drafts stay.
+  // R2: "Đăng xuất khỏi mọi máy" asks, ends every session of the account, then signs this browser out; a draft that is only here stays.
   await signIn();
+  await noDraftUp();
   await change();
   let ended;
   await page.route("**/api/admin/account-signout", (route) => {
@@ -1509,12 +1725,13 @@ try {
   });
   await page.locator(".dock-settings").click();
   await page.getByRole("button", { name: "Đăng xuất khỏi mọi máy" }).click();
-  await page.getByRole("alertdialog").getByText(/Mọi máy, kể cả máy này, phải đăng nhập lại\..* 1 nháp vẫn ở máy này/).waitFor();
+  await page.getByRole("alertdialog").getByText(/Mọi máy, kể cả máy này, phải đăng nhập lại\..* 1 nháp chưa lên server vẫn ở máy này/).waitFor();
   assert.equal(ended, undefined);
   await page.getByRole("alertdialog").getByRole("button", { name: "Đăng xuất khỏi mọi máy" }).click();
   await page.waitForURL(LOGOUT);
   assert.deepEqual(ended, { email: "admin@localhost" });
-  assert.ok((await keysLeft()).every((key) => key.startsWith("tt-cms-draft:news:")));
+  const stayed = await keysLeft();
+  assert.ok(stayed.length === 1 && stayed[0].startsWith(DRAFTS), stayed.join());
   await page.context().close();
 
   // (h) The top bar stands still (cms-ui-system R11, cms-presence R3): a long name, the unsaved mark, a running save and a sentence in

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { signOutEverywhere } from "../../app/account.ts";
-import { listDrafts, session } from "../../drafts.js";
+import { drafts, session } from "../../drafts.js";
 import { toast, type User } from "../../app/store.ts";
 import { ThemePicker } from "../../app/TopBar.tsx";
 import { mountAccounts, ROLES } from "../../ops/accounts.js";
@@ -12,11 +12,11 @@ import { Layouts } from "./Layouts.tsx";
 // The settings panel (cms-account R4): the part "Cá nhân" is for everyone, the part "Tài khoản" is for the owner.
 export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string) => void }) {
   const [asking, setAsking] = useState(false);
-  const drafts = asking ? listDrafts(localStorage).length : 0;
+  const waiting = asking ? drafts.unsynced() : 0;
   const ask = [
     "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên các máy đó cũng đăng xuất.",
-    drafts > 0 && `${drafts} nháp vẫn ở máy này, người đăng nhập sau trên máy này thấy được.`,
-    session.state.storageFull && session.state.changes > 0 && "Bộ nhớ trình duyệt đầy: phần đang sửa chưa ghi được vào nháp sẽ mất.",
+    waiting > 0 && `${waiting} nháp chưa lên server vẫn ở máy này, chỉ thấy lại khi đăng nhập đúng tài khoản này trên máy này.`,
+    waiting > 0 && session.state.storageFull && "Bộ nhớ trình duyệt đầy: phần đang sửa chưa lên server sẽ mất.",
   ].filter(Boolean).join(" ");
   const accounts = useRef<HTMLDivElement>(null);
   useEffect(() => { if (accounts.current) void mountAccounts(accounts.current, { toast }); }, []);
