@@ -109,7 +109,7 @@ hai trang tạm `records.*`, `status.*` không gửi header và router không bi
 xuất: hiện "CMS đã mở ở nơi khác, máy này đăng xuất" khoảng 3 giây rồi làm bước xóa khóa và điều hướng của R1, không hỏi
 về nháp, không có chế độ chỉ xem; phần sửa vài giây cuối chưa lên server bị mất. Nơi thay là một tab khác của cùng trình duyệt
 thì tab cũ không đăng xuất, vì hai tab chung một phiên Access và tab mới sẽ bị đăng xuất theo: tab cũ bỏ dock, chỉ còn dòng
-"CMS đang mở ở nơi khác" và nút "Dùng ở đây"; tab mới báo cho nó qua `BroadcastChannel` (agent đề xuất). Các tab của một trình duyệt gửi `claim` lần lượt (`navigator.locks`), nên tab
+"CMS đang mở ở nơi khác" và nút "Dùng ở đây"; tab mới báo cho nó qua `BroadcastChannel` (owner 2026-12-26). Các tab của một trình duyệt gửi `claim` lần lượt (`navigator.locks`), nên tab
 được báo cuối đúng là tab server ghi nhận. Nơi cũ đã đóng hoặc máy đã ngủ quá 3
 phút thì trang mới tự nhận, không hỏi. Không có khóa từng bài: hai tài khoản mở cùng một bài thì cả hai sửa được, người lưu sau
 được hỏi giữ bản nào ([CMS R4](cms.md#r4-phiên-bản-xung-đột-và-nhật-ký)) (owner 2026-12-14).
