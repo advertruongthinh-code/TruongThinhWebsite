@@ -10022,7 +10022,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   color: inherit;
 }
 
-/* Every way to reach us from afar, one tappable line each (owner 2026-12-26, page-home R1). */
+/* Zalo and the two numbers, one tappable line each (owner 2026-12-26, page-home R1). */
 .detail-place__contacts {
   padding: 0;
   list-style: none;
@@ -10088,7 +10088,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     font-size: 0.875rem;
   }
 
-  /* Each number stays on one line, and all four lines stay under the header with the picture. */
+  /* Each number stays on one line, and all lines stay under the header with the picture. */
   .detail-place__contacts {
     font-size: 0.8125rem;
   }

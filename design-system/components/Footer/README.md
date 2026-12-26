@@ -51,7 +51,7 @@ là một bản vẽ mặt bằng (owner 2026-12-26).
   là link mở place trên Google Maps ở tab mới; bôi đen copy được như hai số (click sau khi bôi đen không mở Maps).
 - Ba icon mạng xã hội tròn 38px (glyph trắng trong đĩa `ink`) cách nhau 16px, xếp ngang, theo thứ tự Facebook (chữ f), TikTok,
   YouTube (Remix Icon 4.6.0); link lấy từ `contact.json`
-  (TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
+  (Facebook, TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
 
 ## Footer gọn
 

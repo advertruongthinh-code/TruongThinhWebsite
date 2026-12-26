@@ -52,7 +52,7 @@ test("fillContact writes href, label span and aria; leaves aria of a labelled bu
 test("a channel's text goes in its strong or in the link; an empty channel renders the disabled form and a filled one enables it", () => {
   const html = '<a class="f" href="#" data-channel="hotline" draggable="false"><svg></svg><span>Hotline</span> <strong>0</strong></a><a href="#" data-channel="office">0</a>'
     + '<a class="s" data-channel="facebook" role="link" aria-disabled="true" tabindex="-1" aria-label="Facebook">F</a>';
-  const out = fillContact(html, contact);
+  const out = fillContact(html, copy({ channels: { ...contact.channels, facebook: { href: "" } } }));
   assert.match(out, /<a class="f" href="tel:\+84949131050" data-channel="hotline" draggable="false"><svg><\/svg><span>Hotline<\/span> <strong>\+84 949 131 050<\/strong><\/a>/);
   assert.match(out, /<a href="tel:\+842753813753" data-channel="office">\+84 275 381 3753<\/a>/);
   assert.match(out, /<a class="s" data-channel="facebook" role="link" aria-disabled="true" tabindex="-1" aria-label="Facebook">F<\/a>/, "an empty channel keeps the disabled link as is");
@@ -118,7 +118,7 @@ test("menu: 5 or 7 groups is a shape error (400); a link to a trashed project is
 
 test("menu render: navbar is the first four groups; items resolve links, take the project title, drop a gone project, keep disabled channels", () => {
   const project = { id: "p", slugVi: "nha-p", slugEn: "house-p", title: { vi: "Nhà P", en: "House P" } };
-  const ctx = { projects: new Map([["p", project]]), news: new Map(), clusters: [], projectTypes: [], contact: copy({ channels: { ...contact.channels, tiktok: { href: "https://tiktok.com/@tt" } } }) };
+  const ctx = { projects: new Map([["p", project]]), news: new Map(), clusters: [], projectTypes: [], contact: copy({ channels: { ...contact.channels, facebook: { href: "" }, tiktok: { href: "https://tiktok.com/@tt" } } }) };
   const test = { groups: [
     { title: { vi: "Một", en: "One" }, aria: { vi: "Nhóm một", en: "Group one" }, link: "page:residential", items: [{ link: "page:project/p" }, { link: "page:project/gone" }] },
     { title: { vi: "Hai", en: "Two" }, link: "page:commercial", items: [] },
