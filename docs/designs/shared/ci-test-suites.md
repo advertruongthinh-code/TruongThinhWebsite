@@ -184,7 +184,7 @@ Then advertising-search.e2e.mjs đỏ, job xanh
 Job `lint-types` (mỗi lượt `pull_request`) chỉ chặn lỗi PR thêm: ESLint trên dòng đổi
 ([`lint-changed.mjs`](../../../scripts/tooling/hooks/lint-changed.mjs), cấu hình `eslint.config.mjs`) và lỗi `tsc` mới so
 với merge base ([`type-diff.mjs`](../../../scripts/ci/type-diff.mjs), mọi `tsconfig.json`). Lỗi cũ
-dọn ở card riêng. `jsconfig.json` chỉ để editor gợi ý, không chặn PR (owner 2026-12-22, card #1718: 35 lượt đỏ trong 10 ngày, không lượt nào là lỗi sản phẩm). Code CMS (`src/cms`, `src/admin`, `src/worker`,
+dọn ở card riêng. `jsconfig.json` chỉ để editor gợi ý, không chặn PR (owner 2026-12-22, card #1718: 35 lượt đỏ trong 10 ngày, không lượt nào là lỗi sản phẩm). Code CMS và HUD staging (`src/cms`, `src/admin`, `src/worker`, `src/staging-hud`,
 chung `tsconfig.base.json`, `strict`) thì chặt hơn: `pnpm cms:typecheck` chạy trong bộ `fast` và phải không còn lỗi nào.
 
 Bước cuối của job chạy actionlint (bản release ghim theo SHA-256 trong `ci.yml`) trên mọi workflow và chặn mọi lỗi, không

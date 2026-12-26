@@ -5,12 +5,15 @@ source:
   - scripts/cms/staging-diff.mjs
   - scripts/cms/fetch-snapshot.mjs
   - src/staging-hud/**
-  - src/worker/changes.mjs
-  - src/worker/commands/snapshot.mjs
+  - scripts/site/staging-hud.mjs
+  - src/worker/changes.*
+  - src/worker/commands/snapshot.*
 tests:
   - tests/worker/snapshot.test.mjs
   - tests/tooling/staging-diff.test.mjs
-updated: 2026-12-25
+  - tests/tooling/live-output-clean.test.mjs
+  - tests/site/staging-hud.e2e.mjs
+updated: 2026-12-26
 ---
 
 # CMS HUD trên trang staging
@@ -48,7 +51,8 @@ HUD có đúng hai chế độ (owner 2026-12-14). Ẩn: trang staging không c�
 chiều cao màn hình, ghi "Hiện HUD" kèm tổng số thay đổi; thẻ không che thanh trên, nút liên hệ góc dưới phải và thanh tìm
 của site. Hiện: có dấu trên trang (R2) và bảng thống kê (R3); nút "Ẩn HUD" nằm ở dòng tiêu đề của bảng.
 
-Chế độ đang chọn và trạng thái thu, mở của bảng nhớ trong `localStorage` của trình duyệt. Tham số `?hud=0` hoặc
+Lần mở đầu tiên, khi trình duyệt chưa nhớ gì, HUD hiện và bảng thu về dòng tiêu đề, để thấy ngay mà che ít trang nhất
+(agent chọn). Chế độ đang chọn và trạng thái thu, mở của bảng nhớ trong `localStorage` của trình duyệt. Tham số `?hud=0` hoặc
 `?hud=1` trên URL đặt chế độ cho lần tải đó, không ghi vào `localStorage`; test hiệu năng và test so khớp chạy với
 `?hud=0`.
 
@@ -104,6 +108,9 @@ Mục "Xóa" và mục media chỉ có loại và mã, không có tên. Dưới 
 chưa lên site chính. Bảng ghi giờ của mốc so sánh và có nút "Mở CMS". Mở một trang khác thì bảng mở ở tab "Trang này".
 Mọi chữ lấy từ dữ liệu (tên bản ghi, tên người, tiêu đề lần gộp) chèn bằng `textContent`, không bằng `innerHTML`.
 
+Bảng cuộn bên trong khi danh sách dài và chừa chỗ cho nút liên hệ góc dưới phải; lăn chuột, vuốt hoặc
+bấm phím cuộn trong danh sách của bảng chỉ cuộn danh sách, không cuộn trang, kể cả ở đoạn hành trình của trang Giới thiệu.
+
 ```gherkin
 Given HUD đang hiện, tab "Các trang có thay đổi"
 When người dùng bấm nút mở ở dòng trang "Y"
@@ -120,7 +127,7 @@ dung, `commit` là mốc code. Mốc có ba trạng thái, mỗi trạng thái H
 | --- | --- | --- |
 | `ok` | Đọc được, `snapshotAt` có giá trị | Giờ của mốc và đủ hai phần nội dung, Code |
 | `no-cms` | Đọc được, `snapshotAt` trống: site chính chưa dựng từ nội dung CMS | Phần Code và "Site chính chưa dựng từ nội dung CMS, chưa so được nội dung" |
-| `unknown` | Bất kỳ bước nào của HUD lỗi lúc dựng (đọc site chính, gọi danh sách thay đổi, ghi file) | "Lúc dựng không đọc được dữ liệu so sánh, chưa so được" |
+| `unknown` | Bất kỳ bước nào của HUD lỗi lúc dựng (đọc site chính, gọi danh sách thay đổi, ghi file); HUD không tải được `staging-diff.json` cũng ghi như vậy | "Lúc dựng không đọc được dữ liệu so sánh, chưa so được" |
 
 Bước nào của HUD lỗi thì ghi `unknown` và bản dựng vẫn chạy tiếp tới deploy.
 
@@ -182,15 +189,18 @@ And staging-diff.json mới so với mốc M2, không còn liệt kê các mục
 
 Bước dựng chỉ thêm script HUD, file dữ liệu và thẻ nạp khi `TT_STAGING_HUD=1`. Biến này chỉ đặt trong workflow dựng
 staging, ở bước có điều kiện đích là staging; bước `staging-diff.mjs` cũng chỉ chạy khi đích là staging, vì workflow
-phát hành gọi cùng workflow dựng với đích production. Ngay trước lệnh deploy có một bước kiểm trên đúng thư mục sắp
-deploy: đích production mà có `staging-hud.js`, `staging-diff.json` hoặc thẻ nạp thì dừng. Thẻ nạp và hai file đó là chỗ
-khác duy nhất giữa bản dựng staging và bản dựng production của cùng commit và bản chụp.
+phát hành gọi cùng workflow dựng với đích production. Bản dựng có `TARGET=production` mà còn biến này thì dừng ngay, và
+`pnpm release:site` chạy tay cũng dừng khi biến còn trong cửa sổ lệnh, hoặc khi còn `TT_SITE_OUT` (bản dựng mới ra thư
+mục khác, còn lệnh deploy đẩy `.site-output` cũ). Ngay trước lệnh deploy có một bước kiểm trên đúng thư mục sắp deploy:
+đích production mà có `staging-hud.js`, `staging-diff.json` hoặc thẻ nạp thì dừng. HUD chỉ thêm thẻ nạp và hai file đó,
+không đổi gì khác của bản dựng. Ngoài HUD, bản staging còn khác bản production cùng commit và bản chụp ở
+`build-info.json` và [sản phẩm test](../shared/static-release.md).
 
 Phương án còn lại cho thẻ nạp: chèn bằng HTMLRewriter trong Worker của staging, để hai bản dựng giống hệt nhau; chưa làm
 vì Worker phải chạy trước mọi trang HTML của staging và cấu hình `assets` của production phải tách riêng.
 
-Mã HUD không import code CMS (`src/worker`, `src/admin`): check ranh giới import ở `scripts/docs/agents-rules.mjs`, chạy
-trong `pnpm qa:docs`, thêm `src/staging-hud/` vào danh sách vùng nó kiểm.
+Mã HUD không import code CMS (`src/worker`, `src/admin`, `src/db`): check ranh giới import ở
+`scripts/docs/agents-rules.mjs`, chạy trong `pnpm qa:docs`, kiểm cả `src/staging-hud/`.
 
 ```gherkin
 Given bản dựng không đặt TT_STAGING_HUD
@@ -205,7 +215,8 @@ Then không có staging-hud.js, staging-diff.json và không trang nào có th�
 | File | `staging-diff.json` | `{ baseline: { state: 'ok' \| 'no-cms' \| 'unknown', commit?, snapshotAt? }, builtAt, truncated, pages: [{ url, name, items }], unplaced: [items], code: [{ title, pr }] }`; mỗi item `{ type, id, name, kind, by, at }`, `kind` là nhãn Mới, Sửa hoặc Xóa của R4, `pr` là số PR của lần gộp (R4) |
 | File | `build-info.json` của staging | Thêm `diffBaseline`, mốc mà `staging-diff.json` đã dùng (R4) |
 | File | `staging-hud.js` | Gom từ `src/staging-hud/` bằng esbuild; vẽ thẻ, nhãn và bảng trong shadow root; chỉ có ở staging (R1, R5) |
-| File | `src/staging-hud/README.md` | Lối vào của vùng code HUD; README chỉ mục của `src/` link tới nó |
+| File | `src/staging-hud/README.md` | Lối vào của vùng code HUD |
+| File | `scripts/site/staging-hud.mjs` | Gom `staging-hud.js` và chèn thẻ nạp vào `<head>` của mỗi trang, trước script của site để HUD nhận lăn chuột, vuốt và phím trước; `prepare-static-assets.mjs` gọi khi `TT_STAGING_HUD=1` (R5) |
 | Hàm | `changesSince(env, since, until)` | Danh sách thay đổi từ nhật ký, trả `{ type, id, first, last, by, at }` (R4) |
 | Lệnh | `snapshot?part=changes&since=<ISO>&until=<ISO>` | Đường service cho bản dựng; trả `{ since, until, truncated, items }`; `since`, `until` thiếu hoặc sai dạng thì 400 (R4) |
 | Biến | `TT_STAGING_HUD` | Bật HUD trong bước dựng staging (R5) |
@@ -223,15 +234,18 @@ site; HUD không chép token của CMS, vì mã HUD không import `src/admin` (R
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2, R3 | chưa có test; cần `tests/site/staging-hud.e2e.mjs` trên bản dựng staging với file mẫu: bật HUD thấy dấu trên đúng card, cuộn thì dấu đi theo card; ẩn HUD thì không còn dấu, vị trí các phần tử không đổi và nút menu của site bấm được; `?hud=0` không hiện HUD; tab "Các trang có thay đổi" liệt kê đúng trang; mục Xóa có trong bảng |
+| R1, R3 | `tests/site/staging-hud.e2e.mjs` (bộ `staging-hud`, file mẫu, máy tính và điện thoại): lần đầu hiện và thu; mở bảng ra đủ danh sách Code dạng chữ thường; ẩn thì còn thẻ, vị trí phần tử không đổi, nút menu không bị che, tải lại vẫn ẩn; `?hud=` không ghi lại; chuyển trang mềm giữ một HUD; câu của ba trạng thái mốc |
+| R2, phần nội dung của R3 | chưa có test; cần thêm vào file trên: bật HUD thấy dấu trên đúng card, cuộn thì dấu đi theo card; ẩn HUD thì không còn dấu; tab "Các trang có thay đổi" liệt kê đúng trang; mục Xóa có trong bảng |
 | R4 | `tests/worker/snapshot.test.mjs` có ca của lệnh `snapshot`; cần thêm ca nhánh `part=changes` (tạo rồi sửa ra một mục `first: create`; lệnh lỗi và `reorder` không có; mục sau `until` không có; `since` sai thì 400; không phải service thì 403; quá 1000 mục thì `truncated`); `tests/tooling/staging-diff.test.mjs` có ca của ba trạng thái mốc và phần Code, cần thêm phần nội dung (mỗi nhãn một ca, media sửa ra Sửa, `restore` đầu ra Mới, trang của từng loại, `unknown` khi lệnh trả 5xx) và ca mới trong `tests/tooling/fetch-snapshot.test.mjs` (mốc của site chính đổi thì không bỏ qua) |
-| R5 | `tests/tooling/staging-diff.test.mjs` (đích production có `staging-diff.json` hoặc `staging-hud.js` thì dừng trước lệnh deploy); cần `tests/tooling/live-output-clean.test.mjs` (dựng không cờ thì không có hai file và thẻ nạp) |
+| R5 | `tests/tooling/live-output-clean.test.mjs` (dựng không cờ thì không có hai file và thẻ nạp; có cờ thì chỉ thêm đúng script và thẻ nạp; `TARGET=production` và `release:site` thì dừng); `tests/tooling/staging-diff.test.mjs` (đích production có một trong hai file hoặc thẻ nạp thì dừng trước lệnh deploy); `tests/tooling/pc-ci-workflows.test.mjs` (biến chỉ có ở đích staging); `tests/tooling/agents-rules.test.mjs` (ranh giới import) |
 
 ## Gate còn mở
 
-- Đã chạy: `staging-diff.json` với mốc và phần Code, `diffBaseline`, bước kiểm hai file trước deploy. Chưa có code: hàm
-  `changesSince`, nhánh `snapshot?part=changes`, phần nội dung của `staging-diff.json` (`pages`, `unplaced` còn rỗng), điều
-  kiện `diffBaseline` khi bỏ qua lần dựng (R4), HUD, kiểm thẻ nạp trước deploy (R5).
+- Đã chạy: `staging-diff.json` với mốc và phần Code, `diffBaseline`; HUD với thẻ, bảng thu mở, phần Code và câu của ba
+  trạng thái mốc; mọi chốt của R5. Chưa có code: hàm `changesSince`, nhánh `snapshot?part=changes`, phần nội dung của
+  `staging-diff.json` (`pages`, `unplaced` còn rỗng), điều kiện `diffBaseline` khi bỏ qua lần dựng (R4), hai tab của bảng (R3),
+  dấu trên trang (R2). Tới khi có hai tab, trạng thái `ok` ghi thêm "Bảng chưa liệt kê thay đổi nội dung", và số trên thẻ,
+  trên dòng tiêu đề chỉ đếm phần Code.
 - Phần nội dung của HUD (danh sách, nhãn, dấu trên trang) chỉ có dữ liệu sau khi lệnh Phát hành theo
   [editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính) chạy được; tới lúc đó site chính dựng từ nội dung
   trong repo, mốc là `no-cms` và HUD chỉ có phần Code. Phần nội dung làm sau card Phát hành của card #1510.

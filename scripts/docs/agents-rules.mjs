@@ -71,13 +71,13 @@ export function commentLanguageErrors(files, read) {
   return errors;
 }
 
-// The static site never loads CMS code: src/site and the site build (scripts/site) may not import src/worker, src/admin or
-// src/db. The shared core src/cms runs in the browser, the Worker and Node, so it imports none of those, no node: module and no package
+// The static site never loads CMS code: src/site, the staging HUD (src/staging-hud) and the site build (scripts/site) may not
+// import src/worker, src/admin or src/db. The shared core src/cms runs in the browser, the Worker and Node, so it imports none of those, no node: module and no package
 // (CMS React design, ops#16).
 const CMS_ONLY = /^src\/(worker|admin|db)\//;
 export function cmsImportErrors(files, read) {
   const errors = [];
-  for (const file of files.filter((f) => /^(src\/site|scripts\/site|src\/cms)\//.test(f) && /\.([mc]?[jt]sx?|html)$/.test(f))) {
+  for (const file of files.filter((f) => /^(src\/site|src\/staging-hud|scripts\/site|src\/cms)\//.test(f) && /\.([mc]?[jt]sx?|html)$/.test(f))) {
     const core = file.startsWith('src/cms/');
     for (const [, spec] of read(file).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bsrc=)["']([^"']+)["']/g)) {
       const target = spec.startsWith('.') ? normalize(join(dirname(file), spec)) : spec.replace(/^\//, '');

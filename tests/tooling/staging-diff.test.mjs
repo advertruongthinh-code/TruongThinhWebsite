@@ -8,6 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { PUBLIC_ORIGIN } from "../../scripts/site/lib-pure.mjs";
+import { withHudTag } from "../../scripts/site/staging-hud.mjs";
 import { findBash } from "./find-bash.mjs";
 import { gitRepo } from "./git-fixture.mjs";
 
@@ -122,4 +123,8 @@ test("the deploy step stops a production build that contains a staging HUD file"
     assert.deepEqual(deploy("staging"), { status: 0, deployed: true }, file);
     rmSync(join(dir, ".site-output", file));
   }
+  // The loader tag alone, without the files.
+  put(".site-output/en/index.html", withHudTag("<head></head>"));
+  assert.deepEqual(deploy("production"), { status: 1, deployed: false }, "loader tag");
+  assert.deepEqual(deploy("staging"), { status: 0, deployed: true }, "loader tag");
 });

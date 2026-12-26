@@ -14,7 +14,7 @@ ghi attribution; quyền nhãn hiệu của từng mạng xã hội vẫn thuộ
 
 ## Lucide
 
-Icon của CMS (`src/admin/ui/icons.ts`) dùng đường nét của [Lucide](https://github.com/lucide-icons/lucide) 1.96.0, chép vào
+Icon của CMS (`src/admin/ui/icons.ts`) và hai icon của HUD staging (`src/staging-hud/main.ts`) dùng đường nét của [Lucide](https://github.com/lucide-icons/lucide) 1.96.0, chép vào
 mã nguồn và gộp mỗi icon thành một chuỗi path. Lucide theo [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE):
 
 > Copyright (c) 2026 Lucide Icons and Contributors
