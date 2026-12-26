@@ -13,12 +13,13 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 - Xuất bản: `build-status`, `rebuild`, `rollback` (owner), `resume-publish` (owner), `snapshot` (service, phân trang).
 - Tài khoản và phiên: `whoami`, `account-list`, `account-add`, `account-update`, `account-delete` (đều owner), `account-signout` (`anyPlace`), `claim` và `presence` (`client`, `anyPlace`), `prefs-set`, `draft-put`, `draft-list`, `draft-delete`. `presence` nhận thêm `watch` (các bản ghi trang đang mở) và trả `editing` (người khác đang sửa, chỉ tên trước @) cùng `versions` ([cms-presence.md](../../../docs/designs/cms/cms-presence.md) R1).
 - Nhật ký: `audit-log`.
-- Export dùng lại: `account-add.mjs:EMAIL`, `ROLES`; `build-status.mjs:readDeployments`, `isStagingBehind`; `draft-put.mjs:draftTarget`; `reorder.mjs:REORDER_TYPES`; `save.mjs:writeStatements`, `prepare`; `snapshot.mjs:PAGE_SIZE`, `LIVE_DATA_SQL`.
+- Export dùng lại: `account-add.mjs:EMAIL`, `ROLES`; `build-status.mjs:readDeployments`, `isStagingBehind`; `draft-put.mjs:draftTarget`; `draft-delete.mjs:dropDraft`; `reorder.mjs:REORDER_TYPES`; `save.mjs:writeStatements`, `prepare`; `snapshot.mjs:PAGE_SIZE`, `LIVE_DATA_SQL`.
 
 ## Invariants
 
 - Lệnh không tự kiểm danh tính, Origin, giới hạn tần suất hay "một nơi soạn một tài khoản": router làm trước khi gọi `run`. Lệnh chỉ làm nghiệp vụ và ném `HttpError` để trả lỗi.
 - Ghi bản ghi là một batch D1 có điều kiện: các câu lệnh sau `UPDATE` đầu gắn `records.mjs:guard` nên chỉ ghi khi `UPDATE` đó đã ghi (xem `save.mjs:writeStatements`).
+- `save` và `draft-delete` có `draft` `{ rev, puts }` thì chỉ xóa đúng nháp mà trang biết; lệnh tới muộn không xóa nháp mới hơn.
 - Lệnh ghi bản ghi không gửi dispatch dựng site: chỉ đặt `build_wanted` (`dispatch.mjs:wantBuildStatement`), Cron gửi workflow `ci.yml`. Ngoại lệ là dựng tay (`rebuild`, `resume-publish`); `rollback` gửi `rollback.yml`. Việc tạo variant ảnh/video (`dispatchVariants`, workflow `cms-variants.yml`) do `save`, `create`, `update-media`, `upload-media`, `retry-variant` gửi qua `ctx.waitUntil`.
 - Lệnh `snapshot` đọc JSON dạng chuỗi và ghép lại, không parse, để nằm trong giới hạn CPU của Workers Free; `context` làm tương tự.
 - Thứ tự ghi tài khoản: `account-add`, `account-delete` và mở lại khóa trong `account-update` ghi Access policy trước, D1 sau; khóa trong `account-update` và `account-signout` ghi D1 trước rồi mới gọi Access (lỗi Access hoặc revoke được báo bằng `accessSynced: false` hoặc 502, xem đầu từng file).

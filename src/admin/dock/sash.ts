@@ -46,8 +46,8 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
   const red = layer("dock-red");
   const pill = layer("dock-pill", "Ẩn");
   box.append(red, pill);
-  const idle = () => {};
-  let stop = idle; // ends the drag under way, at once
+  const idle = () => false;
+  let stop = idle; // ends the drag under way, at once; true: it had let go and was on its way back, so its new size is a change of the user
 
   const groupsIn = (view: Element) => dock.groups.filter((group) => view.contains(group.element));
   const sizeOf = (view: HTMLElement, wide: boolean) => (wide ? view.offsetWidth : view.offsetHeight);
@@ -188,7 +188,10 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
       };
       step();
     };
-    stop = () => finish(rest);
+    stop = () => {
+      finish(rest);
+      return rest !== 0;
+    };
     window.addEventListener("pointermove", (event) => { if (settling && !replayed.has(event)) event.stopImmediatePropagation(); }, { capture: true, signal: live });
     window.addEventListener("pointermove", paint, { signal: live }); // after `document`, where Dockview moves the sash
     window.addEventListener("pointerup", release, { capture: true, signal: live });

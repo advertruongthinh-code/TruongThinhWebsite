@@ -84,6 +84,7 @@
 .dock-tab__end > button:hover { background: linear-gradient(var(--selected), var(--selected)) var(--paper); }
 .dv-tab:is(:hover, :focus-visible) .dock-tab__end > button { opacity: 1; }
 .dock-tab[data-unsaved] .dock-tab__end::before { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.dock-tab[data-unsaved]:not([data-unsaved="synced"]) .dock-tab__end::before { border: 1.5px solid var(--accent); background: none; } /* a ring: not on the server yet */
 .dv-tab:is(:hover, :focus-visible) .dock-tab[data-unsaved] .dock-tab__end::before { display: none; }
 .dockview-theme-tt .dv-right-actions-container { align-items: center; }
 
@@ -96,22 +97,35 @@
 .dock-edge-title { margin: 0; overflow: hidden; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
 
 .dock-strip { display: flex; flex: none; background: var(--card); }
-.dock-strip button { flex: none; border: 0; border-radius: var(--radius); background: none; color: var(--ink); transition: background-color 120ms ease-out; }
-.dock-strip button:hover { background: var(--hover); }
-.dock-strip button:is(:active, [aria-selected="true"]) { background: var(--selected); }
-.dock-strip button:focus-visible { outline-offset: -2px; }
+/* The buttons of the strip itself, not the rows of a card. */
+.dock-strip > div > button { flex: none; border: 0; border-radius: var(--radius); background: none; color: var(--ink); transition: background-color 120ms ease-out; }
+.dock-strip > div > button:hover { background: var(--hover); }
+.dock-strip > div > button:is(:active, [aria-selected="true"]) { background: var(--selected); }
+.dock-strip > div > button:focus-visible { outline-offset: -2px; }
 .dock-strip > [role="tablist"] { display: flex; gap: 2px; }
 .dock-strip:is(.dock-strip--left, .dock-strip--right) { flex-direction: column; align-items: center; gap: 14px; width: 52px; padding: 4px 0 8px; overflow: hidden auto; scrollbar-width: none; }
 .dock-strip:is(.dock-strip--left, .dock-strip--right) > [role="tablist"] { flex-direction: column; }
-.dock-strip:is(.dock-strip--left, .dock-strip--right) button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+.dock-strip:is(.dock-strip--left, .dock-strip--right) > div > button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
 .dock-strip--left { border-right: 1px solid var(--line-soft); }
 .dock-strip--right { border-left: 1px solid var(--line-soft); }
 .dock-foot { display: grid; gap: 2px; margin-top: auto; }
 .dock-bottom { position: relative; flex: none; }
 .dock[data-bottom="strip"] .dock-bottom { height: 28px; }
 .dock-strip--bottom { align-items: center; height: 28px; padding: 0 6px; overflow: auto hidden; scrollbar-width: none; border-top: 1px solid var(--line); }
-.dock-strip--bottom button { height: 24px; padding: 0 8px; font: var(--type-body); white-space: nowrap; }
-.dock-strip--bottom > [role="tablist"] + [role="tablist"]::before { content: ""; align-self: center; width: 1px; height: 16px; margin: 0 6px; background: var(--line-soft); }
+.dock-strip--bottom > div > button { height: 24px; padding: 0 8px; font: var(--type-body); white-space: nowrap; }
+.dock-strip--bottom > [role="tablist"] ~ [role="tablist"]::before { content: ""; align-self: center; width: 1px; height: 16px; margin: 0 6px; background: var(--line-soft); }
+
+/* The card of a strip icon (cms-layout R5): the floating layer of a menu, with a head. */
+.dock-peek { width: 320px; }
+.dock-peek > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); height: var(--control); padding: 0 10px; }
+.dock-peek h2, .dock-peek li > button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-peek h2 { margin: 0; font: var(--type-title); }
+.dock-peek p { margin: 0; padding: var(--space-2) 10px; color: var(--muted); }
+.dock-peek ul { margin: 0; padding: 0; list-style: none; }
+.dock-peek li > button { display: block; width: 100%; height: var(--control); padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--ink); text-align: left; transition: background-color 120ms ease-out; }
+.dock-peek li > button:hover { background: var(--hover); }
+.dock-peek li > button:is(:active, [aria-current]) { background: var(--selected); }
+.dock-peek li > button:focus-visible { outline-offset: -2px; }
 
 .dock-zone { position: absolute; z-index: 100; padding: 0; border: 0; background: none; touch-action: none; }
 .dock-zone--left { inset: 0 auto 0 0; width: 12px; cursor: col-resize; }

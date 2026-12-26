@@ -1,13 +1,13 @@
-// The signed-in account in this page (docs/designs/cms/cms-account.md R1 to R4): the editing place of session.ts and the settings of
-// prefs.ts on the real browser, and the ways to sign out.
+// The signed-in account in this page (docs/designs/cms/cms-account.md R1 to R5): the editing place of session.ts, the settings of
+// prefs.ts and the drafts of draft-sync.ts on the real browser, and the ways to sign out.
 import { call, MESSAGES, SESSION_EVENT, setClient } from "../api.js";
-import { listDrafts, session } from "../drafts.js";
+import { drafts, loadDrafts, session } from "../drafts.js";
 import { state } from "../state.js";
 import { createPrefs, type Layout } from "./prefs.ts";
 import { createPlace } from "./session.ts";
 import { store, toast } from "./store.ts";
 
-const FLUSH_MS = 10_000; // the longest that Đăng xuất waits for the last save (R1)
+const FLUSH_MS = 10_000; // the longest that Đăng xuất waits for the last saves (R1)
 
 export const prefs = createPrefs({
   send: (body, keepalive) => call("prefs-set", { body, quiet: true, keepalive }),
@@ -16,10 +16,20 @@ export const prefs = createPrefs({
 /** Replaces the named layouts on the server; false: it did not take them. The person asked for it, so a lost session shows its gate. */
 export const saveLayouts = async (layouts: Layout[]) => !(await call("prefs-set", { body: { layouts } })).error;
 
-/** Every gate goes up through here: behind it this page no longer saves its layout. */
-function showGate(gate: string) {
+/** The place is gone or given up: another page may already save the layout and the drafts. */
+function stop() {
   prefs.stop();
+  drafts.stop();
+}
+/** Every gate goes up through here: behind it this page saves nothing by itself. */
+function showGate(gate: string) {
+  stop();
   store.set({ gate });
+}
+/** The page may be going away. */
+function flush() {
+  void prefs.flush(true);
+  void drafts.flush();
 }
 
 export const place = createPlace({
@@ -31,7 +41,7 @@ export const place = createPlace({
   origin: location.origin,
   gate: showGate,
   go: (url) => {
-    prefs.stop();
+    stop();
     location.assign(url);
   },
   reload: () => location.reload(),
@@ -46,31 +56,40 @@ export async function startAccount() {
     else showGate(MESSAGES.session);
   });
   window.addEventListener("focus", place.presence);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) void prefs.flush(true); });
-  window.addEventListener("pagehide", () => void prefs.flush(true));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  window.addEventListener("pagehide", flush);
   window.addEventListener("pagehide", place.clear, { once: true }); // once: a page that Back brings back must not clear what a new sign-in wrote
   // Back after Đăng xuất brings the page back from memory with everything on it: ask the server who this is again.
   window.addEventListener("pageshow", ({ persisted }) => { if (persisted) location.reload(); });
   const user = await place.start();
   if (!user) return;
   prefs.start(user.prefs);
+  drafts.start(user.accountKey);
+  void loadDrafts();
+  window.addEventListener("online", () => {
+    void drafts.flush();
+    void loadDrafts();
+  });
   Object.assign(state, { user });
   store.set({ user });
 }
 
-const saved = () => Promise.race([prefs.flush(), new Promise((resolve) => setTimeout(resolve, FLUSH_MS))]);
+const waited = () => Promise.race([
+  Promise.all([prefs.flush(), Promise.resolve(session.settled()).then(drafts.flush)]),
+  new Promise((resolve) => setTimeout(resolve, FLUSH_MS)),
+]);
 
-/** The Đăng xuất button, once the last layout is on the server: asks first while a draft would go with it. An edit under way to the server or refused by a full storage counts as one. */
+/** The Đăng xuất button, once the layout and the drafts are on the server: asks first while a draft is not, or a save is still out. */
 export async function signOut() {
-  await saved(); // before the count: the page can still be edited meanwhile
-  const drafts = Math.max(listDrafts(localStorage).length, session.state.changes > 0 || session.saving() ? 1 : 0);
-  if (drafts) store.set({ losing: drafts });
+  await waited(); // before the count: the page can still be edited meanwhile
+  const losing = Math.max(drafts.unsynced(), session.saving() ? 1 : 0);
+  if (losing) store.set({ losing });
   else place.leave(false);
 }
 
-/** "Đăng xuất khỏi mọi máy" (R2). The drafts of this machine stay; the question before it says so. */
+/** "Đăng xuất khỏi mọi máy" (R2). A draft that is not on the server stays on this machine; the question before it says so. */
 export async function signOutEverywhere(email: string) {
-  await saved();
+  await waited();
   const { error } = await call("account-signout", { body: { email } });
   if (error) toast("Chưa đăng xuất được các máy. Thử lại sau.");
   else place.leave(true);

@@ -35,13 +35,16 @@
     if (!window.parent.document.dispatchEvent(new window.parent.KeyboardEvent("keydown", event))) event.preventDefault();
   });
 
-  // Selected block: outline it, and scroll it to the middle when the editor asks.
+  // Selected block: outline it, and scroll it to the middle when the editor asks. Only this page scrolls: scrollIntoView goes on into the
+  // editor around the frame, whose clipped boxes it moves too (the dock lost its tab row that way).
   window.TTOverlay = {
     select(index, { scroll = false } = {}) {
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
       const node = index === null ? null : document.querySelector(`[data-block-index="${index}"]`);
       mark(node, "tt-selected", true);
-      if (node && scroll) node.scrollIntoView({ block: "center" });
+      if (!node || !scroll) return;
+      const { top, height } = node.getBoundingClientRect();
+      window.scrollBy(0, top + (height - window.innerHeight) / 2);
     },
   };
 

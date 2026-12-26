@@ -2,17 +2,17 @@
 
 ## Overview
 
-Các panel dock của editor: Nội dung và Kiểm tra hiển thị (React), Nháp và Bài (khung xem trước; JavaScript thuần). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
+Các panel dock của editor: Nội dung, Nháp và Kiểm tra hiển thị (React), Bài (khung xem trước; JavaScript thuần). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
 
 ## Interface
 
-- `Content.tsx:Content({ open })`: danh sách bản ghi theo nhóm, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove(target)` trả hàm dời dòng đang focus cho bảng phím (`../app/keymap.ts`).
+- `Content.tsx:Content({ open })`: danh sách bản ghi theo nhóm, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove(target)` trả hàm dời dòng đang focus cho bảng phím (`../app/keymap.ts`); `useContentRows()`: các dòng đang hiện, theo thứ tự của panel, cho thẻ nổi của dải. Sự kiện `create` trên `../state.js` mở hộp thoại tạo bài News.
 - `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`).
 - `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`).
 - `content-records.ts`: bảng nhóm và bộ lọc, `nameOf(type, item)` (tên hiển thị), `stagingUrl`, dữ liệu bản ghi mới; không cần DOM.
-- `drafts.js:mountDrafts(root, { open })`: panel Nháp, liệt kê bản nháp trên máy này, có "Mở" và "Bỏ nháp".
+- `Drafts.tsx:Drafts({ open })`: panel Nháp, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ nháp".
 - `preview.js:mountPreview(root)`: panel Bài, vẽ trang đang mở trong iframe, HTML do `src/cms/preview-data.ts` dựng. Tab bị đóng thì iframe bỏ `src`; mở lại thì dựng lại, tải đúng một lần.
-- `Checks.tsx:Checks({ reveal })`: panel Kiểm tra hiển thị (React), chỗ còn thiếu của bài đang mở; bấm một mục thì chọn khối hoặc tới đúng ô. Dữ liệu ở `props/page.ts`.
+- `Checks.tsx:Checks({ reveal })`: panel Kiểm tra hiển thị (React), chỗ còn thiếu của bài đang mở; bấm một mục thì chọn khối hoặc tới đúng ô. `useCheckRows(reveal)`: cùng danh sách đó cho thẻ nổi của dải. Dữ liệu ở `props/page.ts`.
 - `settings/Settings.tsx:Settings({ user, onTheme })`: panel Cài đặt, phần Cá nhân (email, vai trò, giao diện, bố cục có tên ở `settings/Layouts.tsx`, "Đăng xuất khỏi mọi máy") và phần Tài khoản cho owner ([../ops](../ops/README.md)); theo [cms-account.md](../../../docs/designs/cms/cms-account.md) R4.
 - Thư mục con: [./props/README.md](./props/README.md) - panel Thuộc tính của bài News và dự án.
 
@@ -26,7 +26,7 @@ Các panel dock của editor: Nội dung và Kiểm tra hiển thị (React), Nh
 
 ## Side Effects
 
-- Gọi admin API (`/api/admin/<lệnh>`); `drafts.js` đọc `localStorage` qua phiên nháp.
+- Gọi admin API (`/api/admin/<lệnh>`); `Drafts.tsx` bỏ nháp trên máy và trên server qua `../app/record.ts:discardDraft`.
 
 ## Verification
 

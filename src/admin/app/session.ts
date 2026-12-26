@@ -1,7 +1,7 @@
 // This page as the account's one editing place (docs/designs/cms/cms-account.md R1 to R3): its id, the claim, the presence call and the
 // way out. Storage, channel and navigation come in, so tests run it with fakes.
-import { DRAFT_PREFIX, type DraftStorage } from "../../cms/draft-session.ts";
 import { MESSAGES } from "../api.js";
+import { accountPrefix, DRAFT_PREFIX, type DraftStorage } from "./draft-sync.ts";
 import type { User } from "./store.ts";
 
 /** The two sentences of the gate that come with "Dùng ở đây" (Gate.tsx). */
@@ -37,6 +37,7 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
   let id = "";
   let open = false; // the dock is on screen: this page holds the place, or has just lost it
   let left: boolean | undefined; // set once this page signs out: whether the drafts stay
+  let own: string | null = null; // the keys of this account's drafts, once it is known
   let beat: ReturnType<typeof setInterval> | undefined;
   let bye: ReturnType<typeof setTimeout> | undefined;
 
@@ -92,7 +93,7 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
     if (data.active?.mine === false) moved();
   }
 
-  /** Signs this browser out (R1). Drafts are only on this machine until G4c, so they stay unless the person let them go. */
+  /** Signs this browser out (R1). The account's drafts stay unless the server has them all or the person let the rest go. */
   function leave(keepDrafts: boolean) {
     stop();
     left = keepDrafts;
@@ -100,12 +101,12 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
     go(`/cdn-cgi/access/logout?${new URLSearchParams({ returnTo: origin })}`);
   }
 
-  /** What leave() lets go, once more when the page goes away: a save answered in between writes a draft again. */
+  /** What leave() lets go, once more when the page goes away. Drafts of another account, or from before drafts had one, always stay. */
   function clear() {
     if (left === undefined) return;
     for (const storage of [local, tab]) {
       const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)!);
-      for (const key of keys) if (key.startsWith(PREFIX) && !(left && key.startsWith(DRAFT_PREFIX))) storage.removeItem(key);
+      for (const key of keys) if (key.startsWith(PREFIX) && (!key.startsWith(DRAFT_PREFIX) || (!left && own !== null && key.startsWith(own)))) storage.removeItem(key);
     }
   }
 
@@ -122,6 +123,7 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
       else if (!data.active.mine && !data.active.free) gate(ASK);
       else if (await claim()) {
         open = true;
+        own = accountPrefix(data.accountKey);
         beat = setInterval(presence, PRESENCE_MS);
         return data;
       }
