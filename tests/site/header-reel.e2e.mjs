@@ -116,3 +116,51 @@ test("site-shell R2: the navbar background never drops out and returns while the
     await browser.close();
   }
 });
+
+// Owner 2026-12-26: scrolling to the top, the navbar grew late (over a hero picture it waited for the last 4px); on PC pages with a white top no line
+// may run across when it changes size; and a navbar that was away comes back large, without motion.
+test("site-shell R2, R3: the PC navbar opens in time and only sweeps over a hero picture", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { page } = await openPage(browser, { width: 1440, height: 900 }, MOTION);
+    const health = watchHealth(page);
+    const open = async (path, mouseY) => {
+      await page.goto(`${BASE_URL}${path}`, { waitUntil: "load" });
+      await page.waitForFunction(() => document.documentElement.classList.contains("has-scroll-smooth")
+        && !document.documentElement.classList.contains("route-enter"), null, { timeout: 20000 });
+      await page.mouse.move(700, mouseY);
+    };
+    // The logo's height and the sweep layers, read in the task that scrolls.
+    const at = (y) => page.evaluate((target) => {
+      /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(target);
+      return { reels: document.querySelectorAll(".header-reel").length, logo: document.querySelector("#header-logo").getBoundingClientRect().height };
+    }, y);
+
+    await open("/", 600);
+    for (const [y, collapsed] of /** @type {[number, boolean][]} */ ([[30, true], [400, true], [120, true], [90, false], [50, false], [60, true], [70, true], [50, false], [0, false]])) {
+      await at(y);
+      await settled(page, collapsed).catch(() => assert.fail(`/ at ${y}px: the navbar should be ${collapsed ? "small" : "large"}`));
+    }
+    const large = (await at(0)).logo;
+    await at(3000);
+    await page.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1);
+    assert.deepEqual(await at(0), { reels: 0, logo: large }, "/: a navbar that was away comes back large");
+
+    // The mouse near the top keeps the navbar on screen, so its change shows.
+    await open("/news/", 200);
+    assert.equal((await at(400)).reels, 0, "/news/: no sweep while the navbar shrinks");
+    await page.waitForFunction((full) => document.querySelector("#header-logo").getBoundingClientRect().height < full - 5, large);
+    const opening = await at(0);
+    assert.equal(opening.reels, 0, "/news/: no sweep while the navbar grows");
+    assert.ok(opening.logo < large - 5, "/news/: a navbar on screen grows from its small size");
+    await page.waitForFunction((full) => document.querySelector("#header-logo").getBoundingClientRect().height === full, large);
+
+    await page.mouse.move(700, 600);
+    await at(400);
+    await page.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1);
+    assert.deepEqual(await at(50), { reels: 0, logo: large }, "/news/: a navbar that was away comes back large");
+    await assertHealthy(page, health);
+  } finally {
+    await browser.close();
+  }
+});
