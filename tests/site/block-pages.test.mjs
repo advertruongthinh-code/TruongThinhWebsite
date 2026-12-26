@@ -104,7 +104,7 @@ test("home News strip: every post of the home set, newest first, each with group
   assert.equal((html.match(/class="home-news__item"/g) ?? []).length, set.length);
   assert.equal((html.match(/class="home-news__group"/g) ?? []).length, set.length);
   assert.equal((html.match(/class="home-news__more"/g) ?? []).length, set.length);
-  const newest = newestFirst(news).slice(0, 3).map(({ slugVi }) => slugVi);
+  const newest = set.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
   // Dealt newest first into 3 cells; the first post of each cell shows, the rest wait idle and out of reach (news R4).
   const cells = html.split('<div class="home-news__cell">').slice(1)
     .map((cell) => [...cell.matchAll(/class="home-news__item" href="\/news\/([^/]+)\/"[^>]*?( data-idle inert)?>/g)].map(([, slug, idle]) => [slug, Boolean(idle)]));
