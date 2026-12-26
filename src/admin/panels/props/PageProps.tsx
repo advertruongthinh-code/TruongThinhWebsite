@@ -7,7 +7,8 @@ import { Field, type FieldProps } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { LayoutTab } from "./LayoutTab.tsx";
 import { MediaTab, nameOfImage, thumbOf } from "./MediaTab.tsx";
-import { edit, inputOf, isPage, session, setView, useView, valueAt, type Page } from "./page.ts";
+import { CardProps } from "./CardProps.tsx";
+import { edit, inputOf, isCard, isPage, session, setView, useView, valueAt, type Card, type Page } from "./page.ts";
 
 const TABS = [
   { id: "info", label: "Thông tin", Body: InfoTab },
@@ -20,6 +21,7 @@ const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "secti
 export function PageProps() {
   const view = useView();
   if (!view.record) return null;
+  if (isCard(view)) return <CardProps key={view.record.id} card={view as unknown as Card} />;
   if (!isPage(view)) return <div className="empty"><p className="empty__title">Thuộc tính</p><p>Các trường của loại này có ở bản sau.</p></div>;
   const { label, Body } = TABS.find(({ id }) => id === view.tab)!;
   return (

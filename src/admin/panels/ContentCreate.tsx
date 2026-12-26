@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ID } from "../../cms/contract.ts";
-import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
 import { NEWS_GROUPS } from "../../../scripts/site/blocks.mjs";
 import { call, MESSAGES } from "../api.js";
 import { slugOf } from "../slug.mjs";
 import { Button } from "../ui/Button.tsx";
 import { Field } from "../ui/Field.tsx";
+import { ProductOptions } from "./props/CardProps.tsx";
 import { CREATE_TITLE, newRecord, projectTypes, SECTORS, type Creatable } from "./content-records.ts";
 
 const RULE = "chỉ gồm chữ thường không dấu, số và gạch ngang, tối đa 80 ký tự.";
@@ -56,11 +56,7 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Creatable; on
         </>}
         {!page && (
           <Select label="Sản phẩm chính" name="product">
-            {ADVERTISING_CLUSTERS.map((cluster) => (
-              <optgroup key={cluster.id} label={cluster.labelVi}>
-                {ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id).map((product) => <option key={product.id} value={product.id}>{product.labelVi}</option>)}
-              </optgroup>
-            ))}
+            <ProductOptions />
           </Select>
         )}
         <Field alert label="Định danh" help="Tự sinh từ tên, không đổi được sau khi tạo." autoComplete="off" spellCheck={false} value={id} onInput={setOwnId}

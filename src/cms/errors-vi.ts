@@ -17,7 +17,13 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
     const [, media, where] = /media (\S+) is already used by (.+?) \(/.exec(error.message) ?? [];
     return media ? `Ảnh ${media} đã dùng ở ${where}. Mỗi ảnh chỉ đặt ở một trang.` : "Ảnh này đã dùng ở bài khác.";
   },
-  "alt-dup": () => "Hai media trong card có mô tả (alt) giống nhau.",
+  "alt-dup": (error) => {
+    const [, first, second] = /media (\S+) and (\S+) share alt/.exec(error.message) ?? [];
+    return `Hai media trùng mô tả ảnh${first ? `: ${first} và ${second}` : ""}.`;
+  },
+  "card-product": () => "Chưa chọn sản phẩm chính.",
+  "pool-dup": (error) => `Có media đã dùng ở card ${/by card (\S+)/.exec(error.message)?.[1] ?? "khác"}.`,
+  "pool-min": () => "Cụm sản phẩm này sẽ thiếu một kiểu khung (đứng, vuông, ngang hoặc rất dài). Giữ khung cũ, hoặc thêm card khác có khung đó trước.",
   "link-target": () => "Một link trong chữ trỏ tới trang không có.",
   "card-min": () => "Card công trình cần ít nhất 2 media.",
   "card-foreign": () => "Media của card phải nằm trong media của bài.",
@@ -43,9 +49,16 @@ const BY_TEXT: [RegExp, string][] = [
   [/type phải là/, "Loại công trình không thuộc mảng này."],
   [/contact-quick \(CTA\) must be the last block/, "Khối liên hệ phải nằm cuối."],
   [/needs at least one block/, "Bài chưa có khối nào."],
+  [/a card needs tagIds/, "Chưa chọn tag."],
+  [/non-empty mediaItems list|media requires positive integer/, "Card chưa có media."],
+  [/coverMediaId must name/, "Chưa chọn ảnh bìa."],
+  [/ratio must match the card/, "Các media chưa cùng khung card. Bấm lại một khung để đưa mọi media về khung đó."],
+  [/requires altVi and altEn/, "Media thiếu mô tả (alt)."],
   [/mark/i, "Dấu định dạng trong chữ chưa đúng."],
 ];
 const FIELDS = /(?:\.|: |missing )(title|description|cover|slugVi|slugEn|published|group|sector|type|seoTitle)\b/;
+// Fields of a card that are no single text: the part of the panel to go to.
+const CARD_FIELDS: [RegExp, string][] = [[/main product/, "productIds"], [/tagIds/, "tagIds"], [/ratio must match the card| missing \S+ ratio$/, "frame"], [/mediaItems|coverMediaId|share alt|media requires|requires altVi|used by card/, "mediaItems"]];
 
 // Chip of an empty field: language from the message, place from the field path (top-level field, or block, item and field).
 const PLACES: Record<string, string> = { title: "Tên", description: "Mô tả", seoTitle: "Tiêu đề SEO" };
@@ -74,7 +87,7 @@ function chipOf(message: string) {
 export function explain(error: RecordError): { text: string; block: number | null; field: string | null; chip: string | null } {
   const message = String(error?.message ?? "");
   const block = /blocks\[(\d+)\]/.exec(message);
-  const field = block ? null : FIELDS.exec(message)?.[1] ?? null;
+  const field = block ? null : FIELDS.exec(message)?.[1] ?? CARD_FIELDS.find(([pattern]) => pattern.test(message))?.[1] ?? null;
   // An error without a code finds no entry and falls through to its text.
   const text = BY_CODE[error?.code as string]?.(error) ?? BY_TEXT.find(([pattern]) => pattern.test(message))?.[1] ?? `Chưa hợp lệ: ${message}`;
   return { text, block: block ? Number(block[1]) : null, field, chip: chipOf(message) };

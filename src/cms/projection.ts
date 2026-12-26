@@ -1,6 +1,6 @@
 // Snapshot projection (cms-plan Q2): repo content files <-> CMS records <-> snapshot <-> content files the build reads.
 // Pure module: callers read and write files; fileFacts carries each media file's { hash, bytes } computed by the seed.
-import { HERO_PAGES, OPEN_TYPES, SINGLETON_TYPES, SVG } from "./contract.ts";
+import { deriveCard, HERO_PAGES, OPEN_TYPES, SINGLETON_TYPES, SVG } from "./contract.ts";
 import type { CardData, ContactData, HeroSlideData, LogoData, Media, MenuData, NewsData, PageCopyData, ProjectData, RecordData, RecordDataMap, RecordType, Redirect, Snapshot, StoredRecord } from "./contract.ts";
 import { mediaRefs } from "./media-ref.ts";
 import type { MediaRef } from "./media-ref.ts";
@@ -111,7 +111,8 @@ export function snapshotToFiles(snapshot: Partial<Snapshot>, { mediaOrigin = "" 
     else if (type === "advertising-card") {
       // sourceOrder follows records.position within each category, from 0 (cms-plan part 2 K6).
       const next = new Map<string | undefined, number>();
-      files[FILES[type]] = (rows as CardData[]).map((card) => {
+      files[FILES[type]] = (rows as CardData[]).map((row) => {
+        const card = deriveCard(row);
         const sourceOrder = next.get(card.category) ?? 0;
         next.set(card.category, sourceOrder + 1);
         return { ...card, sourceOrder };

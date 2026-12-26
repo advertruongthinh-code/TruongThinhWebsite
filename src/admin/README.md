@@ -11,7 +11,7 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 - `api.js:call(command, { query, body, upload, quiet, keepalive })`: gọi `/api/admin/<lệnh>`, không bao giờ throw, trả `{ status, error, data }`; `quiet`: lỗi phiên của lệnh đó không báo `SESSION_EVENT`; `keepalive`: gửi xong cả khi trang đã đóng; `setClient(id)`: id gửi trong header `X-CMS-Client` của mọi lệnh. `SESSION_EVENT` báo trang không còn dùng được, `detail` là `session` (phiên Access hết hạn), `signed-out` (bị đá phiên) hoặc `moved` (CMS mở ở nơi khác); `MESSAGES`: câu cho người dùng.
 - `state.js:state`, `setOpen`, `lastOpen`, `selectBlock`: trạng thái chung (người dùng, bản ghi đang mở, block chọn).
 - `drafts.js:session`: phiên nháp duy nhất của editor (logic ở `src/cms/draft-session.ts`); `drafts`: nháp của tài khoản trên máy và trên server (`app/draft-sync.ts`); `loadDrafts`: đọc lại danh sách từ server.
-- `site-context.js:loadContext`, `refreshContext`, `loadFrame`, `loadStandardPage`, `loadHeroOrder`, `loadHeadInline`, `loadRepoFiles`, `validationContext`: dữ liệu preview và kiểm tra, có cache.
+- `site-context.js:loadContext`, `refreshContext`, `loadFrame`, `loadStandardPage`, `loadHeroOrder`, `loadAdvertising`, `loadHeadInline`, `loadRepoFiles`, `validationContext`: dữ liệu preview và kiểm tra, có cache.
 - `dom.js:h`, `time`, `shortTime`: dựng DOM, ghi ngày giờ đủ, và ghi ngắn cho một dòng (giờ của hôm nay, ngày của ngày khác).
 - `theme.mjs:initTheme`, `normalizePref`, `resolveTheme`, `THEME_KEY`, `PREFS`: giao diện sáng, tối, theo hệ thống.
 - `slug.mjs:slugOf`: sinh id và slug VI từ tên.
