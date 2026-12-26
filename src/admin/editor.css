@@ -156,7 +156,7 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 
 /* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
 @media (forced-colors: active) {
-  :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .layout.is-current, .props__tabs [aria-selected="true"], .dock-strip [aria-selected="true"],
+  :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .dock-peek [aria-current], .layout.is-current, .props__tabs [aria-selected="true"], .dock-strip [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
   :is(.row[aria-current="true"], .layout.is-current) :is(.row__meta, .ui-badge, small) { background: none; color: inherit; }
 }

@@ -11,7 +11,7 @@ function setup(open = {}) {
   const ran = [];
   const closable = (name) => ({ isOpen: () => Boolean(open[name]), close: () => { open[name] = false; ran.push(`close ${name}`); } });
   const table = keymap({
-    dialogOpen: () => Boolean(open.dialog), maximized: closable("maximized"),
+    dialogOpen: () => Boolean(open.dialog), peek: closable("peek"), maximized: closable("maximized"),
     save: () => ran.push("save"), undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
     maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), openSettings: () => ran.push("settings"),
     rowMove: (target) => (target === "row" ? (step) => ran.push(`move ${step}`) : undefined),
@@ -42,6 +42,13 @@ test("Esc closes one thing at a time: dialog, maximized group", () => {
   const last = press("Escape");
   handleKey(table, last);
   assert.equal(last.prevented, false, "nothing open: Esc stays with the browser");
+});
+
+test("Esc closes the card of a strip icon before the maximized group, also from a field", () => {
+  const { ran, table } = setup({ peek: true, maximized: true });
+  handleKey(table, press("Escape", { target: { matches: () => true } }));
+  handleKey(table, press("Escape"));
+  assert.deepEqual(ran, ["close peek", "close maximized"]);
 });
 
 test("undo, layout and pin keys, with Ctrl or Cmd and any letter case", () => {

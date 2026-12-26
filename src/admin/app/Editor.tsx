@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { session } from "../drafts.js";
+import { listDrafts, session } from "../drafts.js";
 import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
-import { Checks } from "../panels/Checks.tsx";
-import { Content, rowMove } from "../panels/Content.tsx";
+import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
+import { Checks, useCheckRows } from "../panels/Checks.tsx";
+import { Content, rowMove, useContentRows } from "../panels/Content.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
 import { lastOpen, state } from "../state.js";
@@ -23,6 +24,13 @@ import { TopBar } from "./TopBar.tsx";
 
 // A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
 const open = (type: string, id: string) => void openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
+
+// What the strips show of a folded panel (cms-layout R5). Nhật ký and Thùng rác join with their content.
+const PEEKS: Peeks = {
+  content: useContentRows,
+  checks: () => useCheckRows(focusPanel),
+  drafts: () => ({ rows: listDrafts(localStorage).map(({ type, id, name }) => ({ text: name, run: () => open(type, id) })), empty: "Chưa có nháp" }),
+};
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
@@ -45,6 +53,7 @@ export function Editor() {
       }),
       listenKeys(keymap({
         dialogOpen: () => document.querySelector("dialog[open]") !== null,
+        peek: peekCard,
         maximized,
         maximize: () => maximize(),
         switchEdge,
@@ -84,7 +93,7 @@ export function Editor() {
   return (
     <>
       <TopBar onTheme={setTheme} />
-      <Dock ref={root} hidden={gate !== ""} />
+      <Dock ref={root} hidden={gate !== ""} peeks={PEEKS} />
       <Tooltips />
       <Gate message={gate} />
       <p className="narrow">CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.</p>

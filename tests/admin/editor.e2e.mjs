@@ -951,6 +951,125 @@ try {
       await press("Control+Alt+z");
       await edgeIs("left", "open", 280);
     },
+    "a window resize while a sash springs back keeps the step": async () => {
+      await sash(page, "left", [150]);
+      await page.evaluate(() => globalThis.addEventListener("mouseup", () => setTimeout(() => globalThis.dispatchEvent(new globalThis.Event("resize")), 50), { once: true }));
+      await page.mouse.up();
+      await page.waitForTimeout(800);
+      await edgeIs("left", "open", 200);
+      await press("Control+Alt+z");
+      await edgeIs("left", "open", 280);
+    },
+    // R5: the card of a strip icon.
+    "the card of a folded panel lists its first rows and moves nothing": async () => {
+      const names = (await page.locator(".content__groups .row__name").allTextContents()).slice(0, 8);
+      await press("Control+b");
+      const width = await inWorkspace(page);
+      const card = page.getByRole("group", { name: "Nội dung", exact: true });
+      await edgeTab(page, "Nội dung").hover();
+      await card.waitFor();
+      assert.deepEqual(await card.getByRole("button").allTextContents(), names);
+      assert.equal(await inWorkspace(page), width);
+      await shot(page, "17-the-noi");
+      await card.getByRole("button").nth(1).hover();
+      await settled(page);
+      assert.equal(await card.count(), 1, "the pointer may go on to the card");
+      await card.getByRole("button").nth(1).click();
+      await nameIs(page, names[1]);
+      await settled(page);
+      assert.equal(await card.count(), 0);
+      await edgeIs("left", "strip");
+    },
+    "a card opens after a rest and closes when the pointer leaves, on Esc and on a press outside": async () => {
+      await press("Control+b");
+      const card = page.locator(".dock-peek");
+      const icon = edgeTab(page, "Nội dung");
+      const away = () => page.mouse.move(700, 450);
+      await icon.hover();
+      await away();
+      await page.waitForTimeout(700);
+      assert.equal(await card.count(), 0, "a pointer that only passes opens nothing");
+      await icon.hover();
+      await card.waitFor();
+      await away();
+      await card.waitFor({ state: "detached" });
+      await icon.hover();
+      await card.waitFor();
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(700);
+      assert.equal(await card.count(), 0, "and it stays closed under the resting pointer");
+      await away();
+      // A panel without rows keeps its tooltip.
+      await edgeTab(page, "Nhật ký").hover();
+      await page.getByRole("tooltip").getByText("Nhật ký").waitFor();
+      assert.equal(await card.count(), 0);
+      await away();
+      await edgeTab(page, "Media chọn nhanh").focus();
+      await page.keyboard.press("ArrowUp");
+      await card.waitFor();
+      await page.locator(".topbar__brand").click();
+      await card.waitFor({ state: "detached" });
+    },
+    "a card by keyboard: Tab goes in, Esc gives the focus back": async () => {
+      await page.getByLabel("Tìm theo tên").focus();
+      await press("Control+b");
+      await page.waitForTimeout(400);
+      const card = page.locator(".dock-peek");
+      assert.equal(await card.count(), 0, "the icon that takes the focus of a folding edge shows no card");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowUp");
+      await card.waitFor();
+      await page.keyboard.press("Tab");
+      assert.equal(await card.getByRole("button").first().evaluate((node) => node === globalThis.document.activeElement), true);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(700);
+      assert.deepEqual([await card.count(), await focusAt()], [0, "content"]);
+    },
+    "the cards of the bottom and the right strip do what their panels do": async () => {
+      const row = page.locator('.group[data-group="news"] .row').first();
+      const name = await row.locator(".row__name").textContent();
+      await row.click();
+      await nameIs(page, name);
+      const title = page.locator('[data-field="title"] input').first();
+      await title.fill("");
+      const icon = page.locator('.dock-strip--bottom [data-tab-panel-id="checks"]');
+      await icon.filter({ hasText: /\(\d+\)/ }).waitFor();
+      await press("Control+Alt+b");
+      await icon.hover();
+      const card = page.locator(".dock-peek");
+      await card.waitFor();
+      const [low, strip] = [await card.boundingBox(), await page.locator(".dock-strip--bottom").boundingBox()];
+      assert.ok(low.y + low.height <= strip.y, "the card is above the tab row");
+      await card.getByRole("button", { name: "Còn trống VI: Tên" }).click();
+      await settled(page);
+      assert.equal(await title.evaluate((node) => node === globalThis.document.activeElement), true, "the edge of the missing field opens and the field takes the focus");
+      await press("Control+Alt+b");
+      await edgeTab(page, "Nháp").hover();
+      await card.waitFor();
+      assert.equal(await card.getByRole("button").count(), 1, "the one draft");
+      await edgeIs("right", "strip");
+    },
+    // R13
+    "the empty workspace starts a new post": async () => {
+      await press("Control+b");
+      await tabOf(page, "record:open").focus();
+      await press("Delete");
+      await page.locator(".dock-watermark button", { hasText: "Tạo bài mới" }).click();
+      await page.getByRole("dialog", { name: "Tạo bài News" }).waitFor();
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+      await edgeIs("left", "strip");
+    },
+    // cms-editor R3
+    "a block at the top of the preview does not scroll the dock": async () => {
+      await page.locator('.group[data-group="news"] .row').nth(1).click();
+      await page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
+      const tops = () => page.evaluate(() => [".dock-strip--left", ".preview__frame"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
+      const before = await tops();
+      await page.evaluate(() => globalThis.document.querySelector(".preview__frame").contentDocument.querySelector("[data-block-index]").click());
+      await page.frameLocator(".preview__frame").locator(".tt-selected").waitFor();
+      assert.deepEqual(await tops(), before);
+    },
     // R2
     "the record of the start does not replace the one picked meanwhile": async () => {
       let late;
