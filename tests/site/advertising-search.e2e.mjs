@@ -610,10 +610,10 @@ test("search-bar R4: at the end of the page the heading, bar and link leave the 
         const footer = document.querySelector("footer.site-footer").getBoundingClientRect().top;
         const link = document.querySelector(".detail-cta .legacy-link");
         // The link keeps one gap above the footer, so a copy that fills its half stands one gap into the other (CTA R1).
-        return { over: Math.round((header + footer) / 2 - (footer - link.getBoundingClientRect().bottom) - heading.top), gap: getComputedStyle(link).marginTop };
+        return { over: Math.round((header + footer) / 2 - (footer - link.getBoundingClientRect().bottom) - heading.top), gap: link.getBoundingClientRect().top - document.querySelector("[data-search-dock]").getBoundingClientRect().bottom };
       });
       assert(cta.over <= 2, `${viewport.width}px: the copy stands ${cta.over}px too high over the cards`);
-      assert(Number.parseFloat(cta.gap) > 0, "the link keeps a measured gap");
+      assert(cta.gap > 0, "the link keeps a gap under the bar");
       await context.close();
     }
   } finally {
