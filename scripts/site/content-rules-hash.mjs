@@ -9,7 +9,7 @@ import { projectRoot } from "./lib.mjs";
 const RULES = ["src/cms/contract.ts", "src/cms/projection.ts"];
 // Read as text too: a field declared only as a TypeScript type leaves no trace in the bundle and older code drops it without an
 // error, and a change of how the snapshot is read changes its id for the same content.
-const TEXT = ["src/cms/contract.ts", "scripts/site/home-news.mjs", "src/cms/collect-snapshot.ts", "scripts/cms/fetch-snapshot.mjs"];
+const TEXT = ["src/cms/contract.ts", "src/cms/media-ref.ts", "scripts/site/home-news.mjs", "src/cms/collect-snapshot.ts", "scripts/cms/fetch-snapshot.mjs"];
 
 export async function contentRulesHash(root = projectRoot) {
   const { outputFiles } = await build({ entryPoints: RULES, absWorkingDir: root, bundle: true, minify: true, format: "esm", legalComments: "none", write: false, outdir: "out", logLevel: "error" });

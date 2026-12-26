@@ -1,5 +1,5 @@
 // The `contract` hash of build-info.json (docs/designs/cms/cms-data.md R6): a change old code would get wrong changes it, a comment in
-// a rule file outside contract.ts does not.
+// a rule file read only through the bundle does not.
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,5 +27,6 @@ test("a new rule, a field declared only as a type and another snapshot read chan
   assert.equal(await withText("src/cms/rules.ts", "\n// a comment\n"), before);
   assert.notEqual(await withText("src/cms/projection.ts", "\nexport const added = 1;\n"), before);
   assert.notEqual(await withText("src/cms/contract.ts", "\nexport interface Added { field?: string }\n"), before);
+  assert.notEqual(await withText("src/cms/media-ref.ts", "\nexport interface Added { field?: string }\n"), before);
   assert.notEqual(await withText("src/cms/collect-snapshot.ts", "\n// changed\n"), before);
 });

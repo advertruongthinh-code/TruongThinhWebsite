@@ -176,7 +176,8 @@ Bước lấy bản chụp (`scripts/cms/fetch-snapshot.mjs`) chỉ bỏ qua l�
    này đọc không được.
 
 Lần phát hành gọi lại lần dựng staging ở job cuối của workflow phát hành (`refresh-staging`), nên HUD lấy mốc mới ngay sau
-mỗi lần phát hành.
+mỗi lần phát hành. Ngoại lệ: phát hành không input từ một commit mới hơn staging (lần gộp chỉ sửa tài liệu không lên staging) thì
+mốc là `unknown` và lần dựng không được bỏ qua, tới khi staging có code mới.
 
 ```gherkin
 Given staging đang chạy commit C và bản chụp S với diffBaseline là mốc M1

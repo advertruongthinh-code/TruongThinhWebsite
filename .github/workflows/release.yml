@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# The checks below read what runs now, so a second release waits until the first one is live and then checks again.
+concurrency:
+  group: release-site
+  cancel-in-progress: false
+
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
 # (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
@@ -56,7 +61,8 @@ jobs:
         run: |
           set -euo pipefail
           staging=$(curl -sS --fail -A "tt-cms-ci" -H "CF-Access-Client-Id: $CMS_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CMS_ACCESS_CLIENT_SECRET" "$STAGING_ORIGIN/build-info.json")
-          [ "$(jq -r .snapshotId <<< "$staging")" = "$SNAPSHOT_ID" ] || { echo "::error::staging changed: another snapshot"; exit 1; }
+          found=$(jq -r .snapshotId <<< "$staging")
+          [ "$found" = "$SNAPSHOT_ID" ] || { echo "::error::staging changed: another snapshot"; exit 1; }
           if [ "$(jq -r .commit <<< "$staging")" != "$COMMIT" ]; then
             live=$(curl -sS --fail -A "tt-cms-ci" https://truongthinhads.vn/build-info.json)
             [ "$(jq -r .commit <<< "$live")" = "$COMMIT" ] || { echo "::error::staging changed: neither staging nor the live site runs $COMMIT"; exit 1; }
@@ -70,8 +76,10 @@ jobs:
         run: |
           set -euo pipefail
           sha="${COMMIT:-$GITHUB_SHA}"
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=static-release&filter=all&per_page=100" \
-            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != "skipped")] | sort_by(.id) | map(.conclusion // "none") | join(" ")')
+          # One line per run, sorted here: --jq sees one page at a time, and every content build adds a skipped run to this commit.
+          lines=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=static-release&filter=all&per_page=100" \
+            --jq '.check_runs[] | select(.app.slug == "github-actions" and .conclusion != "skipped") | "\(.id) \(.conclusion // "none")"')
+          runs=$(sort -n <<< "$lines" | cut -d " " -f 2 | xargs)
           echo "static-release on $sha: ${runs:-none}"
           if [ -n "$COMMIT" ]; then [[ " $runs " == *" success "* ]] && exit 0; elif [ "${runs##* }" = success ]; then exit 0; fi
           echo "::error::CI trên main chưa xanh cho commit này; chờ CI chạy xong rồi chạy lại"
@@ -100,4 +108,4 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref=main -F "inputs[content]=true"
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref=main -f "inputs[content]=true"

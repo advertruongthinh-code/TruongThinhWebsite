@@ -33,8 +33,8 @@ test("inputs: both or none, well formed, and none only while the live site is bu
 });
 
 test("staging-changed: the snapshot of staging, on the code of staging or of the live site", () => {
-  const check = (COMMIT, SNAPSHOT_ID, staging, live) => bash(`curl() { case "\${@: -1}" in https://staging/*) printf %s "$STAGING";; *) [ -n "$LIVE" ] && printf %s "$LIVE";; esac; }\n${script("release.yml", "name: staging-changed\n")}`,
-    { COMMIT, SNAPSHOT_ID, STAGING_ORIGIN: "https://staging", CMS_ACCESS_CLIENT_ID: "id", CMS_ACCESS_CLIENT_SECRET: "secret", STAGING: JSON.stringify(staging), LIVE: live ? JSON.stringify(live) : "" }).ok;
+  const check = (COMMIT, SNAPSHOT_ID, staging, live, text = JSON.stringify) => bash(`curl() { case "\${@: -1}" in https://staging/*) printf %s "$STAGING";; *) [ -n "$LIVE" ] && printf %s "$LIVE";; esac; }\n${script("release.yml", "name: staging-changed\n")}`,
+    { COMMIT, SNAPSHOT_ID, STAGING_ORIGIN: "https://staging", CMS_ACCESS_CLIENT_ID: "id", CMS_ACCESS_CLIENT_SECRET: "secret", STAGING: text(staging), LIVE: live ? JSON.stringify(live) : "" }).ok;
   const staging = { commit: CODE, snapshotId: CONTENT };
   const live = { commit: OLD_CODE, snapshotId: null };
   assert.equal(check(CODE, CONTENT, staging, null), true, "content and code; the live site is not asked");
@@ -43,12 +43,18 @@ test("staging-changed: the snapshot of staging, on the code of staging or of the
   assert.equal(check(OLD_CODE, CONTENT, staging, null), false, "the live site does not answer");
   assert.equal(check(CODE, NEW_CONTENT, staging, live), false, "staging shows other content");
   assert.equal(check(CODE, CONTENT, { commit: CODE, snapshotId: null }, live), false, "staging is built from the repo");
+  const login = check(CODE, CONTENT, "<html>", live, String);
+  assert.equal(login, false, "an Access login page");
 });
 
 test("ci-red: one green run is enough for a CMS release, the latest must be green without inputs", () => {
   const check = (COMMIT, conclusions) => {
-    const answer = JSON.stringify({ check_runs: conclusions.map((conclusion, id) => ({ id, app: { slug: "github-actions" }, conclusion })) });
-    return bash(`gh() { echo "$2" >&2; printf %s "$ANSWER" | jq -r "\${@: -1}"; }\n${script("release.yml", "name: ci-red\n")}`, { COMMIT, ANSWER: answer, GITHUB_REPOSITORY: "o/r", GITHUB_SHA: OTHER });
+    // Ids 9, 10, 11 sort wrong as text.
+    const runs = conclusions.map((conclusion, index) => ({ id: index + 9, app: { slug: "github-actions" }, conclusion }));
+    const answer = (list) => JSON.stringify({ check_runs: list });
+    // Two pages, newest run first, as GitHub answers --paginate.
+    const pages = [answer(runs.slice(-1)), answer(runs.slice(0, -1).reverse())].join("\n");
+    return bash(`gh() { [ "$2" = --paginate ] && printf %s "$ANSWER" | jq -r "\${@: -1}"; }\n${script("release.yml", "name: ci-red\n")}`, { COMMIT, ANSWER: pages, GITHUB_REPOSITORY: "o/r", GITHUB_SHA: OTHER });
   };
   for (const [conclusions, latest, once] of [[["success"], true, true], [["success", "failure"], false, true], [["failure", "success"], true, true],
     [["success", "skipped"], true, true], [["success", null], false, true], [["failure"], false, false], [["skipped"], false, false], [[], false, false]]) {
@@ -81,8 +87,21 @@ test("deploy-demo.yml: a release builds the named commit of main, stops on other
   assert.equal(same(CONTENT, NEW_CONTENT), false);
   assert.equal(same(CONTENT, ""), false, "no snapshot was read");
 
-  const target = (TARGET, CONTENT_RUN, RELEASE) => bash(script("deploy-demo.yml", "env:\n          CONTENT: ${{ inputs.content }}\n          RELEASE:"), { TARGET, CONTENT: CONTENT_RUN, RELEASE }).ok;
+  const target = (TARGET, CONTENT_RUN, RELEASE, { half = "false", attempt = "1" } = {}) => bash(script("deploy-demo.yml", "env:\n          CONTENT: ${{ inputs.content }}\n          RELEASE:"), { TARGET, CONTENT: CONTENT_RUN, RELEASE, HALF: half, GITHUB_RUN_ATTEMPT: attempt }).ok;
   assert.equal(target("production", "false", CODE), true);
   assert.equal(target("staging", "false", CODE), false);
   assert.equal(target("staging", "true", ""), true);
+  assert.equal(target("production", "false", CODE, { half: "true" }), false, "one of the two inputs is missing");
+  assert.equal(target("production", "false", CODE, { attempt: "2" }), false, "a re-run skips the checks of release.yml");
+  assert.equal(target("staging", "false", "", { attempt: "2" }), true);
+});
+
+test("both inputs reach the deploy, the stops run for every CMS release, and releases queue before they check", () => {
+  const release = read("release.yml");
+  const deploy = read("deploy-demo.yml");
+  assert.match(release, /\n {4}with:\n {6}target: production\n {6}commit: \$\{\{ inputs\.commit \}\}\n {6}snapshot_id: \$\{\{ inputs\.snapshot_id \}\}\n/);
+  assert.match(release, /name: staging-changed\n {8}if: inputs\.commit != ''\n/);
+  assert.match(deploy, /name: snapshot-changed\n {8}if: inputs\.snapshot_id != ''\n/);
+  assert.ok(deploy.includes("HALF: ${{ (inputs.commit == '') != (inputs.snapshot_id == '') }}\n"));
+  assert.match(release, /\nconcurrency:\n {2}group: release-site\n {2}cancel-in-progress: false\n/);
 });

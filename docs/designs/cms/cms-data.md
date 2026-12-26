@@ -195,9 +195,11 @@ Phát hành từ CMS: `release.yml` nhận input `commit`, `snapshot_id` (cả h
 
 Qua hết thì `deploy-demo.yml` dựng đúng `commit` (phải nằm trên `main`) với bản chụp đó, chạy cùng bước kiểm như staging, deploy đích `production`. `commit` có thể cũ hơn file workflow nhiều tuần, nên mọi bước của `deploy-demo.yml` phải chạy được trên commit mà site chính đang chạy. Sau `check-main` xanh, kể cả khi lần phát hành đỏ, job `refresh-staging` gọi `ci.yml` với `content`: HUD lấy mốc mới, và staging có nội dung mới sau một lần dừng ở `snapshot-changed`.
 
+Mỗi lúc chỉ một lần `Release site` chạy (`concurrency` ở cấp workflow), lần sau chờ rồi mới kiểm, nên bước kiểm luôn đọc bản đang chạy thật. Lần phát hành đã đỏ thì mở một lần mới, không chạy lại run cũ: job deploy đích `production` dừng khi `GITHUB_RUN_ATTEMPT` khác 1, vì chạy lại riêng job đó sẽ bỏ qua các bước kiểm.
+
 Mọi lần deploy site chính, kể cả không input, ghi dấu `releases/<khóa>.json` cùng dạng dấu deployment.
 
-`build-info.json` có trường `contract`: mã băm của luật nội dung (`scripts/site/content-rules-hash.mjs`), gồm `contract.ts` và `projection.ts` sau khi gom mọi file chúng dùng, thêm chữ nguyên văn của `contract.ts`, `home-news.mjs`, `collect-snapshot.ts`, `fetch-snapshot.mjs`. Hai bản cùng mã thì nội dung làm cho bản này dựng được bằng code của bản kia. Khác mã thì không: code cũ có thể bỏ qua một trường mới mà không báo lỗi.
+`build-info.json` có trường `contract`: mã băm của luật nội dung (`scripts/site/content-rules-hash.mjs`), gồm `contract.ts` và `projection.ts` sau khi gom mọi file chúng dùng, thêm chữ nguyên văn của `contract.ts`, `media-ref.ts`, `home-news.mjs`, `collect-snapshot.ts`, `fetch-snapshot.mjs`. Hai bản cùng mã thì nội dung làm cho bản này dựng được bằng code của bản kia. Khác mã thì không: code cũ có thể bỏ qua một trường mới mà không báo lỗi.
 
 Phần 2 còn lại: `rollback` đích `production` chỉ nhận id trong 10 dấu phát hành gần nhất và không đặt cờ tạm dừng.
 
