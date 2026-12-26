@@ -11,7 +11,8 @@ HUD trên staging.truongthinhads.vn: cho biết staging khác site chính ở đ
 
 | File | Vai trò |
 | --- | --- |
-| `main.ts` | Đọc dữ liệu, vẽ thẻ "Hiện HUD" và bảng trong shadow root, nhớ trạng thái ở `localStorage` `tt-staging-hud` |
+| `main.ts` | Đọc dữ liệu, vẽ thẻ "Hiện HUD" và bảng hai tab trong shadow root, nhớ trạng thái ở `localStorage` `tt-staging-hud`; tính lại "Trang này" khi DOM của trang đổi |
+| `marks.ts` | Khung và nhãn trên card, nhãn của trang: một stylesheet gắn vào `document.adoptedStyleSheets`, không thêm phần tử hay thuộc tính |
 | `hud.css` | Theme tối riêng của HUD, khai báo một lần; esbuild nạp thành chuỗi |
 
 - Không import `src/worker`, `src/admin`, `src/db` (`pnpm qa:docs` chặn).

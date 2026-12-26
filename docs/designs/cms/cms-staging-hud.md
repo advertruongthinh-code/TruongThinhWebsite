@@ -1,6 +1,6 @@
 ---
 title: CMS HUD trên trang staging
-status: planned
+status: live
 source:
   - scripts/cms/staging-diff.mjs
   - scripts/cms/live-baseline.mjs
@@ -38,7 +38,7 @@ Ranh giới:
   hơn một năm thiếu mục; bản ghi lưu trước mốc mà ảnh xử lý xong sau mốc thì không hiện, vì job biến thể đưa bản mới lên
   trang mà không ghi nhật ký. Bản ghi lúc mốc chưa có trên site chính (nháp, hoặc đã ở thùng rác) mà bị xóa
   hay xóa hẳn sau mốc vẫn hiện Xóa, vì nhật ký sau mốc không cho biết trạng thái lúc mốc. Icon thông tin ở dòng tiêu đề
-  của bảng có tooltip "Chưa hiện thay đổi thứ tự".
+  của bảng có tooltip "Chưa hiện thay đổi thứ tự. Ở trang lưới, tab Trang này chỉ có card ở gần chỗ đang xem."
 - Phương án còn lại: mỗi bản dựng ghi một bảng kê nội dung (`content-manifest.json`, mã băm từng bản ghi và vị trí), bản
   dựng staging so bảng kê của mình với bảng kê của site chính; bắt được cả đổi thứ tự. Chưa làm vì danh sách thay đổi
   của editor vận hành R2 (owner 2026-11-22) đã lấy từ nhật ký, và HUD dùng chung danh sách đó.
@@ -58,8 +58,8 @@ Lần mở đầu tiên, khi trình duyệt chưa nhớ gì, HUD hiện và bả
 `?hud=1` trên URL đặt chế độ cho lần tải đó, không ghi vào `localStorage`; test hiệu năng và test so khớp chạy với
 `?hud=0`.
 
-HUD chỉ thêm vào trang một phần tử chủ cho shadow root và một stylesheet gắn qua `adoptedStyleSheets`; nút, nhãn và bảng
-vẽ trong shadow root.
+HUD chỉ thêm vào trang một phần tử chủ cho shadow root và một stylesheet gắn qua `adoptedStyleSheets`; nút và bảng
+vẽ trong shadow root, khung và nhãn của dấu (R2) là luật của stylesheet.
 
 ```gherkin
 Given HUD đang hiện trên một trang staging
@@ -75,19 +75,19 @@ Then HUD vẫn ẩn
 Danh sách thay đổi lấy từ nhật ký, mà nhật ký chỉ biết tới bản ghi, nên dấu ở mức bản ghi. Không đánh dấu tới từng ô
 hay từng khối.
 
-- Card có trong danh sách: khung nét đứt và nhãn "Mới" hoặc "Sửa" quanh phần tử có `data-masonry-card` hoặc
-  `data-masonry-related-card` bằng mã của card.
+- Card có trong danh sách (card quảng cáo, và card công trình ở trang Công trình): khung nét đứt và nhãn "Mới" hoặc "Sửa" quanh
+  phần tử có `data-masonry-card` hoặc `data-masonry-related-card` bằng mã của card.
 - Bài News, công trình, trang chuẩn hoặc trang riêng của card có trong danh sách: một nhãn "Mới" hoặc "Sửa" ở đầu trang.
 - Mục "Xóa" không còn trên trang nên chỉ nằm trong bảng (R3).
 
 Hai loại khác nhau ở chữ nhãn, không chỉ ở màu. Khung nét đứt là một luật `outline` trong stylesheet gắn qua
-`adoptedStyleSheets`, chọn theo mã card, nên đi theo card khi site cuộn mượt hay dời card bằng `transform`. Nhãn vẽ trong
-shadow root và đi theo card như khung. Site đổi trang bằng Barba thì HUD dò phần tử `[data-barba="container"]` mới và chỉ
-đánh dấu trong phần tử đó. URL đổi mà không tải lại trang (Barba, `popstate`, hoặc trang lưới mở trang riêng của card bằng
-`history.pushState`) thì tab "Trang này" đúng với URL mới. Không thêm thuộc tính nào vào HTML của site.
-
-[CẦN LÀM RÕ: `outline` có bị cắt bởi phần tử cha `overflow: hidden` của lưới card không; thử trên trang lưới card ở 390 và
-1440 px.]
+`adoptedStyleSheets`, chọn theo mã card, nên đi theo card khi site cuộn mượt hay dời card bằng `transform`. Nhãn là
+`::before` của link trong card đó, trong cùng stylesheet; nhãn của trang là `::before` của `[data-barba="container"]`, nằm dưới thanh
+trên của site, trên điện thoại nằm dưới bảng đang thu. Nhãn của card nằm trong góc card, vì phần đầu trang lưới che những gì
+nhô lên khỏi hàng card đầu; ở hàng đó cạnh trên của khung cũng bị che. Card đang có focus bàn phím thì khung nhường chỗ cho viền
+focus của site. URL đổi mà không tải lại trang (Barba, `popstate`, hoặc trang lưới mở trang riêng của card bằng
+`history.pushState`) thì nhãn của trang và tab "Trang này" đúng với URL mới: HUD tính lại khi DOM của trang đổi, và khi Barba đang giữ hai trang thì chỉ đếm card của trang mới. Không thêm
+thuộc tính nào vào HTML của site.
 
 ```gherkin
 Given staging có một card mới và một card đổi tên so với site chính, cả hai trên trang lưới card
@@ -103,10 +103,10 @@ tiêu đề ghi số trang có thay đổi, số thay đổi code và nút "Ẩn
 
 | Tab | Nội dung |
 | --- | --- |
-| Trang này | Từng thay đổi của trang đang xem: nhãn, tên, người lưu, giờ. Gồm mục có trang là trang này và mọi card tìm thấy trên trang |
-| Các trang có thay đổi | Mỗi trang một dòng: tên, số mục Mới, Sửa, Xóa, nút mở trang đó; trang đang xem có nền đậm hơn. Dòng cuối là nhóm "Không gắn với một trang" |
+| Trang này | Từng thay đổi của trang đang xem: nhãn, tên, người lưu, giờ. Gồm mục có trang là trang này và mọi card đang có trên trang; lưới card chỉ dựng card ở gần chỗ đang xem nên danh sách đổi theo khi cuộn |
+| Các trang có thay đổi | Mỗi trang một dòng: tên, số mục Mới, Sửa, Xóa, nút mở trang đó; trang đang xem có nền đậm hơn. Dòng cuối là nhóm "Không gắn với một trang", ngay dưới là từng mục của nhóm đó |
 
-Mục "Xóa" và mục media chỉ có loại và mã, không có tên. Dưới hai tab là phần Code: tiêu đề các lần gộp đã lên staging mà
+Mục đã xóa hẳn chỉ có loại và mã, không có tên; mục đang chờ xử lý ảnh ghi thêm "đang chờ ảnh, trang vẫn hiện bản trước". Dưới hai tab là phần Code: tiêu đề các lần gộp đã lên staging mà
 chưa lên site chính. Bảng ghi giờ của mốc so sánh và có nút "Mở CMS". Mở một trang khác thì bảng mở ở tab "Trang này".
 Mọi chữ lấy từ dữ liệu (tên bản ghi, tên người, tiêu đề lần gộp) chèn bằng `textContent`, không bằng `innerHTML`.
 
@@ -223,7 +223,7 @@ Then không có staging-hud.js, staging-diff.json và không trang nào có th�
 | --- | --- | --- |
 | File | `staging-diff.json` | `{ baseline: { state: 'ok' \| 'no-cms' \| 'unknown', commit?, snapshotAt? }, builtAt, truncated, pages: [{ url, urlEn, name, items }], unplaced: [items], code: [{ title, pr }] }`; mỗi item `{ type, id, name, kind, pending, by, at }`, `kind` là nhãn Mới, Sửa hoặc Xóa của R4, `pr` là số PR của lần gộp (R4) |
 | File | `build-info.json` của staging | Thêm `diffBaseline`, mốc mà `staging-diff.json` đã dùng (R4) |
-| File | `staging-hud.js` | Gom từ `src/staging-hud/` bằng esbuild; vẽ thẻ, nhãn và bảng trong shadow root; chỉ có ở staging (R1, R5) |
+| File | `staging-hud.js` | Gom từ `src/staging-hud/` bằng esbuild; vẽ nút và bảng trong shadow root, khung và nhãn của dấu bằng một stylesheet gắn vào trang; chỉ có ở staging (R1, R5) |
 | File | `src/staging-hud/README.md` | Lối vào của vùng code HUD |
 | File | `scripts/site/staging-hud.mjs` | Gom `staging-hud.js` và chèn thẻ nạp vào `<head>` của mỗi trang, trước script của site để HUD nhận lăn chuột, vuốt và phím trước; `prepare-static-assets.mjs` gọi khi `TT_STAGING_HUD=1` (R5) |
 | Hàm | `changesSince(env, since, until)` | Danh sách thay đổi từ nhật ký, trả `{ items, truncated }`, mỗi item như trên (R4) |
@@ -244,22 +244,19 @@ site; HUD không chép token của CMS, vì mã HUD không import `src/admin` (R
 | R | Test hoặc command |
 | --- | --- |
 | R1, R3 | `tests/site/staging-hud.e2e.mjs` (bộ `staging-hud`, file mẫu, máy tính và điện thoại): lần đầu hiện và thu; mở bảng ra đủ danh sách Code dạng chữ thường; ẩn thì còn thẻ, vị trí phần tử không đổi, nút menu không bị che, tải lại vẫn ẩn; `?hud=` không ghi lại; chuyển trang mềm giữ một HUD; câu của ba trạng thái mốc |
-| R2, phần nội dung của R3 | chưa có test; cần thêm vào file trên: bật HUD thấy dấu trên đúng card, cuộn thì dấu đi theo card; ẩn HUD thì không còn dấu; tab "Các trang có thay đổi" liệt kê đúng trang; mục Xóa có trong bảng |
+| R2, phần nội dung của R3 | cùng file: mỗi card trên lưới có đúng nhãn của nó và nằm trong tab "Trang này"; ẩn HUD thì không còn nhãn; mở card từ lưới, nút mở trang và chuyển trang mềm thì nhãn của trang và tab đổi theo; tab "Các trang có thay đổi" đủ trang, đổi tab bằng phím mũi tên; mục Xóa có trong bảng. Khung nét đứt và việc dấu đi theo card khi cuộn: xem bằng mắt, không có test |
 | R4 | `tests/worker/snapshot.test.mjs` (nhánh `part=changes`: tạo rồi sửa, hay khôi phục, ra một mục Mới; lệnh lỗi, `reorder`, mục ngoài `since`, `until` không có; `since`, `until` sai thì 400; không phải service thì 403); `tests/worker/release.test.mjs` (nhãn của từng mục, media sửa ra Sửa, bản đang chờ ảnh, quá 1000 mục thì `truncated`); `tests/tooling/staging-diff.test.mjs` (ba trạng thái mốc, phần Code, trang của từng loại, mục Xóa không có trang, `unknown` khi lệnh trả lỗi hoặc không trả lời); `tests/tooling/fetch-snapshot.test.mjs` (mốc của site chính đổi thì không bỏ qua) |
 | R5 | `tests/tooling/live-output-clean.test.mjs` (dựng không cờ thì không có hai file và thẻ nạp; có cờ thì chỉ thêm đúng script và thẻ nạp; `TARGET=production` và `release:site` thì dừng); `tests/tooling/staging-diff.test.mjs` (đích production có một trong hai file hoặc thẻ nạp thì dừng trước lệnh deploy); `tests/tooling/pc-ci-workflows.test.mjs` (biến chỉ có ở đích staging); `tests/tooling/agents-rules.test.mjs` (ranh giới import) |
 
 ## Gate còn mở
 
-- Đã chạy: `staging-diff.json` với mốc, phần nội dung và phần Code, `diffBaseline`; HUD với thẻ, bảng thu mở, phần Code và
-  câu của ba trạng thái mốc; mọi chốt của R5. Chưa có code: hai tab của bảng (R3), dấu trên trang (R2). Tới khi có hai tab, trạng thái `ok` ghi thêm "Bảng chưa liệt kê thay đổi nội dung", và số trên thẻ,
-  trên dòng tiêu đề chỉ đếm phần Code.
-- Phần nội dung của HUD (danh sách, nhãn, dấu trên trang) chỉ có dữ liệu sau khi lệnh Phát hành theo
-  [editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính) chạy được; tới lúc đó site chính dựng từ nội dung
-  trong repo, mốc là `no-cms` và HUD chỉ có phần Code. Phần nội dung làm sau card Phát hành của card #1510.
+- R1 tới R5 đã có code và test.
+- Phần nội dung của HUD (danh sách, nhãn, dấu trên trang) chỉ có dữ liệu sau lần phát hành đầu tiên từ nội dung CMS
+  ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)); tới lúc đó mốc là `no-cms` và HUD chỉ có phần Code. Sau lần đó
+  mở staging kiểm lại một lần với dữ liệu thật.
 - Chưa kiểm danh sách người vào staging có trùng tài khoản CMS không; không trùng thì bỏ cột người khỏi bảng. Đóng trước
   lần phát hành đầu tiên từ nội dung CMS (từ lúc đó `staging-diff.json` mới có tên người), bằng cách so chính sách Access của
   staging với bảng `accounts`; không trùng thì bỏ `by` cả trong file.
-- Dòng CẦN LÀM RÕ ở R2 đóng khi làm phần đánh dấu.
 
 ## Chú thích thuật ngữ
 
