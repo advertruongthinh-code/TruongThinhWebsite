@@ -92,10 +92,10 @@ test("1440: Page Down and Page Up step one milestone inside the pinned journey a
   }
 });
 
-// Owner 2026-12-13 (interview): portrait phones get the vertical timeline. A swipe on the drawing steps one milestone; a
-// swipe in a text that can still scroll scrolls it, and only the next swipe at its end steps; a mark jumps; turning the
-// phone keeps the milestone in the horizontal timeline.
-test("320x568 portrait: swipes step milestones, the text scrolls first, a mark jumps, a rotation keeps the milestone", async () => {
+// Owner 2026-12-13 (interview): portrait phones get the vertical timeline. A drag on the drawing
+// takes the timeline along, one in a text that can still scroll scrolls it (owner 2026-12-27, about-journey-touch); a mark jumps;
+// turning the phone keeps the milestone in the horizontal timeline.
+test("320x568 portrait: a finger takes the timeline along, the text scrolls first, a mark jumps, a rotation keeps the milestone", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, { ...viewportAt(320, 568), hasTouch: true, isMobile: true }, MOTION);
   const errors = [];
@@ -117,6 +117,8 @@ test("320x568 portrait: swipes step milestones, the text scrolls first, a mark j
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y - dy * k / 8 }] });
         await frames(page, 1);
       }
+      // Held still before it lets go: no coast.
+      await quietFor(page, 200);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
     await swipe(".about-journey__item.is-shown .about-journey__thumb", 200);
@@ -130,7 +132,7 @@ test("320x568 portrait: swipes step milestones, the text scrolls first, a mark j
     assert.equal(await current(), 1, "a swipe in a text that can scroll stays on the milestone");
     assert.ok(await page.evaluate((sel) => document.querySelector(sel).scrollTop > 0, copy), "and scrolls the text");
     await page.evaluate((sel) => { const c = document.querySelector(sel); c.scrollTop = c.scrollHeight; }, copy);
-    await swipe(copy, 120);
+    await swipe(copy, 200);
     await settledOn(page, 3);
     await quietFor(page, 700);
     await swipe(".about-journey__item.is-shown .about-journey__year", -200);

@@ -200,6 +200,7 @@
         "node tests/site/about-journey.e2e.mjs",
         "node tests/site/about-journey-scrub.e2e.mjs",
         "node tests/site/about-journey-text.e2e.mjs",
+        "node tests/site/about-journey-touch.e2e.mjs",
         "node tests/site/hero-fit-screen.e2e.mjs"
       ]
     },

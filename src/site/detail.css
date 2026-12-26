@@ -1761,7 +1761,7 @@
 
   /* Portrait phones: the vertical timeline (owner 2026-12-13). The list pins under the phone header and fills the screen;
      a thin rail with nine unlabelled marks runs down the left edge; each milestone stacks its drawing, its year and its
-     text, and only the text scrolls inside its own box. detail.js pins portrait phones and steps one milestone per swipe. */
+     text, and only the text scrolls inside its own box. detail.js pins portrait phones and scrubs with the finger. */
   /* The stage is the screen between the phone header and the floating contact buttons (detail.js measures both). */
   .about-journey.is-pinned .about-journey__list {
     --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px) - var(--about-journey-bottom, 0px));
@@ -1824,7 +1824,7 @@
     overscroll-behavior-y: contain;
   }
 
-  /* The first and last milestones let a swipe at the text's end carry on out of the timeline. */
+  /* The first and last milestones let the wheel at the text's end carry on out of the timeline; detail.js carries a finger. */
   .about-journey.is-pinned .about-journey__item:is(:first-of-type, :last-of-type) .about-journey__copy {
     overscroll-behavior-y: auto;
   }

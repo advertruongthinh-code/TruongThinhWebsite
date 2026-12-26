@@ -1,5 +1,5 @@
 // About R9, owner 2026-12-22: a dragged scrollbar, or the line of year marks on a phone, scrubs the timeline like a video; a wheel,
-// key, swipe or mark plays one milestone. One milestone in every frame either way, and the bar meets its mark. In its own file
+// key or mark plays one milestone (a finger: about-journey-touch). One milestone in every frame either way, and the bar meets its mark. In its own file
 // so CI's red-before check, capped at four minutes a file, can see it fail on the code before.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-scrub.e2e.mjs
 import assert from "node:assert/strict";
@@ -156,7 +156,7 @@ test("1280: a mark clicked before the stage pins goes straight there; Tab into t
   }
 });
 
-test("412px: dragging the line of marks scrubs, a tap on a mark jumps, a swipe beside it steps one", async () => {
+test("412px: dragging the line of marks scrubs, a tap on a mark jumps, a finger beside it scrubs too", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, { ...viewportAt(412, 915), hasTouch: true, isMobile: true }, MOTION);
   try {
@@ -201,9 +201,10 @@ test("412px: dragging the line of marks scrubs, a tap on a mark jumps, a swipe b
     await quietFor(page, 700);
     await touch("touchStart", { x: 250, y: 420 });
     for (let i = 1; i <= 8; i++) {
-      await touch("touchMove", { x: 250, y: 420 - i * 20 });
+      await touch("touchMove", { x: 250, y: 420 - i * 40 });
       await frames(page, 1);
     }
+    await quietFor(page, 200);
     await touch("touchEnd");
     await settledOn(page, 3);
     assert.deepEqual((await stagePath(page, "swipe")).path, [1, 2]);
