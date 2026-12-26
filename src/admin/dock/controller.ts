@@ -527,7 +527,11 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   else changed(); // not saved: a narrow window folded edges that the account's other machines have room for
 
   for (const dock of [outer, inner]) {
-    dock.onDidLayoutChange(() => { if (!busy) queue(); });
+    dock.onDidLayoutChange(({ reasons }) => {
+      if (busy) return;
+      if (reasons.size === 1 && reasons.has("panelTitle")) changed(); // a record that opened, not a change of the user
+      else queue();
+    });
     dock.onWillDragGroup(({ nativeEvent }) => nativeEvent.preventDefault()); // tabs move one by one
   }
   outer.onWillDragPanel(({ panel }) => startDrag(panel));

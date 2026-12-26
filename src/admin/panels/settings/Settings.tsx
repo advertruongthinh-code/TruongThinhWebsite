@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { signOutEverywhere } from "../../app/account.ts";
-import { listDrafts } from "../../drafts.js";
+import { listDrafts, session } from "../../drafts.js";
 import { toast, type User } from "../../app/store.ts";
 import { ThemePicker } from "../../app/TopBar.tsx";
 import { mountAccounts, ROLES } from "../../ops/accounts.js";
@@ -13,6 +13,11 @@ import { Layouts } from "./Layouts.tsx";
 export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string) => void }) {
   const [asking, setAsking] = useState(false);
   const drafts = asking ? listDrafts(localStorage).length : 0;
+  const ask = [
+    "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên các máy đó cũng đăng xuất.",
+    drafts > 0 && `${drafts} nháp vẫn ở máy này, người đăng nhập sau trên máy này thấy được.`,
+    session.state.storageFull && session.state.changes > 0 && "Bộ nhớ trình duyệt đầy: phần đang sửa chưa ghi được vào nháp sẽ mất.",
+  ].filter(Boolean).join(" ");
   const accounts = useRef<HTMLDivElement>(null);
   useEffect(() => { if (accounts.current) void mountAccounts(accounts.current, { toast }); }, []);
   return (
@@ -32,7 +37,7 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
           <dd><Button label="Đăng xuất khỏi mọi máy" onClick={() => setAsking(true)} /></dd>
         </dl>
         {asking && (
-          <Confirm text={`Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên các máy đó cũng đăng xuất.${drafts ? ` ${drafts} nháp vẫn ở máy này, người đăng nhập sau trên máy này thấy được.` : ""}`} stay="Ở lại" go="Đăng xuất khỏi mọi máy"
+          <Confirm text={ask} stay="Ở lại" go="Đăng xuất khỏi mọi máy"
             onGo={() => void signOutEverywhere(user.email)} onClose={() => setAsking(false)} />
         )}
       </section>

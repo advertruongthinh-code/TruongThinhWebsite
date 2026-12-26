@@ -979,6 +979,18 @@ try {
       assert.deepEqual(await layoutOf(page), last);
       assert.equal(await page.evaluate(() => globalThis.document.documentElement.dataset.theme), "dark");
     },
+    "opening the CMS in a narrow window saves nothing over the layout of a wide one": async () => {
+      await Promise.all([page.waitForResponse("**/api/admin/prefs-set"), press("Control+j")]);
+      const { prefs } = await api(page, "whoami");
+      await page.setViewportSize({ width: 1030, height: 900 });
+      await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: false } }), { times: 1 });
+      await page.reload();
+      const sent = [];
+      page.on("request", (request) => { if (request.url().endsWith("/prefs-set")) sent.push(request.postData()); });
+      await nameIs(page, "Trang chủ");
+      await page.waitForTimeout(3500); // longer than the 3 seconds of a save
+      assert.deepEqual(sent, []);
+    },
     "a named layout puts the edges back and closes no tab": async () => {
       await edgeTab(page, "Media chọn nhanh").click({ button: "right" });
       await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
@@ -1481,8 +1493,9 @@ try {
   await page.route("**/api/admin/prefs-set", (route) => { received = () => route.fulfill({ json: {} }); });
   await page.keyboard.press("Control+j");
   await settled(page);
-  await Promise.all([page.waitForRequest("**/api/admin/prefs-set"), page.getByRole("button", { name: "Đăng xuất" }).click()]);
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
   await change();
+  while (!received) await settled(page);
   await received();
   await page.getByText("Còn 1 nháp chưa lên server.").waitFor();
   await page.context().close();
