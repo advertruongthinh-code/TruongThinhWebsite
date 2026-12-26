@@ -6,12 +6,13 @@
 // The public site is built from .site-output and never contains admin files.
 import { existsSync } from "node:fs";
 import { headInlineSource } from "../site/head-inline-source.mjs";
+import { SLOT_PAGES } from "../site/slots.mjs";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { KINDS, SECTORS } from "../site/block-pages.mjs";
-import { readFrameSource } from "../site/sync-site-menu.mjs";
+import { readFrameSource, readShellSource } from "../site/sync-site-menu.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const site = path.join(root, ".site-output");
@@ -26,7 +27,7 @@ const ALLOWED_DIRS = ["src/admin/", "src/cms/"];
 const ALLOWED_SITE_MODULES = [
   ...["taxonomy", "media-contract"].map((name) => `src/site/advertising-products/${name}.mjs`),
   ...["block-pages", "blocks", "client-logos", "hero-slides", "home-news", "home-projects", "html-elements", "lib-pure", "media-src",
-    "page-finish", "slots", "tie-orphans"].map((name) => `scripts/site/${name}.mjs`),
+    "page-finish", "page-source", "slots", "tie-orphans"].map((name) => `scripts/site/${name}.mjs`),
 ];
 const ALLOWED_PACKAGES = ["dockview", "dockview-core"];
 // React only from pnpm's store, where esbuild finds every installed package; a hoisted copy would be a second React.
@@ -137,6 +138,10 @@ export async function buildAdmin() {
   await mkdir(path.join(admin, "pages/frames"), { recursive: true });
   for (const frame of frames) await writeFile(path.join(admin, "pages/frames", `${frame}.html`), readFrameSource(frame));
   await writeFile(path.join(admin, "head-inline.js"), headInlineSource());
+  // Standard pages before any record fills them (cms-editor R3): the preview puts the menu, contact, slots and hero in itself.
+  await mkdir(path.join(admin, "pages/standard"), { recursive: true });
+  for (const [id, page] of Object.entries(SLOT_PAGES)) await writeFile(path.join(admin, "pages/standard", `${id}.html`), readShellSource(page));
+  await cp(path.join(root, "src/site/hero-order-inline.js"), path.join(admin, "pages/hero-order-inline.js"));
   // Content files the repo build has, like the build's existsSync: the preview picks only variants that exist.
   const files = (await readdir(path.join(site, "assets/content"), { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile())

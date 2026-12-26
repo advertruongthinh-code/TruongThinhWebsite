@@ -1183,8 +1183,20 @@ try {
       await edgeIs("left", "strip");
     },
     // cms-editor R3
+    "a standard page and the menu show their page": async () => {
+      const frame = page.frameLocator(".preview__frame");
+      await frame.locator('[data-slot="hero.text-1"]').first().waitFor();
+      await page.locator('.group[data-group="pages"] .row', { hasText: "Giới thiệu" }).click();
+      await frame.locator('link[rel="canonical"][href$="/about/"]').waitFor({ state: "attached" });
+      await page.locator('.group[data-group="site"] .row', { hasText: "Menu" }).click();
+      await frame.locator('link[rel="canonical"][href$="truongthinhads.vn/"]').waitFor({ state: "attached" });
+      assert.ok(await frame.locator(".menu-group").count() >= 6);
+      assert.deepEqual(errors, []);
+    },
+    // cms-editor R3
     "a block at the top of the preview does not scroll the dock": async () => {
       await page.locator('.group[data-group="news"] .row').nth(1).click();
+      await page.frameLocator(".preview__frame").locator("[data-block-index]").first().waitFor();
       await page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
       const tops = () => page.evaluate(() => [".dock-tabs", ".preview__frame"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
       const before = await tops();
@@ -1627,13 +1639,14 @@ try {
   // (g) The React frame (R1, R8). One News post open; `loads` counts the preview iframe loads, which may not rise.
   page = await open();
   await nameIs(page, "Trang chủ");
+  await page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay); // the homepage is through
   let loads = 0;
   page.on("request", (request) => { if (request.url().includes("/admin/preview.html")) loads += 1; });
   const preview = page.frameLocator(".preview__frame");
   const overlay = () => page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
   const news = page.locator('.group[data-group="news"] .row').nth(2);
   await news.click();
-  await preview.locator("h1").first().waitFor();
+  await preview.locator("[data-block-index]").first().waitFor();
   await overlay();
   assert.equal(loads, 1, `opening a record loads the preview once, not ${loads} times`);
   const title = page.locator('[data-field="title"] input').first();

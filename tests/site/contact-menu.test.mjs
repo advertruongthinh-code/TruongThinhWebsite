@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { renderBlocks } from "../../scripts/site/blocks.mjs";
 import { CTA_KEYS, fillContact } from "../../scripts/site/slots.mjs";
 import { SHELL_PAGES } from "../../scripts/site/shell.mjs";
-import { renderDesktopList, renderMenuNav } from "../../scripts/site/sync-site-menu.mjs";
+import { OFFICE, officeLd, renderDesktopList, renderMenuNav } from "../../scripts/site/page-source.mjs";
 import { fullErrors, shapeErrors } from "../../src/cms/contract.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -163,10 +163,8 @@ test("the build reads contact.json and menu.json of the content dir: every data-
   }
 });
 
-test("homepage carries one LocalBusiness for the head office, social sameAs from contact.json, no opening hours", async () => {
-  const { officeLd } = await import("../../scripts/site/sync-site-menu.mjs");
-  const { OFFICE } = await import("../../scripts/site/shell.mjs");
-  const ld = JSON.parse(officeLd().replace(/^<script type="application\/ld\+json">|<\/script>$/g, ""))["@graph"];
+test("homepage carries one LocalBusiness for the head office, social sameAs from contact.json, no opening hours", () => {
+  const ld = JSON.parse(officeLd(contact).replace(/^<script type="application\/ld\+json">|<\/script>$/g, ""))["@graph"];
   assert.equal(ld.length, 1);
   assert.equal(ld[0]["@type"], "LocalBusiness");
   assert.equal(ld[0].hasMap, OFFICE.mapsHref);
