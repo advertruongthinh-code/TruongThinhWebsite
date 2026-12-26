@@ -6,7 +6,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 - Việc, trạng thái: [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website). Mỗi việc một card (trừ việc `qa:docs` miễn card, xem tier `light`), một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
 - Code: README cạnh code, lối vào [site](src/site/README.md), [CMS](src/worker/README.md), [tooling](scripts/tooling/README.md). Spec, Design System: [bản đồ tài liệu](docs/designs/shared/SITEMAP.md). Design System lệch code thì code thắng, sửa Design System cùng PR.
-- Thread cloud: `cd` vào clone dưới `/home/user`; đọc `/opt/agent-tools/setup.log`, có `FAIL` thì chạy `node scripts/tooling/setup.mjs --cloud`; nhánh dở thì `handoff.mjs resume` trước khi sửa. `gh pr`, `gh issue` hỏng: dùng tool GitHub của Claude hoặc `gh api`. Push ghi rõ `git push -u origin <nhánh>`. Skill, Graphify, việc chỉ PC làm được: [Thread cloud](scripts/tooling/README.md#thread-cloud).
+- Thread cloud: `cd` vào clone dưới `/home/user`; đọc `/opt/agent-tools/setup.log`, có `FAIL`, thiếu `DONE` hoặc clone thiếu `node_modules` thì chạy `node scripts/tooling/setup.mjs --cloud`; nhánh dở thì `handoff.mjs resume` trước khi sửa. `gh pr`, `gh issue` hỏng: dùng tool GitHub của Claude hoặc `gh api`. Push ghi rõ `git push -u origin <nhánh>`. Skill, Graphify, việc chỉ PC làm được: [Thread cloud](scripts/tooling/README.md#thread-cloud).
 
 | Việc | Lệnh |
 | --- | --- |

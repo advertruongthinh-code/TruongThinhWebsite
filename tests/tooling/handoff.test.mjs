@@ -1,7 +1,7 @@
 // Handoff notes and their hooks (#1668, docs/hooks.md HK23): save, overview, the heavy-tier edit gate, the Stop reminder and
 // the statusLine, in a throwaway Git repository with a fake gh.
 import assert from "node:assert/strict";
-import { existsSync, rmSync, utimesSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -30,7 +30,7 @@ function fakeGh({ cards = [], prs = [] } = {}) {
     if (args[1].includes("/pulls?")) return JSON.stringify(prs);
     if (args[1] === "user") return "me";
     if (args.includes("--jq")) return comments.join("\n");
-    if (args.includes("-X")) { comments = [...comments, JSON.stringify([55, "me", "<!-- handoff:claude/x -->\nmine"])]; return "{}"; }
+    if (args.includes("-X")) { comments = [comments[0], JSON.stringify([55, "me", args.at(-1).slice("body=".length)])]; return "{}"; }
     return JSON.stringify({ body: "- [x] a\n- [ ] b\n- [ ] c" });
   };
   return { run, calls };
@@ -98,12 +98,24 @@ test("resume in a fresh clone prints the note from the card comment of this acco
   const gh = fakeGh();
   assert.match(resume(repo.dir, { run: gh.run }), /^handoff: no note for claude\/x$/, "another account's comment does not count");
   save(repo.dir, { done: "a", next: "b" }, { run: gh.run });
-  rmSync(join(repo.dir, ".dev"), { recursive: true });
-  assert.equal(resume(repo.dir, { run: gh.run }), "card #7, mine");
-  assert.match(save(repo.dir, { done: "c", next: "d" }, { run: gh.run }).said, /it replaced the note of another machine:\n[\s\S]*mine$/, "the old text is shown before it is lost");
+  const notes = join(repo.dir, ".dev", "handoff", "claude_x.json");
+  const pc = readFileSync(notes, "utf8");
+  rmSync(notes);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, Handoff [\s\S]*Xong: a\n- Tiếp: b$/);
+  assert.match(save(repo.dir, { done: "c", next: "d" }, { run: gh.run }).said, /it replaced the note of another machine:\n[\s\S]*Tiếp: b$/, "the old text is shown before it is lost");
   assert.doesNotMatch(save(repo.dir, { done: "e", next: "f" }, { run: gh.run }).said, /another machine/);
-  rmSync(join(repo.dir, ".dev"), { recursive: true });
-  assert.match(resume(repo.dir, { run: () => { throw new Error("offline"); } }), /^handoff: no note/);
+  // Back on the first machine, whose note is now the older one.
+  writeFileSync(notes, pc);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, [\s\S]*Tiếp: f$/);
+  assert.match(save(repo.dir, { done: "g", next: "h" }, { run: gh.run }).said, /another machine:[\s\S]*Tiếp: f$/);
+  const offline = { run: () => { throw new Error("offline"); } };
+  assert.match(resume(repo.dir, offline), /Tiếp: h; card #7 could not be read \(offline\)$/);
+  rmSync(notes);
+  assert.match(resume(repo.dir, offline), /^handoff: no note for claude\/x; card #7 could not be read \(offline\)$/);
+  repo.run("checkout", "-q", "main");
+  repo.run("checkout", "-q", "-b", "claude/y");
+  assert.match(resume(repo.dir, { run: gh.run }), /no note for claude\/y; name its card/);
+  assert.match(resume(repo.dir, { run: gh.run, card: "7" }), /^handoff: no note for claude\/y$/);
 });
 
 test("hooks: SessionStart context, PreCompact auto note, Stop says once per session (then every 30 minutes) when heavy files changed, statusLine", (t) => {

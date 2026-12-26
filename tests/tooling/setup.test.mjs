@@ -612,6 +612,15 @@ test("the Codex config carries every server of .mcp.json, Serena in the codex co
   assert.deepEqual(codexServers("C:\\repo", { ...versions, mcp: { graphify: { enabled: false }, serena: { enabled: false }, "chrome-devtools": { enabled: false } } }), {});
 });
 
+test("a cloud thread gets Serena on the clone, since its working folder is outside it, and no Graphify", async () => {
+  const { mcpConfig } = await import("../../scripts/tooling/setup/mcp.mjs");
+  const { mcpServers } = mcpConfig("/home/user/site", { tools: { "serena-agent": "2.1.0", python: "3.13" }, mcp: {} }, { host: "cloud" });
+  assert.deepEqual(Object.keys(mcpServers), ["serena", "chrome-devtools"]);
+  const { args } = mcpServers.serena;
+  assert.equal(args[args.indexOf("--project") + 1], "/home/user/site");
+  assert.ok(!args.includes("--project-from-cwd"));
+});
+
 test("Antigravity gets the same local servers with an explicit project folder", async () => {
   const { antigravityServers, mcpConfig } = await import("../../scripts/tooling/setup/mcp.mjs");
   const versions = { tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.14.0" }, mcp: { cloudflare: { url: "https://x" } } };

@@ -121,8 +121,11 @@ function chromeDevtoolsEntry(root) {
 
 // ---- runtimes --------------------------------------------------------------------------------------------------------
 
+// The cloud Setup script has about 5 minutes in all: cloud-setup.sh exports when its time is up (epoch seconds), and a step
+// still running then is cut off and logged as FAIL. A run by hand has no limit.
+const timeLeft = () => (process.env.CLOUD_SETUP_DEADLINE ? { timeout: Math.max(1, Number(process.env.CLOUD_SETUP_DEADLINE) * 1000 - Date.now()) } : {});
 const run = (command, args, options = {}) => {
-  const result = spawnSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...options });
+  const result = spawnSync(command, args, { ...timeLeft(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...options });
   if (result.error || result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')}: ${result.error?.message ?? String(result.stderr || result.stdout).trim().split('\n').slice(-3).join(' ')}`);
   }
@@ -182,22 +185,21 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
     run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff(versions.releases_until)}`,
       ...Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`)], { shell: command === 'npm' && WIN });
   });
-  // The cloud Setup script has about 5 minutes in all, so each step there is cut off on its own and says so in setup.log.
-  const limit = (seconds) => (host === 'cloud' ? { timeout: seconds * 1000 } : {});
   if (host === 'cloud') {
     // qa:docs and the pre-push hook compare with origin/main and need the merge base, which a clone of one branch or a
     // shallow clone lacks; the history comes without old file contents, which Git fetches when one is asked for.
     step('git fetch origin/main', () => {
       const shallow = run('git', ['rev-parse', '--is-shallow-repository'], { cwd: root }).trim() === 'true';
-      run('git', ['fetch', '-q', ...(shallow ? ['--unshallow', '--filter=blob:none'] : []), 'origin', '+refs/heads/main:refs/remotes/origin/main'], { cwd: root, ...limit(40) });
+      run('git', ['fetch', '-q', ...(shallow ? ['--unshallow', '--filter=blob:none'] : []), 'origin', '+refs/heads/main:refs/remotes/origin/main'], { cwd: root });
     });
   }
-  step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN, ...limit(80) }));
+  step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN }));
   const playwright = join(root, 'node_modules', 'playwright', 'cli.js');
   if (host === 'cloud' && !skipBrowsers) {
     // Into PLAYWRIGHT_BROWSERS_PATH (cloud-setup.sh), outside the clone, so the environment snapshot keeps them.
-    step('Playwright browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(80) }));
-    step('Playwright system libraries', () => run(process.execPath, [playwright, 'install-deps', 'chromium', 'firefox', 'webkit'], { cwd: root, ...limit(60) }));
+    step('Playwright browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'], { cwd: root }));
+    // An apt run cut off earlier leaves dpkg half configured, and every later one refuses to start.
+    step('Playwright system libraries', () => { if (hasCommand('dpkg')) run('dpkg', ['--configure', '-a']); run(process.execPath, [playwright, 'install-deps', 'chromium', 'firefox', 'webkit'], { cwd: root }); });
   }
   if (host === 'claude') {
     if (!skipBrowsers) {

@@ -2,7 +2,7 @@
 // the short-term memory of a thread, tied to its card, the long-term memory. Notes live in .dev/handoff/ of the main
 // checkout, so every worktree of the clone shares them; `save` also keeps one marked comment on the card up to date.
 //   node scripts/tooling/handoff.mjs save --done "<what is done>" --next "<next step>" [--blocked "<what blocks>"] [--card <n>]
-//   node scripts/tooling/handoff.mjs overview | resume | status
+//   node scripts/tooling/handoff.mjs overview | resume [--card <n>] | status
 // Hooks (scripts/tooling/hooks/handoff.mjs, docs/hooks.md HK23) print the overview at session start, save an automatic note
 // before a compaction, remind at Stop, and the guard refuses a first heavy-tier edit on a branch without a note.
 import { execFileSync } from "node:child_process";
@@ -66,6 +66,9 @@ const cardComment = (run, top, card, branch) => {
     .map((line) => JSON.parse(line)).find(([, login, text]) => login === me && String(text).startsWith(MARK(branch)));
 };
 
+// True when the card's comment is not the text this machine saved last: another machine wrote it after.
+const fromElsewhere = (text, note) => text.replace(/\r\n/g, "\n").trim() !== (note?.saved ? commentBody(note).trim() : "");
+
 // save: the note, then the one marked comment on the card (edited, never a second one) and the card's x/y for statusLine.
 // `auto` (PreCompact) keeps the agent's text, makes no network call and does not count as a note for the HK23 gate.
 export function save(dir, { done = "", next = "", blocked = "", card = "", auto = false } = {}, { run = gh, now = new Date() } = {}) {
@@ -91,8 +94,7 @@ export function save(dir, { done = "", next = "", blocked = "", card = "", auto 
       if (id) run(at.top, "api", "-X", "PATCH", `repos/${CARD_REPO}/issues/comments/${id}`, "-f", body);
       else run(at.top, "api", "-X", "POST", `${repo}/comments`, "-f", body);
       said += `, comment on card #${note.card} ${id ? "edited" : "added"}`;
-      // No local note: the comment came from another machine, so its text is shown before it is lost.
-      if (id && !old.saved) said += `; it replaced the note of another machine:\n${before}`;
+      if (id && fromElsewhere(before, old)) said += `; it replaced the note of another machine:\n${before}`;
     } catch (error) {
       said += `; card #${note.card} not updated (${String(error.message).split("\n")[0]})`;
     }
@@ -143,22 +145,23 @@ export function overview(dir, { run = gh, max = 12 } = {}) {
   return lines.length > 1 ? lines.slice(0, max).join("\n") : "";
 }
 
-// The note of the branch; a fresh clone (a cloud thread, another PC) has none, so there the card's comment is printed.
-export const resume = (dir, { run = gh } = {}) => {
+// The note of the branch, or the card's comment when another machine (a cloud thread, another PC) saved the later one.
+export const resume = (dir, { run = gh, card: asked = "" } = {}) => {
   const at = where(dir);
   const note = at && readNote(at.notes, at.branch);
-  const card = at && !note?.saved && (note?.card || branchCard(at.top));
+  const card = at && (asked || note?.card || branchCard(at.top));
+  let unread = "";
   if (card) {
     try {
       const comment = cardComment(run, at.top, card, at.branch);
-      if (comment) return `card #${card}, ${comment[2].slice(MARK(at.branch).length).trim()}`;
+      if (comment && fromElsewhere(comment[2], note)) return `card #${card}, ${comment[2].slice(MARK(at.branch).length).trim()}`;
     } catch (error) {
-      return `handoff: no note for ${at.branch} here, and card #${card} could not be read (${String(error.message).split("\n")[0]})`;
+      unread = `; card #${card} could not be read (${String(error.message).split("\n")[0]})`;
     }
   }
-  if (!note?.saved) return `handoff: no note for ${at?.branch ?? "this checkout"}`;
+  if (!note?.saved) return `handoff: no note for ${at?.branch ?? "this checkout"}${unread || (card ? "" : "; name its card: resume --card <n>")}`;
   return [`${note.branch}${note.card ? ` card #${note.card} ${note.progress ?? ""}` : ""} (${note.saved})`, `Xong: ${note.done}`,
-    ...(note.blocked ? [`Vướng: ${note.blocked}`] : []), `Tiếp: ${note.next}`].join("\n");
+    ...(note.blocked ? [`Vướng: ${note.blocked}`] : []), `Tiếp: ${note.next}${unread}`].join("\n");
 };
 
 // statusLine: `#<card> x/y` of the branch, from the note only (no network).
@@ -197,10 +200,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const { values } = parseArgs({ args: rest, options: { done: { type: "string" }, next: { type: "string" }, blocked: { type: "string" }, card: { type: "string" } } });
       if (values.card && !/^\d+$/.test(values.card)) throw new Error(`handoff: --card "${values.card}" is not a number`);
       console.log(`handoff: ${save(process.cwd(), values).said}`);
+    } else if (command === "resume") {
+      const { values } = parseArgs({ args: rest, options: { card: { type: "string" } } });
+      if (values.card && !/^\d+$/.test(values.card)) throw new Error(`handoff: --card "${values.card}" is not a number`);
+      console.log(resume(process.cwd(), values));
     } else if (command === "overview") console.log(overview(process.cwd()) || "handoff: nothing to show");
-    else if (command === "resume") console.log(resume(process.cwd()));
     else if (command === "status") console.log(status(process.cwd()));
-    else throw new Error("usage: handoff.mjs save --done <text> --next <text> [--blocked <text>] [--card <n>] | overview | resume | status");
+    else throw new Error("usage: handoff.mjs save --done <text> --next <text> [--blocked <text>] [--card <n>] | overview | resume [--card <n>] | status");
   } catch (error) {
     console.error(String(error.message));
     process.exitCode = 1;

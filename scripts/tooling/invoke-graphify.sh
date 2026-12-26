@@ -14,7 +14,8 @@ cd "$root"
 
 # The release pinned in pins/requirements.txt, its dependencies under the age rule of setup.mjs.
 version="$(sed -n 's/^graphifyy==\([0-9.]*\).*/\1/p' scripts/tooling/pins/requirements.txt)"
-if ! uv tool list 2>/dev/null | grep -qF "graphifyy v$version"; then
+[ -n "$version" ] || { echo "$0: no graphifyy pin in scripts/tooling/pins/requirements.txt" >&2; exit 1; }
+if ! uv tool list 2>/dev/null | grep -qxF "graphifyy v$version"; then
   newest="$(node -e 'import("./scripts/tooling/setup/mcp.mjs").then((m) => console.log(m.cutoff(m.loadVersions(".").releases_until)))')"
   uv tool install --quiet --exclude-newer "$newest" "graphifyy[all]==$version" >&2
 fi

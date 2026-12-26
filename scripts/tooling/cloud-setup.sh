@@ -18,6 +18,8 @@ exec >"$T/setup.log" 2>&1 </dev/null
 export DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0
 # setup.mjs --cloud installs the engines here; the user settings below give a thread the same path.
 export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
+# The script has about 5 minutes: setup.mjs cuts its steps off here, so the log still says which one was late.
+export CLOUD_SETUP_DEADLINE=$(( $(date +%s) + 270 ))
 ok() { echo "OK   $*"; }; fail() { echo "FAIL $*"; }
 # (1) Runtime for Serena (pinned uvx in setup.mjs); chrome-devtools uses node and the image Chromium.
 if [ -n "${CLOUD_SETUP_OFFLINE:-}" ]; then echo "SKIP runtime: offline"
@@ -87,4 +89,6 @@ for g in "$ROOT"/home/user/*/.git; do
   else fail "setup.mjs --cloud in $c (exit $?)"; fi
 done
 [ -n "$found" ] || echo "SKIP setup.mjs: no clone under $ROOT/home/user yet; the cloud thread runs it first"
+# A run cut off at the time limit has no FAIL line, only no DONE.
+echo DONE
 exit 0

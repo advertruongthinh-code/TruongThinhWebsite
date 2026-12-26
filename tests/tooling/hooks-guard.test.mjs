@@ -120,13 +120,12 @@ test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
   assert.match(mcp("mcp__github__merge_pull_request") ?? "", /^Blocked HK3/);
   assert.match(mcp("mcp__plugin_gh_github__enable_pr_auto_merge", true) ?? "", /^Blocked HK3/);
   // The file tools of the GitHub MCP server commit to a branch without a push (#1854).
-  /** @param {string} tool @param {string} [branch] */
-  const file = (tool, branch) => verdict({ tool_name: `mcp__github__${tool}`, tool_input: { owner: "o", repo: "r", branch } });
   for (const tool of ["create_or_update_file", "push_files", "delete_file"]) {
-    for (const branch of [undefined, "", "main", "refs/heads/main"]) assert.match(file(tool, branch) ?? "", /^Blocked HK3 merge: pushing main/, `${tool} ${branch}`);
-    assert.equal(file(tool, "claude/x"), null);
-    assert.equal(file(tool, "claude/main"), null);
+    for (const branch of [undefined, "main", "claude/x"]) {
+      assert.match(verdict({ tool_name: `mcp__github__${tool}`, tool_input: { owner: "o", repo: "r", branch } }) ?? "", /^Blocked HK3 merge: GitHub file tools/, `${tool} ${branch}`);
+    }
   }
+  assert.equal(mcp("mcp__github__disable_pr_auto_merge"), null, "turning auto-merge off is allowed");
   assert.equal(verdict({ tool_name: "mcp__drive__delete_file", tool_input: { id: "1" } }), null, "not a repository");
 });
 
