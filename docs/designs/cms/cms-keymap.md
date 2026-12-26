@@ -178,6 +178,8 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 
 ## Gate còn mở
 
+- Đã có code trong `keymap.ts`: các phím bố cục chạy ở mọi lúc, phím ghim tab, phóng to group, Esc trả group về cỡ cũ và mở Cài
+  đặt; các dòng khác của R2 và cột vùng (`when`) chưa có.
 - Chưa thử trên máy của nhân viên, đóng trước khi chốt bảng phím ở bước bảng phím của plan #1304: Ctrl+Shift+E có trùng
   phím của trình duyệt đang dùng không; danh sách phím trình duyệt giữ ở R1; phím ngoặc vuông với bộ gõ Telex; F6 có bị
   trình duyệt giữ để chuyển tới thanh địa chỉ không; chữ tắt của menu với bộ gõ Telex.

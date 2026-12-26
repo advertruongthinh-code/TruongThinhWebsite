@@ -1,0 +1,576 @@
+// The two docks (cms-layout "Cách dựng"): the outer one holds the edges around one locked group, the inner one in that group is the
+// workspace. This file wires rules.ts, layout.ts, history.ts and sash.ts to them; Dock.tsx draws what Dockview leaves to the CMS.
+import { useSyncExternalStore } from "react";
+import { createDockview, LocalSelectionTransfer, PanelTransfer, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel } from "dockview";
+import { panelHost } from "../app/panel-hosts.ts";
+import { createHistory } from "./history.ts";
+import { DOCKVIEW, EDGE_SIZE, readWorkspace, savedSizes, VERSION, WORKSPACE, writeWorkspace, type Edges, type Workspace } from "./layout.ts";
+import { EDGES, panelOf, type Edge } from "./panels.ts";
+import { canClose, canDrop, canSplit, closeEdge, EDGE_MIN, EDGE_SPLIT, edgeMax, HALF_SHARE, hiddenEdge, pinnedFirst, toggleEdge, WORKSPACE_MIN, type EdgeState, type Half } from "./rules.ts";
+import { dragToHide, pullEdge } from "./sash.ts";
+
+const KEY = "tt-cms-workspace";
+const RECORD_TAB = "record:open"; // shortcut: one tab for the open record, until several records open side by side (cms-dock R5)
+const BOTTOM_STRIP = 28;
+const RESIZED_MS = 150; // a window that has kept its size this long is done changing it
+const theme = (colorScheme: "light" | "dark") => ({ name: "tt", className: "dockview-theme-tt", colorScheme, tabAnimation: "smooth", dndOverlayBorder: "1px dashed var(--dv-drag-over-border-color)" }) as const;
+const said = (what: string) => (title: string) => `${what} ${title}`;
+
+/** Something of the CMS inside an element that Dockview places; Dock.tsx draws it there. */
+export type Part = { key: string; element: HTMLElement } & (
+  | { kind: "tab"; panel: DockviewPanelApi }
+  | { kind: "title" | "close" | "maximize"; group: DockviewGroupPanel }
+  | { kind: "watermark" | "bottom" });
+type PartContent = Part extends infer P ? (P extends Part ? Omit<P, "key" | "element"> : never) : never;
+interface EdgeGroup { id: string; active: string | undefined; tabs: { id: string; title: string }[] }
+
+let root: HTMLElement;
+let outer: DockviewApi;
+let inner: DockviewApi;
+let sashes: ReturnType<typeof dragToHide>[] = [];
+let edges: Edges;
+let canvas: Workspace["canvas"] = {};
+let history: ReturnType<typeof createHistory<ReturnType<typeof snapshot>>>;
+let onHistory: (can: { canUndoLayout: boolean; canRedoLayout: boolean }) => void;
+let dragged: IDockviewPanel | null = null;
+let busy = false; // a load or a sash drag: what the docks say meanwhile is no change of the user yet
+let queued = false;
+let resizing: ReturnType<typeof setTimeout> | undefined; // the window changes its size: what moves now is no step
+let fitted = { width: 0, height: 0 }; // the room the workspace's groups needed when the edges last made way for them
+let held: { node: Element; id: string | undefined; inPanel: boolean } | null = null; // what had the keyboard focus in the dock
+let made = 0;
+const parts = new Map<HTMLElement, Part>();
+const titles = new Map<string, string>(); // names that change while the CMS runs; a loaded layout has the ones of the table
+
+// ---------- What Dock.tsx reads ----------
+
+const read = () => ({
+  edges,
+  groups: Object.fromEntries(EDGES.map((edge) => [edge, groupsOf(edge).map((group): EdgeGroup => ({ id: group.id, active: group.activePanel?.id, tabs: group.panels.map(({ id, title = id }) => ({ id, title })) }))])) as Record<Edge, EdgeGroup[]>,
+  parts: [...parts.values()],
+  /** Edges that take the tab being dragged. */
+  drops: dragged ? EDGES.filter((edge) => canDrop(panelOf(dragged!.id)!, edge)) : [],
+  maximized: inner.hasMaximizedGroup(),
+  split: inner.groups.length > 1,
+});
+let view: ReturnType<typeof read> | null = null;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+export const useDock = () => useSyncExternalStore(subscribe, () => view);
+
+let stale = false;
+function changed() {
+  if (stale) return;
+  stale = true;
+  queueMicrotask(() => {
+    stale = false;
+    if (!sashes.length) return;
+    for (const group of [...outer.groups, ...inner.groups]) {
+      group.element.dataset.edge = edgeOf(group) ?? "";
+      group.element.inert = !group.api.isVisible; // its area is 0px high or wide, but its tabs would still take the focus
+    }
+    for (const panel of outer.panels) if (panel.id !== WORKSPACE) panelHost(panel.id).inert = !panel.api.isVisible;
+    view = read();
+    listeners.forEach((listener) => listener());
+    sashes.forEach(({ sync }) => sync());
+    setTimeout(holdFocus); // after React has drawn
+  });
+}
+
+function part<Init = unknown>(content: (params: Init) => PartContent, className = "") {
+  const element = document.createElement("div");
+  element.className = className;
+  return {
+    element,
+    init(params: Init) {
+      parts.set(element, { ...content(params), element, key: String(made += 1) } as Part);
+      changed();
+    },
+    dispose() {
+      parts.delete(element);
+      changed();
+    },
+  };
+}
+
+// ---------- Edges ----------
+
+const centre = () => outer.getPanel(WORKSPACE)?.group;
+
+/** The edge a group lies on, from its place around the workspace; null for a workspace group. */
+export function edgeOf(group: DockviewGroupPanel): Edge | null {
+  const middle = centre()?.element;
+  let around = group.element.parentElement;
+  while (around && !around.contains(middle ?? null)) around = around.parentElement;
+  if (!middle || !around || group.element === middle || !outer.groups.includes(group)) return null;
+  if (around.closest(".dv-split-view-container")!.classList.contains("dv-vertical")) return "bottom";
+  return group.element.compareDocumentPosition(middle) & Node.DOCUMENT_POSITION_FOLLOWING ? "left" : "right";
+}
+const groupsOf = (edge: Edge) => outer.groups.filter((group) => edgeOf(group) === edge)
+  .sort((a, b) => (a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+const isOpen = (edge: Edge) => edges[edge].state === "open";
+const sizeOf = (edge: Edge) => (isOpen(edge) ? groupsOf(edge)[0]?.api[edge === "bottom" ? "height" : "width"] ?? 0 : 0);
+const least = () => ({
+  width: Math.max(WORKSPACE_MIN.width, inner.minimumWidth),
+  height: Math.max(WORKSPACE_MIN.height, inner.minimumHeight) + (edges.bottom.state === "strip" ? BOTTOM_STRIP : 0),
+});
+
+type Limits = Partial<Record<"minimumWidth" | "maximumWidth" | "minimumHeight" | "maximumHeight", number>>;
+/** Only when it changes something: Dockview reports every call as a layout change, and pin() runs after each of those. */
+function limit(group: DockviewGroupPanel | undefined, limits: Limits) {
+  if (group && (Object.keys(limits) as (keyof Limits)[]).some((name) => group[name] !== limits[name])) group.api.setConstraints(limits);
+}
+/** An open edge keeps its size when the window or another edge changes: its smallest size is its largest one. */
+function resizeEdge(edge: Edge, size: number) {
+  const { min } = EDGE_SPLIT[edge];
+  for (const group of groupsOf(edge)) limit(group, edge === "bottom" ? { minimumHeight: size, maximumHeight: size, minimumWidth: min } : { minimumWidth: size, maximumWidth: size, minimumHeight: min });
+}
+function pin() {
+  const sizes = EDGES.map((edge) => [edge, sizeOf(edge)] as const);
+  for (const [edge, size] of sizes) if (size) resizeEdge(edge, size);
+  const { width, height } = least();
+  limit(centre(), { minimumWidth: Math.min(width, outer.width - sizeOf("left") - sizeOf("right")), minimumHeight: Math.min(height, outer.height - sizeOf("bottom")) });
+  for (const group of inner.groups) limit(group, { minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
+}
+
+/** Ends what is under way, so that the next change starts from a layout at rest: a sash drag, its way back, a new window size. Every key
+    and press of the user comes here first, and so does what changes the layout by itself. */
+function rest() {
+  sashes.forEach(({ stop }) => stop());
+  if (resizing === undefined) return;
+  clearTimeout(resizing);
+  resizing = undefined;
+  layOut();
+  fit();
+  const now = snapshot();
+  history.replace(now);
+  keep(now);
+}
+
+/** Gives the workspace its smallest size back: the right edge goes to its strip first, then the left one. `kept` was just opened. */
+function fit(kept?: Edge) {
+  if (!outer.width) return; // not on screen
+  const missing = () => sizeOf("left") + sizeOf("right") + least().width - outer.width;
+  for (const edge of ["right", "left"] as const) if (edge !== kept && isOpen(edge) && missing() > 0) setEdge(edge, { ...edges[edge], state: "strip" });
+  if (kept && kept !== "bottom" && missing() > 0) resizeEdge(kept, Math.max(EDGE_MIN[kept], sizeOf(kept) - missing()));
+  const most = Math.floor(edgeMax("bottom", innerHeight));
+  if (sizeOf("bottom") > most) resizeEdge("bottom", most);
+  const room = outer.height - least().height;
+  if (sizeOf("bottom") > room) {
+    if (kept === "bottom") resizeEdge("bottom", Math.max(EDGE_MIN.bottom, room));
+    else setEdge("bottom", { ...edges.bottom, state: "strip" });
+  }
+  fitted = { width: inner.minimumWidth, height: inner.minimumHeight };
+  pin();
+  layOut();
+}
+
+/** The strips follow the edges at once, so the docks are laid out in the room they will have. An edge without panels has none, but
+    the left one also holds Cài đặt. `loading`: the groups are not there to count yet. */
+function show(loading = false) {
+  for (const edge of EDGES) {
+    root.dataset[edge] = loading || edge === "left" || groupsOf(edge).length ? edges[edge].state : "none";
+  }
+}
+/** Both docks at the size they have now. The workspace takes its size from the group around it: Dockview moves the element a frame
+    later, and a size that comes late would look like a change of the user. */
+function layOut() {
+  const box = root.querySelector<HTMLElement>(".dock-outer")!;
+  const resize = (dock: DockviewApi, width: number, height: number) => { if (dock.width !== width || dock.height !== height) dock.layout(width, height); };
+  resize(outer, box.clientWidth, box.clientHeight);
+  const { width, height } = centre()!.api;
+  resize(inner, width, height - (edges.bottom.state === "strip" && groupsOf("bottom").length ? BOTTOM_STRIP : 0));
+}
+function setEdge(edge: Edge, next: EdgeState) {
+  rest();
+  const groups = groupsOf(edge);
+  if (!groups.length) return;
+  const open = next.state === "open";
+  const moves = open !== isOpen(edge);
+  edges = { ...edges, [edge]: next };
+  show();
+  // Each hidden group hands its room on to the next one, so the way back in reverse gives every group its own size.
+  if (moves) for (const group of open ? groups.reverse() : groups) group.api.setVisible(open);
+  layOut();
+  if (open) fit(edge);
+  else {
+    pin();
+    layOut();
+  }
+  queue();
+}
+
+/** Puts the keyboard focus on a panel's tab or strip icon, whichever is on screen. */
+const focusTab = (id: string | undefined) => [...root.querySelectorAll<HTMLElement>(`[data-tab-panel-id="${id}"]`)].find((tab) => tab.checkVisibility())?.focus();
+const focusWorkspace = () => (inner.activePanel ? focusTab(inner.activePanel.id) : root.querySelector<HTMLElement>(".dock-watermark button")?.focus());
+
+/** Which panel the focus is about: the one of a tab or icon, the one around a field, or the shown one of an edge's own button. */
+function panelIdAt(node: Element): string | undefined {
+  const around = [...outer.panels, ...inner.panels].find((panel) => panel.id !== WORKSPACE && panel.view.content.element.contains(node));
+  const edge = node.closest<HTMLElement>("[data-edge]")?.dataset.edge as Edge | "" | undefined;
+  return node.closest<HTMLElement>("[data-tab-panel-id]")?.dataset.tabPanelId ?? around?.id ?? (edge ? groupsOf(edge)[0]?.activePanel?.id : undefined);
+}
+/** What had the focus closed or went away: its icon takes the focus, or the workspace when it has none on screen. */
+function holdFocus() {
+  const now = document.activeElement;
+  if (!held || !sashes.length || (now && now !== document.body && !now.closest("[inert]"))) return;
+  if (held.node.isConnected && held.node.checkVisibility() && !held.node.closest("[inert]")) return; // the user left it
+  const { id, inPanel } = held;
+  held = null;
+  if (inPanel && id && (outer.getPanel(id) ?? inner.getPanel(id))?.api.isVisible) return; // the panel only drew its content again
+  focusTab(id);
+  if (!root.contains(document.activeElement) || document.activeElement!.closest("[inert]")) focusWorkspace();
+}
+
+export const switchEdge = (edge: Edge) => setEdge(edge, toggleEdge(edges[edge]));
+/** "Thu mép" and a press on the shown panel's icon: the strip stays. */
+export const collapseEdge = (edge: Edge) => setEdge(edge, closeEdge("strip"));
+export const openEdge = (edge: Edge) => setEdge(edge, { ...edges[edge], state: "open" });
+/** A press on the tab or icon of an edge panel: shows it, or closes the edge that shows it. */
+export function pressTab(id: string) {
+  const { group } = outer.getPanel(id)!;
+  const edge = edgeOf(group)!;
+  if (isOpen(edge) && group.activePanel?.id === id) collapseEdge(edge);
+  else focusPanel(id);
+}
+export const isShown = (panel: IDockviewPanel) => isOpen(edgeOf(panel.group) ?? "left") && panel.group.activePanel === panel;
+export const pull = (edge: Edge, event: PointerEvent) => pullEdge(event, () => {
+  openEdge(edge);
+  sashes.forEach(({ sync }) => sync());
+  const [group] = groupsOf(edge);
+  const { left, right, top } = group.element.getBoundingClientRect();
+  const near = (sash: HTMLElement) => {
+    const box = sash.getBoundingClientRect();
+    return edge === "bottom" ? Math.abs(box.top - top) < 5 && box.width > box.height : Math.abs(box.left - (edge === "left" ? right : left)) < 5 && box.height > box.width;
+  };
+  return [...root.querySelectorAll<HTMLElement>(".dock-outer .dv-sash")].find((sash) => sash.checkVisibility() && near(sash));
+});
+
+// ---------- Panels ----------
+
+/** The panel of a Dockview tab or strip icon under an event. */
+export function panelAt(target: EventTarget | null): IDockviewPanel | undefined {
+  const id = (target as Element | null)?.closest?.<HTMLElement>("[data-tab-panel-id]")?.dataset.tabPanelId;
+  return id === undefined ? undefined : outer.getPanel(id) ?? inner.getPanel(id);
+}
+const tabId = (id: string) => (id === "record" ? RECORD_TAB : id);
+
+/** Opens a panel by its id in panels.ts: an edge panel opens its edge, a main panel is a tab of the chosen workspace group. */
+export function focusPanel(id: string) {
+  const { kind, title } = panelOf(id)!;
+  if (kind === "edge") {
+    const panel = outer.getPanel(id)!;
+    panel.api.setActive();
+    const edge = edgeOf(panel.group)!;
+    if (!isOpen(edge)) openEdge(edge);
+    return;
+  }
+  const open = inner.getPanel(tabId(id));
+  if (open) open.api.setActive();
+  else inner.addPanel({ id: tabId(id), component: id, title: titles.get(id) ?? title, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
+}
+export function setPanelTitle(id: string, title: string) {
+  titles.set(id, title);
+  (outer?.getPanel(id) ?? inner?.getPanel(tabId(id)))?.api.setTitle(title);
+}
+export const isPinned = (panel: IDockviewPanel) => Boolean(panel.params?.pinned);
+export const closeTab = (panel: IDockviewPanel) => { if (mayClose(panel)) panel.api.close(); };
+export const mayClose = (panel: IDockviewPanel) => canClose(panelOf(panel.api.component)!, panel);
+export function pinTab(panel = inner.activePanel) {
+  if (panel) panel.api.updateParameters({ pinned: !isPinned(panel) || undefined });
+}
+export function maximize(panel = inner.activePanel) {
+  if (inner.hasMaximizedGroup()) inner.exitMaximizedGroup();
+  else if (panel && inner.groups.length > 1) inner.maximizeGroup(panel);
+}
+export const maximized = { isOpen: () => inner.hasMaximizedGroup(), close: () => inner.exitMaximizedGroup() };
+export const workspaceGroups = () => inner.groups;
+
+/** Moves an edge panel to an allowed edge: into `group` at `index`, or a new group when the edge is empty. */
+export function moveToEdge(id: string, edge: Edge, groupId?: string, index?: number) {
+  const panel = outer.getPanel(id)!;
+  const group = groupsOf(edge).find((item) => item.id === groupId) ?? groupsOf(edge)[0];
+  if (group) {
+    const now = group.panels.indexOf(panel);
+    // Dockview counts the places without the tab itself.
+    return panel.api.moveTo({ group, position: "center", index: index !== undefined && now >= 0 && now < index ? index - 1 : index });
+  }
+  const added = outer.addGroup(edge === "bottom" ? { referenceGroup: centre()!, direction: "below" } : { direction: edge });
+  edges = { ...edges, [edge]: { ...edges[edge], state: "open" } };
+  show();
+  panel.api.moveTo({ group: added, position: "center" });
+  layOut();
+  resizeEdge(edge, EDGE_SIZE[edge]);
+  fit(edge);
+}
+function merge(groups: DockviewGroupPanel[], group: DockviewGroupPanel) {
+  const active = group.activePanel;
+  for (const panel of groups.flatMap(({ panels }) => [...panels])) panel.api.moveTo({ group, position: "center", skipSetActive: true });
+  active?.api.setActive();
+}
+function sortPinned(group: DockviewGroupPanel) {
+  const order = pinnedFirst(group.panels);
+  if (order.every((panel, index) => group.panels[index] === panel)) return;
+  const active = group.activePanel;
+  order.forEach((panel, index) => { if (group.panels[index] !== panel) panel.api.moveTo({ group, position: "center", index, skipSetActive: true }); });
+  active?.api.setActive();
+}
+
+// ---------- Drops (R4, R15) ----------
+
+function startDrag(panel: IDockviewPanel) {
+  dragged = panel;
+  // After the browser has taken the drag: a change of the page in the same turn would end it.
+  setTimeout(() => {
+    if (dragged !== panel) return;
+    for (const group of outer.groups) {
+      const edge = edgeOf(group);
+      if (edge && !canDrop(panelOf(panel.api.component)!, edge)) group.locked = "no-drop-target";
+    }
+    root.classList.add("is-dragging");
+    changed();
+  });
+}
+function endDrag() {
+  if (!dragged) return;
+  dragged = null;
+  LocalSelectionTransfer.getInstance<PanelTransfer>().clearData(PanelTransfer.prototype);
+  for (const group of outer.groups) if (group !== centre()) group.locked = false;
+  root.classList.remove("is-dragging");
+  changed();
+  queue();
+}
+/** A strip icon is dragged as Dockview drags its own tabs, so its groups take it. */
+export function dragIcon(id: string, transfer: DataTransfer) {
+  const panel = outer.getPanel(id)!;
+  transfer.effectAllowed = "move";
+  transfer.setData("text/plain", "");
+  LocalSelectionTransfer.getInstance<PanelTransfer>().setData([new PanelTransfer(outer.id, panel.group.id, id)], PanelTransfer.prototype);
+  startDrag(panel);
+}
+export function dropOn(edge: Edge, groupId?: string, index?: number) {
+  const panel = dragged;
+  if (!panel) return;
+  endDrag();
+  moveToEdge(panel.id, edge, groupId, index);
+  if (edges[edge].state === "off") openEdge(edge);
+}
+
+// ---------- Layout: save, history, load ----------
+
+const snapshot = () => ({ outer: outer.toJSON(), inner: inner.toJSON(), edges });
+
+function queue() {
+  if (queued) return;
+  queued = true;
+  queueMicrotask(commit);
+}
+function commit() {
+  queued = false;
+  if (busy || dragged || !sashes.length) return;
+  inner.groups.forEach(sortPinned);
+  // Groups that need more room than before get it from the edges; an edge the user opens in a narrow window stays.
+  if (inner.minimumWidth > fitted.width || inner.minimumHeight > fitted.height) fit();
+  fitted = { width: inner.minimumWidth, height: inner.minimumHeight };
+  pin();
+  show();
+  layOut();
+  const now = snapshot();
+  if (resizing !== undefined) history.replace(now);
+  else history.record(now);
+  keep(now);
+}
+function keep(now: ReturnType<typeof snapshot>) {
+  const value = writeWorkspace({ ...now, canvas });
+  try {
+    if (value) localStorage.setItem(KEY, JSON.stringify(value));
+  } catch { /* storage full or blocked: the layout lasts until the page goes */ }
+  onHistory({ canUndoLayout: history.canUndo(), canRedoLayout: history.canRedo() });
+  changed();
+}
+
+/** Loads a layout, whatever it is; the panels it keeps stay the same elements, so nothing in them starts again. */
+function load(value: unknown) {
+  rest();
+  busy = true;
+  const at = { width: innerWidth, height: innerHeight };
+  const box = root.querySelector<HTMLElement>(".dock-outer")!;
+  const readNow = () => readWorkspace(value, { width: box.clientWidth, height: box.clientHeight }, at);
+  edges = readNow().edges;
+  show(true); // the strips take their room first
+  const next = readNow();
+  ({ edges, canvas } = next);
+  outer.fromJSON(next.layout.outer, { reuseExistingPanels: true });
+  inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });
+  const sizes = savedSizes(next.layout.outer);
+  for (const edge of EDGES) if (!isOpen(edge)) resizeEdge(edge, sizes[edge]); // a closed edge opens at its own size
+  pin();
+  show();
+  layOut();
+  fit();
+  for (const [id, title] of titles) setPanelTitle(id, title);
+  busy = false;
+}
+const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges: state, canvas });
+
+function travel(to: ReturnType<typeof snapshot> | undefined) {
+  if (!to) return;
+  load(asSaved(to, to.edges));
+  const now = snapshot();
+  history.replace(now); // the window may have another size than at that step
+  keep(now);
+}
+export const undoLayout = () => travel(history.undo());
+export const redoLayout = () => travel(history.redo());
+/** "Bố cục mặc định" puts every edge back and keeps the workspace's tabs (cms-account R4). */
+export function resetLayout() {
+  load(asSaved({ outer: null, inner: inner.toJSON() }, null));
+  queue();
+}
+export const setDockTheme = (scheme: string) => [outer, inner].forEach((dock) => dock.updateOptions({ theme: theme(scheme === "dark" ? "dark" : "light") }));
+
+// ---------- Start ----------
+
+export function startDock(main: HTMLElement, onHistoryChange: typeof onHistory) {
+  const gone = new AbortController();
+  const { signal } = gone;
+  root = main;
+  onHistory = onHistoryChange;
+  const box = root.querySelector<HTMLElement>(".dock-outer")!;
+  const middle = document.createElement("div");
+  middle.className = "dock-centre";
+  const workspace = document.createElement("div");
+  workspace.className = "dock-inner";
+  const bottom = part(() => ({ kind: "bottom" }), "dock-bottom");
+  middle.append(workspace, bottom.element);
+
+  const shared: Omit<DockviewComponentOptions, "createComponent"> = {
+    theme: theme("light"),
+    disableFloatingGroups: true,
+    dndEdges: false,
+    // Half of a group: from 30% in from each side (R4).
+    dropOverlayModel: ({ location }) => (location === "content" ? { activationSize: { type: "percentage", value: HALF_SHARE * 100 }, size: { type: "percentage", value: 50 } } : undefined),
+    defaultTabComponent: "tab",
+    createTabComponent: () => part<{ api: DockviewPanelApi }>(({ api }) => ({ kind: "tab", panel: api }), "dock-tab-slot"),
+    messages: {
+      panelOpened: said("Đã mở"), panelClosed: said("Đã đóng"), groupMaximized: said("Đã phóng to"), groupRestored: () => "Đã hiện lại bố cục",
+      closeTab: said("Đóng"), closeTabPlain: () => "Đóng tab",
+    },
+  };
+  outer = createDockview(box, {
+    ...shared,
+    createComponent: ({ name }) => ({ element: name === WORKSPACE ? middle : panelHost(name), init() {} }),
+    createPrefixHeaderActionComponent: (group) => part(() => ({ kind: "title", group })),
+    createRightHeaderActionComponent: (group) => part(() => ({ kind: "close", group })),
+  });
+  inner = createDockview(workspace, {
+    ...shared,
+    createComponent: ({ name }) => ({ element: panelHost(name), init() {} }),
+    createRightHeaderActionComponent: (group) => part(() => ({ kind: "maximize", group })),
+    createWatermarkComponent: () => part(() => ({ kind: "watermark" }), "dock-watermark"),
+  });
+  bottom.init(null);
+
+  let saved: unknown = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(KEY)!);
+  } catch { /* broken or blocked: as on the first visit */ }
+  load(saved);
+  if (saved === null) focusPanel("record"); // only the first visit opens a record by itself (R13)
+
+  const start = () => { busy = true; };
+  const settled = () => {
+    busy = false;
+    pin();
+    queue();
+  };
+  sashes = [
+    dragToHide(box, outer, {
+      start, settled,
+      min: (group, wide) => {
+        const edge = edgeOf(group);
+        if (!edge) return wide ? Math.min(least().width, group.api.width) : Math.min(least().height, group.api.height);
+        return wide === (edge !== "bottom") ? EDGE_MIN[edge] : EDGE_SPLIT[edge].min;
+      },
+      max: ([group, ...more], wide) => {
+        const edge = more.some((other) => !edgeOf(other)) ? null : edgeOf(group);
+        return edge && wide === (edge !== "bottom") ? edgeMax(edge, innerHeight) : Infinity;
+      },
+      canHide: (groups) => groups.every(edgeOf),
+      name: (groups) => (groups.every(edgeOf) ? groups.map((group) => group.activePanel?.title) : inner.panels.map(({ title }) => title)).join(", ") || "vùng làm việc",
+      hide: (groups, into, pointer) => {
+        const edge = edgeOf(groups[0])!;
+        if (into.every(edgeOf)) {
+          merge(groups, into[0]);
+          if (!pointer) queueMicrotask(() => focusTab(into[0].activePanel?.id));
+          return;
+        }
+        const gap = pointer && { left: pointer.clientX, right: innerWidth - pointer.clientX, bottom: innerHeight - pointer.clientY }[edge];
+        setEdge(edge, gap === null ? closeEdge("strip") : hiddenEdge(gap));
+        if (!pointer) focusWorkspace();
+      },
+    }, signal),
+    dragToHide(workspace, inner, {
+      start, settled,
+      min: (_, wide) => (wide ? WORKSPACE_MIN.width : WORKSPACE_MIN.height),
+      max: () => Infinity,
+      canHide: () => true,
+      name: (groups) => groups.flatMap(({ panels }) => panels.map(({ title }) => title)).join(", "),
+      hide: (groups, [into], pointer) => {
+        merge(groups, into);
+        if (!pointer) focusTab(into.activePanel?.id);
+      },
+    }, signal),
+  ];
+  history = createHistory(snapshot());
+  keep(snapshot());
+
+  for (const dock of [outer, inner]) {
+    dock.onDidLayoutChange(() => { if (!busy) queue(); });
+    dock.onWillDragGroup(({ nativeEvent }) => nativeEvent.preventDefault()); // tabs move one by one
+  }
+  outer.onWillDragPanel(({ panel }) => startDrag(panel));
+  outer.onWillShowOverlay((event) => {
+    const { group, position } = event;
+    if (event.kind !== "content" || position === "center" || !group || !dragged) return;
+    const edge = edgeOf(group);
+    const alone = dragged.group === group && group.size === 1;
+    if (!edge || alone || !canSplit(panelOf(dragged.id)!, edge, position as Half, { width: group.api.width, height: group.api.height }, groupsOf(edge).length)) event.preventDefault();
+  });
+  document.addEventListener("dragend", endDrag, { capture: true, signal });
+  // Dockview moves the tab first. A drag with a finger ends with pointerup only.
+  for (const type of ["drop", "pointerup"]) document.addEventListener(type, () => setTimeout(endDrag), { capture: true, signal });
+
+  window.addEventListener("resize", () => {
+    if (resizing === undefined) {
+      const pending = queued;
+      rest(); // a sash drag measures in the old size, and going back to its start is no step
+      if (pending) commit(); // the user's last change still is one
+    }
+    clearTimeout(resizing);
+    resizing = setTimeout(rest, RESIZED_MS);
+  }, { signal });
+  window.addEventListener("pointerdown", rest, { capture: true, signal });
+  window.addEventListener("keydown", ({ key }) => { if (!["Control", "Shift", "Alt", "Meta"].includes(key)) rest(); }, { capture: true, signal });
+  document.addEventListener("focusin", ({ target }) => {
+    const node = target as Element;
+    held = root.contains(node) ? { node, id: panelIdAt(node), inPanel: node.closest(".panel") !== null } : null;
+  }, { signal });
+
+  return () => {
+    gone.abort();
+    clearTimeout(resizing);
+    resizing = undefined;
+    held = null;
+    sashes = [];
+    outer.dispose(); // with the workspace inside it
+    inner.dispose();
+    parts.clear();
+    box.replaceChildren();
+    view = null;
+    listeners.forEach((listener) => listener());
+  };
+}

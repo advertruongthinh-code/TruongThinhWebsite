@@ -1,5 +1,5 @@
 import { session } from "../drafts.js";
-import { focusPanel, redoLayout, resetLayout, undoLayout } from "../editor.js";
+import { focusPanel, redoLayout, resetLayout, undoLayout } from "../dock/controller.ts";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { MenuButton } from "../ui/Menu.tsx";
@@ -7,9 +7,8 @@ import { Segmented, type Option } from "../ui/Segmented.tsx";
 import { KEYS } from "./keymap.ts";
 import { panelTitles } from "./panel-hosts.ts";
 import { saveRecord } from "./record.ts";
-import { useApp } from "./store.ts";
+import { STATUS, useApp } from "./store.ts";
 
-const STATUS: Record<string, string> = { draft: "Nháp", published: "Đã đăng", trashed: "Trong thùng rác" };
 const THEMES: Option[] = [
   { id: "light", label: "Giao diện sáng", icon: "sun" },
   { id: "dark", label: "Giao diện tối", icon: "moon" },
@@ -25,9 +24,9 @@ export function TopBar({ onTheme }: { onTheme: (pref: string) => void }) {
       <div className="topbar__actions">
         <Button id="undo" kind="ghost" icon="undo-2" label="Hoàn tác" keys={KEYS.undo} disabled={!canUndo} onClick={() => session.undo()} />
         <Button id="save" kind="primary" icon="save" label="Lưu" keys={KEYS.save} busy={saving} disabled={changes === 0 && !saving} onClick={saveRecord} />
-        {/* Step D2 (new dock) takes away this menu and moves the record's name, status and unsaved mark to its tab. */}
+        {/* Goes away with the settings panel, which holds the layouts (step S1). */}
         <MenuButton id="panels" kind="ghost" label="Bảng" disabled={!user} items={user ? [
-          ...Object.entries(panelTitles(user.role)).filter(([id]) => id !== "accounts").map(([id, title]) => ({ label: title, run: () => focusPanel(id) })),
+          ...Object.entries(panelTitles()).filter(([id]) => id !== "settings").map(([id, title]) => ({ label: title, run: () => focusPanel(id) })),
           null,
           { label: "Bố cục mặc định", run: resetLayout },
           ...(canUndoLayout ? [{ label: "Hoàn tác bố cục", keys: KEYS.undoLayout, run: undoLayout }] : []),

@@ -57,7 +57,7 @@ test("no colour literal in src/admin outside ui/tokens.css", () => {
 });
 
 test("every var() in the admin stylesheets has a value", () => {
-  const css = ["ui/tokens.css", "ui/ui.css", "editor.css", "page-editor.css"].map((file) => withoutComments(readFileSync(path.join("src/admin", file), "utf8"))).join("\n");
+  const css = ["ui/tokens.css", "ui/ui.css", "ui/dockview-theme.css", "editor.css", "page-editor.css"].map((file) => withoutComments(readFileSync(path.join("src/admin", file), "utf8"))).join("\n");
   const defined = declared(css);
   const missing = [...css.matchAll(/var\((--[\w-]+)\)/g)].map(([, name]) => name).filter((name) => !defined.has(name));
   assert.deepEqual([...new Set(missing)], []);

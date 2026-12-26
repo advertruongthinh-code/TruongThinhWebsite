@@ -1,5 +1,5 @@
 // Thuộc tính panel of a News post or project page (cms-editor R4, CMS plan E13): tabs Thông tin, Media của bài, Layout; the
-// Còn thiếu list is its own panel in the bottom edge (cms-dock R2).
+// Kiểm tra hiển thị list is its own panel in the bottom edge (cms-layout R3).
 // Every edit goes through the draft session (undo, draft in storage); the tabs only read it back.
 import { call } from "../../api.js";
 import { h } from "../../dom.js";
@@ -17,7 +17,7 @@ import { viewData } from "../../../cms/preview-data.ts";
 const TABS = [["info", "Thông tin"], ["media", "Media của bài"], ["layout", "Layout"]];
 const BLOCK_NAMES = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ" };
 
-// missingRoot: the Còn thiếu panel; onCount(n) names its tab; reveal(id) opens a panel ("props" or "missing").
+// missingRoot: the Kiểm tra hiển thị panel; onCount(n) names its tab; reveal(id) opens a panel ("props" or "checks").
 export function mountPageProps(root, { missingRoot, onCount, reveal }) {
   let tab = "info";
   let typing = false;
@@ -220,7 +220,7 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
     ];
   }
 
-  // ---------- Còn thiếu ----------
+  // ---------- Checks panel ----------
 
   function missingList() {
     if (!isPage()) return h("p", { className: "note" }, "Loại này chưa có kiểm tra còn thiếu.");
@@ -264,7 +264,7 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
     paint();
   }
 
-  // The Còn thiếu panel and its tab count, and the marks on the fields, in place (typing keeps its focus).
+  // The Kiểm tra hiển thị panel and its tab count, and the marks on the fields, in place (typing keeps its focus).
   function paint() {
     onCount(problems.length);
     missingRoot.replaceChildren(missingList());
@@ -312,7 +312,7 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
   return {
     showErrors,
     show: (id) => {
-      if (id === "missing") return reveal("missing");
+      if (id === "checks") return reveal("checks");
       tab = id;
       render();
       reveal("props");

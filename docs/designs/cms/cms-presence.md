@@ -5,8 +5,9 @@ source:
   - src/worker/commands/presence.mjs
   - src/admin/app/presence.ts
   - src/admin/app/PresenceSlot.tsx
-tests: []
-updated: 2026-12-14
+tests:
+  - tests/worker/presence.test.mjs
+updated: 2026-12-25
 ---
 
 # CMS báo người khác đang sửa
@@ -43,8 +44,10 @@ Tài khoản B **đang sửa** bản ghi X khi cả hai điều sau cùng đúng
 
 Không có mức "đang mở": owner chỉ yêu cầu báo khi tài nguyên đang bị sửa.
 
+Server đã có code (`presence.mjs`); trang chưa gửi `watch`.
+
 Lệnh `presence` nhận thêm trường `watch`: danh sách `{ type, id }` của các bản ghi trang này đang mở. `watch` sai dạng
-thì trả 400. `watch` dài hơn 20 mục thì server chỉ xét 20 mục đầu; lời gọi vẫn thành công. Trang gửi bản ghi dùng gần
+thì trả 400 `shape`, có một dòng nhật ký và không ghi `active_at`. `watch` dài hơn 20 mục thì server chỉ xét 20 mục đầu; lời gọi vẫn thành công. Trang gửi bản ghi dùng gần
 nhất trước. Server trả thêm:
 
 - `editing`: mỗi bản ghi trong `watch` có người khác đang sửa là một mục `{ type, id, by: [{ name, at }] }`. `name` là
@@ -160,13 +163,13 @@ theo dòng "Menu, popover"; luật không nhảy bố cục ở
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | chưa có test; cần `tests/worker/presence.test.mjs` với hai email giả: B có nháp X và phiên sống thì A thấy B; phiên B quá 180 giây thì không; nháp quá 30 phút thì không; nháp bị xóa thì không; A không thấy chính mình; không trả email đầy đủ; 21 mục thì chỉ xét 20 mục đầu và vẫn ghi `active_at`; `versions` đúng `version` của bản ghi |
+| R1 | `tests/worker/presence.test.mjs` với email giả: B có nháp X và phiên sống thì A thấy B; hai người sửa thì người sửa gần nhất đứng đầu; phiên B từ 180 giây hoặc đã bị đá thì không; nháp quá 30 phút thì không; nháp bị xóa thì không; A không thấy chính mình; không trả email đầy đủ; 21 mục thì chỉ xét 20 mục đầu và vẫn ghi `active_at`; `versions` đúng `version` của bản ghi; `watch` sai dạng thì 400 và không ghi `active_at` |
 | R2 | chưa có test; cần test trình duyệt với đồng hồ giả: trang hiện và có bản ghi đang mở thì gọi mỗi 10 giây, trang ẩn thì mỗi 60 giây, không gọi trùng, nhiều nhất một lần gọi theo sự kiện giữa hai lần gọi theo nhịp; lần gọi lỗi thì ô ghi "Không kiểm được ai đang sửa" |
 | R3 | chưa có test; cần `tests/admin/presence.e2e.mjs` chặn câu trả lời `presence` và trả kết quả giả, vì đăng nhập dev luôn là một email owner nên e2e không dựng được hai tài khoản thật (test Worker của R1 là cổng cho luật hai tài khoản): ô báo hiện chữ, hai người thì "+1", `version` khác thì câu bản lưu mới hơn đúng theo có hay không có nháp, lỗi và bản lưu mới hơn thắng câu người sửa theo thứ tự bảng, popover có dòng bản lưu mới hơn, dòng bản ghi và tab có dấu, bề rộng thanh trên không đổi; trả rỗng thì ô trống lại |
 
 ## Gate còn mở
 
-- Chưa có code: `presence` chưa nhận `watch`; phần trình duyệt của [tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)
+- Phần trình duyệt (R2, R3) chưa có code; phần trình duyệt của [tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)
   (mã phiên, nhịp 60 giây) và [R5](cms-account.md#r5-nháp-trên-server) (nháp lên server) chưa có, mà spec này cần cả hai.
   Đóng ở bước thông báo người khác đang sửa của card #1510, sau bước nháp lên server.
 

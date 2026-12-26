@@ -12,7 +12,7 @@ export const DOCKVIEW = "8.11";
 export const WORKSPACE = "workspace";
 /** What `prefs-set` takes, in characters. */
 export const MAX_CHARS = 48_000;
-const EDGE_SIZE: Record<Edge, number> = { left: 280, right: 380, bottom: 240 };
+export const EDGE_SIZE: Record<Edge, number> = { left: 280, right: 380, bottom: 240 };
 const NARROW = 1024; // cms-dock R3: the side edges start closed in a window under this width
 const MAX_DEPTH = 20; // no screen has room for a deeper split at the smallest group size
 
@@ -181,6 +181,9 @@ function readOuter(dock: Json, size: Size) {
   return { groups, sizes, strays };
 }
 
+/** The edge sizes of an outer dock, also of the edges that are closed. */
+export const savedSizes = (outer: SerializedDockview): Record<Edge, number> => readOuter(outer as unknown as Json, outer.grid).sizes;
+
 function outerDock(groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, edges: Edges, { width, height }: Size): SerializedDockview {
   const room = (edge: Edge) => (edges[edge].state === "open" && groups[edge].length > 0 ? sizes[edge] : 0);
   const nodesOf = (edge: Edge): Node[] => {
@@ -203,8 +206,8 @@ function outerDock(groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, ed
 }
 
 /** Closes the right edge, then the left one, until the workspace keeps its smallest width; size and `closed` stay. */
-function fitEdges(edges: Edges, sizes: Record<Edge, number>, width: number): Edges {
-  const wide = (edge: Edge) => (edges[edge].state === "open" ? sizes[edge] : 0);
+function fitEdges(edges: Edges, groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, width: number): Edges {
+  const wide = (edge: Edge) => (edges[edge].state === "open" && groups[edge].length > 0 ? sizes[edge] : 0);
   const fitted = { ...edges };
   if (wide("left") + wide("right") + WORKSPACE_MIN.width <= width) return fitted;
   if (wide("right")) fitted.right = { ...edges.right, state: "strip" };
@@ -231,7 +234,7 @@ export function readWorkspace(value: unknown, dock: Size, view: Size): Workspace
   const layout = known.dockview === DOCKVIEW ? objectOf(known.layout) : {};
   const { groups, sizes, strays } = readOuter(objectOf(layout.outer), dock);
   for (const edge of EDGES) sizes[edge] = Math.max(EDGE_MIN[edge], Math.min(edgeMax(edge, view.height), sizes[edge]));
-  const edges = fitEdges(readEdges(known.edges, view.width), sizes, dock.width);
+  const edges = fitEdges(readEdges(known.edges, view.width), groups, sizes, dock.width);
   const inner = readInner(objectOf(layout.inner), dock);
   for (const id of strays) {
     const state = Object.hasOwn(inner.panels, id) ? null : readMain(objectOf(layout.outer), id);

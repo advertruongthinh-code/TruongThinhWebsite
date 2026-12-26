@@ -6,7 +6,7 @@ Panel Thuộc tính của bài News và trang dự án trong editor CMS, gồm c
 
 ## Interface
 
-- `page.js:mountPageProps(root, { missingRoot, onCount, reveal })`: dựng panel vào `root`; danh sách Còn thiếu vẽ vào `missingRoot`, `onCount` nhận số mục còn thiếu, `reveal` mở lại panel.
+- `page.js:mountPageProps(root, { missingRoot, onCount, reveal })`: dựng panel vào `root`; danh sách của panel Kiểm tra hiển thị vẽ vào `missingRoot`, `onCount` nhận số mục còn thiếu, `reveal` mở lại panel.
 
 ## Invariants
 
