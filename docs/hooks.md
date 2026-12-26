@@ -162,6 +162,7 @@ Cho qua khi: tệp ngoài project (không có `scripts/tooling/handoff.mjs`), HE
 | Hook | Lỗi thì |
 | --- | --- |
 | HK1-HK3 | Cho qua kèm nhắc `Reminder hook error: a session hook failed and let the call through`, ghi `.tmp/hooks/hook-errors.log`. Payload không đọc được: cho qua |
+| Guard quá hạn | Host cho lệnh chạy mà không kiểm; hạn 30 giây ở mọi host, vì 10 giây từng hết khi PC tải nặng (2026-12-26) |
 | HK7 | Thiếu bước: cho qua kèm cảnh báo; CI chạy lại `qa:docs`, ESLint |
 | HK11 | Chặn |
 | HK15 | Không in gì, tool vẫn chạy |

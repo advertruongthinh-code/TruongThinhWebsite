@@ -47,14 +47,6 @@ function graphRepo(t) {
   return repo;
 }
 
-test("the watcher drops events under folders the graph never reads, by path text alone", { skip: noGraphify }, () => {
-  const code = `import os, sys; sys.path.insert(0, sys.argv[1]); from graphify_hook import skipped; r = os.path.abspath("repo")
-print([skipped(os.path.join(r, *p.split("/")), r) for p in sys.argv[2:]])`;
-  const paths = [".claude/worktrees/a/src/app.mjs", "node_modules/x/.gitignore", "src/node_modules/x.mjs", "src/app.mjs", ".gitignore", "docs/node_modules.md"];
-  const out = execFileSync(graphify.graphifyPython, ["-c", code, join("scripts", "tooling", "hooks"), ...paths], { encoding: "utf8" });
-  assert.equal(out.trim(), "[True, True, True, False, False, False]");
-});
-
 test("the watcher rebuilds the graph when only Markdown changes and never leaves needs_update", { skip: noGraphify, timeout: 180000 }, async (t) => {
   const repo = graphRepo(t);
   const flag = join(repo.dir, "graphify-out", "needs_update");
@@ -77,4 +69,10 @@ test("the watcher rebuilds the graph when only Markdown changes and never leaves
   }
   const selftest = spawnSync(graphify.graphifyPython, [HOOK_PY, "selftest"], { encoding: "utf8" });
   assert.equal(selftest.status, 0, selftest.stdout);
+  // Events under folders the graph never reads are dropped by path text alone.
+  const code = `import os, sys; sys.path.insert(0, sys.argv[1]); from graphify_hook import skipped; r = os.path.abspath("repo")
+print([skipped(os.path.join(r, *p.split("/")), r) for p in sys.argv[2:]])`;
+  const paths = [".claude/worktrees/a/src/app.mjs", "node_modules/x/.gitignore", "src/node_modules/x.mjs", "src/app.mjs", ".gitignore", "docs/node_modules.md"];
+  const out = execFileSync(graphify.graphifyPython, ["-c", code, join("scripts", "tooling", "hooks"), ...paths], { encoding: "utf8" });
+  assert.equal(out.trim(), "[True, True, True, False, False, False]");
 });
