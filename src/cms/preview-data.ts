@@ -1,14 +1,17 @@
 // Data and HTML of the editor preview (cms-editor R3, CMS plan E13). Pure module: the editor and tests import it. The page HTML comes
-// from the build's own functions (renderBlockPage or renderStandardPage, then finishPage and localeHtml), so the preview is the build HTML,
+// from the build's own functions (renderBlockPage, renderStandardPage or renderCardPage, then finishPage and localeHtml), so the preview is the build HTML,
 // not a copy of it.
+import { compileCard, renderCardPage } from "../../scripts/site/advertising-card-page.mjs";
 import { renderBlockPage, pageHref, KINDS } from "../../scripts/site/block-pages.mjs";
-import { localeHtml } from "../../scripts/site/lib-pure.mjs";
+import { cardHref, localeHtml } from "../../scripts/site/lib-pure.mjs";
 import { finishPage } from "../../scripts/site/page-finish.mjs";
 import { fillPageSource, linkContext, renderStandardPage, standardPageHref } from "../../scripts/site/page-source.mjs";
 import { SLOT_PAGES } from "../../scripts/site/slots.mjs";
+import { scheduleRank } from "../site/masonry/layout.mjs";
+import { deriveCard } from "./contract.ts";
 import { materialize, mediaRefs } from "./media-ref.ts";
 import { snapshotToFiles } from "./projection.ts";
-import type { ContactData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
+import type { CardData, ContactData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
 import type { MediaById } from "./media-ref.ts";
 
 const VARIANT_SRC = /^\/v\/([0-9a-f]{32})\//;
@@ -79,10 +82,8 @@ export function standardPageOf(type: RecordType, data: RecordData): string | nul
 export interface PublishedContext { news: PageData[]; projects: PageData[]; shared: Snapshot["records"] }
 export interface StandardOptions { locale?: string; orderScript: string; finish: Record<string, unknown>; srcs?: PreviewSrcOptions }
 
-// The standard page of the open record, built from the published records with the open one put in its place. shell: HTML of the page
-// before any record fills it (readShellSource).
-export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs }: StandardOptions): string {
-  const id = standardPageOf(type, view) as string;
+// The content files and links of the build, from the published records with the open one put in its place.
+function pageFiles(type: RecordType, view: RecordData, context: PublishedContext, srcs?: PreviewSrcOptions) {
   const records = structuredClone({ news: context.news, project: context.projects, ...context.shared }) as Partial<Record<RecordType, RecordData[]>>;
   const rows = records[type] ?? [];
   const at = rows.findIndex((row) => row.id === view.id); // a single record has no id, and one row
@@ -90,11 +91,49 @@ export function renderStandardPreview(type: RecordType, shell: string, view: Rec
   for (const [rowType, list] of Object.entries(records) as [RecordType, RecordData[]][]) for (const row of list) previewSrcs(rowType, row, srcs);
   const files = snapshotToFiles({ records: records as Snapshot["records"] });
   const links = linkContext({ news: files["news.json"], projects: files["projects.json"] }, files["contact.json"]);
-  const source = fillPageSource(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES], { menu: files["menu.json"], clientLogos: files["client-logos.json"], links });
-  const html = renderStandardPage(id, source, { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined });
+  return { files, links, fill: (shell: string, page: string): string => fillPageSource(shell, page, { menu: files["menu.json"], clientLogos: files["client-logos.json"], links }) };
+}
+
+// The standard page of the open record. shell: HTML of the page before any record fills it (readShellSource).
+export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs }: StandardOptions): string {
+  const id = standardPageOf(type, view) as string;
+  const { files, links, fill } = pageFiles(type, view, context, srcs);
+  const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined });
   return localeHtml(finishPage(html, { file: id, ...finish }), locale);
 }
 
+// Advertising template and list pages of the repo build, written by build-admin.
+export interface AdvertisingSource { template: string; pages: object[] }
+type CatalogCard = CardData & { sourceOrder: number; rank: number };
+export interface Catalog { cards: CatalogCard[]; categories: { slug: string }[] }
+
+// The page of an open Advertising card, and the catalog its scripts read: the one of the repo build with the open card in it. The page asks
+// for `catalog` through window.parent.TTPreview (CATALOG_SCRIPT). Null for a card without media: the site has no page for it.
+const CATALOG_SCRIPT = '<script>window.__TT_ADVERTISING_ARTIFACT__=import("/advertising-products/catalog-artifact.mjs").then(({default:catalog})=>window.parent.TTPreview.catalog(catalog))</script>';
+export function renderCardPreview(view: CardData, { template, pages }: AdvertisingSource, context: PublishedContext, { locale = "vi", finish, srcs }: Omit<StandardOptions, "orderScript">) {
+  const { files, fill } = pageFiles("advertising-card", view, context, srcs);
+  const [record] = files["advertising-cards.json"] as CardData[];
+  const mediaItems = (record.mediaItems?.length ? record.mediaItems : record.media ? [{ id: record.id, kind: "image", ...record.media }] : [])
+    .map((item) => ({ ...item, altVi: item.altVi ?? "", altEn: item.altEn ?? "" }));
+  if (!mediaItems.length) return null;
+  const cover = mediaItems.find(({ id }) => id === record.coverMediaId) ?? mediaItems[0];
+  const text = (field: "titleVi" | "titleEn" | "descriptionVi" | "descriptionEn") => ({ [field]: record[field] ?? "" });
+  const card = compileCard({ ...deriveCard(record), ...text("titleVi"), ...text("titleEn"), ...text("descriptionVi"), ...text("descriptionEn"), media: record.media ?? cover }, { mediaItems, coverMediaId: cover.id });
+  const html = localeHtml(finishPage(renderCardPage(card, fill(template, "advertising-products/index.html"), pages), { file: `advertising-products/p/${card.id}`, ...finish }), locale);
+  return {
+    html: html.replace("</head>", () => `${CATALOG_SCRIPT}</head>`),
+    // A saved card keeps its place in the grid; a new one, or one moved to another cluster, goes last in its cluster. The page refuses a
+    // catalog whose ranks are not the ones the build gives.
+    catalog(catalog: Catalog): Catalog {
+      const saved = catalog.cards.find(({ id }) => id === card.id);
+      const others = catalog.cards.filter((other) => other !== saved);
+      const last = Math.max(-1, ...others.filter(({ category }) => category === card.category).map(({ sourceOrder }) => sourceOrder));
+      const entry = { ...card, sourceOrder: saved && saved.category === card.category ? saved.sourceOrder : last + 1 };
+      return { ...catalog, cards: scheduleRank([...others, entry], catalog.categories.map(({ slug }) => slug)) };
+    },
+  };
+}
+
 // Real path of the page: the iframe shows the site's own scripts under this URL (they read location).
-export const previewPath = (type: RecordType, page: PageData, locale = "vi"): string => standardPageOf(type, page) !== null
+export const previewPath = (type: RecordType, page: PageData, locale = "vi"): string => type === "advertising-card" ? cardHref(locale, page) : standardPageOf(type, page) !== null
   ? standardPageHref(standardPageOf(type, page), locale) : pageHref(type === "project" ? "projects" : "news", locale, { slugVi: page.slugVi || page.id, slugEn: page.slugEn || page.slugVi || page.id });

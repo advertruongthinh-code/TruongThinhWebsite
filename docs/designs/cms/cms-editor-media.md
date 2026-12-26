@@ -3,9 +3,12 @@ title: CMS editor, media và khung crop
 status: planned
 source:
   - src/admin/media/**
+  - src/admin/panels/props/CardProps.tsx
+  - src/cms/card-model.ts
 tests:
   - tests/admin/editor.e2e.mjs
-updated: 2026-11-22
+  - tests/cms/card-model.test.mjs
+updated: 2026-12-26
 ---
 
 # CMS editor: media và khung crop
@@ -133,18 +136,26 @@ Card mở từ panel Nội dung hoặc bấm card trên preview lưới. Panel T
 
 1. Tên VI, EN và mô tả VI, EN. Mô tả là chữ thuần nhiều dòng theo [nội dung CMS R8](cms-content.md#r8-soạn-chữ): ô
    nhập không có nút trình bày, dòng bắt đầu bằng "• " hiện thành danh sách ở preview.
-2. Sản phẩm: thêm theo cụm của [taxonomy](../site/advertising-taxonomy.md), bỏ, đặt sản phẩm chính; cụm theo sản phẩm chính.
-3. Khung card: chọn một trong 8 tỷ lệ 3:2, 2:3, 1:1, 4:3, 3:4, 4:5, 16:9, 2:1; đổi khung thì mọi media của card về
-   vùng crop lớn nhất ở giữa với tỷ lệ mới.
-4. Media: thêm từ thư viện hoặc upload, kéo thả thứ tự, gỡ, chọn ảnh bìa, alt VI và EN riêng từng media; bấm một media
-   mở khung crop với tỷ lệ của khung card và dải mờ 5% đáy.
+2. Sản phẩm: thêm theo cụm của [taxonomy](../site/advertising-taxonomy.md), bỏ, đặt sản phẩm chính; cụm theo sản phẩm chính. Card
+   luôn còn ít nhất một sản phẩm.
+3. Tag: chọn trong tag của các sản phẩm vừa gắn và tag công dụng; không gõ tự do, vì tag ngoài danh sách của site làm
+   lần dựng dừng. Tag nhóm và tag dáng khung do hệ thống tự gắn theo sản phẩm chính và khung card, không hiện ở đây.
+4. Khung card: chọn một trong 8 tỷ lệ 3:2, 2:3, 1:1, 4:3, 3:4, 4:5, 16:9, 2:1; đổi khung thì mọi media của card về
+   vùng crop lớn nhất ở giữa với tỷ lệ mới. Vùng crop là bội số nguyên của tỷ lệ, vì mọi media của card phải bằng tỷ
+   lệ nhau đúng từng pixel. Media thêm sau vào card nhận khung đang dùng; media đầu tiên nhận khung gần dáng ảnh nhất.
+5. Media: thêm từ thư viện hoặc upload, kéo thả thứ tự, gỡ, chọn ảnh bìa, alt VI và EN riêng từng media; bấm một media
+   mở khung crop với tỷ lệ của khung card và dải mờ 5% đáy. Media đầu tiên thêm vào card trống tự là ảnh bìa; gỡ ảnh bìa
+   thì card chờ chọn ảnh bìa khác. Alt là của media chứ không của card, nên không nằm trong nháp: sửa alt thì hiện nút
+   "Lưu alt cho n chỗ dùng" như R1, bấm là lưu ngay cho mọi chỗ dùng ảnh.
 
-Tab Còn thiếu nêu: chưa có media, chưa chọn bìa, hai media trùng alt cùng ngôn ngữ, thiếu tên hoặc mô tả. Preview lưới
+Đã có code: mọi mục trên, trừ upload và khung crop (R2, R4).
+
+Panel Kiểm tra hiển thị nêu: chưa có media, chưa chọn bìa, chưa chọn tag, các media chưa cùng khung, hai media trùng alt cùng ngôn ngữ, thiếu tên hoặc mô tả. Preview lưới
 dựng lại sau mỗi thay đổi với catalog vá từ nháp; số đếm chip và thứ tự xếp sẵn của điện thoại chỉ đổi ở lần dựng thật.
 
 ```gherkin
 Given card có hai ảnh cùng alt VI
-When mở tab Còn thiếu
+When mở panel Kiểm tra hiển thị
 Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ card ở Nháp
 ```
 
@@ -199,7 +210,8 @@ kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có 
 | R1, R8 | cần: e2e lọc, sửa alt nhiều chỗ dùng, 409 khi xóa media đang dùng, đổi nhãn khi biến thể xong |
 | R2, R3 | cần: e2e hàng chờ với file sai loại, quá cỡ, 429; chụp poster cùng tỷ lệ video |
 | R4, R5 | cần: đơn vị phép tính crop (phủ kín, đổi tỷ lệ giữ tâm, số nguyên trong ảnh); e2e vùng mờ từng mốc |
-| R6, R7 | cần: e2e alt trùng, card công trình dưới 2 media, 400 `card-foreign` khi gỡ media card đang dùng |
+| R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, lưu, sửa alt; cần: e2e upload, khung crop |
+| R7 | cần: e2e card công trình dưới 2 media, 400 `card-foreign` khi gỡ media card đang dùng |
 
 ## Gate còn mở
 

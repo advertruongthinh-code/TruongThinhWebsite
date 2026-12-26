@@ -1,7 +1,7 @@
 // What the Thuộc tính and Kiểm tra hiển thị panels show (cms-editor R4): the open record, the chosen tab and what is missing or wrong.
 // Every edit goes through the draft session (undo, draft in storage); the panels only read this copy of it.
 import { useSyncExternalStore } from "react";
-import { fullErrors, shapeErrors, type PageData, type RecordError } from "../../../cms/contract.ts";
+import { fullErrors, shapeErrors, type CardData, type PageData, type RecordError } from "../../../cms/contract.ts";
 import { explain } from "../../../cms/errors-vi.ts";
 import type { Loose } from "../../../cms/media-ref.ts";
 import type { PageMedia } from "../../../cms/page-model.ts";
@@ -21,7 +21,7 @@ const copy = () => {
   return { record, data, media, mediaById, block: state.block as number | null };
 };
 let view = { ...copy(), tab: "info" as Tab, picking: false, problems: [] as Problem[] };
-type View = typeof view;
+export type View = typeof view;
 export type Page = View & { record: NonNullable<View["record"]>; data: PageData; media: PageMedia[] };
 
 let count = (_problems: number) => {};
@@ -37,6 +37,10 @@ const subscribe = (listener: () => void) => {
 };
 export const useView = () => useSyncExternalStore(subscribe, () => view);
 export const isPage = (value: View): value is Page => value.record !== null && ["news", "project"].includes(value.record.type);
+export type Card = Omit<View, "data"> & { record: NonNullable<View["record"]>; data: CardData };
+export const isCard = (value: View) => value.record?.type === "advertising-card";
+// Types the browser checks; the others wait for their inputs.
+export const isChecked = (value: View) => isPage(value) || isCard(value);
 
 type Path = (string | number)[];
 export const valueAt = (data: PageData, path: Path) => (path.reduce<unknown>((node, key) => (node as Loose | undefined)?.[key], data) ?? "") as string;
@@ -52,8 +56,8 @@ export const inputOf = ({ field, chip }: Problem) => (chip?.startsWith("EN") && 
 let validating = 0;
 async function validate() {
   const mine = ++validating;
-  if (!isPage(view)) return;
-  const { record, data, mediaById } = view;
+  if (!isChecked(view)) return;
+  const { record, data, mediaById } = view as Page;
   try {
     const page = await viewData(record.type, data, mediaById);
     const ctx = await validationContext(record, mediaById);

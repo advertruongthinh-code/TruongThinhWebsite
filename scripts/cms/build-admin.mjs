@@ -12,6 +12,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { KINDS, SECTORS } from "../site/block-pages.mjs";
+import { buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
+import { renderAdvertisingTemplate } from "../site/advertising-template.mjs";
 import { readFrameSource, readShellSource } from "../site/sync-site-menu.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -25,8 +27,9 @@ const STATIC_FILES = ["page-editor.css", "overlay.js", "overlay.css", "records.h
 // never pulled in by accident: catalog.mjs, for example, would bring the whole Advertising manifest) and the Dockview and React packages.
 const ALLOWED_DIRS = ["src/admin/", "src/cms/"];
 const ALLOWED_SITE_MODULES = [
-  ...["taxonomy", "media-contract"].map((name) => `src/site/advertising-products/${name}.mjs`),
-  ...["block-pages", "blocks", "client-logos", "hero-slides", "home-news", "home-projects", "html-elements", "lib-pure", "media-src",
+  ...["taxonomy", "media-contract", "photo-tags"].map((name) => `src/site/advertising-products/${name}.mjs`),
+  "src/site/masonry/layout.mjs",
+  ...["advertising-card-page", "block-pages", "blocks", "client-logos", "hero-slides", "home-news", "home-projects", "html-elements", "lib-pure", "media-src",
     "page-finish", "page-source", "slots", "tie-orphans"].map((name) => `scripts/site/${name}.mjs`),
 ];
 const ALLOWED_PACKAGES = ["dockview", "dockview-core"];
@@ -141,6 +144,9 @@ export async function buildAdmin() {
   // Standard pages before any record fills them (cms-editor R3): the preview puts the menu, contact, slots and hero in itself.
   await mkdir(path.join(admin, "pages/standard"), { recursive: true });
   for (const [id, page] of Object.entries(SLOT_PAGES)) await writeFile(path.join(admin, "pages/standard", `${id}.html`), readShellSource(page));
+  // Card pages: the Advertising template, and the names and paths of its list pages (the catalog itself stays out of the bundle).
+  const { template } = renderAdvertisingTemplate(readShellSource("advertising-products/index.html"));
+  await writeFile(path.join(admin, "pages/advertising.json"), JSON.stringify({ template, pages: buildAdvertisingArtifact().pages }));
   await cp(path.join(root, "src/site/hero-order-inline.js"), path.join(admin, "pages/hero-order-inline.js"));
   // Content files the repo build has, like the build's existsSync: the preview picks only variants that exist.
   const files = (await readdir(path.join(site, "assets/content"), { recursive: true, withFileTypes: true }))

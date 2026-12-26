@@ -213,8 +213,8 @@ Khung xem trước cập nhật trong lúc người soạn gõ hay đổi media 
 chưa có biến thể dùng bản tạm trên R2 private qua admin, khung ghi "bản xem trước"; lưới card xếp như PC và tablet, lưới
 đầu dựng sẵn của phone chỉ có ở lần dựng thật. Không có renderer thứ hai: trang khối (News, công trình) gọi đúng hàm
 render mà build dùng (`renderBlocks`, `renderBlockPage`) trong trình duyệt; trang chuẩn, và menu, liên hệ, logo khách hàng, ảnh hero, dải công trình trên trang đó, gọi
-`fillPageSource` và `renderStandardPage` (`scripts/site/page-source.mjs`) mà build gọi; lưới card sẽ gọi hàm dựng card của
-build (bảng nguồn: [editor R3](cms-editor.md#r3-xem-trước)). Các hàm này
+`fillPageSource` và `renderStandardPage` (`scripts/site/page-source.mjs`) mà build gọi; trang card gọi `renderCardPage`
+(`scripts/site/advertising-card-page.mjs`) (bảng nguồn: [editor R3](cms-editor.md#r3-xem-trước)). Các hàm này
 là module thuần (không `node:fs`, `node:path`) chạy được ở Node lẫn trình duyệt; phần kiểm file ảnh, đọc JSON ở lại
 adapter của build. Preview chạy với cùng CSS, JS, motion của site trong một `iframe` có khung trang thật.
 
@@ -258,7 +258,7 @@ Admin là [editor](cms-editor.md), theo [hệ giao diện CMS](cms-ui-system.md)
 | R2, R5 | `node --test tests/worker/auth.test.mjs` kiểm JWT, service token, bootstrap owner, Origin, Content-Type, vai trò, 401 khi đã đá phiên; `node --test tests/worker/accounts.test.mjs` kiểm tài khoản: Access trước khi thêm, 502 không đổi D1, khóa ghi D1 trước, owner cuối 409, giữ quy tắc khác của policy, lệch Access; cần thêm: ma trận quyền, xóa thẳng chỉ owner |
 | R3, R4, R6 | `node --test tests/worker/records.test.mjs` (lưu, version lệch 409, thùng rác, khôi phục, xóa hẳn), `tests/worker/publish.test.mjs` (lưu không gọi GitHub, một lần dựng cho nhiều lần lưu, thử lại, tạm dừng), `tests/worker/rollback.test.mjs` (rollback tạm dừng, `snapshot` 423); cần thêm: dựng lỗi giữ bản cũ |
 | R6 sao lưu | `node --test tests/worker/backup.test.mjs`; diễn tập khôi phục 2026-11-24 ở [runbook lưu trữ CMS](../../../scripts/cms/README.md#diễn-tập-khôi-phục) |
-| R7 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình, bốn trang chuẩn); cần thêm: card |
+| R7 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình, bốn trang chuẩn, trang card) |
 
 ## Gate còn mở
 

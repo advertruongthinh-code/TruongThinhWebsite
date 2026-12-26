@@ -1,0 +1,48 @@
+// Edits of an Advertising card (cms-editor-media R6). Pure module: the editor and the tests share it. Every media of a card has one
+// frame (media-card R1); `media` is a copy of the cover, as the build reads it.
+import { ADVERTISING_PRODUCTS } from "../site/advertising-products/taxonomy.mjs";
+import type { CardData, CardMedia, Media } from "./contract.ts";
+import type { Crop, MediaById } from "./media-ref.ts";
+import { CARD_RATIOS, matchesRatio, type Ratio } from "./ratios.ts";
+
+const nearest = ({ width, height }: Media) => CARD_RATIOS.toSorted((a, b) => Math.abs(Math.log((width / height) * (a[1] / a[0]))) - Math.abs(Math.log((width / height) * (b[1] / b[0]))))[0];
+// The frame in use; undefined for a card without media or with a seeded size that is none of the frames.
+export function frameOf([first]: readonly CardMedia[]): Ratio | undefined {
+  return first && CARD_RATIOS.find((ratio) => matchesRatio(first.crop ?? [0, 0, first.width!, first.height!], ratio));
+}
+// The largest centred crop. Whole multiples of the ratio: the build compares the sizes of a card's media exactly.
+export function centredCrop({ width, height }: Pick<Media, "width" | "height">, [w, h]: Ratio): Crop {
+  const scale = Math.floor(Math.min(width / w, height / h));
+  return [Math.round((width - w * scale) / 2), Math.round((height - h * scale) / 2), w * scale, h * scale];
+}
+
+const coverCopy = ({ id: _id, kind: _kind, titleVi: _vi, titleEn: _en, productIds: _products, ...media }: CardMedia & Partial<CardData>): CardMedia => media;
+export function setCardMedia(data: CardData, items: CardMedia[], cover = data.mediaItems?.length ? data.coverMediaId : items[0]?.id) {
+  data.mediaItems = items;
+  data.coverMediaId = cover;
+  // Without its cover the card says so (validateAdvertisingCardMedia); the first media stands in until one is chosen.
+  if (items.length) data.media = structuredClone(coverCopy(items.find(({ id }) => id === cover) ?? items[0]));
+  else delete data.media;
+}
+export function addCardMedia(data: CardData, media: Media) {
+  const items = data.mediaItems ?? [];
+  // A file of the repo carries its origin, which the build asks for (media-contract.mjs).
+  const origin = media.source === "repo" ? { sourceId: `cms:${media.id}`, source: media.path, sha256: media.hash.replace("sha256:", ""), provenance: "CMS media library" } : {};
+  setCardMedia(data, [...items, { id: media.id, kind: "image", mediaId: media.id, crop: centredCrop(media, frameOf(items) ?? nearest(media)), ...origin }]);
+}
+// A new frame puts every media back to the middle and drops the framing tag, which deriveCard writes again.
+export function setCardFrame(data: CardData, ratio: Ratio, mediaById: MediaById) {
+  setCardMedia(data, (data.mediaItems ?? []).map((item) => {
+    const media = mediaById.get(item.mediaId);
+    if (!media) return item;
+    const { legacySrc: _, ...rest } = item;
+    return { ...rest, crop: centredCrop(media, ratio) };
+  }));
+  data.tagIds = data.tagIds?.filter((tag) => !tag.startsWith("format-"));
+}
+// productIds[0] is the main product. A card moved to a main product of another cluster takes that cluster (deriveCard).
+export function setCardProducts(data: CardData, ids: string[]) {
+  const cluster = (id?: string) => ADVERTISING_PRODUCTS.find((product) => product.id === id)?.cluster;
+  if (cluster(ids[0]) !== cluster(data.productIds?.[0])) delete data.category;
+  data.productIds = ids;
+}

@@ -51,13 +51,12 @@
   // media-file shows the original; the crop rides in the URL fragment as "#crop=x,y,w,h" and is applied with object-view-box.
   const crop = (img) => {
     const [x, y, w, h] = (/#crop=([\d,]+)/.exec(img.src)?.[1] ?? "").split(",").map(Number);
-    if (!(w > 0 && img.naturalWidth)) return;
+    if (!(w > 0 && img.naturalWidth)) return img.style.removeProperty("object-view-box"); // the same element may show another photo later
     img.style.objectViewBox = `inset(${y}px ${img.naturalWidth - x - w}px ${img.naturalHeight - y - h}px ${x}px)`;
     img.closest("picture, figure, div")?.classList.add("tt-original");
   };
-  for (const img of document.querySelectorAll('img[src*="/api/admin/media-file"]')) {
-    if (img.complete) crop(img);
-    else img.addEventListener("load", () => crop(img), { once: true });
-  }
+  for (const img of document.images) if (img.complete) crop(img);
+  // Capture: load does not bubble. The scripts of a card page add photos, and change them, at any time.
+  document.addEventListener("load", ({ target }) => { if (target instanceof HTMLImageElement) crop(target); }, true);
   parent.ready(window);
 })();
