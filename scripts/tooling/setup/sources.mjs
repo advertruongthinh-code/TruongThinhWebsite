@@ -96,7 +96,8 @@ export function checkout(root, repo, url, sha) {
   }
   if (headOf(dir) === sha) return dir;
   git(dir, ['fetch', '-q', '--depth', '1', url, sha], { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  git(dir, ['checkout', '-q', '--detach', sha]);
+  // No deadline: a checkout cut halfway leaves local changes, which stop every later run.
+  git(dir, ['checkout', '-q', '--detach', sha], { timeout: 0 });
   return dir;
 }
 

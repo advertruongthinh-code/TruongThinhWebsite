@@ -119,6 +119,10 @@ test("resume in a fresh clone prints the note from the card comment of this acco
   assert.match(resume(repo.dir, { run: gh.run }), /^card #7, cloud note\nGhi chú local chưa lên card:\n[\s\S]*Tiếp: m$/);
   assert.match(resume(repo.dir, offline), /Tiếp: m; card #7 could not be read \(offline\)$/);
   rmSync(notes);
+  // The first note of a machine that cannot reach the card is not on it either.
+  save(repo.dir, { done: "n", next: "o" }, offline);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, cloud note\nGhi chú local chưa lên card:\n[\s\S]*Tiếp: o$/);
+  rmSync(notes);
   assert.match(resume(repo.dir, offline), /^handoff: no note for claude\/x; card #7 could not be read \(offline\)$/);
   repo.run("checkout", "-q", "main");
   repo.run("checkout", "-q", "-b", "claude/y");

@@ -86,6 +86,7 @@ export function save(dir, { done = "", next = "", blocked = "", card = "", auto 
   }
   if (!done.trim() || !next.trim()) throw new Error('handoff: save needs --done "<what is done>" and --next "<next step>"');
   Object.assign(note, { done: done.trim(), next: next.trim(), blocked: blocked.trim(), saved: now.toISOString() });
+  note.posted = posted(old);
   let said = "note saved";
   if (note.card) {
     try {
