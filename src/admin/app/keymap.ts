@@ -8,7 +8,6 @@ export type Key = {
   run: ((event: KeyboardEvent) => void) | null; // null: the browser does it
 };
 type Closable = { isOpen: () => boolean; close: () => void };
-type Row = { menu: () => void; move: ((step: number) => void) | null };
 
 const typing = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.("input:not([type=radio]), textarea") ?? false;
 const always = () => true;
@@ -21,7 +20,6 @@ export const DOCK_KEYS = { left: "Ctrl+B", right: "Ctrl+Alt+B", bottom: "Ctrl+J"
 // The first enabled entry wins, so the order of the Esc entries is the order things close in.
 export function keymap(on: {
   dialogOpen: () => boolean;
-  rowMenu: Closable;
   maximized: Closable;
   maximize: () => void;
   switchEdge: (edge: "left" | "right" | "bottom") => void;
@@ -31,11 +29,10 @@ export function keymap(on: {
   undoLayout: () => void;
   redoLayout: () => void;
   pinTab: () => void;
-  row: (target: EventTarget | null) => Row | undefined; // the focused row of the Nội dung panel
+  rowMove: (target: EventTarget | null) => ((step: number) => void) | undefined; // what moves the focused row of the Nội dung panel
 }): Key[] {
   return [
     { id: "dialog.close", keys: ["Esc"], label: "Đóng hộp thoại", enabled: on.dialogOpen, run: null }, // the browser closes a modal dialog
-    { id: "rowMenu.close", keys: ["Esc"], label: "Đóng menu của dòng", enabled: on.rowMenu.isOpen, run: on.rowMenu.close },
     { id: "group.restore", keys: ["Esc"], label: "Trả group đang phóng to về cỡ cũ", enabled: (event) => !typing(event) && on.maximized.isOpen(), run: on.maximized.close },
     // Always taken, so the browser never offers to save the page; behind a dialog it does nothing.
     { id: "record.save", keys: [KEYS.save], label: "Lưu", enabled: always, run: () => { if (!on.dialogOpen()) on.save(); } },
@@ -48,9 +45,9 @@ export function keymap(on: {
     { id: "settings.open", keys: [DOCK_KEYS.settings], label: "Mở Cài đặt", enabled: always, run: on.openSettings },
     { id: "group.maximize", keys: [DOCK_KEYS.maximize], label: "Phóng to group, trả group về cỡ cũ", enabled: always, run: on.maximize },
     { id: "tab.pin", keys: [DOCK_KEYS.pin], label: "Ghim, bỏ ghim tab", enabled: always, run: on.pinTab },
-    { id: "row.menu", keys: ["ContextMenu", "Shift+F10"], label: "Mở menu của dòng", enabled: ({ target }) => Boolean(on.row(target)), run: ({ target }) => on.row(target)!.menu() },
-    { id: "row.up", keys: ["Alt+ArrowUp", "Alt+Shift+ArrowUp"], label: "Đưa dòng lên", enabled: ({ target }) => Boolean(on.row(target)?.move), run: ({ target }) => on.row(target)!.move!(-1) },
-    { id: "row.down", keys: ["Alt+ArrowDown", "Alt+Shift+ArrowDown"], label: "Đưa dòng xuống", enabled: ({ target }) => Boolean(on.row(target)?.move), run: ({ target }) => on.row(target)!.move!(1) },
+    { id: "row.menu", keys: ["ContextMenu", "Shift+F10"], label: "Mở menu của dòng", enabled: always, run: null }, // the browser sends `contextmenu` to the row
+    { id: "row.up", keys: ["Alt+ArrowUp", "Alt+Shift+ArrowUp"], label: "Đưa dòng lên", enabled: ({ target }) => Boolean(on.rowMove(target)), run: ({ target }) => on.rowMove(target)!(-1) },
+    { id: "row.down", keys: ["Alt+ArrowDown", "Alt+Shift+ArrowDown"], label: "Đưa dòng xuống", enabled: ({ target }) => Boolean(on.rowMove(target)), run: ({ target }) => on.rowMove(target)!(1) },
   ];
 }
 

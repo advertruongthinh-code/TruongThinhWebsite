@@ -31,6 +31,7 @@ export const ICONS = {
   x: "M18 6 6 18M6 6l12 12",
   "chevron-down": "M6 9l6 6 6-6",
   "chevron-right": "M9 18l6-6-6-6",
+  plus: "M5 12h14M12 5v14",
   search: "M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
   info: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 16v-4M12 8h.01",
   "loader-circle": "M21 12a9 9 0 1 1-6.219-8.56",

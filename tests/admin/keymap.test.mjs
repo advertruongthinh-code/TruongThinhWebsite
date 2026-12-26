@@ -10,18 +10,17 @@ const press = (key, more = {}) => {
 function setup(open = {}) {
   const ran = [];
   const closable = (name) => ({ isOpen: () => Boolean(open[name]), close: () => { open[name] = false; ran.push(`close ${name}`); } });
-  const row = { menu: () => ran.push("row menu"), move: (step) => ran.push(`move ${step}`) };
   const table = keymap({
-    dialogOpen: () => Boolean(open.dialog), rowMenu: closable("rowMenu"), maximized: closable("maximized"),
+    dialogOpen: () => Boolean(open.dialog), maximized: closable("maximized"),
     save: () => ran.push("save"), undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
     maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), openSettings: () => ran.push("settings"),
-    row: (target) => (target === "row" ? row : target === "fixed row" ? { ...row, move: null } : undefined),
+    rowMove: (target) => (target === "row" ? (step) => ran.push(`move ${step}`) : undefined),
   });
   return { ran, table, open };
 }
 
 test("a keydown without a key, as autofill sends it, runs nothing", () => {
-  const { ran, table } = setup({ rowMenu: true });
+  const { ran, table } = setup({ maximized: true });
   handleKey(table, press(undefined));
   assert.deepEqual(ran, []);
 });
@@ -32,14 +31,14 @@ test("each id is unique and every entry has a Vietnamese label", () => {
   assert.ok(table.every((entry) => entry.label && entry.keys.length));
 });
 
-test("Esc closes one thing at a time: dialog, row menu, maximized group", () => {
-  const { ran, table, open } = setup({ dialog: true, rowMenu: true, maximized: true });
+test("Esc closes one thing at a time: dialog, maximized group", () => {
+  const { ran, table, open } = setup({ dialog: true, maximized: true });
   const first = press("Escape");
   handleKey(table, first);
   assert.deepEqual([ran.length, first.prevented], [0, false], "the browser closes the dialog itself");
   open.dialog = false;
-  for (let i = 0; i < 2; i += 1) handleKey(table, press("Escape"));
-  assert.deepEqual(ran, ["close rowMenu", "close maximized"]);
+  handleKey(table, press("Escape"));
+  assert.deepEqual(ran, ["close maximized"]);
   const last = press("Escape");
   handleKey(table, last);
   assert.equal(last.prevented, false, "nothing open: Esc stays with the browser");
@@ -77,18 +76,19 @@ test("Ctrl+S saves, also from a field; behind a dialog it only keeps the browser
   assert.deepEqual([ran, behind.prevented], [["save"], true]);
 });
 
-test("row keys run on a focused row; a row that cannot move keeps Alt+arrow for the browser", () => {
+test("row keys run on a focused row; a row that cannot move keeps Alt+arrow for the browser, which also opens the row menu", () => {
   const { ran, table } = setup();
-  handleKey(table, press("F10", { shiftKey: true, target: "row" }));
   handleKey(table, press("ArrowUp", { altKey: true, target: "row" }));
   handleKey(table, press("ArrowDown", { altKey: true, target: "row" }));
   handleKey(table, press("ArrowDown", { altKey: true, target: "fixed row" }));
-  handleKey(table, press("ContextMenu"));
-  assert.deepEqual(ran, ["row menu", "move -1", "move 1"]);
+  const menu = [press("ContextMenu", { target: "row" }), press("F10", { shiftKey: true, target: "row" })];
+  for (const event of menu) handleKey(table, event);
+  assert.deepEqual(ran, ["move -1", "move 1"]);
+  assert.ok(menu.every((event) => !event.prevented), "the browser sends contextmenu to the row");
 });
 
 test("no key runs during IME composition", () => {
-  const { ran, table } = setup({ rowMenu: true });
+  const { ran, table } = setup({ maximized: true });
   for (const ime of [{ isComposing: true }, { keyCode: 229 }]) {
     handleKey(table, press("Escape", ime));
     handleKey(table, press("z", { ctrlKey: true, ...ime }));
