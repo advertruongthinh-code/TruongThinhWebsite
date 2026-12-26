@@ -55,10 +55,9 @@
       ]
     },
     {
-      "title": { "vi": "Liên hệ", "en": "Contact" },
-      "link": "page:about/contact",
+      "title": { "vi": "Về chúng tôi", "en": "About us" },
+      "link": "page:about",
       "items": [
-        { "label": { "vi": "Về chúng tôi", "en": "About us" }, "link": "page:about" },
         { "label": { "vi": "Facebook", "en": "Facebook" }, "link": "contact:facebook" },
         { "label": { "vi": "TikTok", "en": "TikTok" }, "link": "contact:tiktok" },
         { "label": { "vi": "YouTube", "en": "YouTube" }, "link": "contact:youtube" }
