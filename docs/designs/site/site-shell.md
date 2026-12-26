@@ -6,6 +6,7 @@ source:
   - src/site/style.css
   - src/site/assets/brand/**
   - scripts/site/sync-site-menu.mjs
+  - scripts/site/page-source.mjs
   - scripts/site/shell.mjs
   - src/site/partials/**
   - src/site/head-inline.js
@@ -114,7 +115,7 @@ về nút mở, phát `site:menu-closed`, trong lúc timeline chạy ngược ph
 mở khi route đang chạy; reduced motion hoặc thiếu GSAP: trạng thái cuối ngay. Menu có brand, hai link ngôn
 ngữ `[data-language-option]` (R5; header không có toggle ngôn ngữ riêng), CTA Zalo `.menu-appointment` (cùng href floating CTA, trước nút đóng), sáu nhóm link (số, tiêu đề lớn một dòng, mục con), cột 3/2/1 (PC ba trên, ba dưới), vùng link cuộn riêng.
 Thanh cuộn của menu chỉ hiện khi các nhóm không vừa màn hình (`overflow-y: auto`, owner 2026-12-24; trước đó luôn có thanh, trên Windows còn trơ hai mũi tên ▲▼).
-Nav dựng lúc build (`sync-site-menu.mjs`, `readPageSource`) từ `content/menu.json` vào đầu ra, thay mốc `<!-- menu-nav -->` và `<!-- desktop-nav -->` của 6 trang nguồn (nguồn không giữ markup menu; mọi script đọc trang nguồn đi qua `readPageSource`; CMS sửa menu bằng cách sửa `menu.json`): 01 Nhà ở, 02 Kinh doanh (trang mảng, rồi Công trình lọc theo `PROJECT_TYPES`), 03 Công trình (rồi công trình tiêu biểu), 04 Quảng cáo (rồi 5 nhóm sản phẩm), 05 Tin tức ("Tất cả tin tức" rồi 3 bài mới nhất theo `published`, build tự lấy nên bài mới tự lên đầu, owner 2026-12-26), 06 Liên hệ (Về chúng tôi, rồi mạng xã hội từ `contact.json`; chưa có link thì `aria-disabled` như footer); nhóm và mục con đọc từ `menu.json` ([nội dung CMS R7](../cms/cms-content.md#r7-menu-liên-hệ-và-cta)). Cùng script dựng navbar `.desktop-nav` (mốc `<!-- desktop-nav -->`): bốn nhóm đầu, tên theo `aria` của nhóm (không có thì `title`): Nhà ở, Kinh doanh, Công trình, Quảng cáo; trang Công trình gạch chân mục Công trình. Click link thường: menu reverse
+Nav dựng lúc build (`page-source.mjs`, `fillPageSource`; `sync-site-menu.mjs`, `readPageSource` đọc file) từ `content/menu.json` vào đầu ra, thay mốc `<!-- menu-nav -->` và `<!-- desktop-nav -->` của 6 trang nguồn (nguồn không giữ markup menu; mọi script đọc trang nguồn đi qua `readPageSource`; CMS sửa menu bằng cách sửa `menu.json`): 01 Nhà ở, 02 Kinh doanh (trang mảng, rồi Công trình lọc theo `PROJECT_TYPES`), 03 Công trình (rồi công trình tiêu biểu), 04 Quảng cáo (rồi 5 nhóm sản phẩm), 05 Tin tức ("Tất cả tin tức" rồi 3 bài mới nhất theo `published`, build tự lấy nên bài mới tự lên đầu, owner 2026-12-26), 06 Liên hệ (Về chúng tôi, rồi mạng xã hội từ `contact.json`; chưa có link thì `aria-disabled` như footer); nhóm và mục con đọc từ `menu.json` ([nội dung CMS R7](../cms/cms-content.md#r7-menu-liên-hệ-và-cta)). Cùng script dựng navbar `.desktop-nav` (mốc `<!-- desktop-nav -->`): bốn nhóm đầu, tên theo `aria` của nhóm (không có thì `title`): Nhà ở, Kinh doanh, Công trình, Quảng cáo; trang Công trình gạch chân mục Công trình. Click link thường: menu reverse
 cùng veil phủ, đóng khi veil kín và chữ menu hết, đi route. Dialog đóng dùng `display: none` mặc định của `dialog` để Layout đầu trang bỏ qua menu (`content-visibility: hidden`
 làm Chromium crash khi đóng menu lúc `motion.js` lỗi).
 

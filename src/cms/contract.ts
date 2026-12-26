@@ -265,6 +265,8 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
     // legacySrc keeps seeded fields as is, so it must not let a client keep its own src (Q6: legacySrc equals the seeded src).
     if (isLegacy(ref)) {
       if (typeof ref.legacySrc !== "string" || ref.src !== ref.legacySrc || !IMAGE_SRC.test(ref.src)) errors.push(shape(`${at}: legacySrc must equal src and be a repo image path`, "legacy-src"));
+      // The Worker keeps these as sent and the build writes them into the page as they are.
+      if (!isSize(ref.width) || !isSize(ref.height)) errors.push(shape(`${at}: a legacy placement needs its width and height`, "legacy-size"));
       continue;
     }
     if (ref.mediaId === undefined) { errors.push(shape(`${at}: a media placement needs mediaId`, "media-id")); continue; }

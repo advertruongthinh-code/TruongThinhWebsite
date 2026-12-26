@@ -8,23 +8,22 @@ import { pathToFileURL } from "node:url";
 import { MERGED_CARD_REDIRECTS } from "../../src/site/advertising-products/media-manifest.mjs";
 import { headInlineSource } from "./head-inline-source.mjs";
 import { ADVERTISING_CARDS, ADVERTISING_CATEGORIES, ADVERTISING_LEGACY_CATEGORIES, ADVERTISING_PAGES, ADVERTISING_PRODUCT_CHIPS, ADVERTISING_ROOT_PAGE, buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
-import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxonomy.mjs";
 import "./sync-brand-lockup.mjs";
 import { MENU_PAGES, contact, readFrameSource, readPageSource } from "./sync-site-menu.mjs";
 import { nonPublicSourceAssets } from "./non-public-source-assets.mjs";
 import { accessLoginLogo } from "./access-login-logo.mjs";
 import { expandHero, validateHeroSlides } from "./hero-slides.mjs";
 import { contentDirOf, fileImageCheck, mediaOrigin as mediaOriginOf, loadBlockContent, loadVariants, readHeroSources, readRedirects } from "./content-files.mjs";
-import { SLOT_PAGES, fillSlots } from "./slots.mjs";
+import { SLOT_PAGES } from "./slots.mjs";
 import { absoluteSrc, hasFile, manifestOf, variantKeyOf } from "./media-src.mjs";
 import { validateHomeNews } from "./home-news.mjs";
 import { validateHomeProjects } from "./home-projects.mjs";
-import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, newsListPages, newsListSource, pageSource, renderBlockPage, renderHomeNews, renderNewsListPage } from "./block-pages.mjs";
+import { KINDS, newsListPages, newsListSource, pageSource, renderBlockPage, renderNewsListPage } from "./block-pages.mjs";
 import { legacyRedirects, redirectsFile } from "./redirects.mjs";
 import { buildProjectArtifact, projectListPages, projectListSource, renderProjectListPage, renderRedirectPage } from "./project-list.mjs";
-import { renderBlocks } from "./blocks.mjs";
+import { linkContext, renderStandardPage } from "./page-source.mjs";
 import { embedVietnameseText, finishPage } from "./page-finish.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, descriptionPatch, emit, escapeHtml, groupSlug, homePath, languageLinks, localeHtml, localized, localizedLd, ogImageTag, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, replaceCounted, routeLocale, siteRoot as sourceRoot, titleTag } from "./lib.mjs";
+import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, descriptionPatch, emit, escapeHtml, homePath, languageLinks, localeHtml, localized, localizedLd, ogImageTag, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, replaceCounted, routeLocale, siteRoot as sourceRoot, titleTag } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
 
 // TT_SITE_OUT lets a test build into a temp dir instead of the shared .site-output.
@@ -68,9 +67,6 @@ await validateHeroSlides(hero.data, fileImageCheck(sourceRoot));
 // Standard pages filled from page-copy.json of the content dir (cms-plan part 2 K7); no file means the pages as written.
 const pageCopyFile = path.join(contentDirOf(sourceRoot), "page-copy.json");
 const pageCopy = existsSync(pageCopyFile) ? await readJson(pageCopyFile) : {};
-const slotPageIds = Object.fromEntries(Object.entries(SLOT_PAGES).map(([id, page]) => [page, id]));
-const withSlots = (page, html) => fillSlots(html, pageCopy[slotPageIds[page]], { warn: (message) => console.warn(`${page}: ${message}`) });
-const homeTemplate = withSlots("index.html", readPageSource("index.html"));
 
 await rm(outputRoot, { recursive: true, force: true });
 // Directory READMEs document the source for agents (docs-system R12); they are not part of the public site.
@@ -79,9 +75,8 @@ await cp(sourceRoot, outputRoot, { recursive: true, filter: (source) => path.bas
 if (process.env.TT_TEST_CARDS === "1") {
   await cp(path.join(projectRoot, "tests/site/fixtures/staging-cards/media"), path.join(outputRoot, "assets/test"), { recursive: true });
 }
-// Menu and navbar list are rendered here, not stored in the source pages; the home page is overwritten next with its project reel.
-await Promise.all(MENU_PAGES.map((page) => writeFile(path.join(outputRoot, page), withSlots(page, readPageSource(page)), "utf8")));
-await writeFile(path.join(outputRoot, "index.html"), homeTemplate, "utf8");
+// Menu and navbar list are rendered here, not stored in the source pages; the standard pages are overwritten below with their records.
+await Promise.all(MENU_PAGES.map((page) => writeFile(path.join(outputRoot, page), readPageSource(page), "utf8")));
 await Promise.all(vendorAssets.map(async ([source, destination]) => {
   const target = path.join(outputRoot, destination);
   await mkdir(path.dirname(target), { recursive: true });
@@ -343,36 +338,15 @@ if (Object.keys(variants).length) {
 }
 const redirects = readRedirects(sourceRoot);
 // Links in marked text resolve against these (cms-plan part 2 K1); contact: links and the contact-quick button read contact.json (K8).
-const blockContext = {
-  projects: new Map(blockContent.projects.map((page) => [page.id, page])), news: new Map(blockContent.news.map((page) => [page.id, page])),
-  clusters: ADVERTISING_CLUSTERS.map(({ id, slugVi, slugEn }) => ({ slug: id, slugVi, slugEn })), projectTypes: Object.keys(PROJECT_TYPES), contact,
-};
-// Project strip (projects R1, page-home R8): Residential and Commercial list their sector's projects in projects.json order and link to the
-// sector filter; the home page lists the projects picked in content/home-projects.json and links to all projects.
+const blockContext = linkContext(blockContent, contact);
+// Standard pages from their records (page-source.mjs): slots, project strip, home News, hero.
 const homeProjectIds = await readJson(path.join(contentDirOf(sourceRoot), "home-projects.json"));
 const homeProjectErrors = validateHomeProjects(homeProjectIds, blockContext.projects);
 if (homeProjectErrors.length) throw new Error(`home-projects data invalid:\n${homeProjectErrors.join("\n")}`);
-const projectStrips = [
-  ...SECTORS.map((sector) => ({
-    file: `${sector}/index.html`,
-    projectIds: blockContent.projects.filter((project) => project.sector === sector).map((project) => project.id),
-    more: sector === "residential" ? { vi: "Xem các công trình nhà ở", en: "See our residential projects" } : { vi: "Xem các công trình kinh doanh", en: "See our commercial projects" },
-    path: `/projects/${PROJECT_FILTERS[sector]}/`, pathEn: `/projects/${groupSlug(PROJECT_FILTERS[sector], "en")}/`,
-  })),
-  { file: "index.html", projectIds: homeProjectIds, more: { vi: "Xem tất cả công trình", en: "See all projects" }, path: "/projects/" },
-];
-for (const { file: page, projectIds, more, path: morePath, pathEn = morePath } of projectStrips) {
-  const file = path.join(outputRoot, page);
-  const cta = { type: "cta-arrow", text: more, hrefVi: morePath, hrefEn: `/en${pathEn}` };
-  const strip = projectIds.length ? renderBlocks({ blocks: [{ type: "project-slider", projectIds }, cta] }, blockContext) : "";
-  await writeFile(file, replaceCounted(await readFile(file, "utf8"), "<!-- project-strip -->", () => strip, `${page} project strip`), "utf8");
-}
-// Home News strip under the hero (news R4).
-{
-  const file = path.join(outputRoot, "index.html");
-  const homeNewsErrors = validateHomeNews(blockContent.news);
-  if (homeNewsErrors.length) throw new Error(`home news data invalid:\n${homeNewsErrors.join("\n")}`);
-  await writeFile(file, replaceCounted(await readFile(file, "utf8"), "<!-- home-news -->", () => renderHomeNews(blockContent.news), "home news"), "utf8");
+const homeNewsErrors = validateHomeNews(blockContent.news);
+if (homeNewsErrors.length) throw new Error(`home news data invalid:\n${homeNewsErrors.join("\n")}`);
+for (const [id, page] of Object.entries(SLOT_PAGES)) {
+  await writeFile(path.join(outputRoot, page), renderStandardPage(id, readPageSource(page), { pageCopy, homeProjectIds, hero, links: blockContext, warn: (message) => console.warn(`${page}: ${message}`) }), "utf8");
 }
 const frameTemplates = new Map();
 for (const [kind, pages] of Object.entries(blockContent)) {
@@ -452,8 +426,7 @@ const cardPageCount = (await readdir(path.join(outputRoot, "advertising-products
 if (cardPageCount !== ADVERTISING_CARDS.length + Object.keys(MERGED_CARD_REDIRECTS).length) {
   throw new Error(`advertising-products/p has ${cardPageCount} pages for ${ADVERTISING_CARDS.length} cards and ${Object.keys(MERGED_CARD_REDIRECTS).length} merged ids`);
 }
-// Self canonical and hreflang (SEO audit 2026-11-22): a route template without its own canonical (home, residential, commercial,
-// about) gets the links of its VI and EN routes, so every indexable page is in sitemap-pages.xml below.
+// Self canonical and hreflang (SEO audit 2026-11-22): a route template without its own canonical (privacy) gets the links of its VI and EN routes, so every indexable page is in sitemap-pages.xml below.
 const localeRoutes = new Map();
 for (const [route, source] of ROUTES) localeRoutes.set(source, { ...localeRoutes.get(source), [routeLocale(route)]: route });
 for (const [source, { vi, en }] of localeRoutes) {

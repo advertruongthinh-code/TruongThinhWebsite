@@ -1,12 +1,12 @@
-// Xem trước panel (cms-editor R3, CMS plan E13): the page of the open News or project as the build writes it, in an iframe at one of
+// Xem trước panel (cms-editor R3, CMS plan E13): the page that shows the open record as the build writes it, in an iframe at one of
 // six widths. The HTML comes from the build's own pure modules (src/cms/preview-data.ts); the iframe shell /admin/preview.html writes it.
 import { h } from "../dom.js";
 import { session } from "../drafts.js";
-import { loadContact, loadContext, loadFrame, loadHeadInline, loadRepoFiles, validationContext } from "../site-context.js";
+import { loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
 import { selectBlock, state } from "../state.js";
 import { shapeErrors } from "../../cms/contract.ts";
 import { kindOf } from "../../cms/page-model.ts";
-import { previewContext, previewPath, renderPreview, unsafeFields, viewData } from "../../cms/preview-data.ts";
+import { previewContext, previewPath, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData } from "../../cms/preview-data.ts";
 import { KINDS } from "../../../scripts/site/block-pages.mjs";
 
 const WIDTHS = [384, 768, 1024, 1280, 1440, 1920];
@@ -53,7 +53,10 @@ export function mountPreview(root) {
     note, stage,
   );
 
-  const open = () => ["news", "project"].includes(session.state.record?.type);
+  const open = () => {
+    const { record, data } = session.state;
+    return record !== null && (["news", "project"].includes(record.type) || standardPageOf(record.type, data) !== null);
+  };
   function syncBar() {
     widths.forEach((button, index) => button.setAttribute("aria-pressed", String(WIDTHS[index] === prefs.width)));
     lang.forEach((button, index) => button.setAttribute("aria-pressed", String(["vi", "en"][index] === prefs.locale)));
@@ -102,16 +105,21 @@ export function mountPreview(root) {
       return say(record ? "Xem trước loại này có ở bản sau." : "");
     }
     try {
-      const [news, contact, files, headInline] = await Promise.all([loadContext(), loadContact(), loadRepoFiles(), loadHeadInline()]);
+      const [context, files, headInline] = await Promise.all([loadContext(), loadRepoFiles(), loadHeadInline()]);
+      // The other records of the page come from people too: one with markup in a bare field stops the preview.
+      const unsafe = unsafeFields(context);
+      if (unsafe.length) throw new Error(`context ${unsafe[0]}`);
       const view = await viewData(record.type, data, mediaById);
       // A draft with a shape error or markup in a bare field is not rendered: the iframe is same-origin, the old preview stays.
       if (unsafeFields(view).length || (await shapeErrors(record.type, view, await validationContext(record, mediaById))).length) {
         if (mine !== token) return;
         return say("Xem trước giữ bản cũ vì bài có chỗ chưa hợp lệ. Xem panel Kiểm tra hiển thị.");
       }
-      const frameHtml = await loadFrame(KINDS[kindOf(record.type)].frame(view));
-      const context = previewContext(news, contact, record.type, view, { editor: true });
-      const result = renderPreview(record.type, frameHtml, view, context, { locale: prefs.locale, finish: { hasFile: (url) => files.has(url), mediaOrigin: "", headInline } });
+      const options = { locale: prefs.locale, finish: { hasFile: (url) => files.has(url), mediaOrigin: "", headInline } };
+      const standard = standardPageOf(record.type, view);
+      const result = standard
+        ? renderStandardPreview(record.type, await loadStandardPage(standard), view, context, { ...options, orderScript: await loadHeroOrder() })
+        : renderPreview(record.type, await loadFrame(KINDS[kindOf(record.type)].frame(view)), view, previewContext(context, context.shared.contact[0], record.type, view, { editor: true }), options);
       if (mine !== token || !frame.isConnected) return;
       html = result;
       say("");
