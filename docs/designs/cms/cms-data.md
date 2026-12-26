@@ -79,7 +79,9 @@ pageSize, types: { <kiểu>: số bản ghi }, redirects, held, cronAt }`, `?typ
 với 40 bản ghi mỗi trang. `stamp` ghép `settings.content_rev`, số bản ghi và `updated_at` mới nhất; mọi batch ghi `records`
 hoặc `slug_history` (lệnh, Cron) tăng `content_rev` trong cùng batch. Hàm thuần `collectSnapshot`
 (`src/cms/collect-snapshot.ts`) đọc mục lục, đọc mọi trang, đọc lại mục lục, và đọc lại từ đầu khi `stamp` khác (tối đa
-ba lần), kiểm số bản ghi từng kiểu bằng mục lục. Đang tạm dừng tự đăng thì trả 423. Worker ghép chuỗi, không phân tích từng bản ghi. Phía build, hàm thuần `snapshotToFiles` (`src/cms/projection.ts`)
+ba lần), kiểm số bản ghi từng kiểu bằng mục lục. `?part=changes&since=<ISO>&until=<ISO>` trả `{ since, until, truncated, items }`: danh sách
+thay đổi giữa hai `takenAt` cho HUD của staging ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)); `since`, `until`
+thiếu hoặc khác dạng của `takenAt` thì 400. Đang tạm dừng tự đăng thì trả 423. Worker ghép chuỗi, không phân tích từng bản ghi. Phía build, hàm thuần `snapshotToFiles` (`src/cms/projection.ts`)
 đổi bản chụp thành file chiếu, chỉ cho kiểu đang mở; file khác trong thư mục nội dung lấy từ repo:
 
 | Kiểu | File | Cách chiếu |

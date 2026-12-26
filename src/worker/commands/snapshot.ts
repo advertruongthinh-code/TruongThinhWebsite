@@ -1,7 +1,9 @@
 // GET /api/admin/snapshot for the build (CMS plan Q2, Q12). Workers Free has 10 ms CPU per request, and the whole snapshot
 // (1.26 MB on the seed) measured 17-38 ms in S4, so it is served in pages: no query = index, ?type=&page= = one page.
 // Pages join stored JSON text without parsing it. collectSnapshot (src/cms/collect-snapshot.ts) puts them back together.
+// ?part=changes&since=&until= lists the content changes between two snapshots for the staging HUD (cms-staging-hud R4).
 // The index also carries cronAt for the nightly dead-Cron check (scripts/cms/check-cron.mjs); collectSnapshot leaves it out.
+import { changesSince } from "../changes.ts";
 import { HttpError } from "../http.ts";
 import type { Command } from "../command.ts";
 import type { RecordRow } from "../rows.ts";
@@ -24,6 +26,9 @@ const REDIRECTS_SQL = "SELECT type, locale, slug, id FROM slug_history ORDER BY 
 const CRON_SQL = "SELECT value FROM settings WHERE key = 'cron_at'";
 const HELD_SQL = "SELECT type, id FROM records WHERE status = 'published' AND type != 'media' AND pending > 0 AND live_version IS NULL";
 
+// The form of takenAt and of audit_log.at: the query compares them as text.
+const INSTANT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+
 interface Stamp { stamp: string }
 const reply = (text: string) => new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -34,6 +39,11 @@ export default {
     const paused = await env.DB.prepare("SELECT value FROM settings WHERE key = 'publish_paused'").first<{ value: string }>();
     if (paused?.value === "1") throw new HttpError(423, { error: "publish paused" });
     const params = new URL(request.url).searchParams;
+    if (params.has("part")) {
+      const [since, until] = [params.get("since") ?? "", params.get("until") ?? ""];
+      if (params.get("part") !== "changes" || !INSTANT.test(since) || !INSTANT.test(until)) throw new HttpError(400, { error: "bad part" });
+      return reply(JSON.stringify({ since, until, ...await changesSince(env, since, until) }));
+    }
     const type = params.get("type");
     if (type === null && !params.has("page")) {
       const [stamp, types, redirects, held, cron] = await env.DB.batch([STAMP_SQL, TYPES_SQL, REDIRECTS_SQL, HELD_SQL, CRON_SQL].map((sql) => env.DB.prepare(sql))) as [
