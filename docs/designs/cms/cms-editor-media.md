@@ -5,8 +5,10 @@ source:
   - src/admin/media/**
   - src/admin/canvas/CropFrame.tsx
   - src/admin/canvas/photo.ts
+  - src/admin/panels/MediaPicker.tsx
   - src/admin/panels/props/CardProps.tsx
   - src/admin/panels/props/CardTab.tsx
+  - src/admin/panels/props/MediaTab.tsx
   - src/cms/card-model.ts
   - src/cms/crop.ts
 tests:
@@ -24,7 +26,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1). Chưa có panel Media.
 
 ## Hành vi
 
@@ -43,6 +45,11 @@ không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bả
 Kéo một ô thả vào Xem trước: thả vào một khung media là đổi media của khung, thả vào tab Media của bài là thêm vào cuối
 danh sách, thả vào card là thêm media cho card. "Đưa vào thùng rác" gọi `trash`; 409 `in-use` thì hiện danh sách nơi
 dùng và ghi "Gỡ media khỏi các chỗ này trước."
+
+Panel Media chọn nhanh ở mép trái là lưới ảnh nhỏ có ô tìm, tải thêm khi cuộn tới cuối; chưa có video và SVG. Đang kéo một
+ảnh thì mọi chỗ nhận ảnh ở Thuộc tính có viền: ô ảnh của trang chuẩn và ảnh hero (thả là đổi ảnh), tab Media của bài (thêm
+vào cuối, hoặc thay ảnh đang chọn đổi), Media của card quảng cáo (thêm; ảnh card đã có thì không nhận). Không dùng chuột
+kéo được thì chọn cùng ảnh đó bằng nút "Đổi ảnh", "Thêm media" ngay ở trường.
 
 ```gherkin
 Given một ảnh đang được 3 bản ghi dùng

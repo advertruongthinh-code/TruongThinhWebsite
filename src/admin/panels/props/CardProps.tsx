@@ -10,7 +10,7 @@ import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
-import { Picker, Row } from "./MediaTab.tsx";
+import { Picker, Row, takesPhoto } from "./MediaTab.tsx";
 import { edit, inputOf, session, setView, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));
@@ -133,22 +133,25 @@ function CardMediaList({ card: { data, mediaById, picking }, error }: { card: Ca
     session.addMediaRecord(record);
     change((draft) => addCardMedia(draft, record));
   };
+  const used = new Set(items.map(({ mediaId }) => mediaId));
   return (
     <Part title={`Media của card · ${items.length}`} name="mediaItems" help="Kéo để đổi thứ tự." error={error}>
-      <ol className="media-list">{items.map((item, index) => {
-        const media = mediaById.get(item.mediaId);
-        return (
-          <Row key={item.id} name={media?.altVi || item.altVi || item.id!} image={item} index={index} list={items} setList={setList} from="card">
-            <div className="media-row__more">
-              <PhotoActions cover={item.id === data.coverMediaId} onCover={() => change((draft) => setCardMedia(draft, items, item.id))}
-                onCrop={media && frame && (() => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))))} />
-              {media && <Alt media={media} />}
-            </div>
-          </Row>
-        );
-      })}</ol>
-      <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
-      {picking && <Picker onPick={add} used={new Set(items.map(({ mediaId }) => mediaId))} />}
+      <div {...takesPhoto(add, used)}>
+        <ol className="media-list">{items.map((item, index) => {
+          const media = mediaById.get(item.mediaId);
+          return (
+            <Row key={item.id} name={media?.altVi || item.altVi || item.id!} image={item} index={index} list={items} setList={setList} from="card">
+              <div className="media-row__more">
+                <PhotoActions cover={item.id === data.coverMediaId} onCover={() => change((draft) => setCardMedia(draft, items, item.id))}
+                  onCrop={media && frame && (() => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))))} />
+                {media && <Alt media={media} />}
+              </div>
+            </Row>
+          );
+        })}</ol>
+        <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
+        {picking && <Picker onPick={add} used={used} />}
+      </div>
     </Part>
   );
 }

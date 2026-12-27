@@ -8,9 +8,11 @@ import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { Log } from "../panels/Log.tsx";
+import { MediaPicker } from "../panels/MediaPicker.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { Record } from "../panels/Record.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
+import { Status } from "../panels/Status.tsx";
 import { useTrashRows } from "../panels/trash-list.ts";
 import { Trash } from "../panels/Trash.tsx";
 import { lastOpen, state } from "../state.js";
@@ -22,7 +24,7 @@ import { ConflictDialog } from "./ConflictDialog.tsx";
 import { DraftDialog } from "./DraftDialog.tsx";
 import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
-import { Boundary, EmptyPanel, Panel } from "./Panel.tsx";
+import { Boundary, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
 import { openRecord, saveRecord } from "./record.ts";
 import { followSession, store, useApp } from "./store.ts";
@@ -124,8 +126,8 @@ export function Editor() {
         <Panel id="drafts"><Drafts open={open} /></Panel>
         <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
         <Panel id="settings"><Settings user={user} onTheme={setTheme} /></Panel>
-        <EmptyPanel id="media-picker" title="Media chọn nhanh" text="Ảnh và video để kéo vào trường ảnh của Thuộc tính sẽ ở đây." />
-        <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />
+        <Panel id="media-picker"><MediaPicker /></Panel>
+        <Panel id="status"><Status open={open} /></Panel>
         <Panel id="log"><Log open={open} openTrash={showTrash} /></Panel>
         <Panel id="trash"><Trash /></Panel>
       </>}
