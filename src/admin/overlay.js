@@ -50,11 +50,14 @@
   };
   const hasFiles = ({ dataTransfer }) => dataTransfer?.types.includes("Files"); // a file dropped here would open in place of the page
   document.addEventListener("dragover", (event) => {
-    const block = parent.editMode() && blockOf(event);
-    const node = block && (block.dataset.slot === undefined ? imageAt(block, event) : block);
-    const sources = node ? sourcesOf(block) : [];
-    const place = node && [idOf(block), Math.max(0, sources.indexOf(node.src)), sources.length];
-    aim(place && library.takes(...place) ? { node, place } : null);
+    // The words of a card lie on its photo: the first place under the pointer that takes a photo counts.
+    const under = parent.editMode() ? [blockOf(event), ...document.elementsFromPoint(event.clientX, event.clientY).filter((node) => node.matches("[data-slot]"))] : [];
+    aim(under.map((block) => {
+      const node = block && (block.dataset.slot === undefined ? imageAt(block, event) : block);
+      const sources = node ? sourcesOf(block) : [];
+      const place = node && [idOf(block), Math.max(0, sources.indexOf(node.src)), sources.length];
+      return place && library.takes(...place) ? { node, place } : null;
+    }).find(Boolean) ?? null);
     if (target || hasFiles(event)) event.preventDefault();
   });
   document.addEventListener("dragleave", ({ relatedTarget }) => { if (!relatedTarget) aim(null); });

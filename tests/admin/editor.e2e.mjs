@@ -2966,6 +2966,9 @@ try {
     const photos = quick.locator("[draggable=true]");
     await photos.nth(2).waitFor();
     const field = panel.locator('[data-field="dich-vu.image-2"]');
+    const laptop = page.frameLocator(MAIN);
+    const second = ':is(img[data-slot="dich-vu.image-2"], [data-slot="dich-vu.image-2"] img)';
+    const old = await laptop.locator(second).first().getAttribute("src");
     const last = photos.last();
     const name = await last.getAttribute("title");
     await last.hover();
@@ -2977,13 +2980,17 @@ try {
     await field.getByTitle(name).waitFor();
     await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
 
-    // Dropped on a photo of the page itself, in any viewport, it takes that photo's place too; on a text it does not.
+    // The page is loaded again with the new photo, the editor's part last: until then it would lose a photo on its way.
+    await laptop.locator(`html:has(link[href="/admin/overlay.css"]) ${second}:not([src="${old}"])`).first().waitFor();
+
+    // Dropped on a photo of the page itself, in any viewport, it takes that photo's place too, also in the middle
+    // of a card, where the words lie on it; on a text of its own it does not.
     const otherName = await photos.nth(0).getAttribute("title");
     const other = quick.getByTitle(otherName, { exact: true }).first();
-    const laptop = page.frameLocator(MAIN);
     const text = panel.locator('[data-slot-field="dich-vu.text-1"] textarea').first();
     const words = await text.inputValue();
-    await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.text-1"]'), false);
+    await dropPhoto(page, other, laptop.locator('[data-slot="tay-nghe.text-9"]'), false);
+    assert.equal(await panel.locator('[data-field="dich-vu.image-1"]').getByTitle(otherName).count(), 0);
     await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.image-1"]'));
     await panel.locator('[data-field="dich-vu.image-1"]').getByTitle(otherName).waitFor();
     assert.equal(await text.inputValue(), words);
