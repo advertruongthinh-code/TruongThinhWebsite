@@ -22,6 +22,7 @@ function setup() {
   const env = {
     DB,
     MEDIA_ORIGINALS: createR2(),
+    MEDIA_PUBLIC: createR2(),
     CMS_LOCAL_ADMIN_EMAIL: "owner@example.com",
     ADMIN_WRITE_LIMIT: { limit: async () => ({ success: true }) },
     ADMIN_UPLOAD_LIMIT: { limit: async () => ({ success: true }) },
@@ -92,9 +93,42 @@ test("a 26 MB Content-Length is 413 before the body is read", async () => {
   assert.equal(env.MEDIA_ORIGINALS.objects.size, 0);
 });
 
-test("image/svg+xml is 415, a missing Content-Length is 411", async () => {
+const LOGO = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120.4 40"><path d="M0 0h10v10z"/></svg>`);
+const logoOf = (bytes = LOGO) => [bytes, { type: "image/svg+xml", query: "slugBase=logo-acme&altVi=ACME&altEn=ACME" }];
+
+test("a logo SVG is sized from its viewBox, public at once, and makes a client logo that needs no job", async () => {
+  const { upload, post, get, env, row, DB } = setup();
+  const { status, body } = await json(await upload(...logoOf()));
+  assert.deepEqual([status, body.id, body.status, body.variant.status], [201, "logo-acme-01", "published", "ready"]);
+  const { mime, width, height, viewBox, hash } = JSON.parse(row("media", body.id).data);
+  assert.deepEqual([mime, width, height, viewBox], ["image/svg+xml", 120, 40, "0 0 120.4 40"]);
+  assert.equal(body.variant.key, await variantKey(hash, [0, 0, 120, 40]));
+  const file = env.MEDIA_PUBLIC.objects.get(`v/${body.variant.key}/logo-acme-01.svg`);
+  assert.deepEqual([file.body, file.httpMetadata.contentType], [LOGO, "image/svg+xml"]);
+  assert.deepEqual(JSON.parse(env.MEDIA_PUBLIC.objects.get(`v/${body.variant.key}/manifest.json`).body).files, [{ name: "logo-acme-01.svg", bytes: LOGO.length }]);
+
+  const data = { id: "acme", name: "ACME", nameEn: "ACME", mediaId: body.id };
+  assert.equal((await post("create", { type: "client-logo", id: "acme", data })).status, 201);
+  const saved = await json(await post("save", { type: "client-logo", id: "acme", version: 1, data }));
+  assert.deepEqual([saved.status, saved.body.status, saved.body.pending], [200, "published", 0], JSON.stringify(saved.body));
+  assert.equal(row("client-logo", "acme").live_version, 2);
+  const logo = (await get("get?type=client-logo&id=acme")).body.data;
+  assert.deepEqual([logo.src, logo.viewBox], [`/v/${body.variant.key}/logo-acme-01.svg`, "0 0 120.4 40"]);
+  assert.equal(DB.sqlite.prepare("SELECT COUNT(*) AS n FROM variants WHERE status = 'pending'").get().n, 0);
+});
+
+test("an SVG with a script or over 200 KB is refused and nothing is stored", async () => {
+  const { upload, env } = setup();
+  const bad = Buffer.from(LOGO.toString().replace("<path", "<script>alert(1)</script><path"));
+  const { status, body } = await json(await upload(...logoOf(bad)));
+  assert.deepEqual([status, body.error], [400, "svg"]);
+  assert.equal((await upload(...logoOf(Buffer.concat([LOGO, Buffer.alloc(200 * 1024, " ")])))).status, 413);
+  assert.deepEqual([env.MEDIA_ORIGINALS.objects.size, env.MEDIA_PUBLIC.objects.size], [0, 0]);
+});
+
+test("a type that is no media is 415, a missing Content-Length is 411", async () => {
   const { upload } = setup();
-  assert.equal((await upload(WEBP, { type: "image/svg+xml" })).status, 415);
+  assert.equal((await upload(WEBP, { type: "image/gif" })).status, 415);
   const response = await upload(WEBP, { length: null });
   assert.equal(response.status, 411);
 });

@@ -46,6 +46,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .focal__point--end { background: none; }
 .slide__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .logo-thumb { display: block; width: 100%; height: 96px; margin-bottom: 12px; padding: 12px; border-radius: var(--radius-s); object-fit: contain; background: Canvas; color-scheme: light; }
+.dialog__form > .ui-btn { margin-bottom: 12px; }
 .field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--resize); }
 /* An Advertising card (cms-editor-media R6): its products and tags, and the frame. */
 .picks { margin: 0 0 8px; padding: 0; list-style: none; }

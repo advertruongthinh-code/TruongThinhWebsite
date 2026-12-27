@@ -52,7 +52,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 `records.type` là một trong `media`, `news`, `project`, `advertising-card`, `hero-slide`, `client-logo`,
 `home-projects`, `menu`, `contact`, `page-copy`; kiểu đơn có đúng một dòng `id = 'main'`, không tạo, không xóa.
 `page-copy` có bốn bản ghi cố định `home`, `residential`, `commercial`, `about`, không tạo thêm, không xóa
-([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.ts`); riêng `client-logo` chưa có lệnh upload SVG (xem R5).
+([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.ts`).
 Media là một kiểu bản ghi, cùng trạng thái, phiên bản và thùng rác; media là `published` khi có đủ `altVi`, `altEn`
 ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
 các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409; `create`, `save` cũng vậy (409 `slug` kèm `locale` là `vi` hoặc `en`). `save` ghi bằng một câu
@@ -139,8 +139,8 @@ Then không trả 200
 
 Media có hai nguồn: `repo` (file `.webp` trong `src/site/assets/content/`, trường `path`) và `r2` (bản gốc ở bucket
 private, key `originals/<mediaId>/<writeId>.<ext>`, ghi ở `data.originalKey`; mỗi lần upload một key nên hai upload chạy đua không ghi đè nhau). Bản gốc giữ nguyên byte, không bao giờ phát ra ngoài; ảnh upload
-là JPEG, PNG, WebP, AVIF, tối đa 25 MB. Logo SVG (tối đa 200 KB, qua bộ kiểm an toàn `isSafeSvg`) không cắt, không sinh biến thể; `upload-media` chưa nhận SVG (trả 415), logo hiện là media `repo`.
-Phần 2 ghi file thẳng `v/<key>/<mediaId>.svg` ở bucket public kèm manifest, kích thước lấy từ `viewBox` làm tròn. Kích thước media là kích thước sau khi xoay theo EXIF; job
+là JPEG, PNG, WebP, AVIF, tối đa 25 MB. Logo SVG (tối đa 200 KB, qua bộ kiểm an toàn `isSafeSvg`) không cắt, không cần job biến thể: `upload-media` kiểm
+xong thì ghi luôn `v/<key>/<mediaId>.svg` ở bucket public kèm manifest và đặt biến thể `ready`, kích thước lấy từ `viewBox` làm tròn; có script, link ngoài hay khai mã chữ khác UTF-8 thì 400 `svg`. Kích thước media là kích thước sau khi xoay theo EXIF; job
 biến thể xoay trước khi cắt. Chỗ đặt media trong nội dung là `{ mediaId, crop: [x, y, w, h] }`, ảnh phủ có thêm điểm giữ `focal` ([layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối)); Worker tự ghi `src`,
 `width`, `height`, `altVi`, `altEn`, không tin giá trị client gửi. Chỗ đặt có `legacySrc` (chỉ dữ liệu seed, ví dụ file
 cắt riêng của card công trình) giữ nguyên `src` và alt cho tới khi người soạn đặt lại crop: chỗ đặt gửi lên có cả
@@ -221,7 +221,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `save` | `{ type, id, version, data, draft? }` | 200 `{ version, status, missing, pending }` |
 | `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy`: `menu`, `home-projects` có công trình hay bài News đó |
 | `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi |
-| `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` | 201, media và biến thể `pending` |
+| `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` (SVG không cần `width`, `height`) | 201, media và biến thể `pending` (SVG: `ready`) |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
 | `account-add`, `account-update` | `{ email, role, status }` | 201, 200; 409 `one-owner` khi lệnh tạo owner thứ hai (CMS có đúng một owner); `account-add` xóa cài đặt, nháp còn sót của email và đặt mốc đá phiên ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |
 | `account-delete` | `{ email }`; chỉ owner, chỉ dòng nhân viên | 200 `{ email, accessSynced }`; 409 `owner`, 404 email lạ, 502 `access` ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |

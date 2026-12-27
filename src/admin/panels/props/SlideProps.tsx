@@ -56,7 +56,7 @@ export function SlideProps({ slide: { record, data, mediaById, problems } }: { s
   );
 }
 
-// Thuộc tính panel of a client logo (cms-editor R7). A new logo is an SVG file: it comes with the upload of the library (E15).
+// Thuộc tính panel of a client logo (cms-editor R7). A new one comes from LogoCreate.tsx.
 export function LogoProps({ logo: { record, data, problems } }: { logo: Open<"client-logo"> }) {
   const errorAt = (name: string) => problems.find(({ field }) => field === name)?.text;
   const input = (key: keyof LogoData) => (value: string) => edit([key], value);

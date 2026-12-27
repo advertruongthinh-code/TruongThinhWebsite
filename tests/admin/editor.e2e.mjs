@@ -2944,6 +2944,31 @@ try {
     const used = await place.textContent();
     await place.click();
     await nameIs(page, used);
+
+    // A new client logo is an SVG file and its two names; Lưu puts it on the page (cms-editor R7).
+    await edgeTab(page, "Nội dung").click();
+    const logoGroup = page.locator('.group[data-group="logos"]');
+    await logoGroup.getByRole("button", { name: "Tạo" }).click();
+    const naming = page.getByRole("dialog", { name: "Thêm logo khách hàng" });
+    const drawing = (inside) => ({ name: "acme.svg", mimeType: "image/svg+xml", buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">${inside}<path fill="#888" d="M0 0h120v40H0z"/></svg>`) });
+    await naming.getByLabel("File logo").setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: png });
+    await naming.getByText("Chỉ nhận file SVG.").waitFor();
+    await naming.getByLabel("File logo").setInputFiles(drawing("<script>1</script>"));
+    await naming.getByLabel("Tên (VI)").fill("Khách thử");
+    await naming.getByRole("textbox", { name: "Tên (EN)" }).fill("Test client");
+    await naming.getByRole("button", { name: "Thêm logo" }).click();
+    await naming.getByText("File SVG có nội dung không được phép (script, link ngoài).").waitFor();
+    await naming.getByLabel("File logo").setInputFiles(drawing(""));
+    await shot(page, "33-them-logo");
+    await naming.getByRole("button", { name: "Thêm logo" }).click();
+    await naming.waitFor({ state: "detached" });
+    await page.locator('.props__head:has-text("Logo khách hàng")').waitFor();
+    await page.frameLocator(MAIN).locator('img.client-logo-image[alt="Khách thử"]').first().waitFor({ state: "attached" });
+    const [stored] = await Promise.all([page.waitForResponse((response) => response.url().endsWith("/api/admin/save")), page.keyboard.press("Control+s")]);
+    assert.equal(stored.status(), 200, await stored.text());
+    const logo = (await api(page, "list?type=client-logo")).items.at(-1);
+    assert.deepEqual([logo.name, logo.status], ["Khách thử", "published"]);
+    assert.match((await api(page, `get?type=client-logo&id=${logo.id}`)).data.src, /^\/v\/[0-9a-f]{32}\/logo-khach-thu-01\.svg$/);
     await page.context().close();
 
     // Staff have no choice of what goes live, so the dialog itself says why it cannot go any more (cms-editor-ops R2).

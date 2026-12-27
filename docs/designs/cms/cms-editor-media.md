@@ -27,7 +27,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1); panel Media (R1, R2, R8). Chưa có: upload video (R3), upload SVG, sửa tag, và kéo từ panel Media thả vào Xem trước.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1); panel Media (R1, R2, R8). Chưa có: upload video (R3), sửa tag, và kéo từ panel Media thả vào Xem trước.
 
 ## Hành vi
 
@@ -74,7 +74,7 @@ Hàng chờ gửi lần lượt từng file bằng `upload-media` (thân là byt
 phải chọn lại. File gửi xong vào lưới với nhãn "Đang xử lý" và dùng được ngay trong nội dung
 ([editor R3](cms-editor.md#r3-xem-trước): preview dùng bản gốc).
 
-Logo khách hàng nhận thêm SVG: trình duyệt chỉ kiểm phần mở rộng và cỡ, Worker chạy `isSafeSvg`; 400 thì ghi "File SVG
+Logo khách hàng là file SVG, tải lên ở hộp thoại "Thêm logo khách hàng" của panel Nội dung (`src/admin/panels/LogoCreate.tsx`), không qua hàng chờ: trình duyệt chỉ kiểm phần mở rộng và cỡ, Worker chạy `isSafeSvg`; 400 thì ghi "File SVG
 có nội dung không được phép (script, link ngoài)."
 
 ```gherkin
