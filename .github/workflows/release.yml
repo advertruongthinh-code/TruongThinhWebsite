@@ -1,7 +1,7 @@
 name: Release site
 
 # Production deploy of truongthinhads.vn (docs/designs/shared/static-release.md R11). Without inputs: main from the repo, only after
-# the owner says "ok phát hành". With both inputs: a release from the CMS (docs/designs/cms/cms-data.md R6), dispatched by the admin
+# the owner says "ok phát hành" and approves the run on GitHub. With both inputs: a release from the CMS (docs/designs/cms/cms-data.md R6), dispatched by the admin
 # Worker, which reads the names of the steps below as the reason of a stop. Staging deploys itself (deploy-demo.yml).
 on:
   workflow_dispatch:
@@ -33,6 +33,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 3
+    # "production" holds nothing but the owner's approval (R11): a run without inputs waits there before it checks. A release from the
+    # CMS never waits, and once the CMS is on a run without inputs goes straight to the stop below instead of holding the queue.
+    environment: ${{ inputs.commit == '' && inputs.snapshot_id == '' && vars.CMS_SNAPSHOT_URL == '' && 'production' || 'cloudflare-deploy' }}
     permissions:
       checks: read
     env:

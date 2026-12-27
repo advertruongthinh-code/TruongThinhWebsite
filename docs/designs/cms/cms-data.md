@@ -198,6 +198,8 @@ Phát hành từ CMS: `release.yml` nhận input `commit`, `snapshot_id` (cả h
 | `ci-red` | `commit` chưa có lượt `static-release` nào xanh. Lượt đêm trên cùng commit hay đỏ nên không tính; không input thì lượt mới nhất phải xanh |
 | `snapshot-changed` | Bản chụp vừa lấy có `snapshotId` khác `snapshot_id` (có người vừa lưu); kiểm trước khi dựng |
 
+Lượt có input không chờ owner duyệt trên GitHub; lượt không input thì chờ, trừ khi `CMS_SNAPSHOT_URL` có giá trị: lúc đó nó đi thẳng tới chỗ dừng của bước `inputs`, không giữ hàng đợi của các lần phát hành từ CMS ([phát hành tĩnh R11](../shared/static-release.md#r11-phát-hành-demo-cloudflare)).
+
 Qua hết thì `deploy-demo.yml` dựng đúng `commit` (phải nằm trên `main`) với bản chụp đó, chạy cùng bước kiểm như staging, deploy đích `production`. `commit` có thể cũ hơn file workflow nhiều tuần, nên mọi bước của `deploy-demo.yml` phải chạy được trên commit mà site chính đang chạy. Sau `check-main` xanh, kể cả khi lần phát hành đỏ, job `refresh-staging` gọi `ci.yml` với `content`: HUD lấy mốc mới, và staging có nội dung mới sau một lần dừng ở `snapshot-changed`.
 
 Mỗi lúc chỉ một lần `Release site` chạy (`concurrency` ở cấp workflow), lần sau chờ rồi mới kiểm, nên bước kiểm luôn đọc bản đang chạy thật. Lần phát hành đã đỏ thì mở một lần mới, không chạy lại run cũ: job deploy đích `production` dừng khi `GITHUB_RUN_ATTEMPT` khác 1, vì chạy lại riêng job đó sẽ bỏ qua các bước kiểm.

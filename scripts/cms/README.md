@@ -69,7 +69,7 @@ repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen v
 - So khớp: chạy tay `CMS parity` trên `main` (bản dựng từ repo và từ bản chụp D1 phải giống hệt, trừ `build-info.json`),
   ngay sau mỗi lần seed lại D1; đỏ thì sửa `snapshotToFiles` hoặc seed, không thêm ngoại lệ vào `diff`.
 - Kéo nội dung D1 về repo: chạy tay `CMS pull`, tải artifact `cms-content`, chép JSON cần vào `src/site/content/`, mở PR thường.
-- Biến repo `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN` được đọc lúc run được tạo: đặt hay xóa biến xong thì dispatch một run CI
+- Biến repo `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN` được đọc lúc run được tạo: từ chối lượt `Release site` còn chờ owner duyệt trước khi đặt biến (duyệt sau thì nó có thể đưa nội dung cũ từ repo lên site chính), đặt hay xóa biến xong thì dispatch một run CI
   trên `main` và kiểm `build-info.json` của staging.
 
 ## Khác biệt của staging so với site thật

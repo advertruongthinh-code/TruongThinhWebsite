@@ -32,6 +32,18 @@ test("inputs: both or none, well formed, and none only while the live site is bu
   }
 });
 
+test("approval: only a run without inputs waits for the owner, and not once the CMS is on", () => {
+  const job = read("release.yml").match(/\n {2}check-main:\n((?: {4}.*\n)+)/)[1];
+  // An Actions expression of ==, && and || reads the same in JS.
+  const environment = new Function("inputs", "vars", `return ${job.match(/^ {4}environment: \$\{\{ (.+) \}\}$/m)[1]}`);
+  const run = (commit, snapshot_id, CMS_SNAPSHOT_URL) => environment({ commit, snapshot_id }, { CMS_SNAPSHOT_URL });
+  assert.equal(run("", "", ""), "production");
+  assert.notEqual(run(CODE, CONTENT, "https://cms/snapshot"), "production", "staff release content without waiting");
+  assert.notEqual(run("", "", "https://cms/snapshot"), "production", "it stops at inputs; waiting would hold back the releases of the CMS");
+  // The deploy waits for this job, so nothing reaches the live site before the approval.
+  assert.match(read("release.yml"), /\n {2}release:\n {4}needs: check-main\n/);
+});
+
 test("staging-changed: the snapshot of staging, on the code of staging or of the live site", () => {
   const check = (COMMIT, SNAPSHOT_ID, staging, live, text = JSON.stringify) => bash(`curl() { case "\${@: -1}" in https://staging/*) printf %s "$STAGING";; *) [ -n "$LIVE" ] && printf %s "$LIVE";; esac; }\n${script("release.yml", "name: staging-changed\n")}`,
     { COMMIT, SNAPSHOT_ID, STAGING_ORIGIN: "https://staging", CMS_ACCESS_CLIENT_ID: "id", CMS_ACCESS_CLIENT_SECRET: "secret", STAGING: text(staging), LIVE: live ? JSON.stringify(live) : "" }).ok;
