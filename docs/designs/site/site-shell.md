@@ -204,7 +204,8 @@ veil giữ kín hoặc phủ lại từ độ mờ đang có, trang của route 
 như trên (owner 2026-12-27: "Đi thẳng tới trang cuối"). Riêng khi lượt đó tới lưới masonry (Advertising, Công trình) vẫn tải native:
 entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (route mềm hoãn lại ở đây làm
 route đang chạy đứng hình trong test `projects-back-scroll`, card #1700); bấm tiếp khi đang tải thì tải thẳng trang của entry mới nhất. Back/Forward trước khi `motion.js` chạy xong: URL đã đổi mà trang chưa đổi, nên `motion.js`
-so URL với URL document đã tải, khác nhau thì tải trang của URL đó dưới veil; URL và nội dung luôn khớp.
+so URL với URL document đã tải, khác nhau thì tải trang của URL đó dưới veil, bấm tiếp trong lúc tải thì tải trang của entry mới nhất; URL và nội dung luôn khớp.
+Trang tải lại chưa mount xong mà khách đã Back đi thì lượt mount cũ, xong hay hỏng, không đụng veil và không kéo khách về (đo trên A05s: trang chủ hiện mà link không bấm được, card #1875).
 Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục, đổi tối đa một lần mỗi lượt và chỉ khi trạng thái hai trang
 khác nhau: lúc trang đích gắn, Locomotive không được phát vị trí 0 tạm (navbar bung rồi thu; owner 2026-12-22: "mỗi lần back /
 next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL bỏ hash, trang bắt đầu ở
@@ -402,7 +403,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
 | R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs`, `first-load-parity.e2e.mjs` (file treo) |
-| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `back-forward.e2e.mjs` (bấm nhanh bỏ trang giữa, vị trí đúng px, Back khi đang tải), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
+| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `back-forward.e2e.mjs` (bấm nhanh bỏ trang giữa, vị trí đúng px, Back một và hai lần khi đang tải, Back khi lưới chưa mount xong), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
 | R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY` (soft: khoảng cách, cỡ icon), `shared-header-menu-p7.test.mjs` |
 | R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |
