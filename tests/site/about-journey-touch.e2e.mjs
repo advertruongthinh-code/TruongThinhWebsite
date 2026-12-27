@@ -134,6 +134,45 @@ test("411x782: a flick of 2cm goes one milestone, on or back, fast or slow", () 
   }
 }));
 
+// Card #1874, Galaxy A05s: held 0.7s after it stopped the coast, the finger counted as a long press: Chrome selected the text beside
+// it, took the touch away and the page glided on under it.
+test("411x782: a finger that stops the coast and stays holds the timeline, no long press", () => onTimeline(411, 782, async ({ page, touch, start, place, middle, drag, hold, letGo }) => {
+  await start(3);
+  await drag(ART, [0, -0.35]);
+  await letGo();
+  await quietFor(page, 100);
+  await page.evaluate(() => {
+    const view = /** @type {any} */ (window);
+    view.kept = [];
+    // Headless Chrome makes no long press; a cancelled touchstart is what keeps Android from making one.
+    window.addEventListener("touchstart", (event) => { view.kept.push(event.defaultPrevented); });
+  });
+  const kept = () => page.evaluate(() => /** @type {any} */ (window).kept.at(-1));
+  const at = await middle(TEXT);
+  await touch("touchStart", at);
+  await quietFor(page, 100);
+  const stopped = await place();
+  await quietFor(page, 1200);
+  near(await place(), stopped, "under the finger", 0.01);
+  assert.equal(await kept(), true);
+  await letGo();
+  await quietFor(page, 1200);
+  // At rest a long press stays the reader's.
+  await touch("touchStart", at);
+  assert.equal(await kept(), false);
+  await letGo();
+  // The finger that stopped the page also drags it out past the last milestone.
+  await start(8);
+  await drag(ART, [0, -0.35]);
+  await letGo();
+  await quietFor(page, 250);
+  await drag(ART, [0, -0.5]);
+  await hold();
+  assert.equal(await kept(), true);
+  assert(await place() > 9.3, `drags on: ${await place()}`);
+  await letGo();
+}));
+
 test("320x568: a drag begun on the text scrolls the text, then the timeline, and back the same way; a fling on it coasts", () => onTimeline(320, 568, async ({ page, start, place, restsOn, drag, hold, letGo }) => {
   await start(2);
   const room = await page.evaluate((name) => { const copy = document.querySelector(name); return copy.scrollHeight - copy.clientHeight; }, TEXT);
