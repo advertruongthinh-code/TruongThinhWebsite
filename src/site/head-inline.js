@@ -64,7 +64,7 @@ try {
   // A direct load (link, reload, Back/Forward) runs the enter phase of route-transition under the veil. Pages with a masonry (data-content-first
   // on <html>) show their text from the first paint instead, the cards wait for their own media (site-shell R7, owner 2026-12-27); a load that
   // returns to a place down the page keeps the veil, that place only exists once the cards are laid out.
-  const returning = performance.getEntriesByType("navigation")[0]?.type === "back_forward"
+  const returning = performance.getEntriesByType("navigation")[0]?.type === "back_forward" || history.state?.ttAdvertisingHistoryFallback
     || Number(sessionStorage.getItem(`tt-locale-scroll:${location.pathname}${location.search}`)) > 0;
   if (returning) document.documentElement.removeAttribute("data-content-first");
   if (!window.TruongThinhEnv.reducedMotion.matches && !document.documentElement.hasAttribute("data-content-first")) {

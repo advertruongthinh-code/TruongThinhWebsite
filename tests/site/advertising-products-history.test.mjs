@@ -331,6 +331,10 @@ assert.equal(directPhotoHref, "https://example.test/advertising-products/?catego
 assert.equal(directPhotoController.current.photo, null);
 assert.equal(directPhotoController.current.grid.focusId, "photo-a");
 assert.equal(matchingReloadController.escapeDirectPhoto(), false, "a non-direct reload keeps ordinary browser Back ownership");
+directPhotoHref = "https://example.test/";
+directPhotoState = { ttScroll: 900 };
+directPhotoController.persistCurrent();
+assert.deepEqual(directPhotoState, { ttScroll: 900 }, "a grid left while it mounts does not write into the next page's entry");
 let cleanedDirectHref = "https://example.test/advertising-products/?category=missing&photo=missing&tag=shared";
 let cleanedDirectState = { from: "barba", index: 12 };
 createBrowseHistoryController({

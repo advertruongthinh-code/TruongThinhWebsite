@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
+import { quietFor } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -129,7 +130,7 @@ const recordFirstText = async ({ route, text, mounted }) => {
     holding = false;
     await Promise.all(held.map((request) => request.continue()));
     await page.locator(mounted).first().waitFor({ state: "attached", timeout: 15_000 });
-    await page.waitForTimeout(1_000);
+    await quietFor(page, 1_000);
     const { lost, scroll } = await page.evaluate(() => ({ lost: window.__lostFrames, scroll: scrollY }));
     if (lost) throw new Error(`text gone for ${lost} frames while the page mounted`);
     if (scroll !== 40) throw new Error(`the reader was moved to ${scroll}`);

@@ -132,7 +132,8 @@ slide đầu Residential, Commercial zoom ngay khi mount (không `data-hero-intr
 cứng khi decode xong, không fade của khung chờ ảnh; kicker trượt từ trái 60px và hiện (0,6s) tại 1,2s;
 Residential, Commercial tách `h1` theo từ, hiện dần tại 0,9s; About không tách nên `h1` hiện ngay. `zoom-09` khác
 `words-09` chỉ ở chỗ xóa transform GSAP còn sót trên ảnh hero. Tải trực tiếp: entrance chạy song song lúc veil mở; hero
-không có nhánh intro riêng nên việc `route-enter` bỏ header intro ([shell](site-shell.md#gate-còn-mở)) không chạm hero.
+không có nhánh intro riêng nên việc `route-enter` bỏ header intro ([shell](site-shell.md#gate-còn-mở)) không chạm hero. Trang có masonry
+mở trực tiếp thì hero đứng sẵn ở trạng thái cuối, không chạy entrance ([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)).
 Scroll cue như [trang chủ R4](page-home.md#r4-hero-vào-trang-và-scroll-cue), bấm thì cuộn tới khối ngay sau hero. Resize cửa sổ (kể cả
 giữa intro) thì tiêu đề hero mọi trang, kể cả Advertising, về chỗ mới ngay, không trượt.
 

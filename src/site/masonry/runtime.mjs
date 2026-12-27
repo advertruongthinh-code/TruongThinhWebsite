@@ -758,6 +758,8 @@ export function createBrowseHistoryController({
     },
   });
   const storeCurrent = () => {
+    // Back or Forward pressed while this grid still mounts: the entry now belongs to another page, writing here would wipe its place.
+    if (href().split("#")[0] !== currentHref.split("#")[0] && !isQueryOnlyNavigation(currentHref, href(), pages)) return;
     current = snapshotWithScroll();
     const stored = readBrowseHistoryState(barbaHistoryReady()
       ? barbaHistory.current.data : nativeHistory?.state);
