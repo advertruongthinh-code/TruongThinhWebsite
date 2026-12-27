@@ -141,7 +141,7 @@ test("read brings a layout with three edges, also a named one, to two: panels go
   assert.deepEqual([innerOf(value), value.edges], [[["a"], ["settings"]], { left: states.left, right: states.right }]);
   const [left, , right] = value.layout.outer.grid.root.data;
   assert.deepEqual([left.data.activeView, right.data.activeView, right.size], ["media-picker", "props", 380]);
-  const named = read(framed({ v: VERSION, dockview: DOCKVIEW, outer: { grid: three.grid }, edges: states }, inner, {}));
+  const named = read(framed({ v: VERSION, dockview: DOCKVIEW, outer: { grid: three.grid }, edges: states }, inner, { canvas: {}, tree: [] }));
   assert.deepEqual([edgesOf(named), named.edges], [edgesOf(value), value.edges]);
 });
 
@@ -239,19 +239,20 @@ test("write puts panels of their own windows back and refuses what the server wo
   const inner = dock(branch(leaf(["a", "c"]), leaf(["d"])), mains("a", "c", "d"), { activeGroup: "d" });
   const before = structuredClone(inner);
   const popouts = [{ panel: record("b"), group: "a+c", index: 1 }, { panel: record("e"), group: "gone", index: 0 }];
-  const value = writeWorkspace({ outer, inner, edges, canvas, popouts });
+  const value = writeWorkspace({ outer, inner, edges, canvas, tree: ["news"], popouts });
   assert.deepEqual(innerOf(value), [["a", "b", "c"], ["d", "e"]]);
   assert.deepEqual(inner, before, "the running dock's own value is not changed");
   assert.deepEqual([innerOf(read(value)), value.v, value.dockview], [[["a", "b", "c"], ["d", "e"]], VERSION, DOCKVIEW]);
-  const size = JSON.stringify(writeWorkspace({ outer, inner, edges, canvas: { x: "" } })).length;
-  assert.ok(writeWorkspace({ outer, inner, edges, canvas: { x: "x".repeat(MAX_CHARS - size) } }));
-  assert.equal(writeWorkspace({ outer, inner, edges, canvas: { x: "x".repeat(MAX_CHARS - size + 1) } }), null);
+  assert.deepEqual([read(value).tree, read({ ...value, tree: "news" }).tree, read({ ...value, tree: ["news", 1, null, "x".repeat(101), "cards"] }).tree, read({ ...value, tree: Array(900).fill("a") }).tree.length], [["news"], [], ["news", "cards"], 200]);
+  const size = JSON.stringify(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "" } })).length;
+  assert.ok(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "x".repeat(MAX_CHARS - size) } }));
+  assert.equal(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "x".repeat(MAX_CHARS - size + 1) } }), null);
   const limit = /MAX_WORKSPACE = ([\d_]+);/.exec(readFileSync("src/worker/commands/prefs-set.ts", "utf8"))[1];
   assert.equal(MAX_CHARS, Number(limit.replaceAll("_", "")), "same limit as the server");
   assert.ok(EDGE_IDS.every((id) => Object.hasOwn(value.layout.outer.panels, id)));
 });
 
-const written = (value) => writeWorkspace({ ...value.layout, edges: value.edges, canvas: value.canvas });
+const written = (value) => writeWorkspace({ ...value.layout, edges: value.edges, canvas: value.canvas, tree: value.tree });
 
 test("write: tabs of one group come back in their old order, whichever left first; a group left empty keeps its id (R12)", () => {
   const all = ["a", "b", "c"];
@@ -325,14 +326,14 @@ test("a named layout keeps the edges and never the tabs; Mặc định and a fra
   const frame = JSON.parse(JSON.stringify(frameOf({ outer: mine.layout.outer, edges: mine.edges })));
   assert.doesNotMatch(JSON.stringify(frame), /Bài a/);
   const tabs = dock(leaf(["b", "c"]), mains("b", "c"));
-  const canvas = { news: { zoom: 1 } };
-  const back = read(framed(frame, tabs, canvas));
-  assert.deepEqual([edgesOf(back), back.edges, innerOf(back), back.canvas], [edgesOf(mine), mine.edges, [["b", "c"]], canvas]);
+  const rest = { canvas: { news: { zoom: 1 } }, tree: ["news"] };
+  const back = read(framed(frame, tabs, rest));
+  assert.deepEqual([edgesOf(back), back.edges, innerOf(back), { canvas: back.canvas, tree: back.tree }], [edgesOf(mine), mine.edges, [["b", "c"]], rest]);
   const other = { ...frame, dockview: "1.0" };
-  assert.deepEqual(read(framed(other, tabs, canvas)).edges, mine.edges, "the states do not depend on Dockview");
+  assert.deepEqual(read(framed(other, tabs, rest)).edges, mine.edges, "the states do not depend on Dockview");
   for (const value of [null, other, { ...frame, v: VERSION + 1 }, "x"]) {
-    const first = read(framed(value, tabs, canvas));
-    assert.deepEqual([edgesOf(first), innerOf(first), first.canvas], [DEFAULT_EDGES, [["b", "c"]], canvas]);
+    const first = read(framed(value, tabs, rest));
+    assert.deepEqual([edgesOf(first), innerOf(first), { canvas: first.canvas, tree: first.tree }], [DEFAULT_EDGES, [["b", "c"]], rest]);
   }
 });
 

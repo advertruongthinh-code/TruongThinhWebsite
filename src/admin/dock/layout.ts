@@ -24,6 +24,8 @@ export interface Workspace {
   edges: Edges;
   /** Canvas layouts by content type; the canvas checks its own part (cms-viewports R9). */
   canvas: Record<string, unknown>;
+  /** The open branches of the panel Nội dung (cms-editor R2). */
+  tree: string[];
 }
 
 type GroupState = SerializedDockview["grid"]["root"] extends SerializedGridObject<infer State> ? State : never;
@@ -215,6 +217,8 @@ function readEdges(value: unknown, windowWidth: number): Edges {
   return { left: read("left"), right: read("right") };
 }
 
+const readTree = (value: unknown): string[] => (Array.isArray(value) ? value.filter((key) => typeof key === "string" && key.length <= 100).slice(0, 200) : []);
+
 // ---------- Read and write ----------
 
 /** The workspace to load from a saved value, whatever it is. `dock` is the room of the outer dock. `apart`: keeps the panels Viewport riêng,
@@ -234,7 +238,7 @@ export function readWorkspace(value: unknown, dock: Size, windowWidth: number, a
   const shown = leavesOf(inner.grid.root as Branch).map(({ data }) => inner.panels[data.activeView!].contentComponent);
   const open = fitEdges(edges, sizes, dock.width, shown.some(showsRecord));
   if (!open.left && edges.left.state === "open") edges.left = { ...edges.left, state: FOLDED.left };
-  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas) };
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas), tree: readTree(known.tree) };
 }
 
 export const defaultWorkspace = (dock: Size, windowWidth: number): Workspace => readWorkspace(null, dock, windowWidth);
@@ -260,10 +264,10 @@ export interface Frame { v: number; dockview: string; outer: { grid: SerializedD
 export const frameOf = ({ outer: { grid }, edges }: { outer: SerializedDockview; edges: Edges }): Frame => ({ v: VERSION, dockview: DOCKVIEW, outer: { grid }, edges });
 
 /** A frame around the tabs of `inner`, as a value for readWorkspace. null, or a frame of another version, is Mặc định. */
-export function framed(frame: unknown, inner: SerializedDockview, canvas: Workspace["canvas"]) {
+export function framed(frame: unknown, inner: SerializedDockview, { canvas, tree }: Pick<Workspace, "canvas" | "tree">) {
   const { v, dockview, outer, edges } = objectOf(frame);
   const known = v === VERSION;
-  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: known && dockview === DOCKVIEW ? outer : null, inner }, edges: known ? edges : null, canvas };
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: known && dockview === DOCKVIEW ? outer : null, inner }, edges: known ? edges : null, canvas, tree };
 }
 
 /** The workspace with the panels that are out in their own windows back in the places they left. */
@@ -279,7 +283,7 @@ export function putBack(inner: SerializedDockview, popouts: readonly Popout[]): 
 }
 
 /** The value to save, or null when the server would refuse its length. `outer` and `inner` are the `toJSON()` of the two docks. */
-export function writeWorkspace({ outer, inner, edges, canvas, popouts = [] }: Workspace["layout"] & Pick<Workspace, "edges" | "canvas"> & { popouts?: Popout[] }): Workspace | null {
-  const value: Workspace = { v: VERSION, dockview: DOCKVIEW, layout: { outer, inner: putBack(inner, popouts) }, edges, canvas };
+export function writeWorkspace({ outer, inner, edges, canvas, tree, popouts = [] }: Workspace["layout"] & Pick<Workspace, "edges" | "canvas" | "tree"> & { popouts?: Popout[] }): Workspace | null {
+  const value: Workspace = { v: VERSION, dockview: DOCKVIEW, layout: { outer, inner: putBack(inner, popouts) }, edges, canvas, tree };
   return JSON.stringify(value).length <= MAX_CHARS ? value : null;
 }

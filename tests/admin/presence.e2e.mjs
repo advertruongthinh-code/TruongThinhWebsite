@@ -53,9 +53,10 @@ try {
 
   await page.goto(`${localWorker.baseUrl}/`);
   await page.locator('.dock-strip [role="tab"][aria-label="Nội dung"]').click(); // the left edge starts on its strip
-  const row = page.locator('.group[data-group="news"] .row').nth(2);
+  await page.locator('.row[data-key="news"]').click(); // every branch starts closed
+  const row = page.locator('.row[data-type="news"]').nth(2);
   await row.click();
-  await page.locator('.group[data-group="news"] .row[aria-current="true"]').and(row).waitFor();
+  await page.locator('.row[data-type="news"][aria-current="true"]').and(row).waitFor();
   const name = await row.locator(".row__name").textContent();
   const tab = page.locator('.dv-tab[data-tab-panel-id="record:open"]');
   await tab.locator(".dock-tab__name", { hasText: name }).waitFor();

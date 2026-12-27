@@ -17,6 +17,7 @@ function setup(open = {}) {
     findTab: () => ran.push("tabs"), closeTab: () => ran.push("close tab"), showKeys: () => ran.push("keys"), findRecord: () => ran.push("search"), stepArea: (step) => ran.push(`area ${step}`), moveTab: (target, step) => ran.push(`tab ${step}`),
     canvas: { ...Object.fromEntries(Object.keys(CANVAS_KEYS).map((name) => [name, () => ran.push(name)])), picked: () => Boolean(open.picked) },
     rowStep: (target) => (["row", "fixed row"].includes(target) ? (step) => ran.push(`go ${step}`) : undefined),
+    rowTurn: (target) => (target === "row" ? (into) => ran.push(into ? "into" : "out") : undefined),
     rowMove: (target) => (target === "row" ? (step) => ran.push(`move ${step}`) : undefined),
   });
   return { ran, table, open };
@@ -65,9 +66,11 @@ test("the arrows go from row to row, and nowhere outside a list (R1)", () => {
   const { ran, table } = setup();
   handleKey(table, press("ArrowDown", { target: "row" }));
   handleKey(table, press("ArrowUp", { target: "fixed row" }));
-  const elsewhere = press("ArrowDown", { target: { matches: () => false } });
-  handleKey(table, elsewhere);
-  assert.deepEqual([ran, elsewhere.prevented], [["go 1", "go -1"], false]);
+  handleKey(table, press("ArrowRight", { target: "row" }));
+  handleKey(table, press("ArrowLeft", { target: "row" }));
+  const elsewhere = ["ArrowDown", "ArrowRight", "ArrowLeft"].map((key) => press(key, { target: { matches: () => false } }));
+  for (const event of elsewhere) handleKey(table, event);
+  assert.deepEqual([ran, elsewhere.map(({ prevented }) => prevented)], [["go 1", "go -1", "into", "out"], [false, false, false]]);
 });
 
 test("Esc closes one thing at a time: dialog, maximized group", () => {

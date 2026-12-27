@@ -33,6 +33,7 @@ let sashes: ReturnType<typeof dragToHide>[] = [];
 let edges: Edges; // as the user chose; the right one is on screen only with a record there too, and with room for it (R5)
 let rightOpen = false;
 let canvas: Workspace["canvas"] = {};
+let tree: string[] = [];
 let history: ReturnType<typeof createHistory<ReturnType<typeof snapshot>>>;
 let save: (workspace: Workspace | null) => void;
 let dragged: IDockviewPanel | null = null;
@@ -747,15 +748,23 @@ function commit() {
   keep(snapshot());
 }
 function keep(now: ReturnType<typeof snapshot>) {
-  save(writeWorkspace({ ...now, canvas }));
+  save(writeWorkspace({ ...now, canvas, tree }));
   changed();
 }
 
+const saveNow = () => { if (!busy) save(writeWorkspace({ ...snapshot(), canvas, tree })); }; // a load or a drag of a sash saves by itself when it is over
 /** What the account keeps of the preview canvas for one record type (cms-viewports R9); the canvas checks it. */
 export const canvasLayout = (type: string): unknown => canvas[type];
 export function setCanvasLayout(type: string, layout: object) {
   canvas = { ...canvas, [type]: layout };
-  if (!busy) save(writeWorkspace({ ...snapshot(), canvas })); // a load or a drag of a sash saves by itself when it is over
+  saveNow();
+}
+/** The open branches of the panel Nội dung (cms-editor R2). */
+export const useTree = () => useSyncExternalStore(subscribe, () => tree);
+export function setTree(next: string[]) {
+  tree = next;
+  listeners.forEach((listener) => listener()); // at once: the press that opens a branch draws it
+  saveNow();
 }
 
 /** Loads a layout, whatever it is; the panels it keeps stay the same elements, so nothing in them starts again. */
@@ -767,7 +776,7 @@ function load(value: unknown, starts = false) {
   edges = readNow().edges;
   show(); // the strip takes its room first
   const next = readNow();
-  ({ edges, canvas } = next);
+  ({ edges, canvas, tree } = next);
   layOut(); // Dockview stretches a layout to the size it has: the one from before the strip came or went
   outer.fromJSON(next.layout.outer, { reuseExistingPanels: true });
   inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });
@@ -781,7 +790,7 @@ function load(value: unknown, starts = false) {
   for (const [id, title] of titles) setPanelTitle(id, title);
   busy = false;
 }
-const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges: state, canvas });
+const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges: state, canvas, tree });
 
 function travel(to: ReturnType<typeof snapshot> | undefined) {
   if (!to) return;
@@ -805,7 +814,7 @@ export function frameNow() {
 }
 /** Puts the edges as in a named layout, or in Mặc định (null); the workspace keeps its tabs (cms-account R4). */
 export function applyFrame(frame: Frame | null) {
-  load(framed(frame, inner.toJSON(), canvas));
+  load(framed(frame, inner.toJSON(), { canvas, tree }));
   queue();
 }
 export function setDockTheme(scheme: string) {
