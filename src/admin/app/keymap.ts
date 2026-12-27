@@ -1,8 +1,15 @@
 // Every shortcut of the editor in one table, and the one keydown listener that reads it. Keys on a dock tab, a strip icon or
 // a sash stay in ../dock/; the preview iframe hands its Ctrl and Alt keys over (overlay.js).
+/** Where a key works (cms-keymap R1), in the order that decides between two rows of the same key. */
+export const ZONES = ["float", "canvas", "tab", "list", "record", "workspace", "always"] as const;
+export const KEY_GROUPS = ["Chung", "Soạn", "Bố cục", "Canvas"] as const;
 export type Key = {
   id: string;
+  group: (typeof KEY_GROUPS)[number];
+  when: (typeof ZONES)[number];
   keys: string[]; // "Ctrl" is also Cmd; modifiers in the order Ctrl, Alt, Shift
+  /** What the table of shortcuts writes for `keys`, where they hold spellings of one key or the row is a use of the pointer. */
+  shown?: string[];
   label: string;
   enabled: (event: KeyboardEvent) => boolean;
   run: ((event: KeyboardEvent) => void) | null; // null: the browser does it
@@ -29,7 +36,7 @@ const CANVAS_LABELS: Record<keyof typeof CANVAS_KEYS, string> = {
 const onCanvas = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.(".canvas") ?? false;
 
 /** Keys of dock commands that tooltips, tab menus and the empty workspace show too. */
-export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", settings: "Ctrl+,", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M" } as const;
+export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", settings: "Ctrl+,", shortcuts: "Ctrl+/", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M", close: "Ctrl+Alt+W" } as const;
 
 // The first enabled entry wins, so the order of the Esc entries is the order things close in.
 export function keymap(on: {
@@ -41,38 +48,61 @@ export function keymap(on: {
   openSettings: () => void;
   save: () => void;
   undo: () => void;
+  redo: () => void;
   undoLayout: () => void;
   redoLayout: () => void;
   pinTab: () => void;
+  closeTab: () => void;
   findTab: () => void;
+  showKeys: () => void; // opens and closes the table of shortcuts
+  findRecord: () => void; // the search field of the Nội dung panel
+  stepArea: (step: 1 | -1) => void; // top bar, left edge, workspace, right edge
   moveTab: (target: EventTarget | null, step: 1 | -1) => void;
   rowMove: (target: EventTarget | null) => ((step: number) => void) | undefined; // what moves the focused row of the Nội dung panel
+  rowStep: (target: EventTarget | null) => ((step: number) => void) | undefined; // what goes from the focused row to its neighbour
   canvas: CanvasCommands & { picked: () => boolean };
 }): Key[] {
+  const inDialog = (run: () => void) => () => { if (!on.dialogOpen()) run(); };
+  const shownOnly = (id: string, group: Key["group"], label: string, shown: string): Key => ({ id, group, when: "canvas", keys: [], shown: [shown], label, enabled: () => false, run: null });
+  const onRow = ({ target }: KeyboardEvent) => Boolean(on.rowStep(target));
+  const movable = ({ target }: KeyboardEvent) => Boolean(on.rowMove(target));
   return [
-    { id: "dialog.close", keys: ["Esc"], label: "Đóng hộp thoại", enabled: on.dialogOpen, run: null }, // the browser closes a modal dialog
-    { id: "peek.close", keys: ["Esc"], label: "Đóng thẻ nổi của dải", enabled: on.peek.isOpen, run: on.peek.close },
-    ...(Object.keys(CANVAS_KEYS) as (keyof typeof CANVAS_KEYS)[]).map((name) => ({
-      id: `canvas.${name}`, keys: name === "zoomIn" ? ["+", "Shift++", "="] : [CANVAS_KEYS[name]], label: CANVAS_LABELS[name],
+    { id: "dialog.close", group: "Chung", when: "float", keys: ["Esc"], label: "Đóng hộp thoại", enabled: on.dialogOpen, run: null }, // the browser closes a modal dialog
+    { id: "peek.close", group: "Chung", when: "float", keys: ["Esc"], label: "Đóng thẻ nổi của dải", enabled: on.peek.isOpen, run: on.peek.close },
+    ...(Object.keys(CANVAS_KEYS) as (keyof typeof CANVAS_KEYS)[]).map((name): Key => ({
+      id: `canvas.${name}`, group: "Canvas", when: "canvas", keys: name === "zoomIn" ? ["+", "Shift++", "="] : [CANVAS_KEYS[name]], shown: [CANVAS_KEYS[name]], label: CANVAS_LABELS[name],
       enabled: (event: KeyboardEvent) => onCanvas(event) && (name !== "none" || on.canvas.picked()), run: on.canvas[name],
     })),
-    { id: "group.restore", keys: ["Esc"], label: "Trả group đang phóng to về cỡ cũ", enabled: (event) => !typing(event) && on.maximized.isOpen(), run: on.maximized.close },
+    shownOnly("canvas.wheel", "Canvas", "Zoom theo con trỏ", "Ctrl+lăn chuột"),
+    shownOnly("canvas.space", "Canvas", "Kéo canvas tạm thời", "Giữ Space"),
+    shownOnly("canvas.press", "Canvas", "Thêm hoặc bớt một viewport khỏi vùng chọn", "Shift+bấm"),
+    shownOnly("canvas.alt", "Canvas", "Tắt bắt dính khi kéo", "Giữ Alt"),
+    { id: "group.restore", group: "Bố cục", when: "workspace", keys: ["Esc"], label: "Trả group đang phóng to về cỡ cũ", enabled: (event) => !typing(event) && on.maximized.isOpen(), run: on.maximized.close },
     // Always taken, so the browser never offers to save the page; behind a dialog it does nothing.
-    { id: "record.save", keys: [KEYS.save], label: "Lưu", enabled: always, run: () => { if (!on.dialogOpen()) on.save(); } },
-    { id: "record.undo", keys: [KEYS.undo, "Ctrl+Shift+Z"], label: "Hoàn tác nội dung", enabled: (event) => !typing(event), run: on.undo },
-    { id: "layout.undo", keys: [KEYS.undoLayout], label: "Hoàn tác bố cục", enabled: always, run: on.undoLayout },
-    { id: "layout.redo", keys: [KEYS.redoLayout, "Ctrl+Alt+Shift+Z"], label: "Làm lại bố cục", enabled: always, run: on.redoLayout },
-    { id: "edge.left", keys: [DOCK_KEYS.left], label: "Thu hoặc mở mép trái", enabled: always, run: () => on.switchEdge("left") },
-    { id: "edge.right", keys: [DOCK_KEYS.right], label: "Thu hoặc mở mép phải", enabled: always, run: () => on.switchEdge("right") },
-    { id: "settings.open", keys: [DOCK_KEYS.settings], label: "Mở Cài đặt", enabled: always, run: on.openSettings },
-    { id: "group.maximize", keys: [DOCK_KEYS.maximize], label: "Phóng to group, trả group về cỡ cũ", enabled: always, run: on.maximize },
-    { id: "tab.pin", keys: [DOCK_KEYS.pin], label: "Ghim, bỏ ghim tab", enabled: always, run: on.pinTab },
-    { id: "tab.find", keys: [DOCK_KEYS.tabs], label: "Chuyển tab nhanh", enabled: always, run: () => { if (!on.dialogOpen()) on.findTab(); } }, // always taken: the browser would print
-    { id: "tab.left", keys: ["Ctrl+Shift+ArrowLeft"], label: "Dời tab sang trái", enabled: onTab, run: ({ target }) => on.moveTab(target, -1) },
-    { id: "tab.right", keys: ["Ctrl+Shift+ArrowRight"], label: "Dời tab sang phải", enabled: onTab, run: ({ target }) => on.moveTab(target, 1) },
-    { id: "row.menu", keys: ["ContextMenu", "Shift+F10"], label: "Mở menu của dòng", enabled: always, run: null }, // the browser sends `contextmenu` to the row
-    { id: "row.up", keys: ["Alt+ArrowUp", "Alt+Shift+ArrowUp"], label: "Đưa dòng lên", enabled: ({ target }) => Boolean(on.rowMove(target)), run: ({ target }) => on.rowMove(target)!(-1) },
-    { id: "row.down", keys: ["Alt+ArrowDown", "Alt+Shift+ArrowDown"], label: "Đưa dòng xuống", enabled: ({ target }) => Boolean(on.rowMove(target)), run: ({ target }) => on.rowMove(target)!(1) },
+    { id: "record.save", group: "Soạn", when: "record", keys: [KEYS.save], label: "Lưu", enabled: always, run: inDialog(on.save) },
+    { id: "record.undo", group: "Soạn", when: "record", keys: [KEYS.undo], label: "Hoàn tác nội dung", enabled: (event) => !typing(event), run: on.undo },
+    { id: "record.redo", group: "Soạn", when: "record", keys: ["Ctrl+Shift+Z", "Ctrl+Y"], label: "Làm lại nội dung", enabled: (event) => !typing(event), run: on.redo },
+    { id: "record.find", group: "Soạn", when: "always", keys: ["Ctrl+Shift+E"], label: "Tìm trong panel Nội dung", enabled: always, run: inDialog(on.findRecord) },
+    { id: "layout.undo", group: "Bố cục", when: "always", keys: [KEYS.undoLayout], label: "Hoàn tác bố cục", enabled: always, run: on.undoLayout },
+    { id: "layout.redo", group: "Bố cục", when: "always", keys: [KEYS.redoLayout, "Ctrl+Alt+Shift+Z"], label: "Làm lại bố cục", enabled: always, run: on.redoLayout },
+    { id: "edge.left", group: "Bố cục", when: "always", keys: [DOCK_KEYS.left], label: "Thu hoặc mở mép trái", enabled: always, run: () => on.switchEdge("left") },
+    { id: "edge.right", group: "Bố cục", when: "always", keys: [DOCK_KEYS.right], label: "Thu hoặc mở mép phải", enabled: always, run: () => on.switchEdge("right") },
+    { id: "settings.open", group: "Chung", when: "always", keys: [DOCK_KEYS.settings], label: "Mở Cài đặt", enabled: always, run: on.openSettings },
+    { id: "keys.open", group: "Chung", when: "always", keys: [DOCK_KEYS.shortcuts], label: "Bảng phím tắt", enabled: always, run: on.showKeys },
+    { id: "area.next", group: "Chung", when: "always", keys: ["F6"], label: "Sang vùng kế tiếp của CMS", enabled: always, run: inDialog(() => on.stepArea(1)) },
+    { id: "area.previous", group: "Chung", when: "always", keys: ["Shift+F6"], label: "Về vùng trước", enabled: always, run: inDialog(() => on.stepArea(-1)) },
+    { id: "group.maximize", group: "Bố cục", when: "workspace", keys: [DOCK_KEYS.maximize], label: "Phóng to group, trả group về cỡ cũ", enabled: always, run: on.maximize },
+    { id: "tab.pin", group: "Bố cục", when: "workspace", keys: [DOCK_KEYS.pin], label: "Ghim, bỏ ghim tab", enabled: always, run: on.pinTab },
+    { id: "tab.close", group: "Bố cục", when: "workspace", keys: [DOCK_KEYS.close], label: "Đóng tab đang chọn", enabled: always, run: inDialog(on.closeTab) },
+    { id: "tab.delete", group: "Bố cục", when: "tab", keys: ["Delete", "Backspace"], label: "Đóng tab đang có focus", enabled: onTab, run: null }, // Dockview does it, ../dock/Dock.tsx says which tabs
+    { id: "tab.find", group: "Chung", when: "always", keys: [DOCK_KEYS.tabs], label: "Chuyển tab nhanh", enabled: always, run: inDialog(on.findTab) }, // always taken: the browser would print
+    { id: "tab.left", group: "Bố cục", when: "tab", keys: ["Ctrl+Shift+ArrowLeft"], label: "Dời tab sang trái", enabled: onTab, run: ({ target }) => on.moveTab(target, -1) },
+    { id: "tab.right", group: "Bố cục", when: "tab", keys: ["Ctrl+Shift+ArrowRight"], label: "Dời tab sang phải", enabled: onTab, run: ({ target }) => on.moveTab(target, 1) },
+    { id: "row.menu", group: "Soạn", when: "list", keys: ["ContextMenu", "Shift+F10"], label: "Mở menu của dòng", enabled: always, run: null }, // the browser sends `contextmenu` to the row
+    { id: "row.next", group: "Soạn", when: "list", keys: ["ArrowDown"], label: "Dòng kế tiếp", enabled: onRow, run: ({ target }) => on.rowStep(target)!(1) },
+    { id: "row.previous", group: "Soạn", when: "list", keys: ["ArrowUp"], label: "Dòng trước", enabled: onRow, run: ({ target }) => on.rowStep(target)!(-1) },
+    { id: "row.up", group: "Soạn", when: "list", keys: ["Alt+ArrowUp", "Alt+Shift+ArrowUp"], label: "Đưa dòng lên", enabled: movable, run: ({ target }) => on.rowMove(target)!(-1) },
+    { id: "row.down", group: "Soạn", when: "list", keys: ["Alt+ArrowDown", "Alt+Shift+ArrowDown"], label: "Đưa dòng xuống", enabled: movable, run: ({ target }) => on.rowMove(target)!(1) },
   ];
 }
 
@@ -83,6 +113,9 @@ export function chordOf(event: KeyboardEvent) {
   const name = placed ?? (event.key === "Escape" ? "Esc" : event.key.length === 1 ? event.key.toUpperCase() : event.key);
   return [(event.ctrlKey || event.metaKey) && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", name].filter(Boolean).join("+");
 }
+
+/** A key as the CMS writes it. */
+export const spelled = (chord: string) => chord.replace(/Arrow(Up|Down|Left|Right)$/, (_, way) => ({ Up: "↑", Down: "↓", Left: "←", Right: "→" })[way as "Up"]).replace("ContextMenu", "Phím menu");
 
 export function handleKey(table: Key[], event: KeyboardEvent) {
   if (!event.key || event.isComposing || event.keyCode === 229) return; // no key: autofill; else it belongs to the input method (Telex, VNI)

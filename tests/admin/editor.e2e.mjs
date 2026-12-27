@@ -1027,6 +1027,55 @@ try {
         assert.ok(width > 0 && height > 0, `Tab ${step + 1} stops at ${name}, ${width} x ${height}`);
       }
     },
+    // cms-keymap R3
+    "Ctrl+/ opens the table of shortcuts; keys that are recorded filter it and run nothing": async () => {
+      await tabOf(page, "record:open").focus();
+      await press("Control+/");
+      const dialog = page.getByRole("dialog", { name: "Bảng phím tắt" });
+      const lines = dialog.locator("tbody tr");
+      await lines.nth(40).waitFor();
+      await shot(page, "keys");
+      await page.keyboard.type("luu"); // the field has the focus, and marks do not matter
+      await dialog.getByText("Lưu", { exact: true }).waitFor();
+      assert.ok(await lines.count() < 5);
+      for (const [keys, name] of [["Control+b", "Thu hoặc mở mép trái"], ["Escape", "Bỏ chọn"]]) {
+        await dialog.getByRole("button", { name: "Ghi phím" }).click();
+        await press(keys);
+        await dialog.getByText(name, { exact: true }).waitFor();
+        assert.equal(await dialog.getByText("Lưu", { exact: true }).count(), 0);
+      }
+      await edgeIs("left", "open", 280);
+      await press("Control+/");
+      await dialog.waitFor({ state: "detached" });
+      assert.equal(await page.evaluate(() => globalThis.document.activeElement.dataset.tabPanelId), "record:open");
+    },
+    // cms-keymap R1, R2
+    "F6 goes round the areas, also from the page inside; the arrows go from row to row, and one Tab leaves the list": async () => {
+      const area = () => page.evaluate(() => [".topbar", ".props, .dock-outer [data-edge=right]", ".dock-outer [data-edge=left]", ".dock-strip"].find((area) => globalThis.document.activeElement.closest(area)) ?? "workspace");
+      await page.frameLocator(MAIN).locator("body").click();
+      const round = [];
+      for (let turn = 0; turn < 4; turn += 1) {
+        await press("F6");
+        round.push(await area());
+      }
+      assert.deepEqual(round, [".props, .dock-outer [data-edge=right]", ".topbar", ".dock-outer [data-edge=left]", "workspace"]);
+      await press("Shift+F6");
+      assert.equal(await area(), ".dock-outer [data-edge=left]");
+
+      await press("Control+Shift+E");
+      await page.keyboard.type("nha");
+      const names = await page.locator(".panel--content .rows .row").evaluateAll((all) => all.map((row) => row.querySelector(".row__name").textContent));
+      const at = () => page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent);
+      await page.locator(".panel--content .rows .row").first().focus();
+      await press("ArrowDown");
+      assert.equal(await at(), names[1]);
+      await press("ArrowUp");
+      assert.equal(await at(), names[0]);
+      const group = () => page.evaluate(() => globalThis.document.activeElement.closest(".rows")?.closest(".group").dataset.group);
+      const first = await group();
+      await press("Tab");
+      assert.notEqual(await group(), first);
+    },
     "the focus stays when the edge of the focused field closes": async () => {
       await page.getByLabel("Tìm theo tên").focus();
       await press("Control+b");

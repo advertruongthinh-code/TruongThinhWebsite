@@ -36,6 +36,7 @@ const initial = {
   clash: null as Clash | null, // like `conflict`, for two drafts of one account; it is asked first
   presence: NOBODY,
   finding: false, // the list of every tab is open (cms-layout R7)
+  shortcuts: false, // the table of shortcuts is open (cms-keymap R3)
   losing: 0, // drafts that Đăng xuất would drop, while it asks
 };
 export type App = typeof initial;

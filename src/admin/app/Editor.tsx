@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { canvasCommands } from "../canvas/commands.ts";
 import { session } from "../drafts.js";
-import { focusPanel, maximize, maximized, moveTabAt, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
+import { closeTab, focusPanel, maximize, maximized, moveTabAt, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, stepArea, switchEdge, undoLayout, workspaceTab } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
 import { Checks } from "../panels/Checks.tsx";
-import { Content, rowMove, useContentRows } from "../panels/Content.tsx";
+import { Content, rowMove, rowStep, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { Log } from "../panels/Log.tsx";
 import { MediaManager } from "../media/MediaManager.tsx";
@@ -30,6 +30,7 @@ import { Boundary, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
 import { openRecord, saveRecord } from "./record.ts";
 import { followSession, store, useApp } from "./store.ts";
+import { Shortcuts, ShortcutsDialog } from "./Shortcuts.tsx";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
 import { Warnings } from "./Warnings.tsx";
@@ -46,9 +47,41 @@ const PEEKS: Peeks = {
   trash: () => useTrashRows(showTrash),
 };
 
+const dialogOpen = () => document.querySelector("dialog[open]") !== null;
+const KEYS = keymap({
+  dialogOpen,
+  peek: peekCard,
+  maximized,
+  maximize: () => maximize(),
+  switchEdge,
+  openSettings: () => focusPanel("settings"),
+  save: saveRecord,
+  undo: () => session.undo(),
+  redo: () => session.redo(),
+  undoLayout,
+  redoLayout,
+  pinTab: () => pinTab(),
+  closeTab: () => { const tab = workspaceTab(); if (tab) closeTab(tab); },
+  findTab: () => store.set({ finding: true }),
+  showKeys: () => {
+    const open = document.querySelector<HTMLDialogElement>(".keys-dialog");
+    if (open) open.close(); // it gives the focus back
+    else if (!dialogOpen()) store.set({ shortcuts: true });
+  },
+  findRecord: () => {
+    focusPanel("content");
+    document.querySelector<HTMLElement>(".panel--content .search")!.focus();
+  },
+  stepArea,
+  moveTab: moveTabAt,
+  rowMove,
+  rowStep,
+  canvas: canvasCommands,
+});
+
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
-  const { user, gate, conflict, clash, losing, name } = useApp();
+  const { user, gate, conflict, clash, losing, name, shortcuts } = useApp();
   const root = useRef<HTMLElement>(null);
   const theme = useRef<ReturnType<typeof initTheme>>(null);
   const setTheme = (pref: string) => theme.current?.set(pref);
@@ -65,23 +98,7 @@ export function Editor() {
         firstUse: user.firstUse,
         onLayout: (workspace) => prefs.set("workspace", workspace),
       }),
-      listenKeys(keymap({
-        dialogOpen: () => document.querySelector("dialog[open]") !== null,
-        peek: peekCard,
-        maximized,
-        maximize: () => maximize(),
-        switchEdge,
-        openSettings: () => focusPanel("settings"),
-        save: saveRecord,
-        undo: () => session.undo(),
-        undoLayout,
-        redoLayout,
-        pinTab: () => pinTab(),
-        findTab: () => store.set({ finding: true }),
-        moveTab: moveTabAt,
-        rowMove,
-        canvas: canvasCommands,
-      })),
+      listenKeys(KEYS),
     ];
     // Colour scheme (R10): the top bar and Cài đặt set light, dark or system; the dock takes its matching theme.
     theme.current = initTheme({
@@ -119,6 +136,7 @@ export function Editor() {
           {clash ? <DraftDialog {...clash} /> : <ConflictDialog current={conflict!.current} />}
         </Boundary>
       )}
+      {shortcuts && <ShortcutsDialog table={KEYS} />}
       {losing > 0 && (
         <Confirm text={`Còn ${losing} nháp chưa lên server. Đăng xuất bây giờ sẽ mất phần đó.`} stay="Ở lại" go="Vẫn đăng xuất"
           onGo={() => place.leave(false)} onClose={() => store.set({ losing: 0 })} />
@@ -130,7 +148,7 @@ export function Editor() {
         <Panel id="props"><PageProps /></Panel>
         <Panel id="drafts"><Drafts open={open} /></Panel>
         <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
-        <Panel id="settings"><Settings user={user} onTheme={setTheme} /></Panel>
+        <Panel id="settings"><Settings user={user} onTheme={setTheme} keys={<Shortcuts table={KEYS} />} /></Panel>
         <Panel id="media-picker"><MediaPicker /></Panel>
         <Panel id="media-manager"><MediaManager /></Panel>
         <Panel id="status"><Status open={open} /></Panel>

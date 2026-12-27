@@ -50,7 +50,7 @@ export function Log({ open, openTrash }: { open: (type: string, id: string) => v
             <li key={row.seq} className={refusal ? "is-refused" : undefined}>
               <span title={target}>{COMMANDS[row.command] ?? row.command}{target && ": "}
                 {row.status ? <button type="button" className="link" onClick={() => (row.status === "trashed" ? openTrash() : open(row.type!, row.id!))}>{target}</button> : target}</span>
-              <small>{time(row.at)} · {row.email}</small>
+              <small>{time(row.at)} · {row.email === "cron" ? "CMS tự làm" : row.email}</small>
               {refusal && <small>Không được: {refusal}</small>}
             </li>
           );
