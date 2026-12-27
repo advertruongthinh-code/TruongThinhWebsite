@@ -32,7 +32,14 @@ export function usePlane(root: RefObject<HTMLDivElement | null>, given: Plane) {
       wheel(event, place(event));
     }, { passive: false, signal });
     const spaceKey = (event: KeyboardEvent) => onSpace(event, setSpace);
-    node.addEventListener("keydown", (event) => { if (event.target === node) spaceKey(event); }, { signal });
+    node.addEventListener("keydown", (event) => {
+      if (event.target !== node) return;
+      spaceKey(event);
+      const [x, y] = ARROWS[event.key] ?? [];
+      if (x === undefined || event.ctrlKey || event.altKey || event.metaKey) return;
+      event.preventDefault();
+      plane.pan(-x * STEP, -y! * STEP); // towards what lies there, as a scroll goes
+    }, { signal });
     windowOf(node).addEventListener("keyup", spaceKey, { signal });
     windowOf(node).addEventListener("blur", () => setSpace(false), { signal });
     return () => gone.abort();
@@ -79,6 +86,8 @@ export function usePlane(root: RefObject<HTMLDivElement | null>, given: Plane) {
   return { space, place, onPage };
 }
 
+const ARROWS: Record<string, [x: number, y: number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const STEP = 60; // px on screen for one press
 const zooms = ({ ctrlKey, metaKey }: WheelEvent) => ctrlKey || metaKey; // or the browser zooms the whole CMS
 /** Zoom of one wheel step or pinch, the same for a mouse and a touchpad. */
 function wheelFactor({ deltaY, deltaMode }: WheelEvent, box: Size) {

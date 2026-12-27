@@ -77,6 +77,7 @@ export function keymap(on: {
     })),
     shownOnly("canvas.wheel", "Canvas", "Zoom theo con trỏ", "Ctrl+lăn chuột"),
     shownOnly("canvas.space", "Canvas", "Kéo canvas tạm thời", "Giữ Space"),
+    shownOnly("canvas.arrows", "Canvas", "Dời vùng nhìn", "Mũi tên"),
     shownOnly("canvas.press", "Canvas", "Thêm hoặc bớt một viewport khỏi vùng chọn", "Shift+bấm"),
     shownOnly("canvas.alt", "Canvas", "Tắt bắt dính khi kéo", "Giữ Alt"),
     { id: "group.restore", group: "Bố cục", when: "workspace", keys: ["Esc"], label: "Trả group đang phóng to về cỡ cũ", enabled: (event) => !typing(event) && on.maximized.isOpen(), run: on.maximized.close },

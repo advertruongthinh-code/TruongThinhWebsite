@@ -1,3 +1,4 @@
+import type { ChangeEvent, MouseEvent } from "react";
 import { setCardMedia } from "../../cms/card-model.ts";
 import type { CardData, PageCopyData } from "../../cms/contract.ts";
 import { listedAt, photoAt } from "../../cms/page-model.ts";
@@ -22,10 +23,10 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   if (!inHand || !view.record || !view.data || view.place?.block === undefined) return null;
   const { record, data, media, mediaById } = view;
   if (isPage(view) && data.blocks?.[Number(view.place.block)]?.type === "quote" && takesQuote(view)) {
-    const off = () => {
+    const off = ({ currentTarget }: ChangeEvent) => {
       select(null); // its number is another block's now
       setQuote(false);
-      toCanvas();
+      toPlane(currentTarget);
     };
     return <><hr /><label className="switch"><input type="checkbox" checked onChange={off} />Có trích dẫn</label></>;
   }
@@ -38,7 +39,7 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
     closePhoto();
     pageProps!.swap(picked);
   };
-  const remove = () => {
+  const remove = ({ currentTarget }: MouseEvent) => {
     dropPicked();
     if (slot === "mediaItems") session.mutate((draft) => {
       const card = draft.data as unknown as CardData;
@@ -47,7 +48,7 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
     else if (slot) session.mutate((draft) => { (draft.data as unknown as PageCopyData).slots[slot] = {}; });
     else session.setMedia(media!.toSpliced(at, 1));
     if (session.fit()) pageProps!.show("media"); // it says what the layout misses
-    toCanvas();
+    toPlane(currentTarget);
   };
   return (
     <>
@@ -58,5 +59,5 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
     </>
   );
 }
-// The button that had the focus is gone.
-const toCanvas = () => document.querySelector<HTMLElement>(".canvas")?.focus({ preventScroll: true });
+// The button that had the focus is gone: what is under its bar has it next.
+const toPlane = (button: Element) => button.closest(".canvas-bar")!.parentElement!.querySelector<HTMLElement>(".canvas, .viewport-stage")!.focus({ preventScroll: true });

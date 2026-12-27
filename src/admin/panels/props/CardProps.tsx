@@ -11,7 +11,7 @@ import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
-import { nameOfImage, pick, Picker, Row } from "./MediaTab.tsx";
+import { endSwap, nameOfImage, pick, Picker, Row } from "./MediaTab.tsx";
 import { edit, inputOf, session, setView, swapNow, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));
@@ -140,13 +140,13 @@ function CardMediaList({ card: { data, mediaById, picking, swap }, error }: { ca
     const put = async (record: Media) => {
       if (!await pick(record) || swapNow() !== swap) return;
       change((draft) => swapCardMedia(draft, swap.nth, record));
-      setView({ swap: null });
+      endSwap(`mediaItems.${swap.nth}`);
     };
     return (
       <Part title="Media của card" name={`mediaItems.${swap.nth}`}>
         <div {...takesPhoto(put, used)}>
           <p className="props__line">{`Chọn media thay cho "${nameOfImage(swapped, mediaById)}"`}</p>
-          <Button label="Bỏ" icon="x" onClick={() => setView({ swap: null })} />
+          <Button label="Bỏ" icon="x" onClick={() => endSwap(`mediaItems.${swap.nth}`)} />
           <Picker autoFocus videos={frame && [frame]} onPick={put} used={used} />
         </div>
       </Part>
