@@ -370,7 +370,7 @@ export function showRecord(at: string, title: string) {
     panel = recordPanels().find((other) => !recordOf(other)) ?? recordPanels().find((other) => other.group === inner.activeGroup && !isKept(other));
     if (panel) {
       panel.api.updateParameters({ record: at });
-      panel.api.setTitle(title);
+      retitle(panel, title);
     } else {
       panel = addTab(freshTab(), "record", title, { record: at });
     }
@@ -439,7 +439,21 @@ export const viewportTitle = (name: string) => `Viewport: ${name}`;
 export function openViewport(at: string, view: string, name: string) {
   const open = mainPanel(viewportTab(at, view));
   if (open) raise(open);
-  else addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view });
+  else joinRecord(addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view }));
+}
+/** The Viewport panels of a record are in one tab group with its tab, by the name of the record; without it where that tab is pinned or
+    in another group (cms-layout R9). */
+function joinRecord(panel: IDockviewPanel) {
+  const { group } = panel;
+  const at = recordOf(panel)!;
+  const tab = recordPanels().find((other) => recordOf(other) === at && other.group === group && !isPinned(other));
+  const others = [...(tab ? [tab] : []), ...viewportPanels(at).filter((other) => other !== panel && other.group === group)];
+  let into = others.map(tabGroupOf).find(Boolean);
+  if (!into) {
+    into = inner.createTabGroup({ groupId: group.id, ...nextTabGroup(tabGroupsOf(group)), label: tabOf(at)?.title ?? "" });
+    if (tab) inner.addPanelToTabGroup({ groupId: group.id, tabGroupId: into.id, panelId: tab.id });
+  }
+  inner.addPanelToTabGroup({ groupId: group.id, tabGroupId: into.id, panelId: panel.id });
 }
 const viewportPanels = (at: string) => mainPanels().filter((panel) => panel.api.component === "viewport" && recordOf(panel) === at);
 /** None without the tab of their record. */
@@ -488,7 +502,13 @@ export function tabsByUse() {
 /** `id`: of a panel, or a recordKey for the tabs of that record. */
 export function setPanelTitle(id: string, title: string) {
   titles.set(id, title);
-  for (const panel of [outer?.getPanel(id) ?? mainPanel(id), ...recordPanels().filter((other) => recordOf(other) === id)]) panel?.api.setTitle(title);
+  for (const panel of [outer?.getPanel(id) ?? mainPanel(id), ...recordPanels().filter((other) => recordOf(other) === id)]) if (panel) retitle(panel, title);
+}
+/** A tab group that has the name of the tab goes by its new name too (R9). */
+function retitle(panel: IDockviewPanel, title: string) {
+  const own = tabGroupOf(panel);
+  if (own?.label === panel.title) own!.setLabel(title);
+  panel.api.setTitle(title);
 }
 export const isPinned = (panel: IDockviewPanel) => Boolean(panel.params?.pinned);
 export const closeTab = (panel: IDockviewPanel) => { if (mayClose(panel)) panel.api.close(); };
@@ -707,6 +727,8 @@ function commit() {
   queued = false;
   if (busy || dragged || !sashes.length) return;
   for (const panel of inner.panels) if (isPinned(panel) && tabGroupOf(panel)) leaveTabGroup(panel); // R6
+  // The last Viewport panel of a record has gone: its tab needs no chip of the same name before it (R9).
+  for (const panel of recordPanels()) if (!isOut(panel) && tabGroupOf(panel)?.size === 1 && tabGroupOf(panel)!.label === panel.title) leaveTabGroup(panel);
   inner.groups.forEach(sortPinned);
   // A drag brought a second temporary tab into a group: the one on screen stays temporary.
   for (const group of inner.groups) {
