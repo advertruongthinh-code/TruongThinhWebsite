@@ -281,7 +281,7 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 | --- | --- |
 | R1, R2, R5 | validator dùng chung trên fixture và bản chụp ([test không phụ thuộc nội dung](../shared/content-independent-tests.md)); cần thêm: layout khóa theo số media |
 | R2 | `tests/worker/records.test.mjs` (bản đã đăng xóa EN trả 400, nháp thiếu EN giữ `draft` rồi đăng khi đủ, slot `page-copy` trống EN trả 400); `tests/site/slots.test.mjs` (slot trống EN dừng lần dựng); `tests/cms/errors-vi.test.mjs` (chip) |
-| R3 | `node --test tests/worker/media.test.mjs` (loại, cỡ, byte đầu, poster, video, `media-file`), `tests/cms/svg.test.mjs` (`isSafeSvg`), `tests/cms/ratios.test.mjs` (crop), `tests/cms/rules.test.mjs` (alt trùng); cần thêm: orphan |
+| R3 | `node --test tests/worker/media.test.mjs` (loại, cỡ, byte đầu, poster, video, `media-file`), `tests/cms/svg.test.mjs` (`isSafeSvg`), `tests/cms/ratios.test.mjs` (crop), `tests/cms/rules.test.mjs` (alt trùng), `tests/worker/cleanup.test.mjs` (file gốc bị xóa 30 ngày sau khi bản ghi media bị xóa hẳn, giữ file còn nơi dùng và bản sao lưu D1) |
 | R4 | `tests/cms/card-ref.test.mjs` (card dưới 2 media, media ngoài trang), `tests/cms/advertising-card.test.mjs` |
 | R6 | `tests/site/slots.test.mjs` (slot trống hiện chữ mẫu theo khung); `tests/admin/preview-parity.test.mjs` (xem thử bốn trang chuẩn khớp bản dựng) |
 | R7 | `tests/site/contact-menu.test.mjs`, `tests/cms/links.test.mjs`; `tests/cms/actions-build.test.mjs` (menu ngắn nhất, đổi tên, đổi thứ tự vẫn qua `pnpm qa:static`) |

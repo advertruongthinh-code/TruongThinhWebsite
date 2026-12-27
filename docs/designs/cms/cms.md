@@ -11,6 +11,7 @@ tests:
   - tests/worker/auth.test.mjs
   - tests/worker/snapshot.test.mjs
   - tests/worker/bundle.test.mjs
+  - tests/worker/cleanup.test.mjs
 updated: 2026-12-27
 ---
 
@@ -258,7 +259,7 @@ Admin là [editor](cms-editor.md), theo [hệ giao diện CMS](cms-ui-system.md)
 | --- | --- |
 | R1 | chưa có; cần: route trang không chạy Worker, trang mở được khi admin tắt |
 | R2, R5 | `node --test tests/worker/auth.test.mjs` kiểm JWT, service token, bootstrap owner, Origin, Content-Type, vai trò, 401 khi đã đá phiên; `node --test tests/worker/accounts.test.mjs` kiểm tài khoản: Access trước khi thêm, 502 không đổi D1, khóa ghi D1 trước, owner cuối 409, giữ quy tắc khác của policy, lệch Access; `node --test tests/worker/roles.test.mjs` kiểm quyền của nhân viên và owner trên từng lệnh, lệnh mới phải khai ai được gọi |
-| R3, R4, R6 | `node --test tests/worker/records.test.mjs` (lưu, version lệch 409, thùng rác, khôi phục, xóa hẳn), `tests/worker/publish.test.mjs` (lưu không gọi GitHub, một lần dựng cho nhiều lần lưu, thử lại, tạm dừng), `tests/worker/rollback.test.mjs` (rollback tạm dừng, `snapshot` 423), `tests/cms/actions-build.test.mjs` (xóa, khôi phục, tạo bài, sửa menu qua lệnh của Worker rồi dựng cả site bằng các bước kiểm của `deploy-demo.yml`), `tests/tooling/release-workflow.test.mjs` (dựng lỗi thì không đăng, site giữ bản cũ) |
+| R3, R4, R6 | `node --test tests/worker/records.test.mjs` (lưu, version lệch 409, thùng rác, khôi phục, xóa hẳn), `tests/worker/publish.test.mjs` (lưu không gọi GitHub, một lần dựng cho nhiều lần lưu, thử lại, tạm dừng), `tests/worker/cleanup.test.mjs` (Cron 18:10 UTC xóa hẳn mục quá 30 ngày trong thùng rác, đúng 30 ngày thì còn; nhật ký quá 1 năm), `tests/worker/rollback.test.mjs` (rollback tạm dừng, `snapshot` 423), `tests/cms/actions-build.test.mjs` (xóa, khôi phục, tạo bài, sửa menu qua lệnh của Worker rồi dựng cả site bằng các bước kiểm của `deploy-demo.yml`), `tests/tooling/release-workflow.test.mjs` (dựng lỗi thì không đăng, site giữ bản cũ) |
 | R6 sao lưu | `node --test tests/worker/backup.test.mjs`; diễn tập khôi phục 2026-11-24 ở [runbook lưu trữ CMS](../../../scripts/cms/README.md#diễn-tập-khôi-phục) |
 | R7 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình, bốn trang chuẩn, trang card) |
 
