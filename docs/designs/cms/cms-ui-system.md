@@ -9,7 +9,7 @@ tests:
   - tests/admin/tokens.test.mjs
   - tests/admin/admin-colors.test.mjs
   - tests/admin/ui-kit.e2e.mjs
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # CMS design system
@@ -232,7 +232,8 @@ Then không còn icon mặc định nào của Dockview
 | Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng. Dòng của panel Nội dung là một dòng chữ: tên bên trái, cắt bằng dấu ba chấm; bên phải là ngày sửa cuối kiểu `--muted` (giờ nếu là hôm nay, ngày/tháng trong năm, thêm năm nếu cũ hơn), hoặc nhãn "Lỗi media", "Đang xử lý media", "Chưa lưu" thay chỗ của ngày (owner 2026-12-26: "Một dòng, có ngày bên phải"). Bài nháp có một vòng nhỏ sau tên; tooltip của dòng ghi đủ tên, trạng thái, người sửa và giờ |
 | Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
 | Menu, popover | Nền `--pop`, bo 14px (đo trên claude.ai 2026-12-15), lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`; chữ tắt hoặc phím của mục canh phải, chữ 13px `--muted`, không khung. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
-| Cách dựng menu | `ui/Menu.tsx`: `popover="auto"` của trình duyệt lo Esc, bấm ra ngoài, trả focus và lớp trên cùng. Popover là Baseline Newly available (2025-01); Chrome, Edge, trình duyệt của CMS ([bảng phím R1](cms-keymap.md#r1-luật-chung)), có từ bản 116 nên không có đường lùi. Mở bằng phím thì focus vào mục đầu, mở bằng chuột thì chưa mục nào được chọn |
+| Nút chưa bấm được mà có lý do | Nút Phát hành dùng `aria-disabled`, không dùng `disabled`: phím Tab vẫn dừng ở nút, tooltip và lời đọc màn hình nói lý do ([vận hành R2](cms-editor-ops.md)) |
+| Cách dựng menu | `ui/Menu.tsx`: `popover="auto"` của trình duyệt lo Esc, bấm ra ngoài, trả focus và lớp trên cùng. Popover là Baseline Newly available (2025-01); Chrome, Edge, trình duyệt của CMS ([bảng phím R1](cms-keymap.md#r1-luật-chung)), có từ bản 116 nên không có đường lùi. Mở bằng phím thì focus vào mục đầu, mở bằng chuột thì chưa mục nào được chọn. Trình duyệt báo muộn rằng menu đã đóng: mở menu khác trong lúc đó thì menu mới vẫn hiện |
 | Tooltip | Nền `--pop`, chữ 13px / 18px, lề 3px 8px, bo 6px, rộng tối đa 260px; hiện sau 500 ms (đang có một tooltip mở thì chuyển sang cái kế tiếp ngay), có phím tắt trong khung `kbd` nếu lệnh có. Nút đã hiện đủ chữ và không có phím thì không có tooltip |
 | Hộp thoại | Chỉ cho việc khó lùi và xung đột lưu (surface brief). Rộng tối đa 480px, bo 14px, nút chính bên phải. [Chưa đo trên claude.ai] |
 | Badge | Chữ chú thích, lề 1px 8px, bo 6px, nền mềm của màu báo hoặc `--hover`; luôn có chữ, không chỉ có màu |
