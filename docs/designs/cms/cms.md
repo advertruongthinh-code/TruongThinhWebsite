@@ -220,6 +220,8 @@ render mà build dùng (`renderBlocks`, `renderBlockPage`) trong trình duyệt;
 (`scripts/site/advertising-card-page.mjs`) (bảng nguồn: [editor R3](cms-editor.md#r3-xem-trước)). Các hàm này
 là module thuần (không `node:fs`, `node:path`) chạy được ở Node lẫn trình duyệt; phần kiểm file ảnh, đọc JSON ở lại
 adapter của build. Preview chạy với cùng CSS, JS, motion của site trong một `iframe` có khung trang thật.
+Ở chế độ sửa, HTML preview có thêm mốc `data-text`, `data-place` để trình soạn biết đang bấm vào chữ hay ảnh nào
+([editor R5](cms-editor.md#r5-soạn-chữ), [R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)); HTML của site không có mốc này.
 
 Nháp tự lưu ghi `localStorage` trước rồi lên server theo tài khoản ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)); đổi máy vẫn có
 phần đã lên server. "Nháp" ở nơi khác là bản ghi `draft`. Cách soạn (owner 2026-11-15): sửa ngay trên
