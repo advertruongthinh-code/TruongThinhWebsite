@@ -40,6 +40,14 @@ export function setCardFrame(data: CardData, ratio: Ratio, mediaById: MediaById)
   }));
   data.tagIds = data.tagIds?.filter((tag) => !tag.startsWith("format-"));
 }
+/** The crop of one media of a card; a photo from before the CMS becomes a crop of its original. */
+export function setCardCrop(data: CardData, id: string, crop: Crop) {
+  setCardMedia(data, (data.mediaItems ?? []).map((item) => {
+    if (item.id !== id) return item;
+    const { legacySrc: _, ...rest } = item;
+    return { ...rest, crop };
+  }));
+}
 // productIds[0] is the main product. A card moved to a main product of another cluster takes that cluster (deriveCard).
 export function setCardProducts(data: CardData, ids: string[]) {
   const cluster = (id?: string) => ADVERTISING_PRODUCTS.find((product) => product.id === id)?.cluster;
@@ -55,6 +63,7 @@ export function addProjectMedia(card: ProjectCard | undefined, media: Media): Pr
   const frame = projectFrame(card) ?? nearest(media);
   return { width: frame[0], height: frame[1], ...card, media: [...(card?.media ?? []), { mediaId: media.id, crop: centredCrop(media, frame) }] };
 }
+export const setProjectCrop = (card: ProjectCard, index: number, crop: Crop): ProjectCard => ({ ...card, media: (card.media ?? []).with(index, { mediaId: card.media![index].mediaId, crop }) });
 // A seeded photo of a card is a file cut for its old frame, mostly of no use to the page: it goes with that frame.
 export function setProjectFrame(card: ProjectCard | undefined, frame: Ratio, onPage: Set<unknown>, mediaById: MediaById): ProjectCard {
   const kept = (card?.media ?? []).filter(({ mediaId }) => onPage.has(mediaId) && mediaById.has(mediaId));

@@ -33,10 +33,10 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
   const { zoom, pan } = camera;
   const main = mainOf(canvas);
   const photo = usePhoto();
-  const home = photo && canvas.views.find(({ id }) => id === photo.view);
   const lasso = canvas.tool === "lasso";
   const hand = space || canvas.tool === "hand";
   const onScreen = ({ x, y }: Point): Point => ({ x: x * zoom + pan.x, y: y * zoom + pan.y });
+  const home = photo?.view === undefined ? undefined : canvas.views.find(({ id }) => id === photo.view);
 
   const place = (event: { clientX: number; clientY: number }): Point => {
     const { left, top } = root.current!.getBoundingClientRect();
@@ -191,7 +191,7 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       {guides.x !== null && <i className="canvas__guide" style={{ left: guide.x, top: 0, width: 1, height: "100%" }} />}
       {guides.y !== null && <i className="canvas__guide" style={{ left: 0, top: guide.y, width: "100%", height: 1 }} />}
       {drawn.length > 1 && <svg className="canvas__drawn" data-crossing={crossing || undefined} aria-hidden="true"><polygon points={shape.map(({ x, y }) => `${x},${y}`).join(" ")} /></svg>}
-      {home ? <CropFrame key={`${photo.block} ${photo.nth}`} photo={photo} zoom={zoom} page={onScreen(home)} />
+      {photo && (home || !photo.view) ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={home ? zoom : 1} page={home ? onScreen(home) : { x: 0, y: 0 }} />
         : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} />}</>}
     </div>
   );

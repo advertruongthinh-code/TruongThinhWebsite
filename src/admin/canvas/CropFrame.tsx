@@ -10,6 +10,7 @@ const PLAIN = "tt-cms-crop-plain"; // localStorage: only the frame, without the 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 // The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: the corner of its viewport on screen; `zoom`: of the canvas.
+// The site may cut the lowest 5% of a photo of a card (R5): the frame dims it.
 export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zoom: number }) {
   const { media, ref, ratios, rect, wide } = photo;
   const [view, setView] = useState(() => viewOf(media, ratios, ref.legacySrc ? undefined : ref.crop));
@@ -18,6 +19,7 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
   const last = useRef({ x: 0, y: 0 });
   const frame = useRef<HTMLDivElement>(null);
   const crop = cropOf(view);
+  const onCard = !photo.view;
   // The column holds the width of a photo, the carousel its height.
   const height = wide?.side === 3 ? rect.height : rect.width / (crop[2] / crop[3]);
   const place = { left: page.x + rect.x * zoom, top: page.y + rect.y * zoom, width: height * (crop[2] / crop[3]) * zoom, height: height * zoom };
@@ -27,6 +29,7 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
 
   useEffect(() => {
     const node = frame.current!;
+    const opener = document.activeElement as HTMLElement | null;
     node.focus({ preventScroll: true });
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -36,8 +39,11 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
       setView((old) => zoomedAt(media, old, Math.exp(-Math.max(-50, Math.min(50, event.deltaY)) * 0.004), { x: x + (event.clientX - left) / per, y: y + (event.clientY - top) / per }));
     };
     node.addEventListener("wheel", wheel, { passive: false });
-    return () => node.removeEventListener("wheel", wheel);
-  }, [media]);
+    return () => {
+      node.removeEventListener("wheel", wheel);
+      if (onCard) opener?.focus({ preventScroll: true }); // the button in the panel
+    };
+  }, [media, onCard]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const arrow = ARROWS[event.key];
@@ -75,11 +81,12 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
       <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh để dời, lăn chuột để phóng" data-moving={moving || undefined} style={place}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => setMoving(false)} onPointerCancel={() => setMoving(false)}>
         <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
+        {onCard && <i className="crop__edge" />}
       </div>
       <div className="crop__bar" style={{ left: Math.max(0, Math.min(place.left + place.width / 2, box.width)), top: Math.max(8, Math.min(place.top + place.height + 12, box.height - 60)) }}>
-        <div className="segs" role="group" aria-label="Tỷ lệ">
+        {ratios.length > 1 && <div className="segs" role="group" aria-label="Tỷ lệ">
           {ratios.map((ratio) => <button key={ratioLabel(ratio)} type="button" className="seg" aria-pressed={ratioLabel(ratio) === ratioLabel(view.ratio)} onClick={() => setView((old) => withRatio(media, old, ratio))}>{ratioLabel(ratio)}</button>)}
-        </div>
+        </div>}
         <input type="range" aria-label="Phóng ảnh" min={1} max={8} step={0.01} value={zoomOf(media, view)} onChange={({ target }) => setView((old) => zoomedAt(media, old, Number(target.value) / zoomOf(media, old)))} />
         <Button kind="ghost" size="s" label="Chỉ ô ảnh" aria-pressed={plain} onClick={() => {
           localStorage.setItem(PLAIN, plain ? "0" : "1");

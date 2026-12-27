@@ -24,7 +24,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7), trừ khung crop; khung crop (R4) cho ảnh trong khối của bài News và công trình; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
 
 ## Hành vi
 
@@ -102,8 +102,9 @@ kín khung, không méo, không vùng trống. Khung hẹp hơn 360 px trên mà
 về chỗ cũ. Phóng tối đa 8 lần. Cắt một ảnh có trước CMS lần đầu thì các viewport tải lại một lần, vì ảnh đổi sang bản gốc.
 
 Đã có code cho ảnh trong khối có tỷ lệ của bài News và công trình (`src/cms/crop.ts`, `src/admin/canvas/CropFrame.tsx`),
-kèm cảnh báo mờ của R5. Chưa có: ảnh của card quảng cáo và card công trình, điểm giữ của khối phủ, nhãn "Ảnh cắt cũ", vùng
-tô mờ của R5.
+kèm cảnh báo mờ của R5, và cho ảnh của card quảng cáo, card công trình: nút "Cắt ảnh" dưới mỗi ảnh ở panel Thuộc tính mở
+khung giữa canvas, vì ảnh đó không có chỗ cố định trên trang đang xem; đóng khung thì focus về nút. Chưa có: điểm giữ của khối
+phủ, nhãn "Ảnh cắt cũ", vùng tô mờ theo mốc của khối phủ (R5).
 
 | Thao tác | Kết quả |
 | --- | --- |
@@ -154,12 +155,12 @@ Card mở từ panel Nội dung hoặc bấm card trên preview lưới. Panel T
 4. Khung card: chọn một trong 8 tỷ lệ 3:2, 2:3, 1:1, 4:3, 3:4, 4:5, 16:9, 2:1; đổi khung thì mọi media của card về
    vùng crop lớn nhất ở giữa với tỷ lệ mới. Vùng crop là bội số nguyên của tỷ lệ, vì mọi media của card phải bằng tỷ
    lệ nhau đúng từng pixel. Media thêm sau vào card nhận khung đang dùng; media đầu tiên nhận khung gần dáng ảnh nhất.
-5. Media: thêm từ thư viện hoặc upload, kéo thả thứ tự, gỡ, chọn ảnh bìa, alt VI và EN riêng từng media; bấm một media
+5. Media: thêm từ thư viện hoặc upload, kéo thả thứ tự, gỡ, chọn ảnh bìa, alt VI và EN riêng từng media; nút "Cắt ảnh"
    mở khung crop với tỷ lệ của khung card và dải mờ 5% đáy. Media đầu tiên thêm vào card trống tự là ảnh bìa; gỡ ảnh bìa
    thì card chờ chọn ảnh bìa khác. Alt là của media chứ không của card, nên không nằm trong nháp: sửa alt thì hiện nút
    "Lưu alt cho n chỗ dùng" như R1, bấm là lưu ngay cho mọi chỗ dùng ảnh.
 
-Đã có code: mọi mục trên, trừ upload và khung crop (R2, R4).
+Đã có code: mọi mục trên, trừ upload (R2).
 
 Panel Kiểm tra hiển thị nêu: chưa có media, chưa chọn bìa, chưa chọn tag, các media chưa cùng khung, hai media trùng alt cùng ngôn ngữ, thiếu tên hoặc mô tả. Preview lưới
 dựng lại sau mỗi thay đổi với catalog vá từ nháp; số đếm chip và thứ tự xếp sẵn của điện thoại chỉ đổi ở lần dựng thật.
@@ -173,7 +174,7 @@ Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ
 ### R7. Card công trình
 
 Tab Card của một công trình: chọn khung card trong 8 tỷ lệ, rồi chọn từ 2 media trở lên trong danh sách media của
-chính trang đó (không upload riêng cho card), kéo thả thứ tự, chọn ảnh bìa (media đầu tiên), crop từng media theo khung card (mặc định cắt giữa; khung crop làm ở R4). Alt lấy
+chính trang đó (không upload riêng cho card), kéo thả thứ tự, chọn ảnh bìa (media đầu tiên), crop từng media theo khung card (mặc định cắt giữa; nút "Cắt ảnh" mở khung crop, chỉ có ở ảnh còn trong media của trang). Alt lấy
 từ media của trang, không sửa ở đây. Ảnh cắt sẵn từ trước khi có CMS chỉ hợp khung cũ: đổi khung thì ảnh đó được gỡ khỏi card, và
 tab nói trước điều này. Gỡ một media khỏi tab Media của bài khi card còn dùng thì tab đó ghi "Card đang
 dùng media này" và lệnh lưu trả 400 `card-foreign`; người soạn bỏ nó khỏi card trước.
@@ -222,9 +223,9 @@ mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao t�
 | R1, R8 | cần: e2e lọc, sửa alt nhiều chỗ dùng, 409 khi xóa media đang dùng, đổi nhãn khi biến thể xong |
 | R2, R3 | cần: e2e hàng chờ với file sai loại, quá cỡ, 429; chụp poster cùng tỷ lệ video |
 | R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại |
-| R5 | cần: e2e vùng mờ từng mốc |
-| R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, lưu, sửa alt; cần: e2e upload, khung crop |
-| R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
+| R5 | cần: e2e vùng mờ từng mốc của khối phủ |
+| R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt; cần: e2e upload |
+| R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, cắt ảnh, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
 
 ## Gate còn mở
 

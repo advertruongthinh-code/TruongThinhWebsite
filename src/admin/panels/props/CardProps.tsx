@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { addCardMedia, frameOf, setCardFrame, setCardMedia, setCardProducts } from "../../../cms/card-model.ts";
+import { addCardMedia, frameOf, setCardCrop, setCardFrame, setCardMedia, setCardProducts } from "../../../cms/card-model.ts";
 import type { CardData, CardMedia, Media } from "../../../cms/contract.ts";
 import { CARD_RATIOS, ratioLabel, type Ratio } from "../../../cms/ratios.ts";
 import { ADVERTISING_TAG_REGISTRY } from "../../../site/advertising-products/photo-tags.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../../site/advertising-products/taxonomy.mjs";
 import { call } from "../../api.js";
+import { openCardPhoto } from "../../canvas/photo.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
@@ -116,8 +117,17 @@ function Frame({ data, error }: { data: CardData; error?: string }) {
   );
 }
 
+/** Under a photo of a card. Without `onCrop` it has no original of its own to cut from. */
+export const PhotoActions = ({ cover, onCover, onCrop }: { cover: boolean; onCover: () => void; onCrop?: () => void }) => (
+  <div className="media-row__does">
+    {cover ? <Badge>Bìa</Badge> : <Button size="s" kind="ghost" label="Đặt làm bìa" onClick={onCover} />}
+    {onCrop && <Button size="s" kind="ghost" icon="crop" label="Cắt ảnh" onClick={onCrop} />}
+  </div>
+);
+
 function CardMediaList({ card: { data, mediaById, picking }, error }: { card: Card; error?: string }) {
   const items = data.mediaItems ?? [];
+  const frame = frameOf(items);
   const setList = (list: CardMedia[]) => change((draft) => setCardMedia(draft, list));
   const add = (record: Media) => {
     session.addMediaRecord(record);
@@ -130,7 +140,8 @@ function CardMediaList({ card: { data, mediaById, picking }, error }: { card: Ca
         return (
           <Row key={item.id} name={media?.altVi || item.altVi || item.id!} image={item} index={index} list={items} setList={setList} from="card">
             <div className="media-row__more">
-              {item.id === data.coverMediaId ? <Badge>Bìa</Badge> : <Button size="s" kind="ghost" label="Đặt làm bìa" onClick={() => change((draft) => setCardMedia(draft, items, item.id))} />}
+              <PhotoActions cover={item.id === data.coverMediaId} onCover={() => change((draft) => setCardMedia(draft, items, item.id))}
+                onCrop={media && frame && (() => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))))} />
               {media && <Alt media={media} />}
             </div>
           </Row>

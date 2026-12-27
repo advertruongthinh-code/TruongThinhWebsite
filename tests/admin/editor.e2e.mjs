@@ -2506,6 +2506,17 @@ try {
   await page.frameLocator(MAIN).locator("[data-detail-related-title]").waitFor(); // the grid of the site takes the new card
   await page.frameLocator(MAIN).locator('img[data-detail-image][style*="object-view-box"]').first().waitFor(); // cut to the frame, also in what the scripts draw
   await shot(page, "15-card-moi");
+  // cms-editor-media R6: the crop frame of a media of the card; the button that opened it has the focus again.
+  const cropCard = async (row, name) => {
+    await row.getByRole("button", { name: "Cắt ảnh" }).click();
+    await page.locator(".crop__frame:focus").waitFor();
+    for (let step = 0; step < 5; step += 1) await page.keyboard.press("+");
+    await shot(page, name);
+    await page.keyboard.press("Enter");
+    await page.locator(".crop__frame").waitFor({ state: "detached" });
+    await row.getByRole("button", { name: "Cắt ảnh" }).and(page.locator(":focus")).waitFor();
+  };
+  await cropCard(part("mediaItems").locator(".media-list > li").first(), "crop-card");
 
   // The cover: the second media, then taken out, so the card has none.
   await part("mediaItems").getByRole("button", { name: "Đặt làm bìa" }).click();
@@ -2521,6 +2532,8 @@ try {
   assert.equal(stored.data.coverMediaId, item.id);
   assert.equal(item.crop[2], item.crop[3]);
   assert.equal(stored.data.media.src, item.src);
+  assert.ok(item.crop[0] > 0 && item.crop[1] > 0, "zoomed in, away from every edge of the photo");
+  assert.deepEqual(stored.data.media.crop, item.crop, "the cover copy has the same crop");
 
   // The alt is the media's: the button names the places, the card on the server takes it without a save of the card.
   await tabOf(page, "props").click(); // the save shows what the draft still lacks
@@ -2669,10 +2682,12 @@ try {
     await inCard.nth(1).getByRole("button", { name: "Đặt làm bìa" }).click();
     await panel.getByText("Card công trình cần ít nhất 2 media.").waitFor({ state: "detached" });
     await shot(page, "22-card-cong-trinh");
+    await cropCard(inCard.first(), "crop-card-project");
     const chosen = await inCard.locator(".media-row__name").allTextContents();
     await save();
     const { card } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
     assert.deepEqual([card.media.map(({ altVi }) => altVi), card.width / card.height, card.media.map(({ width, height }) => width / height)], [chosen, 1.5, [1.5, 1.5]]);
+    assert.ok(card.media[0].crop[0] > 0 && card.media[0].crop[1] > 0, "the first media was zoomed in");
     await panel.getByRole("tab", { name: "Media của bài" }).click();
     while (!await panel.getByText("Card đang dùng media này").count()) await panel.getByRole("button", { name: "Gỡ khỏi bài" }).first().click();
     await page.context().close();
