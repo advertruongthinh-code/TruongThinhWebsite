@@ -4,8 +4,9 @@ import { useSyncExternalStore } from "react";
 import { createDockview, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel, type ITabGroup } from "dockview";
 import { panelHost } from "../app/panel-hosts.ts";
 import { createHistory } from "./history.ts";
-import { DOCKVIEW, EDGE_SIZE, framed, frameOf, readWorkspace, savedSizes, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Workspace } from "./layout.ts";
+import { DOCKVIEW, EDGE_SIZE, framed, frameOf, putBack, readWorkspace, savedSizes, takeBack, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Popout, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, showsRecord, type Edge } from "./panels.ts";
+import { closeWindow, closeWindows, keepWindow, nameWindow, openWindow, showWindow, themeWindows } from "./popout.ts";
 import { canClose, canDrop, canSplit, closeEdge, dropAt, EDGE_MAX, EDGE_MIN, FOLDED, GROUP_MIN, nextTabGroup, pinnedFirst, slideState, stepAt, TAB_COLORS, toggleEdge, WORKSPACE_MIN, type At, type Beside, type EdgeState, type Half } from "./rules.ts";
 import { dragToHide, followPointer } from "./sash.ts";
 import { dragTab, type Area, type Box, type Row } from "./tab-drag.ts";
@@ -20,6 +21,7 @@ export type Part = { key: string; element: HTMLElement } & (
   | { kind: "tab"; panel: DockviewPanelApi }
   | { kind: "chip"; tabGroup: ITabGroup }
   | { kind: "head" | "list" | "maximize"; group: DockviewGroupPanel }
+  | { kind: "popout"; id: string }
   | { kind: "watermark" | "foot" });
 type PartContent = Part extends infer P ? (P extends Part ? Omit<P, "key" | "element"> : never) : never;
 export interface EdgeGroup { id: string; active: string | undefined; tabs: { id: string; title: string }[] }
@@ -45,6 +47,9 @@ let made = 0;
 let used: string[] = []; // panels, the one used last first
 let inHand: string | undefined; // the record on screen that was used last (cms-dock R5), by recordKey
 let onRecord: (at: string) => void;
+let onWindow: (win: Window) => void;
+let out: Out[] = []; // the panels in a window of their own (R12), in the order they left
+let aside = false; // a panel went to its window or came back: no step of the history (R11)
 let naming = ""; // the tab group whose chip shows a field for its name
 const parts = new Map<HTMLElement, Part>();
 const titles = new Map<string, string>(); // names that change while the CMS runs; a loaded layout has the ones of the table
@@ -61,6 +66,7 @@ const read = (left = edgeGroups("left")[0]) => ({
   maximized: inner.hasMaximizedGroup(),
   split: inner.groups.length > 1,
   naming,
+  out: out.map(({ id, title }) => ({ id, title })),
 });
 let view: ReturnType<typeof read> | null = null;
 const listeners = new Set<() => void>();
@@ -70,7 +76,7 @@ const subscribe = (listener: () => void) => {
 };
 export const useDock = () => useSyncExternalStore(subscribe, () => view);
 /** Dockview only hides a workspace panel behind another tab, so its size does not tell. */
-export const useOnScreen = (id: string) => useSyncExternalStore(subscribe, () => inner?.getPanel(id)?.api.isVisible ?? false);
+export const useOnScreen = (id: string) => useSyncExternalStore(subscribe, () => mainPanel(id)?.api.isVisible ?? false);
 
 let stale = false;
 function changed() {
@@ -130,7 +136,9 @@ export const edgeGroups = (edge: Edge) => outer.groups.filter((group) => edgeOf(
   .sort((a, b) => (a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 /** Is it on screen? */
 const isOpen = (edge: Edge) => (edge === "left" ? edges.left.state === "open" : rightOpen);
-const recordOnScreen = () => inner.groups.some((group) => group.api.isVisible && showsRecord(group.activePanel?.api.component));
+const recordOnScreen = () => onScreen().some(({ api }) => showsRecord(api.component));
+/** The panels that the workspace and the windows show now. */
+const onScreen = () => [...inner.groups.flatMap(({ api, activePanel }) => (api.isVisible && activePanel ? [activePanel] : [])), ...out];
 const sizeOf = (edge: Edge) => (isOpen(edge) ? edgeGroups(edge)[0].api.width : 0);
 const least = () => ({
   width: Math.max(WORKSPACE_MIN.width, inner.minimumWidth),
@@ -232,13 +240,15 @@ function place(edge: Edge, next: EdgeState, open = next.state === "open") {
   queue();
 }
 
+/** Is this panel in a window of its own? */
+export const inWindow = (id: string) => out.some((panel) => panel.id === id);
 /** Puts the keyboard focus on a panel's tab or strip icon, whichever is on screen. */
 const focusTab = (id: string | undefined) => [...root.querySelectorAll<HTMLElement>(`[data-tab-panel-id="${id}"]`)].find((tab) => tab.checkVisibility())?.focus();
 const focusWorkspace = () => (inner.activePanel ? focusTab(inner.activePanel.id) : root.querySelector<HTMLElement>(".dock-watermark button")?.focus());
 
 /** Which panel the focus is about: the one of a tab or icon, the one around a field, or the shown one of an edge's own button. */
 function panelIdAt(node: Element): string | undefined {
-  const around = [...outer.panels, ...inner.panels].find((panel) => panel.id !== WORKSPACE && panel.view.content.element.contains(node));
+  const around = [...outer.panels, ...mainPanels()].find((panel) => panel.id !== WORKSPACE && hostOf(panel).contains(node));
   const edge = node.closest<HTMLElement>("[data-edge]")?.dataset.edge as Edge | "" | undefined;
   return node.closest<HTMLElement>("[data-tab-panel-id]")?.dataset.tabPanelId ?? around?.id ?? (edge ? edgeGroups(edge)[0]?.activePanel?.id : undefined);
 }
@@ -318,7 +328,7 @@ export function panelAt(target: EventTarget | null): IDockviewPanel | undefined 
 }
 
 /** The tabs that show a record: `params.record` is its recordKey, `params.kept` says that it is no temporary tab (cms-dock R5). */
-const recordPanels = () => inner?.panels.filter(({ api }) => api.component === "record") ?? [];
+const recordPanels = () => mainPanels().filter(({ api }) => api.component === "record");
 export const recordOf = (panel: IDockviewPanel) => panel.params?.record as string | undefined;
 export const isKept = (panel: IDockviewPanel) => Boolean(panel.params?.kept) || isPinned(panel);
 /** The canvas a tab shows (canvas/store.ts): the record's own, or for a tab that was split off another look at it. */
@@ -329,15 +339,15 @@ const tabOf = (at: string | undefined) => byUse(recordPanels().filter((panel) =>
 const recordTab = () => tabOf(inHand) ?? recordPanels()[0];
 /** The work goes over to the record on screen that was used last. */
 function turnTo() {
-  const [next] = byUse(inner.groups.flatMap(({ api, activePanel }) => (api.isVisible && activePanel && recordOf(activePanel) ? [activePanel] : [])));
+  const [next] = byUse(onScreen().filter(recordOf));
   if (next && recordOf(next) !== inHand) onRecord(inHand = recordOf(next)!);
 }
 /** The person works in a panel of the workspace: a press or the focus in it, also in a frame of it. */
 export function workIn(node: Element) {
   const id = panelIdAt(node);
-  const panel = id === undefined ? undefined : inner.getPanel(id);
+  const panel = id === undefined ? undefined : mainPanel(id);
   if (!panel) return;
-  if (inner.activePanel !== panel) panel.api.setActive();
+  if (inner.activePanel !== panel && !isOut(panel)) panel.api.setActive();
   use(id);
   turnTo();
 }
@@ -360,7 +370,7 @@ export function showRecord(at: string, title: string) {
 }
 function freshTab() {
   let id = "record:open";
-  for (let number = 1; inner.getPanel(id); number += 1) id = `record:${number}`;
+  for (let number = 1; mainPanel(id); number += 1) id = `record:${number}`;
   return id;
 }
 /** "Chia phải", "Chia dưới" (cms-layout R10): one more tab of the same record, in a group next to this one. */
@@ -369,7 +379,7 @@ export function splitTab(panel: IDockviewPanel, direction: "right" | "below") {
   keepTab(at);
   raise(addTab(freshTab(), "record", panel.title ?? "", { record: at, kept: true, split: true }, { referencePanel: panel.id, direction }));
 }
-const recordTabs = () => recordPanels().map((panel) => ({ id: panel.id, at: recordOf(panel), canvas: canvasKey(panel) }));
+const recordTabs = () => recordPanels().map((panel) => ({ id: panel.id, at: recordOf(panel), canvas: canvasKey(panel), out: isOut(panel) }));
 export const recordsShown = () => recordPanels().flatMap((panel) => recordOf(panel) ?? []);
 /** The canvas of a record in the tab of it that was used last. */
 export const canvasInUse = (at: string) => { const panel = tabOf(at); return panel ? canvasKey(panel) : at; };
@@ -406,7 +416,7 @@ export function focusPanel(id: string) {
     panel.view.content.element.closest<HTMLElement>(".dv-render-overlay")!.style.visibility = "";
     return;
   }
-  const open = id === "record" ? recordTab() : inner.getPanel(id);
+  const open = id === "record" ? recordTab() : mainPanel(id);
   if (open) raise(open);
   else if (id === "record" && inHand) showRecord(inHand, titles.get(inHand) ?? title);
   else addTab(id === "record" ? "record:open" : id, id, titles.get(id) ?? title);
@@ -418,13 +428,14 @@ const addTab = (id: string, component: string, title: string, params?: object, p
 export const viewportTab = (at: string, view: string) => `viewport:${view}@${at}`;
 export const viewportTitle = (name: string) => `Viewport: ${name}`;
 export const openViewport = (at: string, view: string, name: string) => addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view });
-const viewportPanels = (at: string) => inner?.panels.filter((panel) => panel.api.component === "viewport" && recordOf(panel) === at) ?? [];
+const viewportPanels = (at: string) => mainPanels().filter((panel) => panel.api.component === "viewport" && recordOf(panel) === at);
 /** None without the tab of their record. */
 export const viewportsApart = (at: string): string[] => (tabOf(at) ? viewportPanels(at).map(({ params }) => params!.view) : []);
 export const closeViewports = (at: string, kept: readonly string[] = []) => viewportPanels(at).filter(({ params }) => !kept.includes(params!.view)).forEach(({ api }) => api.close());
 
 /** Shows a tab of the workspace, also from a folded tab group (R9) or from behind a maximized group. */
 function raise(panel: IDockviewPanel) {
+  if (isOut(panel)) return showWindow(panel.id);
   if (inner.hasMaximizedGroup() && !panel.group.api.isVisible) inner.exitMaximizedGroup();
   tabGroupOf(panel)?.expand();
   panel.api.setActive();
@@ -433,7 +444,7 @@ function raise(panel: IDockviewPanel) {
 export function goTo(panel: IDockviewPanel) {
   if (panelOf(panel.api.component)!.kind === "edge") focusPanel(panel.id);
   else raise(panel);
-  focusTab(panel.id);
+  if (!isOut(panel)) focusTab(panel.id);
 }
 const hostOf = ({ id, api }: IDockviewPanel) => panelHost(showsRecord(api.component) ? id : api.component);
 /** F6 (cms-keymap R2): the focus goes round the top bar, the left edge, the workspace and the right edge, to the open tab or row of each. */
@@ -455,12 +466,12 @@ export function stepArea(step: 1 | -1) {
 const use = (id: string | undefined) => { if (id && id !== WORKSPACE) used = [id, ...used.filter((other) => other !== id)]; };
 /** Every tab, the one used last first (R7); the right edge has none to go to without a record. */
 export function tabsByUse() {
-  return byUse([...inner.panels, ...edgeGroups("left")[0].panels, ...(recordPanels().length ? edgeGroups("right").flatMap(({ panels }) => panels) : [])]);
+  return byUse([...mainPanels(), ...edgeGroups("left")[0].panels, ...(recordPanels().length ? edgeGroups("right").flatMap(({ panels }) => panels) : [])]);
 }
 /** `id`: of a panel, or a recordKey for the tabs of that record. */
 export function setPanelTitle(id: string, title: string) {
   titles.set(id, title);
-  for (const panel of [outer?.getPanel(id) ?? inner?.getPanel(id), ...recordPanels().filter((other) => recordOf(other) === id)]) panel?.api.setTitle(title);
+  for (const panel of [outer?.getPanel(id) ?? mainPanel(id), ...recordPanels().filter((other) => recordOf(other) === id)]) panel?.api.setTitle(title);
 }
 export const isPinned = (panel: IDockviewPanel) => Boolean(panel.params?.pinned);
 export const closeTab = (panel: IDockviewPanel) => { if (mayClose(panel)) panel.api.close(); };
@@ -590,9 +601,77 @@ function pressTab(down: PointerEvent) {
   }, (cancel) => { undrag = cancel; });
 }
 
+// ---------- Windows (R12) ----------
+
+/** A panel in its own window, as much of a Dockview panel as this file asks of one. `from`: the place it left. */
+type Out = IDockviewPanel & { from: Popout };
+const isOut = (panel: IDockviewPanel): panel is Out => (out as IDockviewPanel[]).includes(panel);
+/** The main panels, wherever they are. */
+const mainPanels = (): IDockviewPanel[] => [...(inner?.panels ?? []), ...out];
+const mainPanel = (id: string) => inner?.getPanel(id) ?? out.find((panel) => panel.id === id);
+
+/** "Mở thành cửa sổ riêng". False: the browser does not let the CMS open one. */
+export function popOut(panel: IDockviewPanel): boolean {
+  const { id } = panel;
+  return openWindow(panel.group.api, (win) => {
+    if (!inner.panels.includes(panel)) return win.close(); // closed, or in another window, by now
+    keepTab(recordOf(panel)); // or the next record would take its place
+    onWindow(win);
+    keepWindow(id, win, () => bringBack(id));
+    nameWindow(id, panel.title ?? "");
+    win.document.body.append(bar(id), hostOf(moveOut(panel)));
+    for (const type of ["pointerdown", "focusin"]) win.addEventListener(type, ({ target }) => workIn(target as Element), true);
+    use(id);
+    turnTo();
+  });
+}
+function bar(id: string) {
+  const { element, init } = part(() => ({ kind: "popout", id }), "popout-bar");
+  init(null);
+  return element;
+}
+function moveOut(panel: IDockviewPanel): Out {
+  const { id, group, api: { component } } = panel;
+  const from: Popout = { panel: inner.toJSON().panels[id], group: group.id, index: group.panels.indexOf(panel) };
+  const moved = {
+    id, from,
+    get title() { return from.panel.title; },
+    get params() { return from.panel.params; },
+    api: {
+      component, isVisible: true,
+      setTitle(title: string) { from.panel.title = title; nameWindow(id, title); changed(); },
+      updateParameters(params: object) { from.panel.params = { ...from.panel.params, ...params }; queue(); },
+      close() { leave(id); hostOf(moved).remove(); queue(); },
+    },
+  } as unknown as Out;
+  out = [...out, moved];
+  aside = true;
+  panel.api.close();
+  return moved;
+}
+/** Closes the window of a panel. Returns the place that the panel goes back to. */
+function leave(id: string): Popout {
+  const { from } = out.find((panel) => panel.id === id)!;
+  const { index, rest } = takeBack(out.map((panel) => panel.from), id);
+  out = out.filter((panel) => panel.id !== id);
+  out.forEach((panel, nth) => { panel.from = rest[nth]; });
+  for (const [element, content] of parts) if (content.kind === "popout" && content.id === id) parts.delete(element);
+  closeWindow(id);
+  return { ...from, index };
+}
+/** The panel goes back to its place; without its group, to the end of the chosen one. */
+export function bringBack(id: string) {
+  aside = true;
+  const { panel, group, index } = leave(id);
+  const home = (inner.getGroup(group) ?? (inner.groups.length ? undefined : inner.addGroup({ id: group, direction: "right" }))) as DockviewGroupPanel | undefined;
+  inner.addPanelFromJSON(panel, { position: home ? { referenceGroup: home, index } : { referenceGroup: inner.activeGroup! } });
+  use(id);
+}
+
 // ---------- Layout: save, history, load ----------
 
-const snapshot = () => ({ outer: outer.toJSON(), inner: inner.toJSON(), edges });
+/** A panel in its own window counts as in the place it left (R14). */
+const snapshot = () => ({ outer: outer.toJSON(), inner: putBack(inner.toJSON(), out.map(({ from }) => from)), edges });
 
 function queue() {
   if (queued) return;
@@ -615,7 +694,8 @@ function commit() {
   pin();
   show();
   layOut();
-  history[resizing === undefined ? "record" : "replace"](snapshot());
+  history[resizing === undefined && !aside ? "record" : "replace"](snapshot());
+  aside = false;
   followRecord(); // after the step that brought or took the record
   keep(snapshot());
 }
@@ -658,6 +738,7 @@ const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => 
 
 function travel(to: ReturnType<typeof snapshot> | undefined) {
   if (!to) return;
+  for (const { id } of [...out].reverse()) bringBack(id);
   // Which record a tab shows is no step: it keeps the one of now.
   for (const saved of Object.values(to.inner.panels)) {
     const now = inner.getPanel(saved.id);
@@ -680,17 +761,20 @@ export function applyFrame(frame: Frame | null) {
   load(framed(frame, inner.toJSON(), canvas));
   queue();
 }
-export const setDockTheme = (scheme: string) => [outer, inner].forEach((dock) => dock.updateOptions({ theme: theme(scheme === "dark" ? "dark" : "light") }));
+export function setDockTheme(scheme: string) {
+  for (const dock of [outer, inner]) dock.updateOptions({ theme: theme(scheme === "dark" ? "dark" : "light") });
+  themeWindows();
+}
 
 // ---------- Start ----------
 
 /** `workspace` is the saved one, or null; `onLayout` gets the one of now after every change, or null when it is too long to save. */
-export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLayout, ...on }: { workspace: unknown; firstUse: boolean; onLayout: typeof save; onRecord: typeof onRecord }) {
+export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLayout, ...on }: { workspace: unknown; firstUse: boolean; onLayout: typeof save; onRecord: typeof onRecord; onWindow: typeof onWindow }) {
   const gone = new AbortController();
   const { signal } = gone;
   root = main;
   save = onLayout;
-  ({ onRecord } = on);
+  ({ onRecord, onWindow } = on);
   const box = root.querySelector<HTMLElement>(".dock-outer")!;
   const middle = document.createElement("div");
   middle.className = "dock-centre";
@@ -828,6 +912,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     resizing = setTimeout(rest, RESIZED_MS);
   }, { signal });
   window.addEventListener("pointerdown", rest, { capture: true, signal });
+  window.addEventListener("pagehide", closeWindows, { signal }); // the layout that is saved has their panels back in place
   window.addEventListener("keydown", ({ key }) => { if (!["Control", "Shift", "Alt", "Meta"].includes(key)) rest(); }, { capture: true, signal });
   document.addEventListener("focusin", ({ target }) => {
     const node = target as Element;
@@ -845,6 +930,8 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     held = null;
     sashes = [];
     undrag = null;
+    closeWindows();
+    out = [];
     outer.dispose(); // with the workspace inside it
     inner.dispose();
     parts.clear();

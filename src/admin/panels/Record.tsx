@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { keepRecords, useRecord } from "../app/open-records.ts";
 import { Panel } from "../app/Panel.tsx";
+import { windowOf } from "../ui/place.ts";
 import { fillTab } from "../app/record.ts";
 import { Canvas } from "../canvas/Canvas.tsx";
 import { startPreview, usePreview } from "../canvas/preview.ts";
@@ -17,7 +18,7 @@ export function Records() {
   useEffect(() => keepRecords(recordsShown));
   return (
     <>
-      {tabs.map(({ id, at, canvas }) => at && <Panel key={id} id={id}><Record id={id} at={at} tab={canvas} /></Panel>)}
+      {tabs.map(({ id, at, canvas, out }) => at && <Panel key={`${id} ${out}`} id={id}><Record id={id} at={at} tab={canvas} /></Panel>)}
       {[...new Set(recordsShown())].map((at) => <Open key={at} at={at} />)}
     </>
   );
@@ -43,7 +44,7 @@ function Record({ id, at, tab }: { id: string; at: string; tab: string }) {
   const onScreen = useOnScreen(id) && size.width > 0;
   useEffect(() => { if (onScreen && !loaded) void fillTab(at); }, [at, onScreen, loaded]);
   useEffect(() => {
-    const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+    const observer = new (windowOf(stage.current!).ResizeObserver)(([{ contentRect: { width, height } }]) => {
       if (width) Object.assign(boxOf(tab), { width, height });
       setSize({ width, height });
     });

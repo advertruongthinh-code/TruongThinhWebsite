@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ariaKeys, Button, type ButtonProps } from "./Button.tsx";
 import { Icon } from "./Icon.tsx";
-import { place, pointBox } from "./place.ts";
+import { place, pointBox, windowOf } from "./place.ts";
 
 const PRESS = new Set(["Enter", " "]);
 const HOVER = 200; // rest on an item this long before a submenu opens or closes: the pointer may cut a corner on its way into one
@@ -34,9 +34,10 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
 
   useLayoutEffect(() => {
     const menu = node.current!;
-    const byKeyboard = document.activeElement?.matches(":focus-visible");
+    const byKeyboard = menu.ownerDocument.activeElement?.matches(":focus-visible");
     if (!menu.matches(":popover-open")) menu.showPopover();
-    place(menu, at instanceof HTMLElement ? at.getBoundingClientRect() : pointBox(at.x, at.y), parent ? "beside" : "below", at instanceof HTMLElement ? 4 : 0);
+    const anchored = "ownerDocument" in at; // not instanceof: each window has an HTMLElement of its own
+    place(menu, anchored ? at.getBoundingClientRect() : pointBox(at.x, at.y), parent ? "beside" : "below", anchored ? 4 : 0);
     if (parent ? parent.enter : byKeyboard) rows()[0].focus();
     else if (!parent) menu.focus();
   }, [at]); // the browser says late that a menu has closed: one asked for before that takes over this node
@@ -45,7 +46,7 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
     if (parent) return;
     const gone = new AbortController();
     // A press inside the preview iframe only reaches this window as a blur (cms-layout R10).
-    for (const type of ["blur", "resize"]) window.addEventListener(type, closeAll, { signal: gone.signal });
+    for (const type of ["blur", "resize"]) windowOf(node.current!).addEventListener(type, closeAll, { signal: gone.signal });
     return () => gone.abort();
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -70,7 +71,7 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
 
   const onKeyDown = (event: KeyboardEvent) => {
     const all = rows();
-    const now = all.indexOf(document.activeElement as HTMLElement);
+    const now = all.indexOf(node.current!.ownerDocument.activeElement as HTMLElement);
     const entry = items.filter(Boolean)[now];
     const back = sub ? () => setSub(null) : parent?.back; // a submenu opened by hover closes before the menu that has the focus
     const step = (index: number) => all[(index + all.length) % all.length].focus();
@@ -108,7 +109,7 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
           <button key={index} type="button" role={entry.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={entry.checked} tabIndex={-1} aria-label={entry.swatch && entry.label} data-tip={entry.swatch && entry.label} aria-keyshortcuts={ariaKeys(entry.keys)} aria-haspopup={more ? "menu" : undefined} aria-expanded={more ? open : undefined}
             onClick={(event) => choose(index, event.detail === 0)} onPointerEnter={(event) => hover(index, event.currentTarget)}
             // One item at a time is current: the arrows go on from where the pointer is.
-            onPointerMove={({ currentTarget }) => document.activeElement === currentTarget || currentTarget.focus({ preventScroll: true })}>
+            onPointerMove={({ currentTarget }) => currentTarget.matches(":focus") || currentTarget.focus({ preventScroll: true })}>
             {entry.swatch ? <i style={{ background: entry.swatch }} /> : <span className="ui-menu__label">{entry.label}</span>}
             {entry.checked && !entry.swatch && <Icon name="check" />}
             {entry.keys && <span className="ui-menu__keys" aria-hidden="true">{entry.keys}</span>}

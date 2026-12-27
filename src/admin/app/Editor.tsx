@@ -8,6 +8,7 @@ import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, rowStep, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { Log } from "../panels/Log.tsx";
+import { keepPage } from "../media/drop.ts";
 import { MediaManager } from "../media/MediaManager.tsx";
 import { MediaPicker } from "../panels/MediaPicker.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
@@ -96,6 +97,12 @@ export function Editor() {
         firstUse: user.firstUse,
         onLayout: (workspace) => prefs.set("workspace", workspace),
         onRecord: turnToRecord,
+        onWindow: (win) => {
+          const { TTPreview, TTDrop } = window as unknown as Record<string, unknown>;
+          Object.assign(win, { TTPreview, TTDrop }); // for the pages in its frames
+          keepPage(win);
+          listenKeys(KEYS.filter(({ group, when }) => group !== "Bố cục" && when !== "always"), win.document); // the others work on the main window
+        },
       }),
       listenKeys(KEYS),
     ];

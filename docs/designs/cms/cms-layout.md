@@ -427,7 +427,12 @@ sổ hoặc tải lại CMS thì panel về chỗ cũ. Spec này thêm:
 - Cửa sổ rời dùng cùng mã phiên với cửa sổ chính ([tài khoản R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) và có bộ nghe
   phím riêng ([bảng phím R1](cms-keymap.md#r1-luật-chung)).
 - Trình duyệt chặn cửa sổ mới thì panel ở yên và CMS báo cần cho phép cửa sổ bật lên.
-
+- Tab Bài tách ra thì thành tab giữ, nên bài mở sau không thay nó. Bấm vào cửa sổ rời thì bài ở đó là bài đang làm: mép phải
+  của cửa sổ chính theo nó.
+- Tách ra và đưa về không là bước của lịch sử bố cục (R11). Hoàn tác, làm lại bố cục thì
+  đưa mọi cửa sổ rời về trước. Tab từng nằm trong tab group (R9) thì về đứng cạnh nhóm.
+- Hộp thoại chọn bản để giữ hiện ở cửa sổ chính; dải đầu của cửa sổ rời báo điều đó. Trang chặn
+  ([tài khoản R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) hiện ở mọi cửa sổ.
 - Cửa sổ rời đổi theme cùng lúc với cửa sổ chính. Đưa panel ra và đưa về thì khung xem thử tải lại một lần mỗi chiều; chữ
   đang gõ ở phần ngoài khung giữ nguyên.
 - Tải lại (F5) cửa sổ rời thì như đóng nó: panel về chỗ cũ.
@@ -588,9 +593,9 @@ của thư viện:
   thì trả cỡ tối thiểu. Phần bật về và phần đổi cỡ bằng phím phát lại sự kiện chuột vào vạch, nên phải chạy lại e2e này mỗi
   khi nâng Dockview.
 - Lịch sử bố cục (R11) không chỉ nghe `onDidLayoutChange`, vì sự kiện này không báo khi kéo cỡ mép hay thu mép.
-- Cửa sổ rời (R12) mở bằng `window.open` và đưa nội dung panel sang bằng React portal, không dùng `addPopoutGroup`: với hàm
-  đó, hoàn tác bố cục đóng cửa sổ. Khung xem thử trong cửa sổ rời đọc dữ liệu qua `window.parent.opener.TTPreview`, nên trang
-  CMS không gửi header cắt `opener`.
+- Cửa sổ rời (R12) mở bằng `window.open` và chuyển chính phần tử của panel sang cửa sổ đó, React vẽ tiếp qua portal; không dùng `addPopoutGroup`: với hàm
+  đó, hoàn tác bố cục đóng cửa sổ. Lúc mở, CMS đặt `TTPreview` và `TTDrop` của nó lên cửa sổ rời, để khung xem thử ở đó hỏi
+  `window.parent` như ở cửa sổ chính.
 - Dock workspace lấy cỡ từ group quanh nó ngay khi group đổi cỡ. Bộ theo dõi cỡ của Dockview không tắt được và báo trễ một
   khung hình, nên CMS đặt lại cỡ đúng ngay sau nó, trước khi khung đó được vẽ; thiếu bước này thì kéo nhanh một mép làm hở nền cạnh
   workspace (owner báo 2026-12-26).
@@ -616,7 +621,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 | R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về) |
 | R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép phải chỉ có "Chuyển tới", chia và gộp bằng menu; tạo, đặt tên, thêm, thu, bỏ tab group; thả tab vào và kéo tab ra khỏi nhóm; phím dời tab đi qua nhóm; menu của tab đầu không có "Sang trái"; chữ tắt N); `tests/admin/dock-model.test.mjs` (chỗ thả nào vào nhóm, từng ô khi dời, tên và màu nhóm mới); "Chia phải" mở thêm tab cùng bản ghi, "Làm mới" chỉ tải lại khung của tab đó, "Đóng tab" ở tab cuối của group; cần e2e bấm vào khung xem thử thì menu đóng |
 | R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử, cửa sổ đổi cỡ lúc vạch đang bật về vẫn giữ bước đó) |
-| R12 | chưa có test; cần e2e mở cửa sổ rời rồi đóng thì tab về chỗ cũ, mở cửa sổ rời rồi tải lại thì tab ở group cũ, kéo tab khác vào cửa sổ rời không nhận |
+| R12 | `tests/admin/editor.e2e.mjs` (tách tab Bài: xem thử, sửa, hoàn tác nội dung, menu, zoom; đóng, F5, nút đưa về, hoàn tác bố cục và tải lại CMS đều trả tab về chỗ cũ; bài khác không thay tab đã tách; Media giữ chữ đang gõ; trình duyệt chặn cửa sổ), `tests/admin/dock-model.test.mjs` (chỗ cũ trong bố cục lưu) |
 | R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở, "Tạo bài mới" mở hộp thoại tạo bài News); `tests/admin/accounts.e2e.mjs` (Trang chủ nạp xong sau thì Cài đặt vẫn ở trước) |
 | R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài, khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (giữ sau khi tải lại, panel ở mép không phải của nó về đúng mép, dữ liệu hỏng, `prefs-set` trả lỗi thì bố cục trên màn hình không đổi) |
 | R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 2 nhóm, ngưỡng sắp ẩn, độ mờ); `tests/admin/editor.e2e.mjs` kéo bằng chuột thật: chia mép phải, mốc nửa cỡ tối thiểu, lớp đỏ theo vùng, workspace và panel trong nó lấp đầy chỗ ở từng khung hình được vẽ, bật về cỡ tối thiểu, gộp tab khi ẩn một nhóm, mũi tên và Shift+Mũi tên trên vạch, giảm chuyển động. Chạy lại cả file này mỗi khi nâng Dockview |
@@ -624,8 +629,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 ## Gate còn mở
 
 - Dòng CẦN LÀM RÕ ở R7 đóng bằng một lần thử tay trên Chrome, khi làm cửa sổ rời.
-- Chưa thử cùng nhau: hoàn tác bố cục trên cả hai dock khi có cửa sổ rời đang mở. Thử ở bước dựng khung bố cục.
-- Chưa có code: cửa sổ rời (R12) cùng mục "Mở thành cửa sổ riêng". Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
+- Chưa có code: dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
 - Watermark (R13) mới có các dòng Nội dung, Media, Nháp, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh, Bảng phím tắt; dòng khác thêm cùng thứ nó mở.
 
 ## Chú thích thuật ngữ

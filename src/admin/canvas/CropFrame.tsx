@@ -29,7 +29,7 @@ export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Poi
 
   useEffect(() => {
     const node = frame.current!;
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = node.ownerDocument.activeElement as HTMLElement | null;
     node.focus({ preventScroll: true });
     const wheel = (event: WheelEvent) => {
       event.preventDefault();

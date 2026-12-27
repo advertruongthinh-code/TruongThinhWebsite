@@ -126,7 +126,8 @@ export function handleKey(table: Key[], event: KeyboardEvent) {
   entry.run(event);
 }
 
-export function listenKeys(table: Key[]) {
+/** Each window has a listener of its own (R1). */
+export function listenKeys(table: Key[], document = globalThis.document) {
   const listener = (event: KeyboardEvent) => handleKey(table, event);
   document.addEventListener("keydown", listener);
   return () => document.removeEventListener("keydown", listener);

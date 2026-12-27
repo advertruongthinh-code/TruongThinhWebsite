@@ -26,8 +26,8 @@ export function Tooltips() {
     let timer: ReturnType<typeof setTimeout>;
     const gone = new AbortController();
     const listen = <K extends keyof DocumentEventMap>(type: K, run: (event: DocumentEventMap[K]) => void) =>
-      document.addEventListener(type, run, { capture: true, signal: gone.signal });
-    const anchorOf = (event: Event) => (event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tip]") : null);
+      node.current!.ownerDocument.addEventListener(type, run, { capture: true, signal: gone.signal });
+    const anchorOf = (event: Event) => (event.target as Element).closest?.<HTMLElement>("[data-tip]") ?? null;
     const hide = () => {
       clearTimeout(timer);
       shown = null;

@@ -264,15 +264,20 @@ export function framed(frame: unknown, inner: SerializedDockview, canvas: Worksp
   return { v: VERSION, dockview: DOCKVIEW, layout: { outer: known && dockview === DOCKVIEW ? outer : null, inner }, edges: known ? edges : null, canvas };
 }
 
-/** The value to save, or null when the server would refuse its length. `outer` and `inner` are the `toJSON()` of the two docks. */
-export function writeWorkspace({ outer, inner, edges, canvas, popouts = [] }: Workspace["layout"] & Pick<Workspace, "edges" | "canvas"> & { popouts?: Popout[] }): Workspace | null {
+/** The workspace with the panels that are out in their own windows back in the places they left. */
+export function putBack(inner: SerializedDockview, popouts: readonly Popout[]): SerializedDockview {
+  if (!popouts.length) return inner;
   const kept = structuredClone(inner);
   // The last one out goes back first, so each index counts the tabs that were there; then those whose group is gone, in order.
-  const last = popouts.at(-1);
   const groups = new Set(leavesOf(kept.grid.root as Branch).map((leaf) => leaf.data.id));
-  if (!groups.size && last) groups.add(last.group);
+  if (!groups.size) groups.add(popouts.at(-1)!.group);
   for (const { panel, group, index } of popouts.filter((popout) => groups.has(popout.group)).reverse()) addMain(kept, panel, group, index);
   for (const { panel } of popouts.filter((popout) => !groups.has(popout.group))) addMain(kept, panel);
-  const value: Workspace = { v: VERSION, dockview: DOCKVIEW, layout: { outer, inner: kept }, edges, canvas };
+  return kept;
+}
+
+/** The value to save, or null when the server would refuse its length. `outer` and `inner` are the `toJSON()` of the two docks. */
+export function writeWorkspace({ outer, inner, edges, canvas, popouts = [] }: Workspace["layout"] & Pick<Workspace, "edges" | "canvas"> & { popouts?: Popout[] }): Workspace | null {
+  const value: Workspace = { v: VERSION, dockview: DOCKVIEW, layout: { outer, inner: putBack(inner, popouts) }, edges, canvas };
   return JSON.stringify(value).length <= MAX_CHARS ? value : null;
 }

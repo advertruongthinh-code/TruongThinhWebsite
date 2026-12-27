@@ -15,6 +15,7 @@ import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
 import { EDGE_NAMES, panelOf } from "./panels.ts";
 import { TabChip } from "./TabChip.tsx";
 import { MoreTabs, TabList } from "./TabList.tsx";
+import { PopoutBar } from "./PopoutBar.tsx";
 import { chipMenu, tabMenu } from "./tab-menu.ts";
 import { Watermark } from "./Watermark.tsx";
 
@@ -72,6 +73,7 @@ function PartView({ part }: { part: Part }) {
   if (part.kind === "list") return <MoreTabs group={part.group} />;
   if (part.kind === "foot") return <Foot rows />;
   if (part.kind === "watermark") return <Watermark />;
+  if (part.kind === "popout") return <PopoutBar id={part.id} />;
   if (part.kind !== "maximize" || (!dock.split && !dock.maximized)) return null;
   return <Button kind="ghost" size="s" icon={dock.maximized ? "minimize" : "maximize"} iconOnly label={dock.maximized ? "Hiện lại bố cục" : "Phóng to group"} keys={DOCK_KEYS.maximize} onClick={() => maximize(part.group.activePanel)} />;
 }

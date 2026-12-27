@@ -57,8 +57,8 @@ danh sách panel trên watermark, bảng phím tắt (R3) và phần Phím tắt
   của chính ô đó.
 - Focus ở trong khung xem thử: chỉ phím kèm Ctrl hoặc Alt khớp một dòng của bảng, và F6, Shift+F6, mới được chuyển lên
   cửa sổ chứa khung đó; Esc theo [canvas R10](cms-viewports.md#r10-chuột-và-phím-trong-viewport).
-- Mỗi cửa sổ (cửa sổ chính và từng cửa sổ rời) có bộ nghe phím riêng, đọc cùng bảng phím. Thứ nổi mở bằng phím (danh sách
-  tab, menu) hiện trong cửa sổ có focus lúc bấm phím.
+- Mỗi cửa sổ (cửa sổ chính và từng cửa sổ rời) có bộ nghe phím riêng, đọc cùng bảng phím. Cửa sổ rời bỏ nhóm
+  Bố cục và các dòng có vùng "mọi lúc", vì chúng làm việc ở cửa sổ chính. Menu mở bằng phím hiện trong cửa sổ có focus.
 - Phím Shift+số và phím ngoặc vuông so theo vị trí phím (`event.code`), không theo ký tự, vì ký tự đổi theo kiểu bàn phím
   và bộ gõ.
 - Mọi nút có phím thì tooltip ghi phím trong ngoặc, ví dụ "Lưu (Ctrl+S)". Mục menu ghi phím ở bên phải.
@@ -181,7 +181,6 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 ## Gate còn mở
 
 - Có code cho mọi dòng của R2, trừ F2: chưa danh sách nào của CMS có dòng đổi tên được nên dòng đó chưa có trong bảng.
-  Bộ nghe phím của cửa sổ rời làm cùng cửa sổ rời ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)).
 - Chưa thử trên máy của nhân viên, đóng trước khi chốt bảng phím ở bước bảng phím của plan #1304: Ctrl+Shift+E có trùng
   phím của trình duyệt đang dùng không; danh sách phím trình duyệt giữ ở R1; phím ngoặc vuông với bộ gõ Telex; F6 có bị
   trình duyệt giữ để chuyển tới thanh địa chỉ không; chữ tắt của menu với bộ gõ Telex.

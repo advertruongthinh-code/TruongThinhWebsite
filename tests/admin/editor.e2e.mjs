@@ -2143,6 +2143,126 @@ try {
       await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas").length === 1);
       assert.equal(await page.locator('[data-field="title"] input').first().inputValue(), "Bài hai tab");
     },
+    "Mở thành cửa sổ riêng takes a panel to its own window; closing it, F5 there, its button and a reload of the CMS put the tab back (cms-layout R12)": async () => {
+      const tabs = page.locator(".dock-inner .dv-tab:has(.dock-tab[data-tip])");
+      const names = () => tabs.evaluateAll((all) => all.map((tab) => tab.ariaLabel));
+      const pop = async (tab = tabs.first()) => {
+        await tab.click({ button: "right" });
+        const [win] = await Promise.all([page.waitForEvent("popup"), page.getByRole("menuitem", { name: "Mở thành cửa sổ riêng", exact: true }).click()]);
+        await win.locator("h1").waitFor();
+        assert.equal(await win.evaluate(() => [...globalThis.document.styleSheets].every(({ cssRules }) => cssRules.length)), true); // its stylesheets are there
+        return win;
+      };
+      const back = (count) => page.waitForFunction((all) => globalThis.document.querySelectorAll(".dock-inner .dv-tab:has(.dock-tab[data-tip])").length === all, count);
+      const shows = (win, text) => win.waitForFunction((title) => globalThis.document.querySelector(".viewport[data-main] iframe")?.contentDocument?.querySelector("h1")?.textContent.replaceAll("\u00a0", " ") === title, text);
+      const title = page.locator('[data-field="title"] input').first();
+      await page.locator('.group[data-group="projects"] .row').first().click();
+      await title.waitFor();
+      const old = await title.inputValue();
+      // The only panel of the workspace: the group goes and comes back with it.
+      let win = await pop();
+      assert.equal(await tabs.count(), 0);
+      await shows(win, old);
+      // It is no temporary tab now: the next record opens in the CMS, and the one in whose window the person works is in hand.
+      await page.locator('.group[data-group="projects"] .row').nth(1).click();
+      await back(1);
+      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value !== name, old);
+      await win.locator(".viewport__label b").first().click();
+      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
+      await shows(win, old);
+      await tabs.first().click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Đóng tab", exact: true }).click();
+      await back(0);
+      await title.fill("Bài ở cửa sổ riêng"); // the right edge still has the record
+      await shows(win, "Bài ở cửa sổ riêng");
+      await win.waitForFunction((name) => globalThis.document.querySelector("h1").textContent === name && globalThis.document.title === name, "Bài ở cửa sổ riêng");
+      if (process.env.SHOTS) await win.screenshot({ path: `${process.env.SHOTS}/popout.png` });
+      await win.locator(".viewport__label b").first().click(); // the canvas takes the keys of this window
+      await win.keyboard.press("Control+z");
+      await shows(win, old);
+      // A menu opens there, not in the CMS, and Ctrl with the wheel zooms.
+      await win.getByRole("button", { name: "Tự xếp" }).click();
+      await win.getByRole("menu").waitFor();
+      assert.equal(await page.getByRole("menu").count(), 0);
+      await win.keyboard.press("Escape");
+      const zoom = () => win.locator(".canvas__world").evaluate((world) => new globalThis.DOMMatrix(world.style.transform).a);
+      const before = await zoom();
+      await win.locator(".canvas").hover({ position: { x: 20, y: 300 } });
+      await win.keyboard.down("Control");
+      await win.mouse.wheel(0, -200);
+      await win.keyboard.up("Control");
+      await win.waitForFunction((old) => new globalThis.DOMMatrix(globalThis.document.querySelector(".canvas__world").style.transform).a > old, before);
+      await win.close();
+      await back(1);
+      await page.waitForFunction((name) => globalThis.document.querySelector(".dock-inner .viewport[data-main] iframe")?.contentDocument?.querySelector("h1")?.textContent.replaceAll("\u00a0", " ") === name, old);
+      // F5 in the window is a close.
+      win = await pop();
+      const closed = win.waitForEvent("close");
+      await win.evaluate(() => globalThis.location.reload()).catch(() => {});
+      await back(1);
+      await closed;
+      // The first of two tabs goes back before the second.
+      await page.locator('.group[data-group="projects"] .row').nth(1).click();
+      await back(2);
+      const both = await names();
+      win = await pop();
+      await back(1);
+      await win.getByRole("button", { name: "Đưa về cửa sổ chính" }).click();
+      await back(2);
+      assert.deepEqual(await names(), both);
+      // No step of the layout: the undo closes the window and takes away the second tab, the last thing done before.
+      win = await pop();
+      await Promise.all([win.waitForEvent("close"), page.keyboard.press("Control+Alt+z")]);
+      assert.deepEqual(await names(), both.slice(0, 1));
+      await page.keyboard.press("Control+Alt+y");
+      await back(2);
+      assert.deepEqual(await names(), both);
+      win = await pop();
+      await back(1);
+      await page.reload();
+      await back(2);
+      assert.deepEqual(await names(), both);
+      assert.equal(win.isClosed(), true);
+      // A viewport of its own goes too: it draws the page there, and its button there puts it back on the canvas and closes the window.
+      await tabs.first().click();
+      await page.getByRole("button", { name: "Mở thành panel" }).click();
+      const apart = tabs.filter({ hasText: "Viewport:" });
+      await apart.waitFor();
+      win = await pop(apart);
+      await win.frameLocator(".viewport iframe").locator('html:has(link[href="/admin/overlay.css"]) body').waitFor();
+      await Promise.all([win.waitForEvent("close"), win.getByRole("button", { name: "Đưa về canvas" }).click()]);
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas .viewport").length === 3);
+      assert.deepEqual(await names(), both);
+      // Media keeps what is typed in it, both ways.
+      await edgeTab(page, "Media chọn nhanh").click();
+      await page.getByRole("button", { name: "Tải ảnh lên, sửa mô tả" }).click();
+      const field = (at) => at.getByRole("group", { name: "Media", exact: true }).getByRole("searchbox");
+      await field(page).fill("tủ bếp");
+      const media = tabs.filter({ hasText: "Media" });
+      win = await pop(media);
+      assert.equal(await field(win).inputValue(), "tủ bếp");
+      await field(win).fill("kệ");
+      await win.getByRole("button", { name: "Đưa về cửa sổ chính" }).click();
+      await media.waitFor();
+      assert.equal(await field(page).inputValue(), "kệ");
+      await media.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Đóng tab", exact: true }).click();
+      await back(2);
+      await page.evaluate(() => {
+        globalThis.realOpen = globalThis.open;
+        globalThis.open = () => null;
+      });
+      await tabs.first().click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Mở thành cửa sổ riêng", exact: true }).click();
+      await page.locator("#toast", { hasText: "Trình duyệt chặn cửa sổ mới" }).waitFor();
+      assert.equal(await tabs.count(), 2);
+      await page.evaluate(() => { globalThis.open = globalThis.realOpen; });
+      win = await pop();
+      // The CMS is in use at another place: nothing of it can be edited in the window either.
+      await page.evaluate(() => globalThis.dispatchEvent(new CustomEvent("tt-cms-session", { detail: "moved" })));
+      await win.getByRole("alert").waitFor();
+      assert.equal(await win.locator(".canvas").isVisible(), false);
+    },
   };
   for (const [name, run] of Object.entries(cropCases)) {
     await ready();

@@ -48,6 +48,14 @@ button.presence:focus-visible { outline-offset: -2px; }
 }
 .toast { position: fixed; right: 16px; bottom: 16px; z-index: 2200; max-width: 420px; margin: 0; padding: 10px 14px; border-radius: var(--radius-pop); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); }
 
+/* The window of one panel (cms-layout R12). */
+.popout { --bar: 36px; display: flex; flex-direction: column; }
+.popout:has(.gate:not([hidden])) > .panel { display: none; }
+.popout > .panel { flex: 1; min-height: 0; }
+.popout-bar { display: flex; flex: none; align-items: center; gap: var(--space-3); height: var(--bar); padding: 0 var(--space-2) 0 var(--space-4); border-bottom: 1px solid var(--line); background: var(--card); }
+.popout-bar > h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
+.popout-bar > [role="alert"] { margin: 0; color: var(--danger); }
+
 .panel { height: 100%; overflow: auto; padding: 12px; }
 .panel h2 { margin: 0 0 8px; font: var(--type-title); }
 .panel h3 { margin: 16px 0 6px; font: var(--type-title); }

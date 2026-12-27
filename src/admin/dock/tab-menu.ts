@@ -1,11 +1,12 @@
 // The right-click menus of a tab or strip icon, and of the chip of a tab group (cms-layout R10): what does not apply to the place is left
-// out, never greyed. Its own window comes with its step.
+// out, never greyed.
 import type { DockviewGroupPanel, IDockviewPanel, ITabGroup } from "dockview";
 import { DOCK_KEYS } from "../app/keymap.ts";
 import type { MenuEntry } from "../ui/Menu.tsx";
 import { reloadFrames } from "../canvas/preview.ts";
+import { toast } from "../app/store.ts";
 import { state } from "../state.js";
-import { addToTabGroup, canvasKey, closeTab, dissolve, edgeGroups, isPinned, leaveTabGroup, maximize, maximized, mayClose, nameTabGroup, pinTab, recordOf, splitTab, tabGroupOf, tabGroupsOf, tabsIn, tabStep, workspaceGroups } from "./controller.ts";
+import { addToTabGroup, canvasKey, closeTab, dissolve, edgeGroups, isPinned, leaveTabGroup, maximize, maximized, mayClose, nameTabGroup, pinTab, popOut, recordOf, splitTab, tabGroupOf, tabGroupsOf, tabsIn, tabStep, workspaceGroups } from "./controller.ts";
 import { panelOf } from "./panels.ts";
 import { canSplit, TAB_COLORS } from "./rules.ts";
 
@@ -55,6 +56,7 @@ export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
     [
       ...(steps.length ? [{ label: "Sắp lại", items: steps }] : []),
       ...(places.length ? [{ label: "Chuyển tới", items: places }] : []),
+      ...(spec.popout ? [{ label: "Mở thành cửa sổ riêng", run: () => { if (!popOut(panel)) toast("Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên cho trang này rồi thử lại."); } }] : []),
     ],
   );
 }

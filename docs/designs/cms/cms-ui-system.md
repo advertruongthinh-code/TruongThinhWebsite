@@ -345,7 +345,7 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; chữ tắt hoặc phím canh phải; các cụm cách nhau bằng vạch chia. Không có kiểu mục làm mờ. Mục nào có ở chỗ bấm nào: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
 | Phóng to group | Nút phóng to đổi icon và tooltip thành "Hiện lại bố cục" khi group đang phóng to, như nút "Show session" của claude.ai (owner 2026-12-15, theo claude.ai). Hành vi ở [bố cục CMS R8](cms-layout.md#r8-phóng-to-group) | có sẵn, đổi icon |
 | Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px, màu theo quy tắc của site public: nền sáng bốn màu thương hiệu, nền tối màu trắng (owner 2026-12-26), dưới là câu hướng dẫn chữ thân `--muted`, rồi danh sách panel mở được: mỗi dòng theo Dòng danh sách của R8, tên bên trái, phím trong khung `kbd` canh phải; danh sách rộng 280px, giữa vùng. Không có dòng mẹo đổi theo nhịp (owner 2026-12-15, theo claude.ai). Nội dung ở [bố cục CMS R13](cms-layout.md#r13-watermark) | tự dựng qua `watermarkComponent` |
-| Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính: CMS chép stylesheet lúc mở và đổi theme theo cửa sổ chính; trên cùng là một dải 36px có tên panel và nút "Đưa về cửa sổ chính" | tự dựng |
+| Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính: trang của nó nạp cùng stylesheet và đổi theme theo cửa sổ chính; trên cùng là một dải 36px có tên panel và nút "Đưa về cửa sổ chính" | tự dựng |
 | Thanh cuộn | Mảnh như claude.ai (`scrollbar-width: thin`), không có rãnh nền, tay nắm màu chữ của theme pha 25% vào trong suốt nên tự đổi theo theme (owner 2026-12-14). Chỉ hiện khi con trỏ nằm trong vùng cuộn hoặc khi cuộn bằng phím (owner 2026-12-26, như claude.ai), chỗ của nó vẫn giữ sẵn. Máy không có chuột và người bật tương phản cao thì luôn hiện. Không tự vẽ thanh cuộn | biến |
 | Tương phản thanh cuộn | Tay nắm tương phản ít nhất 3:1 với nền phía sau ở cả hai theme (WCAG 1.4.11), vì rãnh trong suốt. Màu của dòng trên phải đạt mức này khi đo; không đạt thì tay nắm dùng `--line-strong`. Không cần nhánh `::-webkit-scrollbar` cho trình duyệt có `scrollbar-color` (Chrome, Edge 121+, Firefox, Safari 26.2+) | biến |
 
@@ -433,7 +433,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 
 - Cỡ danh sách tràn tab (R10) lấy từ ảnh chụp, chưa đo trên Claude app; đo cùng nhịp tự cuộn dãy tab khi có PC. Dòng phụ
   của danh sách (loại bài) chưa có: tab chưa mang loại bài.
-- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích, badge, ô nhập và nút chọn một trong vài của R8. R10 còn thiếu tab tạm và cửa sổ rời. Nút của các panel cũ chưa dùng `src/admin/ui/`.
+- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích, badge, ô nhập và nút chọn một trong vài của R8. Nút của các panel cũ chưa dùng `src/admin/ui/`.
 - R9 đặt vạch chia giữa hai vùng là `--line`, dòng "Vạch kéo" của R10 ghi `--line-soft`; code theo R9 và mockup.
 - Icon giải thích cạnh tên mục trong menu (R8, dòng Chữ giải thích) chưa có trong `Menu.tsx`: chưa menu nào ở
   [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải) cần; thêm cùng mục đầu tiên có lời giải thích.

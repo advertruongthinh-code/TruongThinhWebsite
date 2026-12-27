@@ -160,7 +160,7 @@ Theme: `index.html` vẫn áp `tt-cms-theme` trước lần vẽ đầu, giá tr
 thì client gửi giao diện đang dùng lên. Bố cục và nháp cũ trong `localStorage` không chuyển lên server: lần đầu sau PR 3
 bố cục về Mặc định, và owner Lưu hoặc bỏ hết nháp trước khi PR 3 lên production (owner 2026-11-29).
 
-Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải tab, "Mở thành cửa sổ riêng", mở `popout.html` cùng host theo
+Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải tab, "Mở thành cửa sổ riêng", mở `/admin/popout/` cùng host theo
 [bố cục CMS R12](cms-layout.md#r12-cửa-sổ-rời)); đóng cửa sổ hoặc tải lại CMS thì panel về chỗ cũ. Workspace trống hiện watermark logo mờ và "Chọn một trang ở
 panel Nội dung để mở"; tải lại vẫn trống; chỉ lần đầu tài khoản dùng CMS (`firstUse`) mới tự mở Trang chủ.
 
@@ -281,13 +281,12 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, hai tab mở cùng lúc, `claim` lỗi, xóa thêm lần nữa khi trang rời đi, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa, "Đăng xuất khỏi mọi máy") |
 | R4 | `tests/admin/prefs.test.mjs` (đồng hồ giả: 3 giây, chỉ gửi giá trị đã đổi, gửi nốt và `keepalive`, lỗi thì gửi lại, hai lần gửi chồng nhau, mất chỗ thì thôi gửi); `tests/admin/layouts.test.mjs` (hai lần đổi bố cục có tên liền nhau); `tests/admin/dock-model.test.mjs` (khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (bố cục và giao diện về từ server, lưu, ghi đè, áp, xóa bố cục có tên, lưu lỗi không hiện trang chặn, trang mất chỗ không ghi đè) |
 | R5 | `tests/admin/draft-sync.test.mjs` (đồng hồ và server giả: 3 giây, 30 giây, thử lại 10, 30, 60 giây, 413, `keepalive`; `put`, Lưu, Bỏ nháp, mở bài khác chồng nhau, bỏ nháp lúc mất mạng rồi tải lại; hai bản nháp; mất câu trả lời; mất chỗ; đăng xuất; tài khoản khác và khóa cũ; 400 thứ tự ngẫu nhiên không mất chữ; một ca trên Worker thật); `tests/admin/editor.e2e.mjs` (trình duyệt mới cùng tài khoản thấy nháp, hộp hai bản nháp, focus sau "Bỏ nháp") |
-| R4 tới R7 | cần: phím trên Chrome, tách cửa sổ |
+| R4 tới R7 | cần: phím trên Chrome |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 
 ## Gate còn mở
 
-- Phím Chrome và popout chưa kiểm (PR 3).
+- Phím Chrome chưa kiểm (PR 3).
 - Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
-  R4 theo
-  [bố cục R12](cms-layout.md#r12-cửa-sổ-rời) cho cửa sổ rời, `workspace` thêm
+  `workspace` của R4 thêm
   bố cục canvas ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)).

@@ -20,8 +20,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const site = path.join(root, ".site-output");
 export const ADMIN_OUTPUT = path.join(root, ".admin-output");
 const admin = path.join(ADMIN_OUTPUT, "admin");
-// Files of src/admin the browser loads as they are: stylesheets, the preview overlay and the two standalone pages.
-const STATIC_FILES = ["page-editor.css", "overlay.js", "overlay.css", "records.html", "records.js", "status.html", "status.js"];
+// Files of src/admin the browser loads as they are: stylesheets, the preview overlay, the page of a panel's own window and the two standalone pages.
+const STATIC_FILES = ["popout.html", "page-editor.css", "overlay.js", "overlay.css", "records.html", "records.js", "status.html", "status.js"];
 
 // What the bundle may contain: the admin, the shared core, the pure modules of the site listed here (a new one is added on purpose,
 // never pulled in by accident: catalog.mjs, for example, would bring the whole Advertising manifest) and the Dockview and React packages.
