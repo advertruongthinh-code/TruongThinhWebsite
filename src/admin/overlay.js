@@ -41,13 +41,17 @@
   // Selected block: outline it, and scroll it to the middle when the editor asks. Only this page scrolls: scrollIntoView goes on into the
   // editor around the frame, whose clipped boxes it moves too (the dock lost its tab row that way).
   window.TTOverlay = {
+    // Through the site: its smooth scroll moves a wide page by transform. It starts a frame after the page, and says no until then.
+    scrollTo(y) {
+      if (!window.TruongThinhMotion.setLogicalScroll(y)) window.requestAnimationFrame(() => window.TTOverlay.scrollTo(y));
+    },
     select(index, { scroll = false } = {}) {
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
       const node = index === null ? null : document.querySelector(typeof index === "string" ? `[data-slot="${index}"]` : `[data-block-index="${index}"]`);
       mark(node, "tt-selected", true);
       if (!node || !scroll) return;
       const { top, height } = node.getBoundingClientRect();
-      window.scrollBy(0, top + (height - window.innerHeight) / 2);
+      window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
     },
   };
 

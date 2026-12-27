@@ -64,6 +64,10 @@ const inWorkspace = (page) => page.locator(".dock-inner").evaluate((node) => Mat
 const edgeTab = (page, name) => page.locator(`:is(.dock-tabs [role="tab"], .dv-groupview[data-edge="right"]:not([inert]) .dv-tab)[aria-label="${name}"]:visible`).first();
 const tabOf = (page, id) => page.locator(`.dv-tab[data-tab-panel-id="${id}"]`);
 const settled = (page) => page.waitForTimeout(400);
+// The main viewport of the preview canvas: the only one that takes the mouse (cms-viewports R10).
+const MAIN = ".viewport[data-main] iframe";
+const viewport = (page, name) => page.frameLocator(`iframe[title="Xem trước ${name}"]`);
+const viewLabel = (page, name) => page.locator(".viewport__label", { hasText: name });
 // The sash beside an edge, at rest; `drag` leaves the button down.
 async function sash(page, edge, to) {
   const box = await boxOf(page, edge);
@@ -225,9 +229,9 @@ try {
   assert.ok(free.every(Boolean), "uploads gave ids");
   await page.locator('.group[data-group="news"] .row', { hasText: post.name }).click();
   await nameIs(page, post.name);
-  const frame = page.frameLocator(".preview__frame");
+  const frame = page.frameLocator(MAIN);
   await frame.locator("h1").first().waitFor();
-  assert.deepEqual(await page.locator(".preview__bar .segs").first().locator(".seg").allTextContents(), ["384", "768", "1024", "1280", "1440", "1920"]);
+  assert.deepEqual(await page.locator(".viewport__label b").allTextContents(), ["Điện thoại", "Tablet", "Laptop"]);
   const tabs = (name) => page.locator(".props__tabs button", { hasText: name });
   const blocks = () => frame.locator("[data-block-index]").count();
   // The site's own reveal motion finishes within a second; screenshots wait for it.
@@ -236,19 +240,15 @@ try {
     await page.waitForTimeout(1200);
   };
 
-  // R3 Gherkin: a title typed before the switch to 384 is still in the reloaded preview, unsaved, and the iframe is 384px wide.
+  // R2 Gherkin of cms-viewports: a title typed in the panel is on every viewport, unsaved.
   await page.locator('[data-field="title"] input').first().fill("Tiêu đề thử E13");
-  await page.locator(".preview__bar .seg", { hasText: "384" }).click();
-  await page.waitForFunction(() => document.querySelector(".preview__frame")?.offsetWidth === 384);
-  await frame.locator("h1", { hasText: "Tiêu đề thử E13" }).waitFor();
-  await shot(page, "6-moc-384");
+  for (const name of ["Điện thoại", "Tablet", "Laptop"]) await viewport(page, name).locator("h1", { hasText: "Tiêu đề thử E13" }).waitFor();
+  await shot(page, "6-nhieu-khung");
   assert.match(await recordSays(page), /, Chưa lưu 1 thay đổi$/);
   assert.match(await tabOf(page, "record:open").getAttribute("aria-description"), /Chưa lưu 1 thay đổi/);
   assert.ok(await draftHere(page, post.id));
-  await page.locator(".preview__bar .seg", { hasText: "1440" }).click();
   // A click on a block selects it on the preview and opens its text fields.
-  await page.waitForFunction(() => document.querySelector(".preview__frame")?.offsetWidth === 1440);
-  await page.waitForFunction(() => document.querySelector(".preview__frame")?.contentWindow?.TTOverlay); // the overlay is attached
+  await page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN); // the overlay is attached
   await frame.locator("[data-block-index]").first().waitFor();
   await frame.locator("[data-block-index]").first().click();
   await frame.locator(".tt-selected").first().waitFor();
@@ -261,9 +261,11 @@ try {
 
   // Markup in a bare field never reaches the same-origin preview: the old HTML stays and the note says why.
   const previewBefore = await page.evaluate(() => window.TTPreview.html());
+  const placeBefore = await page.locator(".viewport[data-main]").boundingBox();
   await page.locator('[data-field="slugVi"] input').fill('"><img src=x onerror=PWN>');
   await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor();
   assert.equal(await page.evaluate(() => window.TTPreview.html()), previewBefore);
+  assert.deepEqual(await page.locator(".viewport[data-main]").boundingBox(), placeBefore, "the note does not push the canvas");
   await page.click("#undo");
   await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor({ state: "hidden" });
 
@@ -963,7 +965,7 @@ try {
       await page.getByText(/Chưa lưu được: còn thiếu/).waitFor();
       await settled(page);
       await edgeIs("right", "open", 320);
-      assert.equal(await page.locator(".preview__frame").isVisible(), true, "the record is in front again");
+      assert.equal(await page.locator(MAIN).isVisible(), true, "the record is in front again");
       assert.equal(await page.locator(".panel--checks").isVisible(), true);
       await press("Control+z"); // leaves no draft for the next case
       await nameIs(page, name);
@@ -1253,7 +1255,7 @@ try {
     },
     // cms-editor R3
     "a standard page and the menu show their page": async () => {
-      const frame = page.frameLocator(".preview__frame");
+      const frame = page.frameLocator(MAIN);
       await frame.locator('[data-slot="hero.text-1"]').first().waitFor();
       await page.locator('.group[data-group="pages"] .row', { hasText: "Giới thiệu" }).click();
       await frame.locator('link[rel="canonical"][href$="/about/"]').waitFor({ state: "attached" });
@@ -1273,12 +1275,12 @@ try {
     // cms-editor R3
     "a block at the top of the preview does not scroll the dock": async () => {
       await page.locator('.group[data-group="news"] .row').nth(1).click();
-      await page.frameLocator(".preview__frame").locator("[data-block-index]").first().waitFor();
-      await page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
-      const tops = () => page.evaluate(() => [".dock-tabs", ".preview__frame"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
+      await page.frameLocator(MAIN).locator("[data-block-index]").first().waitFor();
+      await page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN);
+      const tops = () => page.evaluate(() => [".dock-tabs", ".viewport[data-main] iframe"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
       const before = await tops();
-      await page.evaluate(() => globalThis.document.querySelector(".preview__frame").contentDocument.querySelector("[data-block-index]").click());
-      await page.frameLocator(".preview__frame").locator(".tt-selected").waitFor();
+      await page.evaluate((main) => globalThis.document.querySelector(main).contentDocument.querySelector("[data-block-index]").click(), MAIN);
+      await page.frameLocator(MAIN).locator(".tt-selected").waitFor();
       assert.deepEqual(await tops(), before);
     },
     // R2
@@ -1441,6 +1443,176 @@ try {
       assert.equal(await tabOf(page, "record:open").count(), 0);
     },
   };
+  // The preview canvas (cms-viewports).
+  const mainName = () => page.locator(".viewport__label[data-main] b").textContent();
+  const pickedSays = () => page.locator(".canvas-bar button").first().getAttribute("aria-label");
+  const boxesNow = () => page.locator(".viewport").evaluateAll((nodes) => nodes.map((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return Object.fromEntries(Object.entries({ x, y, width, height }).map(([key, value]) => [key, Math.round(value * 10) / 10])); }));
+  const zoomNow = async () => parseInt(await page.locator(".canvas__zoom").textContent(), 10);
+  // The site opens a page behind its veil, and takes a wheel once that is gone.
+  const pageReady = () => page.waitForFunction((main) => {
+    const win = globalThis.document.querySelector(main)?.contentWindow;
+    return win?.TTOverlay && !win.document.documentElement.classList.contains("route-enter");
+  }, MAIN);
+  const level = (a, b, text) => assert.ok(Math.abs(a - b) < 1.2, `${text}: ${a} and ${b}`);
+  const dragTo = async (from, to, look) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    if (look) await look();
+    await page.mouse.up();
+  };
+  const canvasCases = {
+    // R10: the main viewport is a page, the others are things on the canvas.
+    "a click takes another viewport, and the wheel scrolls the main page only": async () => {
+      await pageReady();
+      const [phone, , laptop] = await boxesNow();
+      const at = ({ x, y, width, height }) => [x + width / 2, y + height / 2];
+      const scrolled = (name) => viewport(page, name).locator("body").evaluate(() => globalThis.TruongThinhMotion.getLogicalScroll());
+      await page.mouse.move(...at(laptop));
+      await page.mouse.wheel(0, 400);
+      await page.waitForFunction((main) => globalThis.document.querySelector(main).contentWindow.TruongThinhMotion.getLogicalScroll() > 0, MAIN);
+      level((await boxesNow())[2].y, laptop.y, "the canvas stays");
+      const before = page.url();
+      await page.mouse.click(...at(phone));
+      assert.deepEqual([await mainName(), await pickedSays(), page.url()], ["Điện thoại", "Điện thoại", before]);
+      await page.mouse.move(...at(laptop));
+      await page.mouse.wheel(0, 60);
+      await page.waitForFunction((top) => globalThis.document.querySelectorAll(".viewport")[2].getBoundingClientRect().y < top - 50, laptop.y);
+      assert.equal(await scrolled("Điện thoại"), 0);
+      // Ctrl and the wheel zoom, also over the page of the main viewport.
+      const zoom = await zoomNow();
+      const [now] = await boxesNow();
+      await page.keyboard.down("Control");
+      await page.mouse.move(...at(now));
+      await page.mouse.wheel(0, -200);
+      await page.keyboard.up("Control");
+      await page.waitForFunction((was) => parseInt(globalThis.document.querySelector(".canvas__zoom").textContent, 10) > was, zoom);
+      assert.equal(await scrolled("Điện thoại"), 0, "the page did not scroll");
+    },
+    // R3
+    "a dragged viewport snaps to another one, not with Alt": async () => {
+      const [phone, tablet] = await boxesNow();
+      const from = { x: phone.x + 20, y: phone.y - 14 };
+      await dragTo(from, { x: from.x, y: from.y + 60 });
+      level((await boxesNow())[0].y, phone.y + 60, "it goes with the pointer");
+      await dragTo({ x: from.x, y: from.y + 60 }, { x: from.x, y: from.y + 3 }, async () => assert.equal(await page.locator(".canvas__guide").count() > 0, true));
+      level((await boxesNow())[0].y, tablet.y, "the tops are level");
+      assert.equal(await page.locator(".canvas__guide").count(), 0);
+      await page.keyboard.down("Alt");
+      await dragTo(from, { x: from.x, y: from.y + 8 }, async () => assert.equal(await page.locator(".canvas__guide").count(), 0));
+      await page.keyboard.up("Alt");
+      level((await boxesNow())[0].y, tablet.y + 8, "Alt leaves it there");
+      await viewLabel(page, "Laptop").click();
+      await viewLabel(page, "Tablet").click({ modifiers: ["Shift"] });
+      const before = await boxesNow();
+      await dragTo({ x: tablet.x + 20, y: tablet.y - 14 }, { x: tablet.x + 20, y: tablet.y + 126 });
+      const after = await boxesNow();
+      assert.deepEqual(after.map(({ y }, index) => Math.round((y - before[index].y) / 10)), [0, 14, 14], "the whole selection moves");
+    },
+    // R4
+    "a frame drawn to the right takes what is inside, to the left also what it touches": async () => {
+      const [phone, tablet] = await boxesNow();
+      const [low, high] = [{ x: phone.x - 10, y: phone.y - 34 }, { x: tablet.x + tablet.width / 2, y: tablet.y + tablet.height + 20 }];
+      await dragTo(low, high);
+      assert.equal(await pickedSays(), "Điện thoại");
+      await dragTo(high, low, async () => assert.equal(await page.locator(".canvas__drawn").isVisible(), true));
+      assert.equal(await pickedSays(), "2 viewport");
+      await page.mouse.click(high.x, high.y + 40);
+      assert.equal(await pickedSays(), "Chưa chọn viewport");
+      await page.keyboard.press("l");
+      await page.mouse.move(high.x, high.y);
+      await page.mouse.down();
+      for (const [x, y] of [[low.x, high.y], [low.x, low.y], [high.x, low.y], [high.x, high.y - 5]]) await page.mouse.move(x, y, { steps: 8 }); // clockwise
+      await page.mouse.up();
+      assert.equal(await pickedSays(), "Điện thoại");
+    },
+    // R5, R7, cms-keymap R1
+    "the keys of the canvas, its limits and the minimap": async () => {
+      await pageReady();
+      await page.locator(".search").focus();
+      await page.keyboard.type("r");
+      await page.locator(".search").fill("");
+      await viewLabel(page, "Laptop").click();
+      await page.keyboard.press("r");
+      assert.equal(await page.locator(".canvas-bar__size").textContent(), "900 x 1440");
+      await page.keyboard.press("r");
+      await page.keyboard.press("n");
+      assert.deepEqual([await page.locator(".viewport").count(), await mainName()], [4, "Màn hình lớn"]);
+      await page.keyboard.press("n");
+      assert.equal(await page.locator(".viewport").count(), 4);
+      await page.getByRole("button", { name: "Tối đa 4 viewport" }).waitFor();
+      await page.keyboard.press("Delete");
+      assert.equal(await page.locator(".viewport").count(), 3);
+      await page.keyboard.press("Control+a");
+      assert.equal(await pickedSays(), "3 viewport");
+      await page.keyboard.press("Delete");
+      assert.equal(await page.locator(".viewport").count(), 3, "one viewport always stays");
+      await page.keyboard.press("Escape");
+      assert.equal(await pickedSays(), "Chưa chọn viewport");
+      // Keys in a page belong to the page, until Esc gives the focus back.
+      await viewLabel(page, "Điện thoại").click();
+      await viewport(page, "Điện thoại").locator("body").evaluate((body) => { body.tabIndex = -1; body.focus(); });
+      await page.keyboard.press("r");
+      assert.equal(await page.locator(".canvas-bar__size").textContent(), "390 x 844");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("r");
+      assert.equal(await page.locator(".canvas-bar__size").textContent(), "844 x 390");
+      // The minimap: a press brings that place to the middle, and it does not change with the camera.
+      await page.keyboard.press("Shift+Digit0");
+      assert.equal(await zoomNow(), 100);
+      const marks = () => page.locator(".canvas__map > i:not(.canvas__seen)").evaluateAll((nodes) => nodes.map(({ style }) => style.cssText));
+      const before = await marks();
+      const mark = await page.locator(".canvas__map > i").nth(2).boundingBox();
+      await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+      const [[, , laptop], stage] = [await boxesNow(), await page.locator(".canvas").boundingBox()];
+      assert.ok(Math.abs(laptop.x + laptop.width / 2 - stage.x - stage.width / 2) < 20, "the laptop is in the middle");
+      assert.deepEqual(await marks(), before);
+      // Out of sight: no picture, but the same page when it is back.
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".viewport iframe")[0].hidden);
+      await viewport(page, "Điện thoại").locator("body").evaluate((body) => { body.dataset.same = "1"; });
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("Shift+Digit1");
+      await page.waitForFunction(() => !globalThis.document.querySelectorAll(".viewport iframe")[0].hidden);
+      assert.equal(await viewport(page, "Điện thoại").locator("body[data-same]").count(), 1);
+      await page.keyboard.press("m");
+      assert.equal(await page.locator(".canvas__nav").count(), 0);
+    },
+    // R9
+    "a record starts from the last canvas of its type, and keeps its own": async () => {
+      const news = page.locator('.group[data-group="news"] .row');
+      const name = async (index) => nameIs(page, await news.nth(index).locator(".row__name").textContent());
+      const sent = [];
+      page.on("request", (request) => { if (request.url().endsWith("/prefs-set")) sent.push(request.postDataJSON().workspace?.canvas); });
+      await news.nth(0).click();
+      await name(0);
+      await viewLabel(page, "Tablet").click();
+      await page.keyboard.press("Delete");
+      await page.keyboard.press("Shift+V");
+      const first = await boxesNow();
+      await settled(page); // the layout of a type is written a moment after the last change
+      await news.nth(1).click();
+      await name(1);
+      assert.deepEqual(await boxesNow(), first);
+      await viewLabel(page, "Laptop").click();
+      await page.keyboard.press("Delete");
+      assert.equal(await page.locator(".viewport").count(), 1);
+      await news.nth(0).click();
+      await name(0);
+      assert.deepEqual(await boxesNow(), first);
+      await page.locator('.group[data-group="pages"] .row').first().click();
+      await nameIs(page, "Trang chủ");
+      assert.equal(await page.locator(".viewport").count(), 3, "another type has its own");
+      while (!sent.at(-1)?.news) await page.waitForRequest((request) => request.url().endsWith("/prefs-set"));
+      assert.equal(sent.at(-1).news.views.length, 1);
+    },
+  };
+  for (const [name, run] of Object.entries(canvasCases)) {
+    await ready();
+    await run().catch((error) => { throw new Error(name, { cause: error }); });
+    await page.context().close();
+  }
+
   for (const [name, run] of Object.entries(review)) {
     await ready();
     await run().catch((error) => { throw new Error(name, { cause: error }); });
@@ -1714,16 +1886,16 @@ try {
   // (g) The React frame (R1, R8). One News post open; `loads` counts the preview iframe loads, which may not rise.
   page = await open();
   await nameIs(page, "Trang chủ");
-  await page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay); // the homepage is through
+  await page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN); // the homepage is through
   let loads = 0;
   page.on("request", (request) => { if (request.url().includes("/admin/preview.html")) loads += 1; });
-  const preview = page.frameLocator(".preview__frame");
-  const overlay = () => page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
+  const preview = page.frameLocator(MAIN);
+  const overlay = () => page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN);
   const news = page.locator('.group[data-group="news"] .row').nth(2);
   await news.click();
   await preview.locator("[data-block-index]").first().waitFor();
   await overlay();
-  assert.equal(loads, 1, `opening a record loads the preview once, not ${loads} times`);
+  assert.equal(loads, 3, `opening a record loads each of the three viewports once, not ${loads} pages`);
   const title = page.locator('[data-field="title"] input').first();
   loads = 0;
   await title.evaluate((input) => {
@@ -1733,13 +1905,13 @@ try {
     }
   });
   await preview.locator("h1", { hasText: "0123456789" }).waitFor();
-  assert.equal(loads, 1, `ten fast letters load the preview once, not ${loads} times`);
+  assert.equal(loads, 0, `typing writes into the open pages (cms-viewports R2), not ${loads} loads`);
   loads = 0;
-  await page.locator(".preview__bar .seg", { hasText: "English" }).click();
-  await preview.locator("html[lang=en]").waitFor();
-  await page.locator(".preview__bar .seg", { hasText: "Tiếng Việt" }).click();
+  await page.locator(".canvas-bar .seg", { hasText: "English" }).click();
+  for (const name of ["Điện thoại", "Tablet", "Laptop"]) await viewport(page, name).locator("html[lang=en]").waitFor();
+  await page.locator(".canvas-bar .seg", { hasText: "Tiếng Việt" }).click();
   await preview.locator("h1", { hasText: "0123456789" }).waitFor();
-  assert.equal(loads, 2, `VI/EN loads the preview once per switch, not ${loads} times for two`);
+  assert.equal(loads, 6, `VI/EN loads each viewport once per switch, not ${loads} pages for two`);
 
   // No layout change loads the preview or builds a panel again, and typed text stays (cms-layout R5, R11).
   await page.evaluate(() => { globalThis.__panels = [...globalThis.document.querySelectorAll(".panel")]; });
@@ -1774,7 +1946,7 @@ try {
   await news.click();
   await preview.locator("h1", { hasText: "0123456789" }).waitFor();
   await overlay();
-  assert.equal(loads, 1, `showing the record again loads the preview once, not ${loads} times`);
+  assert.equal(loads, 3, `showing the record again loads each viewport once, not ${loads} pages for three`);
 
   // Lưu waits while a save is out, also when the author keeps typing.
   let answer;
@@ -1814,6 +1986,9 @@ try {
     await held;
     return route.fulfill({ status: 503, json: {} });
   });
+  // The page came back where it was, with its title under the header.
+  await page.waitForFunction((main) => !globalThis.document.querySelector(main).contentDocument.documentElement.classList.contains("route-enter"), MAIN);
+  await preview.locator("body").evaluate(() => globalThis.TruongThinhMotion.setLogicalScroll(0));
   for (const place of [title, preview.locator("h1").first()]) {
     held = new Promise((resolve) => { release = resolve; });
     await place.click();
@@ -2130,8 +2305,8 @@ try {
   await props.getByText("Card chưa có media.").waitFor({ state: "detached" });
   await part("frame").getByRole("button", { name: "1:1" }).click();
   assert.equal(await part("frame").locator('[aria-pressed="true"]').textContent(), "1:1");
-  await page.frameLocator(".preview__frame").locator("[data-detail-related-title]").waitFor(); // the grid of the site takes the new card
-  await page.frameLocator(".preview__frame").locator('img[data-detail-image][style*="object-view-box"]').first().waitFor(); // cut to the frame, also in what the scripts draw
+  await page.frameLocator(MAIN).locator("[data-detail-related-title]").waitFor(); // the grid of the site takes the new card
+  await page.frameLocator(MAIN).locator('img[data-detail-image][style*="object-view-box"]').first().waitFor(); // cut to the frame, also in what the scripts draw
   await shot(page, "15-card-moi");
 
   // The cover: the second media, then taken out, so the card has none.
@@ -2166,7 +2341,7 @@ try {
       assert.equal(answer.status(), 200, await answer.text());
     };
     const panel = page.locator(".props__head").locator("..");
-    const site = page.frameLocator(".preview__frame");
+    const site = page.frameLocator(MAIN);
     const group = (index) => panel.locator(`[data-field="groups.${index}"]`);
     // Photos of its own: the cases before put some of the library on their pages (one photo, one page).
     const [pageShot, heroShot] = [await upload("anh-trang-chu"), await upload("anh-hero-moi")];
@@ -2207,7 +2382,7 @@ try {
     await texts.waitFor();
     assert.equal(await texts.evaluate((node) => node === node.ownerDocument.activeElement), true);
     // The click scrolled the page in the frame only: the dock and its tab row stay where they are.
-    assert.deepEqual(await page.evaluate(() => [".dock", ".preview__stage", ".preview__fit"].map((box) => globalThis.document.querySelector(box).scrollTop)), [0, 0, 0]);
+    assert.deepEqual(await page.evaluate(() => [".dock", ".canvas-stage", ".canvas"].map((box) => globalThis.document.querySelector(box).scrollTop)), [0, 0, 0]);
     await texts.fill("Nhà của bạn");
     await site.locator('[data-slot="dich-vu.text-2"]', { hasText: "Nhà của bạn" }).waitFor();
     await panel.getByLabel("Chữ 2 (EN)").fill("");

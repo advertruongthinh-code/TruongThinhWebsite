@@ -513,6 +513,13 @@ function keep(now: ReturnType<typeof snapshot>) {
   changed();
 }
 
+/** What the account keeps of the preview canvas for one record type (cms-viewports R9); the canvas checks it. */
+export const canvasLayout = (type: string): unknown => canvas[type];
+export function setCanvasLayout(type: string, layout: object) {
+  canvas = { ...canvas, [type]: layout };
+  if (!busy) save(writeWorkspace({ ...snapshot(), canvas })); // a load or a drag of a sash saves by itself when it is over
+}
+
 /** Loads a layout, whatever it is; the panels it keeps stay the same elements, so nothing in them starts again. */
 function load(value: unknown) {
   rest();

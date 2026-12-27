@@ -1,20 +1,4 @@
-/* Preview, Thuộc tính tabs of a page, Nháp panel and the conflict dialog (cms-editor R3, R4, R8). Tokens come from ui/tokens.css. */
-.panel--record { display: flex; flex-direction: column; padding: 0; }
-.preview__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
-.preview__bar .segs { flex: none; }
-.preview__bar .seg { padding: 0 8px; }
-.preview__bar .link { color: var(--accent); }
-.preview__size { margin-left: auto; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
-.preview__bar .preview__staging[aria-disabled="true"] { color: var(--muted); pointer-events: none; text-decoration: none; }
-.preview__note { margin: 0; padding: 8px 12px; background: var(--warn-soft); color: var(--warn-text); }
-.preview__note[hidden] { display: none; }
-/* clip, not hidden: a hidden box still scrolls, and focus or a click inside the frame scrolls every box around it. */
-.preview__stage { flex: 1; min-height: 0; overflow: clip; padding: 12px; }
-/* The page keeps the public site's white ground in both schemes (R1). */
-.preview__fit { margin: 0 auto; overflow: clip; border-radius: var(--radius-s); background: Canvas; color-scheme: light; }
-.preview__frame { display: block; border: 0; background: Canvas; transform-origin: 0 0; }
-.preview__frame[hidden] { display: none; }
-
+/* Thuộc tính tabs of a page, Nháp panel and the conflict dialog (cms-editor R4, R8). Tokens come from ui/tokens.css. */
 .props__head { position: sticky; top: -12px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: -12px -12px 4px; padding: 8px 12px; background: var(--card); }
 .props__tabs .seg { padding: 0 10px; }
 .props__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }

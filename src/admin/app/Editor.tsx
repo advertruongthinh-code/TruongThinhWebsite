@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { canvasCommands } from "../canvas/commands.ts";
 import { session } from "../drafts.js";
 import { focusPanel, maximize, maximized, moveTabAt, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
@@ -7,6 +8,7 @@ import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
+import { Record } from "../panels/Record.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
@@ -67,6 +69,7 @@ export function Editor() {
         findTab: () => store.set({ finding: true }),
         moveTab: moveTabAt,
         rowMove,
+        canvas: canvasCommands,
       })),
     ];
     // Colour scheme (R10): the top bar and Cài đặt set light, dark or system; the dock takes its matching theme.
@@ -109,6 +112,7 @@ export function Editor() {
           onGo={() => place.leave(false)} onClose={() => store.set({ losing: 0 })} />
       )}
       {user && <>
+        <Panel id="record"><Record /></Panel>
         <Panel id="content"><Content open={open} /></Panel>
         <Panel id="props"><PageProps /></Panel>
         <Panel id="drafts"><Drafts open={open} /></Panel>

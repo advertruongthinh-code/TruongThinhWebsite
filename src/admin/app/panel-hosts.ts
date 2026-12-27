@@ -1,6 +1,5 @@
 // One host element per panel, made once and never recreated: an old panel mounts into it once, a React panel portals into it
 // (Panel.tsx), the dock only borrows it, so a layout change never rebuilds a panel.
-import { mountPreview } from "../panels/preview.js";
 import { startPageProps } from "../panels/props/page.ts";
 import { panelOf } from "../dock/panels.ts";
 
@@ -23,7 +22,6 @@ export function mountPanels({ setTitle, reveal }: {
   reveal: (id: string) => void;
 }) {
   if (pageProps) return;
-  mountPreview(panelHost("record"));
   pageProps = startPageProps({
     onCount: (count: number) => setTitle("checks", `${panelOf("checks")!.title}${count ? ` (${count})` : ""}`),
     reveal,

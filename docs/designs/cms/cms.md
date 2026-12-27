@@ -221,8 +221,8 @@ adapter của build. Preview chạy với cùng CSS, JS, motion của site trong
 
 Nháp tự lưu ghi `localStorage` trước rồi lên server theo tài khoản ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)); đổi máy vẫn có
 phần đã lên server. "Nháp" ở nơi khác là bản ghi `draft`. Cách soạn (owner 2026-11-15): sửa ngay trên
-preview, bấm chữ để sửa, bấm khung ảnh để kéo, phóng; layout khóa hiện hình thu nhỏ kèm số ảnh còn thiếu; đổi bề rộng
-preview theo sáu mốc 384, 768, 1024, 1280, 1440, 1920.
+preview, bấm chữ để sửa, bấm khung ảnh để kéo, phóng; layout khóa hiện hình thu nhỏ kèm số ảnh còn thiếu; xem
+nhiều cỡ màn hình cùng lúc theo [canvas xem thử](cms-viewports.md) (owner 2026-12-14).
 
 ```gherkin
 Given người soạn sửa tiêu đề một khối section-title

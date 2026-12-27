@@ -1,0 +1,50 @@
+/* Preview canvas (cms-viewports, cms-ui-system R8). `--px` is one px of the screen in canvas units. */
+.panel.panel--record { display: flex; flex-direction: column; padding: 0; overflow: clip; }
+.canvas-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: 44px; padding: 7px var(--space-4); border-bottom: 1px solid var(--line); background: var(--paper); }
+.canvas-bar > hr { width: 1px; height: 20px; margin: 0 var(--space-1); border: 0; background: var(--line); }
+.canvas-bar .seg { padding: 0 var(--space-3); }
+.canvas-bar__size { color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.canvas-bar__record { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.canvas-bar a[aria-disabled] { opacity: 0.5; pointer-events: auto; cursor: default; }
+/* Over the canvas: the viewports stay where they are when it comes and goes. */
+.preview__note { position: absolute; z-index: 1; inset: 0 0 auto; margin: 0; padding: 8px 12px; background: var(--warn-soft); color: var(--warn-text); }
+.preview__note[hidden] { display: none; }
+
+.canvas-stage { position: relative; flex: 1; min-height: 0; }
+/* clip, not hidden: a hidden box still scrolls, and focus or a click inside a frame scrolls every box around it. */
+.canvas { position: relative; height: 100%; overflow: clip; background: var(--stage) radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 20px 20px; touch-action: none; user-select: none; }
+.canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.canvas[data-cursor="lasso"] { cursor: crosshair; }
+.canvas[data-cursor="grab"], .canvas[data-cursor="grab"] .viewport__shield { cursor: grab; }
+.canvas[data-cursor="grabbing"], .canvas[data-cursor="grabbing"] .viewport__shield { cursor: grabbing; }
+.canvas__world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+/* The page keeps the public site's white ground in both schemes (cms-editor R1). */
+.viewport { position: absolute; background: Canvas; color-scheme: light; outline: var(--px) solid var(--line-strong); }
+.viewport[data-picked] { outline: calc(1.5 * var(--px)) solid var(--resize); }
+.viewport[data-main] { outline: calc(2 * var(--px)) solid var(--accent); }
+.viewport__frame { display: block; width: 100%; height: 100%; border: 0; background: Canvas; }
+.viewport__frame[hidden] { display: none; }
+.viewport__shield { position: absolute; inset: 0; cursor: grab; }
+.canvas[data-busy] .viewport__frame { pointer-events: none; }
+.viewport__label { position: absolute; display: flex; align-items: center; gap: var(--space-2); height: 24px; margin-top: -26px; overflow: clip; color: var(--muted); font: var(--type-caption); white-space: nowrap; cursor: grab; container-type: inline-size; }
+.viewport__label > b { flex: 0 1 auto; overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; }
+.viewport__label[data-main] > b { color: var(--accent); }
+.viewport__label > em { color: var(--warn-text); font-style: normal; }
+@container (width < 260px) { .viewport__label > em { display: none; } }
+@container (width < 150px) { .viewport__label > span { display: none; } }
+.canvas__guide { position: absolute; background: var(--resize); pointer-events: none; }
+.canvas__drawn { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.canvas__drawn > polygon { fill: var(--drop); stroke: var(--resize); stroke-width: 1.5; }
+.canvas__drawn[data-crossing] > polygon { fill: color-mix(in srgb, var(--ok-text) 10%, transparent); stroke: var(--ok-text); stroke-dasharray: 6 4; }
+
+.canvas__float { position: absolute; bottom: var(--space-4); cursor: default; }
+.canvas__tools, .canvas__nav > div { border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); }
+.canvas__tools { left: 50%; display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px; transform: translateX(-50%); }
+.canvas__nav { right: var(--space-4); display: grid; gap: 6px; width: 168px; }
+.canvas__nav > [role="toolbar"] { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 2px; }
+.canvas__zoom { width: 44px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; font: var(--type-control); font-variant-numeric: tabular-nums; }
+.canvas__zoom:hover { background: var(--hover); }
+.canvas__map { position: relative; height: 108px; overflow: hidden; cursor: pointer; touch-action: none; }
+.canvas__map > i { position: absolute; background: var(--muted); pointer-events: none; }
+.canvas__map > i[data-main] { background: var(--accent); }
+.canvas__map > .canvas__seen { border: 1px solid var(--ink); background: none; }

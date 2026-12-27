@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chordOf, handleKey, keymap } from "../../src/admin/app/keymap.ts";
+import { CANVAS_KEYS, chordOf, handleKey, keymap } from "../../src/admin/app/keymap.ts";
 
 // The one shortcut table of the editor (cms-keymap R1, cms-editor R1): first enabled entry wins, IME input runs nothing.
 const press = (key, more = {}) => {
@@ -15,6 +15,7 @@ function setup(open = {}) {
     save: () => ran.push("save"), undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
     maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), openSettings: () => ran.push("settings"),
     findTab: () => ran.push("tabs"), moveTab: (target, step) => ran.push(`tab ${step}`),
+    canvas: { ...Object.fromEntries(Object.keys(CANVAS_KEYS).map((name) => [name, () => ran.push(name)])), picked: () => Boolean(open.picked) },
     rowMove: (target) => (target === "row" ? (step) => ran.push(`move ${step}`) : undefined),
   });
   return { ran, table, open };
@@ -118,4 +119,17 @@ test("no key runs during IME composition", () => {
     handleKey(table, press("z", { ctrlKey: true, ...ime }));
   }
   assert.deepEqual(ran, []);
+});
+
+test("the keys of the canvas run only while the canvas itself has the focus; Shift with a digit goes by the place of the key", () => {
+  const { ran, table, open } = setup({ picked: true, maximized: true });
+  const target = { matches: (selector) => selector === ".canvas" };
+  for (const more of [{ target: null }, { target: { matches: () => false } }]) handleKey(table, press("r", more));
+  assert.deepEqual(ran, []);
+  for (const event of [press("r"), press("+", { shiftKey: true }), press("="), press("-"), press("!", { shiftKey: true, code: "Digit1" }), press("@", { shiftKey: true, code: "Digit2" }), press("ư", { code: "BracketLeft" }),
+    press("H", { shiftKey: true }), press("h"), press("a", { ctrlKey: true }), press("Escape")]) handleKey(table, { ...event, target, preventDefault() {} });
+  assert.deepEqual(ran, ["rotate", "zoomIn", "zoomIn", "zoomOut", "fit", "fitPicked", "previous", "rows", "hand", "all", "none"]);
+  open.picked = false;
+  handleKey(table, { ...press("Escape"), target, preventDefault() {} });
+  assert.equal(ran.at(-1), "close maximized", "nothing picked: Esc goes on to the maximized group");
 });

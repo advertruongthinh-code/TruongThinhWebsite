@@ -1,0 +1,128 @@
+// The canvas of one record, as data (cms-viewports R1, R3, R4, R6, R7, R9): its viewports, the selection, the camera. Every command returns
+// the next canvas and changes nothing in the one it got.
+import { MAX_VIEWPORTS, PROFILES, SIDE, type Profile } from "../../cms/viewport-profiles.ts";
+import type { Size } from "../dock/rules.ts";
+import { arrange, fit, VIEW_GAP, ZOOM_MAX, ZOOM_MIN, type Point, type Rect } from "./geometry.ts";
+
+/** `width` and `height` are the ones shown, so already swapped when `rotated`. `profile` is the id of one that may be gone. */
+export type Viewport = Rect & { id: string; profile: string; rotated: boolean };
+export type Tool = "frame" | "lasso" | "hand";
+/** screen = canvas * zoom + pan */
+export interface Camera { zoom: number; pan: Point }
+export interface Canvas {
+  views: Viewport[];
+  picked: string[];
+  /** Every viewport, the one picked last at the end: that one is the main viewport. */
+  used: string[];
+  /** null: all viewports in sight, whatever the size of the panel. */
+  camera: Camera | null;
+  tool: Tool;
+  /** Navigation cluster and minimap on screen (R5). */
+  nav: boolean;
+  // For the whole record, never saved (R7).
+  locale: "vi" | "en";
+  editing: boolean;
+}
+
+export const profileOf = (view: Viewport): Profile | undefined => PROFILES.find(({ id }) => id === view.profile);
+export const nameOf = (view: Viewport): string => profileOf(view)?.name ?? "Tùy chỉnh";
+export const mainOf = ({ used }: Canvas): string => used[used.length - 1];
+
+const right = (views: readonly Rect[]): number => (views.length ? Math.max(...views.map((view) => view.x + view.width)) + VIEW_GAP : 0);
+const top = (views: readonly Rect[]): number => (views.length ? Math.min(...views.map((view) => view.y)) : 0);
+function freshId(views: readonly Viewport[]): string {
+  let number = 1;
+  while (views.some(({ id }) => id === `v${number}`)) number += 1;
+  return `v${number}`;
+}
+const place = (views: Viewport[], { id: profile, width, height }: Profile): Viewport[] =>
+  [...views, { id: freshId(views), profile, width, height, rotated: false, x: right(views), y: top(views) }];
+const starting = (views: Viewport[]): Canvas =>
+  ({ views, picked: [], used: views.map(({ id }) => id), camera: null, tool: "frame", nav: true, locale: "vi", editing: true });
+
+/** The profiles marked open, side by side. */
+export const firstCanvas = (): Canvas => starting(PROFILES.filter(({ open }) => open).reduce(place, []));
+
+/** Selects exactly `ids`, or with `toggle` adds and removes each of them. The last one becomes the main viewport. */
+export function pick(canvas: Canvas, ids: readonly string[], toggle = false): Canvas {
+  const added = toggle ? ids.filter((id) => !canvas.picked.includes(id)) : [...ids];
+  const picked = toggle ? [...canvas.picked.filter((id) => !ids.includes(id)), ...added] : added;
+  // The main viewport is the last one of the selection, also after one left it (R4).
+  const order = picked.length ? picked : added;
+  return { ...canvas, picked, used: [...canvas.used.filter((id) => !order.includes(id)), ...order] };
+}
+/** Adds `ids` to the selection of before. */
+export const pickMore = (canvas: Canvas, ids: readonly string[]): Canvas => pick(canvas, [...canvas.picked.filter((id) => !ids.includes(id)), ...ids]);
+export function pickNext(canvas: Canvas, step: 1 | -1): Canvas {
+  const now = canvas.views.findIndex(({ id }) => id === mainOf(canvas));
+  return pick(canvas, [canvas.views[(now + step + canvas.views.length) % canvas.views.length].id]);
+}
+
+/** A viewport of the first profile that is not on the canvas yet, to the right of all others; the canvas unchanged when it is full. */
+export function add(canvas: Canvas): Canvas {
+  if (canvas.views.length >= MAX_VIEWPORTS) return canvas;
+  const views = place(canvas.views, PROFILES.find(({ id }) => !canvas.views.some((view) => view.profile === id)) ?? PROFILES[0]);
+  return pick({ ...canvas, views, camera: null }, [views[views.length - 1].id]);
+}
+/** Whether the selection can go: a canvas keeps one viewport (R7). */
+export const mayRemove = ({ views, picked }: Canvas): boolean => picked.length > 0 && picked.length < views.length;
+export function remove(canvas: Canvas): Canvas {
+  if (!mayRemove(canvas)) return canvas;
+  const stays = (id: string) => !canvas.picked.includes(id);
+  return { ...canvas, views: canvas.views.filter(({ id }) => stays(id)), used: canvas.used.filter(stays), picked: [] };
+}
+
+const forPicked = (canvas: Canvas, change: (view: Viewport) => Viewport): Canvas =>
+  ({ ...canvas, views: canvas.views.map((view) => (canvas.picked.includes(view.id) ? change(view) : view)) });
+export const rotate = (canvas: Canvas): Canvas => forPicked(canvas, (view) => ({ ...view, width: view.height, height: view.width, rotated: !view.rotated }));
+export const setProfile = (canvas: Canvas, { id: profile, width, height }: Profile): Canvas =>
+  forPicked(canvas, (view) => ({ ...view, profile, ...(view.rotated ? { width: height, height: width } : { width, height }) }));
+export function arranged(canvas: Canvas, kind: "rows" | "columns"): Canvas {
+  const places = arrange(canvas.views.map((view) => ({ ...view, group: profileOf(view)?.group })), kind);
+  return { ...canvas, camera: null, views: canvas.views.map((view, index) => ({ ...view, x: places[index].x, y: places[index].y })) };
+}
+
+// ---------- Camera (R3, R5) ----------
+
+export const cameraOf = ({ camera, views }: Canvas, box: Size): Camera => camera ?? fit(views, box);
+/** Zooms around `at`, a point of the screen. */
+export function zoomed(canvas: Canvas, box: Size, zoom: number, at: Point): Canvas {
+  const now = cameraOf(canvas, box);
+  const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
+  const move = (from: number, point: number) => point - ((point - from) * next) / now.zoom;
+  return { ...canvas, camera: { zoom: next, pan: { x: move(now.pan.x, at.x), y: move(now.pan.y, at.y) } } };
+}
+export function panned(canvas: Canvas, box: Size, dx: number, dy: number): Canvas {
+  const { zoom, pan } = cameraOf(canvas, box);
+  return { ...canvas, camera: { zoom, pan: { x: pan.x + dx, y: pan.y + dy } } };
+}
+export const pickedViews = ({ views, picked }: Canvas): Viewport[] => views.filter(({ id }) => picked.includes(id));
+export const fitPicked = (canvas: Canvas, box: Size): Canvas => (canvas.picked.length ? { ...canvas, camera: fit(pickedViews(canvas), box) } : canvas);
+
+// ---------- Saved (R9) ----------
+
+const round = (value: number): number => Math.round(value * 1000) / 1000;
+/** What the account keeps for a record type: no selection, no language. */
+export const toSaved = ({ views, camera, tool, nav }: Canvas) => ({
+  views: views.map((view) => ({ ...view, x: Math.round(view.x), y: Math.round(view.y) })),
+  camera: camera && { zoom: round(camera.zoom), pan: { x: Math.round(camera.pan.x), y: Math.round(camera.pan.y) } },
+  tool, nav,
+});
+
+const isNumber = (value: unknown): value is number => Number.isFinite(value);
+const isPoint = (value: any): value is Point => isNumber(value?.x) && isNumber(value?.y);
+const isSide = (value: unknown): boolean => isNumber(value) && value >= SIDE.min && value <= SIDE.max;
+const isView = (value: any): boolean => typeof value?.id === "string" && typeof value.profile === "string" && isPoint(value) && isSide((value as Viewport).width) && isSide((value as Viewport).height);
+/** The canvas of a saved value, whatever it is; without one viewport that can be read it is the first canvas. */
+export function fromSaved(saved: unknown): Canvas {
+  const { views, camera, tool, nav } = (saved ?? {}) as Record<string, any>;
+  const kept: Viewport[] = (Array.isArray(views) ? views : []).filter((view, index, all) => isView(view) && all.findIndex((other) => other?.id === view.id) === index).slice(0, MAX_VIEWPORTS)
+    .map(({ id, profile, width, height, rotated, x, y }) => ({ id, profile, width, height, rotated: rotated === true, x, y }));
+  if (!kept.length) return firstCanvas();
+  return {
+    ...starting(kept),
+    camera: isPoint(camera?.pan) && isNumber(camera.zoom) && camera.zoom >= ZOOM_MIN && camera.zoom <= ZOOM_MAX ? { zoom: camera.zoom, pan: { x: camera.pan.x, y: camera.pan.y } } : null,
+    tool: tool === "lasso" || tool === "hand" ? tool : "frame",
+    nav: nav !== false,
+  };
+}

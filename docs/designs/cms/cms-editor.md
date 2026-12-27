@@ -101,14 +101,14 @@ Khung xem trước là một `iframe` cùng origin, chạy cùng CSS, JS và mot
 
 Dữ liệu của các bản ghi khác trên trang lấy từ lệnh `context`. Trang nằm cùng origin với CMS, nên một bản ghi có thẻ HTML ở trường không cho phép, hoặc kích thước không phải số, thì xem trước dừng, dù bản ghi đó không phải bản đang mở.
 
-Điều khiển nằm trên toolbar của panel ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)). Thanh cỡ có đúng sáu mốc 384, 768, 1024, 1280, 1440, 1920 (owner 2026-11-15); ô bề rộng tự do và các preset cũ bỏ. Khung lớn hơn panel thì mặc định thu nhỏ vừa khung bằng `transform: scale`; zoom 25 tới 200% và "Vừa khung" theo dock R6. Mỗi nhóm của workspace giữ mốc cỡ, ngôn ngữ, zoom riêng. Đổi mốc tải lại iframe (runtime của site chỉ dựng đúng lúc tải trang) rồi cuộn lại chỗ đang chọn. Mọi thay đổi dựng lại HTML trong iframe sau 250 ms kể từ thay đổi cuối và giữ vị trí cuộn (sửa chữ tại chỗ không dựng lại: E14). Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản nháp chưa đủ EN vẫn xem được bản English, chỗ trống hiện trống và panel Còn thiếu ghi chip. "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
+Một bản ghi hiện cùng lúc ở nhiều cỡ màn hình trên một canvas; cỡ, zoom, thanh nút và nhịp cập nhật theo [canvas xem thử](cms-viewports.md) (owner 2026-12-14, duyệt 2026-12-27, thay thanh sáu mốc 384 tới 1920). Sửa chữ tại chỗ không dựng lại khung đang sửa (E14). Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản nháp chưa đủ EN vẫn xem được bản English, chỗ trống hiện trống và panel Còn thiếu ghi chip. "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
 
 Media chưa có biến thể hiện bằng bản gốc qua lệnh `media-file`, với vùng crop áp bằng CSS, và góc khung ghi "bản xem trước". Lưới dưới trang card xếp như ở site thật: trang card trên site cũng không có thứ tự dựng sẵn cho điện thoại; thứ tự đó chỉ có ở trang danh sách.
 
 ```gherkin
-Given đang sửa một bài News ở mốc 1440
-When chọn mốc 384
-Then iframe rộng 384px và tải lại, chữ vừa sửa chưa lưu vẫn còn, khối đang chọn được cuộn vào giữa
+Given đang sửa một bài News, canvas có viewport Điện thoại và Laptop
+When đổi xem trước sang English rồi về Tiếng Việt
+Then cả hai viewport tải lại, chữ vừa sửa chưa lưu vẫn còn, khối đang chọn được cuộn vào giữa
 And HTML của preview bằng HTML build sinh ra từ cùng dữ liệu
 ```
 
@@ -275,7 +275,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | R | Test hoặc command |
 | --- | --- |
 | R8 | `tests/admin/editor.e2e.mjs`: lưu 400 giữ nháp và chỉ gửi `mediaId`, `crop`; 409 version với hộp thoại và "Giữ bản của tôi"; mất mạng giữ nháp; panel Nháp và tải lại; bộ nhớ trình duyệt đầy, nháp sửa ở tab thứ hai, bài mở đầu trả lời muộn không thay bài vừa bấm, nút Lưu tắt trong lúc lưu; `tests/cms/draft-session.test.mjs` (bảng R8, hoàn tác gộp, nháp cũ, câu trả lời lưu về khi đã mở bản ghi khác) |
-| R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, bốn trang chuẩn, trang card đại diện cho mỗi số ảnh, hai ngôn ngữ; dòng catalog của mọi card; sửa chưa lưu ở từng loại dữ liệu chung hiện trên trang); `tests/cms/preview-safety.test.mjs`; e2e: sáu mốc, chữ chưa lưu còn sau khi đổi mốc, trang chủ, menu và card hiện trong khung |
+| R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, bốn trang chuẩn, trang card đại diện cho mỗi số ảnh, hai ngôn ngữ; dòng catalog của mọi card; sửa chưa lưu ở từng loại dữ liệu chung hiện trên trang); `tests/cms/preview-safety.test.mjs`; e2e: chữ chưa lưu hiện ở mọi viewport và còn sau khi đổi ngôn ngữ, trang chủ, menu và card hiện trong khung |
 | R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI; lưu xong khi đang gõ thì ô giữ con trỏ); `tests/admin/page-props.test.mjs` (gõ giữ nguyên ô, giá trị đổi từ ngoài, lỗi ở ô EN, khoảng số ảnh của layout, khối đang chọn, công tắc trích dẫn); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
 | R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); cần thêm: e2e dán chữ thuần |
 | R6, R7 | `tests/site/slots.test.mjs` (`fillSlots`, `data-slot` duy nhất, chữ mẫu); `tests/site/contact-menu.test.mjs` (menu, CTA); `tests/cms/site-model.test.mjs` (tên tùy chọn, số điện thoại, lời báo thiếu của Menu, Liên hệ, slot và dải công trình; slot rỗng hợp lệ); `tests/admin/editor.e2e.mjs` (6 mục lớn không có nút gỡ, thêm mục con, đổi thứ tự, sửa số và link, lưu; bấm slot trên preview tới đúng ô mà khung quanh preview đứng yên, đổi và gỡ ảnh, ghi chú chữ mẫu; dải công trình gỡ tới 3, thêm; thêm ảnh hero, lia, lưu, gỡ ảnh cuối bị từ chối; sửa tên và gỡ logo) |
@@ -289,6 +289,4 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 - Số mục của các cụm trên trang chuẩn (ảnh gallery, mốc thời gian, cam kết) cố định ở bản đầu; thêm, bớt mục cần đổi `page-copy` thành danh sách và là việc sau bản đầu.
 - Motion trong bản xem trước giữ nguyên (owner 2026-10-31): preview chạy cùng JS và motion của site; sửa chữ tại chỗ gộp dòng đã tách rồi tách lại.
 - Editor trên điện thoại: ngoài phạm vi.
-- Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
-  sáu mốc bề rộng, nhịp dựng 250 ms và toolbar của R3 thay bằng [canvas xem thử R2, R7](cms-viewports.md#r2-mọi-viewport-cập-nhật-theo-nội-dung);
-  nút định dạng chữ của R5 giữ tới đợt sửa chữ tại chỗ.
+- Nút định dạng chữ của R5: chỗ đặt quyết ở đợt sửa chữ tại chỗ ([canvas xem thử](cms-viewports.md#gate-còn-mở)).
