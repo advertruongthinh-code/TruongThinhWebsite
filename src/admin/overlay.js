@@ -49,7 +49,7 @@
     mark(target?.node, "tt-drop", true);
   };
   const hasFiles = ({ dataTransfer }) => dataTransfer?.types.includes("Files"); // a file dropped here would open in place of the page
-  document.addEventListener("dragover", (event) => {
+  const over = (event) => {
     // The words of a card lie on its photo: the first place under the pointer that takes a photo counts.
     const under = parent.editMode() ? [blockOf(event), ...document.elementsFromPoint(event.clientX, event.clientY).filter((node) => node.matches("[data-slot]"))] : [];
     aim(under.map((block) => {
@@ -59,7 +59,9 @@
       return place && library.takes(...place) ? { node, place } : null;
     }).find(Boolean) ?? null);
     if (target || hasFiles(event)) event.preventDefault();
-  });
+  };
+  document.addEventListener("dragenter", over); // Chrome loses a drop that comes between entering a node and the next dragover
+  document.addEventListener("dragover", over);
   document.addEventListener("dragleave", ({ relatedTarget }) => { if (!relatedTarget) aim(null); });
   document.addEventListener("drop", (event) => {
     if (target || hasFiles(event)) event.preventDefault();

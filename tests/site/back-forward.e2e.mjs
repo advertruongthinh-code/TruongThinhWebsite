@@ -1,5 +1,5 @@
 // Back and Forward through soft routes (site-shell R8, card #1875). Owner 2026-12-27: several quick presses go straight to the last page,
-// a page comes back at the exact old position, and the page always matches the URL.
+// a page comes back at the exact old position, and the page always matches the URL. A phone turned mid-page keeps its place too (card #1910).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { BASE_URL, MOTION, VIEWPORTS, launchBrowser, openPage, quietFor } from "./harness.mjs";
@@ -198,3 +198,48 @@ for (const device of ["phone", "desktop"]) {
     await follow(page, "/news/");
   });
 }
+
+// The same page reflows when the phone turns: the block read at mid-screen stays on screen, and turning back returns to the old position.
+const UPRIGHT = { width: 411, height: 782 };
+const TABLET = { width: 800, height: 1280 };
+// A tablet's own user agent: Locomotive leaves the scroll to the browser there, also from 981px.
+const TABLET_AGENT = "Mozilla/5.0 (Linux; Android 14; SM-X200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+for (const [path, target, nth, size] of [
+  ["/", ".detail-place__link", 0, UPRIGHT],
+  ["/residential/", ".service-portal", 1, UPRIGHT],
+  ["/news/", ".blk-news-card", 3, UPRIGHT],
+  ["/projects/", "[data-masonry-card]", 8, UPRIGHT],
+  ["/advertising-products/", "[data-masonry-card]", 12, UPRIGHT],
+  ["/", ".detail-place__link", 0, TABLET],
+]) test(`${path} ${size.width}px turned sideways and back keeps the block on screen`, async () => {
+  const { context, page, health } = await openPage(browser, { ...size, isMobile: true, hasTouch: true }, { ...MOTION, ...(size === TABLET && { userAgent: TABLET_AGENT }) });
+  try {
+    await open(page, path);
+    const top = await page.locator(target).nth(nth).evaluate((node) => node.getBoundingClientRect().top);
+    await scrollTo(page, Math.round(await position(page) + top - size.height * 0.4));
+    await quietFor(page, 400);
+    // What is read at mid-screen: one block, or the few cards side by side there. A grid builds and drops cards, so those are held by id.
+    const read = await page.evaluate((want) => [...document.querySelectorAll(want)].flatMap((node, index) => {
+      const box = node.getBoundingClientRect(), id = node.getAttribute("data-masonry-card");
+      return box.top < innerHeight * 0.6 && box.bottom > innerHeight * 0.4 ? [{ index, id }] : [];
+    }), target);
+    const onScreen = () => page.waitForFunction(([want, blocks]) => blocks.some(({ index, id }) => {
+      const box = (id ? document.querySelector(`[data-masonry-card="${id}"]`) : document.querySelectorAll(want)[index])?.getBoundingClientRect();
+      return box && box.height > 0 && box.top < document.documentElement.clientHeight && box.bottom > 0;
+    }), /** @type {const} */ ([target, read]), { timeout: 5_000 });
+    const before = await position(page);
+    await page.setViewportSize({ width: size.height, height: size.width });
+    // Grids are packed and slid, lines split again: the place holds after all of it.
+    await quietFor(page, 1200);
+    await onScreen();
+    await page.setViewportSize(size);
+    await quietFor(page, 1200);
+    await onScreen();
+    const after = await position(page);
+    assert.ok(Math.abs(after - before) <= 4, `turned back at ${after}px, was ${before}px`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), size.width, "the page scrolls sideways");
+    assert.deepEqual(health.errors, []);
+  } finally {
+    await context.close();
+  }
+});
