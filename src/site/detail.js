@@ -284,9 +284,11 @@
   // in one go) and, on a browser's first visit, compiling the dot screens' shaders freeze the screen for up to 200ms.
   // On a phone the line of year marks and the page under a finger are dragged the same way; mountAboutJourney says when.
   let railHeld = () => false;
+  // Any finger on the page, still or not: a layer finished as its swipe begins costs the swipe a frame (100 to 190ms on a Galaxy A05s).
+  let fingerDown = () => false;
   const thumbHeld = () => railHeld() || document.documentElement.classList.contains("has-scroll-dragging");
   const letGo = async () => {
-    while (thumbHeld()) await new Promise((done) => { window.setTimeout(done, 100); });
+    while (thumbHeld() || fingerDown()) await new Promise((done) => { window.setTimeout(done, 100); });
   };
 
   // One tram for all nine drawings (owner 2026-12-14: printed on one sheet, a printer screens every picture the same): the
@@ -1576,6 +1578,7 @@
     const onRail = (target) => pinned && !desktop.matches && index.contains(target);
     // A finger on the page counts only between the first and the last milestone: the one it brings in shows whole.
     railHeld = () => ((dragged && grab >= 0) || (swiping && within)) && !signal.aborted;
+    fingerDown = () => touching && !signal.aborted;
     index.addEventListener("pointerdown", (event) => {
       if (grab >= 0 && index.hasPointerCapture(grab)) return;
       dragged = false;

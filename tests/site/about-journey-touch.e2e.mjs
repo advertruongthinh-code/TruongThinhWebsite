@@ -273,6 +273,30 @@ test("384x730: the drawings' lines are read before the first swipe, none during 
   assert(await page.evaluate(() => /** @type {any} */ (window).lastRead) < from, "no line is read during the swipe");
 }));
 
+// Card #1874, Galaxy A05s: a layer finished as a swipe began cost it a frame of 100 to 190ms.
+test("384x730: no layer is drawn from the moment a finger lands", () => onTimeline(384, 730, async ({ page, touch, middle, letGo }) => {
+  await page.evaluate(() => {
+    const view = /** @type {any} */ (window);
+    view.bands = 0;
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      view.bands += 1;
+      return read.apply(this, /** @type {any} */ (args));
+    };
+    document.querySelector(".about-journey").scrollIntoView({ behavior: "instant" });
+  });
+  const bands = () => page.evaluate(() => /** @type {any} */ (window).bands);
+  await page.waitForFunction(() => document.querySelector(".about-journey__plate"));
+  await touch("touchStart", await middle(ART));
+  // The bands of the idle moment under way.
+  await quietFor(page, 300);
+  const before = await bands();
+  await quietFor(page, 800);
+  assert.equal(await bands(), before, "none while the finger rests");
+  await letGo();
+  await page.waitForFunction((n) => /** @type {any} */ (window).bands > n, before);
+}));
+
 // Card #1874, Galaxy A05s: the milestone that came in while the page settled on it showed the vector drawing, 97ms to paint.
 test("384x730: a milestone that comes in as the page settles draws its lines, not the vector", () => onTimeline(384, 730, async ({ page, shows, restsOn, drag, hold, letGo, start }) => {
   await page.evaluate(() => {
