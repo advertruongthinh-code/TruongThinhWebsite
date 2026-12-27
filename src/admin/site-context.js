@@ -11,15 +11,17 @@ const once = (key, load) => {
   if (!cache.has(key)) cache.set(key, load().catch((error) => { cache.delete(key); throw error; }));
   return cache.get(key);
 };
+// `cause`: the error of the command, or the status of the file ("offline" without an answer).
+export class LoadError extends Error {}
 const text = async (url) => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url} ${response.status}`);
+  const response = await fetch(url).catch(() => ({ ok: false, status: "offline" }));
+  if (!response.ok) throw new LoadError(`${url} ${response.status}`, { cause: response.status });
   return response;
 };
 
 export const loadContext = () => once("context", async () => {
   const result = await call("context");
-  if (result.error) throw new Error(`context ${result.error}`);
+  if (result.error) throw new LoadError(`context ${result.error}`, { cause: result.error });
   return result.data;
 });
 export const refreshContext = () => cache.delete("context");

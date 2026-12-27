@@ -4,7 +4,6 @@ export const state = Object.assign(new EventTarget(), {
   user: /** @type {import("./app/store.ts").User | null} */ (null),
   open: /** @type {{ type: string, id: string } | null} */ (null),
   block: /** @type {number | string | null} */ (null),
-  previewError: "",
 });
 
 // record: { type, id, name, status, version, data } as `get` returns it.

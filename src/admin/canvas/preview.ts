@@ -12,12 +12,14 @@ import { h } from "../dom.js";
 import { session } from "../drafts.js";
 import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
 import { selectBlock, state } from "../state.js";
+import { failureOf } from "./failure.ts";
 import type { Rect } from "./geometry.ts";
 import { changesOf, patch } from "./patch.ts";
 import { closePhoto, dropPicked, openPhoto, type Picked } from "./photo.ts";
 import { canvasOf } from "./store.ts";
 
 const DELAY = 300; // R2: a build this long after the last change
+const RETRY = 5000; // and this long after what it needs did not load
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; catalog?: (built: Catalog) => Catalog }
 interface Frame { id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; centre: boolean; page: Page | null; onWindow: (win: Window) => void }
@@ -82,14 +84,14 @@ async function build() {
       : renderPreview(type, await loadFrame(KINDS[kindOf(type)].frame(now)), now as PageData, previewContext(context, context.shared.contact[0], type, now as PageData, { editor: true }), options);
     if (mine !== turn) return;
     if (html === null) return say("Card chưa có ảnh nên chưa xem trước được.", true);
-    state.previewError = "";
     page = { at, locale, html, path: pathOf(type, now, locale), doc: new DOMParser().parseFromString(html, "text/html"), catalog: card?.catalog };
     say("", false);
     frames.forEach(sync);
   } catch (error) {
     if (mine !== turn) return;
-    state.previewError = String((error as Error)?.message ?? error);
-    say("Chưa dựng được xem trước. Sửa các mục ở panel Kiểm tra hiển thị rồi thử lại.", other(at));
+    const { note, again } = failureOf(error);
+    say(note, other(at));
+    if (again && !composing) timer = setTimeout(build, RETRY);
   }
 }
 export function rebuild(delay = 0) {
@@ -194,5 +196,8 @@ export function startPreview() {
     rebuild(DELAY);
   }, { signal });
   rebuild();
-  return () => gone.abort();
+  return () => {
+    gone.abort();
+    clearTimeout(timer);
+  };
 }
