@@ -6,7 +6,9 @@ import { call, MESSAGES } from "../api.js";
 import { drafts, session as draftSession } from "../drafts.js";
 import { refreshContext } from "../site-context.js";
 import { nameOf } from "../panels/content-records.ts";
-import { selectBlock, setOpen, state } from "../state.js";
+import { closeRecord, recordInHand, recordsShown, setInHand, showRecord } from "../dock/controller.ts";
+import { blockOf, blocks, selectBlock, setOpen, state } from "../state.js";
+import { keepRecords, loadRecord, sessionOf, takeRecord } from "./open-records.ts";
 import { pageProps } from "./panel-hosts.ts";
 import { recordName, store, syncRecord, toast, type Session } from "./store.ts";
 
@@ -14,29 +16,78 @@ const session: Session = draftSession;
 const sync = () => syncRecord(store, session, state);
 const announce = () => setOpen({ ...session.state.record, data: session.state.data, name: recordName(session) });
 
+/** For a record that came too late. Another call for that record shares the request, and shows it first. */
+const tidy = () => void setTimeout(keepRecords, 0, recordsShown);
+
+/** The work goes over to an open record: the top bar, the keys and the right edge are about it, with what was selected in it. */
+export function turnToRecord(at: string) {
+  if (!sessionOf(at)) return; // its tab is still getting it, and calls this again
+  takeRecord(at);
+  announce();
+  selectBlock(blockOf(at));
+}
+/** Gets the record of a tab that has none yet, as after a start. A record that is gone closes its tab. */
+export async function fillTab(at: string) {
+  if (!recordsShown().includes(at)) return; // the tab has gone on to another record
+  const [type, ...id] = at.split(":");
+  const result = await loadRecord(type, id.join(":"));
+  if (result.status === 404 || result.status === 400) return closeRecord(at);
+  if (result.error) return toast("Chưa mở được mục này. Thử lại sau.");
+  if (recordInHand() === at) turnToRecord(at);
+  else tidy();
+}
+
 let opened = 0;
-// Opens a record in the editor (get + its draft); a missing record falls back to Trang chủ. False: nothing opened, and a message says so,
-// or the user has opened another record since.
+// Opens a record (get + its draft) in the tab it has or in the temporary one; a missing record falls back to Trang chủ. False: nothing
+// opened, and a message says so, or the user has opened another record since.
 export async function openRecord(type: string, id: string): Promise<boolean> {
   const turn = opened += 1;
-  const result = await session.open(type as RecordType, id); // the server refuses a type it does not know
-  if (turn !== opened) return false;
-  if (result.error) {
-    if (result.status === 404 && !(type === "page-copy" && id === "home")) return openRecord("page-copy", "home");
-    toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
-    return false;
+  const at = recordKey(type, id);
+  if (!sessionOf(at)) {
+    const result = await loadRecord(type, id);
+    if (turn !== opened) return tidy(), false;
+    if (result.error) {
+      if (result.status === 404 && !(type === "page-copy" && id === "home")) return openRecord("page-copy", "home");
+      toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
+      return false;
+    }
+    blocks.delete(at);
+    if (recordInHand() === at) turnToRecord(at); // it was in hand when its tab closed, and this is a new session of it
   }
+  showRecord(at, recordName(sessionOf(at)!));
+  return true;
+}
+/** The record that is in hand when the CMS starts and no tab shows one: it has no tab until the user asks for it (cms-layout R13). */
+export async function startRecord(type: string, id: string) {
+  const at = recordKey(type, id);
+  const { error, status } = await loadRecord(type, id);
+  if (status === 404 && !(type === "page-copy" && id === "home")) return startRecord("page-copy", "home");
+  if (error) return toast("Chưa mở được mục này. Thử lại sau.");
+  if (recordInHand()) return tidy(); // the user was faster
+  setInHand(at, recordName(sessionOf(at)!));
+  turnToRecord(at);
+}
+/** Gets an open record from the server again. */
+async function reload(type: RecordType, id: string) {
+  const { error } = await session.open(type, id);
+  if (error) return toast("Chưa mở được mục này. Thử lại sau.");
   selectBlock(null);
   announce();
-  return true;
 }
 
 // The Lưu button and Ctrl+S.
 export async function saveRecord() {
   if (session.state.changes === 0 || session.saving()) return;
-  const saving = session.save();
+  const saving = told(session.save());
   sync(); // the button waits until this save is back
   afterSave(await saving);
+}
+
+const keyNow = () => recordKey(session.state.record!.type, session.state.record!.id);
+/** The answer about the record in hand, with the name of that record when another one is in hand by then. */
+function told<Answer>(coming: Promise<Answer>): Promise<Answer & { away?: string }> {
+  const [at, name] = [keyNow(), recordName(session)];
+  return coming.then((answer) => ({ ...answer, away: keyNow() === at ? undefined : name }));
 }
 
 // R8 table: what the editor shows after a save; the record is already reloaded when it went through.
@@ -44,7 +95,7 @@ function afterSave(result: { kind: string; message: string; errors?: unknown[]; 
   const through = ["saved", "draft"].includes(result.kind);
   if (through) refreshContext();
   if (result.away) { // another record is on screen: say how the save went, and leave its panels alone
-    toast(`${result.away}: ${result.message}`);
+    toast(`${result.away}: ${result.message || "Chưa lưu được: có bản khác trên server. Mở lại bài để chọn."}`);
     state.dispatchEvent(new Event("draft")); // the "Chưa lưu" label of the saved one
     return sync();
   }
@@ -59,7 +110,7 @@ function afterSave(result: { kind: string; message: string; errors?: unknown[]; 
 }
 
 export async function resolveConflict(choice: "take" | "keep") {
-  const result = await session.resolve(choice);
+  const result = await told(session.resolve(choice));
   if ("kind" in result) return afterSave(result); // "keep" saves again
   if (result.error) toast("Chưa lấy được bản mới. Nháp vẫn ở máy này, thử lại sau.");
   else selectBlock(null);
@@ -111,7 +162,8 @@ export async function trashRecord({ type, id, page }: { type: string; id: string
   const places = data.referencedBy.map((place: string) => nameOf(place, { id: "main" })).join(", ");
   toast(places ? `Đã đưa vào thùng rác. ${type === "news" ? "Bài" : "Công trình"} này đang có trong: ${places}.` : "Đã đưa vào thùng rác, giữ 30 ngày.");
   if (dropDraft(type, id)) await openRecord("page-copy", page ?? "home");
-  else state.dispatchEvent(new Event("draft"));
+  closeRecord(recordKey(type, id));
+  state.dispatchEvent(new Event("draft"));
   return true;
 }
 export async function restoreRecord(type: string, id: string) {
@@ -125,6 +177,6 @@ export async function purgeRecord(type: string, id: string, confirm: string) {
 
 /** "Bỏ nháp" of the Nháp panel; the open record shows its saved text again. The server hears it at once: a drop is not kept for a reload. */
 export async function discardDraft(type: string, id: string) {
-  if (dropDraft(type, id)) await openRecord(type, id);
+  if (dropDraft(type, id)) await reload(type as RecordType, id);
   else state.dispatchEvent(new Event("draft"));
 }

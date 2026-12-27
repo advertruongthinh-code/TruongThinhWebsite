@@ -1,6 +1,7 @@
 import { listedAt, photoAt } from "../../cms/page-model.ts";
 import { allowedRatios } from "../../cms/ratios.ts";
 import { pageProps } from "../app/panel-hosts.ts";
+import { useApp } from "../app/store.ts";
 import { isPage, session, setQuote, takesQuote, useView } from "../panels/props/page.ts";
 import { selectBlock } from "../state.js";
 import { Button } from "../ui/Button.tsx";
@@ -10,13 +11,14 @@ import { canvasNow } from "./store.ts";
 
 // The group of the bar that is there only while a photo or the quote of the page is picked (cms-viewports R7). `apart`: the viewport of a
 // panel of its own; a photo has its buttons over the viewport it was pressed in.
-export function ContextGroup({ apart }: { apart?: string }) {
+export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
+  const inHand = useApp().at === of;
   const view = useView();
   const last = usePicked();
   const { apart: others } = canvasNow();
   const picked = last && (apart ? last.view === apart : !others.some(({ id }) => id === last.view)) ? last : null;
   const cropping = usePhoto() !== null;
-  if (!isPage(view) || view.block === null) return null;
+  if (!inHand || !isPage(view) || view.block === null) return null;
   const { record, data, media, mediaById } = view;
   const block = data.blocks?.[Number(view.block)];
   if (block?.type === "quote" && takesQuote(view)) {

@@ -10,7 +10,6 @@ import { canClose, canDrop, canSplit, closeEdge, dropAt, EDGE_MAX, EDGE_MIN, FOL
 import { dragToHide, followPointer } from "./sash.ts";
 import { dragTab, type Area, type Box, type Row } from "./tab-drag.ts";
 
-const RECORD_TAB = "record:open"; // shortcut: one tab for the open record, until several records open side by side (cms-dock R5)
 const HALVES: readonly Half[] = ["left", "right", "top", "bottom"];
 const RESIZED_MS = 150; // a window that has kept its size this long is done changing it
 const theme = (colorScheme: "light" | "dark") => ({ name: "tt", className: "dockview-theme-tt", colorScheme, tabGroupIndicator: "none" }) as const;
@@ -44,6 +43,8 @@ let fitted = { width: 0, height: 0 }; // the room the workspace's groups needed 
 let held: { node: Element; id: string | undefined; inPanel: boolean } | null = null; // what had the keyboard focus in the dock
 let made = 0;
 let used: string[] = []; // panels, the one used last first
+let inHand: string | undefined; // the record on screen that was used last (cms-dock R5), by recordKey
+let onRecord: (at: string) => void;
 let naming = ""; // the tab group whose chip shows a field for its name
 const parts = new Map<HTMLElement, Part>();
 const titles = new Map<string, string>(); // names that change while the CMS runs; a loaded layout has the ones of the table
@@ -54,6 +55,7 @@ const read = (left = edgeGroups("left")[0]) => ({
   edges,
   open: { left: isOpen("left"), right: isOpen("right") },
   record: recordOnScreen(),
+  records: recordTabs(),
   left: { id: left.id, active: left.activePanel?.id, tabs: left.panels.map(({ id, title = id }) => ({ id, title })) } as EdgeGroup,
   parts: [...parts.values()],
   maximized: inner.hasMaximizedGroup(),
@@ -67,6 +69,8 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 export const useDock = () => useSyncExternalStore(subscribe, () => view);
+/** Dockview only hides a workspace panel behind another tab, so its size does not tell. */
+export const useOnScreen = (id: string) => useSyncExternalStore(subscribe, () => inner?.getPanel(id)?.api.isVisible ?? false);
 
 let stale = false;
 function changed() {
@@ -86,6 +90,7 @@ function changed() {
       group.element.inert = !group.api.isVisible; // its area is 0px high or wide, but its tabs would still take the focus
     }
     for (const panel of outer.panels) if (panel.id !== WORKSPACE) panelHost(panel.id).inert = !panel.api.isVisible;
+    turnTo();
     view = read();
     listeners.forEach((listener) => listener());
     sashes.forEach(({ sync }) => sync());
@@ -311,7 +316,73 @@ export function panelAt(target: EventTarget | null): IDockviewPanel | undefined 
   const id = (target as Element | null)?.closest?.<HTMLElement>("[data-tab-panel-id]")?.dataset.tabPanelId;
   return id === undefined ? undefined : outer.getPanel(id) ?? inner.getPanel(id);
 }
-const tabId = (id: string) => (id === "record" ? RECORD_TAB : id);
+
+/** The tabs that show a record: `params.record` is its recordKey, `params.kept` says that it is no temporary tab (cms-dock R5). */
+const recordPanels = () => inner?.panels.filter(({ api }) => api.component === "record") ?? [];
+export const recordOf = (panel: IDockviewPanel) => panel.params?.record as string | undefined;
+export const isKept = (panel: IDockviewPanel) => Boolean(panel.params?.kept) || isPinned(panel);
+/** The canvas a tab shows (canvas/store.ts): the record's own, or for a tab that was split off another look at it. */
+export const canvasKey = (panel: IDockviewPanel) => `${recordOf(panel)}${panel.params?.split ? ` ${panel.id}` : ""}`;
+const age = ({ id }: IDockviewPanel) => (used.includes(id) ? used.indexOf(id) : used.length);
+const byUse = (panels: IDockviewPanel[]) => panels.sort((a, b) => age(a) - age(b));
+const tabOf = (at: string | undefined) => byUse(recordPanels().filter((panel) => recordOf(panel) === at)).at(0);
+const recordTab = () => tabOf(inHand) ?? recordPanels()[0];
+/** The work goes over to the record on screen that was used last. */
+function turnTo() {
+  const [next] = byUse(inner.groups.flatMap(({ api, activePanel }) => (api.isVisible && activePanel && recordOf(activePanel) ? [activePanel] : [])));
+  if (next && recordOf(next) !== inHand) onRecord(inHand = recordOf(next)!);
+}
+/** The person works in a panel of the workspace: a press or the focus in it, also in a frame of it. */
+export function workIn(node: Element) {
+  const id = panelIdAt(node);
+  const panel = id === undefined ? undefined : inner.getPanel(id);
+  if (!panel) return;
+  if (inner.activePanel !== panel) panel.api.setActive();
+  use(id);
+  turnTo();
+}
+/** Shows a record: in the tab it has, else in the temporary tab of the chosen group, which has at most one. */
+export function showRecord(at: string, title: string) {
+  let panel = tabOf(at);
+  if (!panel) {
+    titles.set(at, title);
+    panel = recordPanels().find((other) => !recordOf(other)) ?? recordPanels().find((other) => other.group === inner.activeGroup && !isKept(other));
+    if (panel) {
+      panel.api.updateParameters({ record: at });
+      panel.api.setTitle(title);
+    } else {
+      panel = addTab(freshTab(), "record", title, { record: at });
+    }
+  }
+  raise(panel);
+  use(panel.id);
+  turnTo();
+}
+function freshTab() {
+  let id = "record:open";
+  for (let number = 1; inner.getPanel(id); number += 1) id = `record:${number}`;
+  return id;
+}
+/** "Chia phải", "Chia dưới" (cms-layout R10): one more tab of the same record, in a group next to this one. */
+export function splitTab(panel: IDockviewPanel, direction: "right" | "below") {
+  const at = recordOf(panel)!;
+  keepTab(at);
+  raise(addTab(freshTab(), "record", panel.title ?? "", { record: at, kept: true, split: true }, { referencePanel: panel.id, direction }));
+}
+const recordTabs = () => recordPanels().map((panel) => ({ id: panel.id, at: recordOf(panel), canvas: canvasKey(panel) }));
+export const recordsShown = () => recordPanels().flatMap((panel) => recordOf(panel) ?? []);
+/** The canvas of a record in the tab of it that was used last. */
+export const canvasInUse = (at: string) => { const panel = tabOf(at); return panel ? canvasKey(panel) : at; };
+/** The record that "Bài" opens while no tab shows one. */
+export function setInHand(at: string, title: string) {
+  inHand = at;
+  titles.set(at, title);
+}
+export const recordInHand = () => inHand;
+/** A tab "Bài" without a record: the first visit, or a layout from before the tabs kept theirs. */
+export const hasEmptyTab = () => recordPanels().some((panel) => !recordOf(panel));
+export const keepTab = (at: string | undefined) => recordPanels().filter((panel) => at && recordOf(panel) === at && !panel.params?.kept).forEach(({ api }) => api.updateParameters({ kept: true }));
+export const closeRecord = (at: string) => recordPanels().filter((panel) => recordOf(panel) === at).forEach(({ api }) => api.close());
 
 /** Opens a panel by its id in panels.ts: an edge panel opens its edge, a main panel is a tab of the chosen workspace group. */
 export function focusPanel(id: string) {
@@ -319,7 +390,7 @@ export function focusPanel(id: string) {
   if (edge) {
     const panel = outer.getPanel(id)!;
     panel.api.setActive();
-    const record = inner.getPanel(RECORD_TAB);
+    const record = recordTab();
     if (edge === "right" && !recordOnScreen()) {
       if (!record) return; // nothing it could be about
       raise(record);
@@ -331,21 +402,22 @@ export function focusPanel(id: string) {
     panel.view.content.element.closest<HTMLElement>(".dv-render-overlay")!.style.visibility = "";
     return;
   }
-  const open = inner.getPanel(tabId(id));
+  const open = id === "record" ? recordTab() : inner.getPanel(id);
   if (open) raise(open);
-  else addTab(tabId(id), id, titles.get(id) ?? title);
+  else if (id === "record" && inHand) showRecord(inHand, titles.get(inHand) ?? title);
+  else addTab(id === "record" ? "record:open" : id, id, titles.get(id) ?? title);
 }
-const addTab = (id: string, component: string, title: string) =>
-  inner.addPanel({ id, component, title, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
+const addTab = (id: string, component: string, title: string, params?: object, position?: { referencePanel: string; direction: "right" | "below" }) =>
+  inner.addPanel({ id, component, title, params, position, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
 
-/** The panels Viewport riêng (cms-viewports R7), each by the id of its viewport. This dock is what says which viewports are off the canvas. */
-export const viewportTab = (view: string) => `viewport:${view}`;
+/** The panels Viewport riêng (cms-viewports R7), each by its viewport and record. This dock is what says which viewports are off the canvas. */
+export const viewportTab = (at: string, view: string) => `viewport:${view}@${at}`;
 export const viewportTitle = (name: string) => `Viewport: ${name}`;
-export const openViewport = (view: string, name: string) => addTab(viewportTab(view), "viewport", viewportTitle(name));
-const viewportPanels = () => inner?.panels.filter(({ api }) => api.component === "viewport") ?? [];
+export const openViewport = (at: string, view: string, name: string) => addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view });
+const viewportPanels = (at: string) => inner?.panels.filter((panel) => panel.api.component === "viewport" && recordOf(panel) === at) ?? [];
 /** None without the tab of their record. */
-export const viewportsApart = () => (inner?.getPanel(RECORD_TAB) ? viewportPanels().map(({ id }) => id.slice(viewportTab("").length)) : []);
-export const closeViewports = (kept: readonly string[] = []) => viewportPanels().filter(({ id }) => !kept.some((view) => id === viewportTab(view))).forEach(({ api }) => api.close());
+export const viewportsApart = (at: string): string[] => (tabOf(at) ? viewportPanels(at).map(({ params }) => params!.view) : []);
+export const closeViewports = (at: string, kept: readonly string[] = []) => viewportPanels(at).filter(({ params }) => !kept.includes(params!.view)).forEach(({ api }) => api.close());
 
 /** Shows a tab of the workspace, also from a folded tab group (R9) or from behind a maximized group. */
 function raise(panel: IDockviewPanel) {
@@ -359,7 +431,7 @@ export function goTo(panel: IDockviewPanel) {
   else raise(panel);
   focusTab(panel.id);
 }
-const hostOf = ({ id, api }: IDockviewPanel) => panelHost(api.component === "viewport" ? id : api.component);
+const hostOf = ({ id, api }: IDockviewPanel) => panelHost(showsRecord(api.component) ? id : api.component);
 /** F6 (cms-keymap R2): the focus goes round the top bar, the left edge, the workspace and the right edge, to the open tab or row of each. */
 export function stepArea(step: 1 | -1) {
   const groups = (edge: Edge) => edgeGroups(edge).map(({ element }) => element);
@@ -379,12 +451,12 @@ export function stepArea(step: 1 | -1) {
 const use = (id: string | undefined) => { if (id && id !== WORKSPACE) used = [id, ...used.filter((other) => other !== id)]; };
 /** Every tab, the one used last first (R7); the right edge has none to go to without a record. */
 export function tabsByUse() {
-  const age = ({ id }: IDockviewPanel) => (used.includes(id) ? used.indexOf(id) : used.length);
-  return [...inner.panels, ...edgeGroups("left")[0].panels, ...(inner.getPanel(RECORD_TAB) ? edgeGroups("right").flatMap(({ panels }) => panels) : [])].sort((a, b) => age(a) - age(b));
+  return byUse([...inner.panels, ...edgeGroups("left")[0].panels, ...(recordPanels().length ? edgeGroups("right").flatMap(({ panels }) => panels) : [])]);
 }
+/** `id`: of a panel, or a recordKey for the tabs of that record. */
 export function setPanelTitle(id: string, title: string) {
   titles.set(id, title);
-  (outer?.getPanel(id) ?? inner?.getPanel(tabId(id)))?.api.setTitle(title);
+  for (const panel of [outer?.getPanel(id) ?? inner?.getPanel(id), ...recordPanels().filter((other) => recordOf(other) === id)]) panel?.api.setTitle(title);
 }
 export const isPinned = (panel: IDockviewPanel) => Boolean(panel.params?.pinned);
 export const closeTab = (panel: IDockviewPanel) => { if (mayClose(panel)) panel.api.close(); };
@@ -528,6 +600,11 @@ function commit() {
   if (busy || dragged || !sashes.length) return;
   for (const panel of inner.panels) if (isPinned(panel) && tabGroupOf(panel)) leaveTabGroup(panel); // R6
   inner.groups.forEach(sortPinned);
+  // A drag brought a second temporary tab into a group: the one on screen stays temporary.
+  for (const group of inner.groups) {
+    const temporary = recordPanels().filter((panel) => panel.group === group && recordOf(panel) && !isKept(panel));
+    if (temporary.length > 1) for (const panel of temporary) if (panel !== group.activePanel) keepTab(recordOf(panel));
+  }
   // Groups that need more room than before get it from the edges; an edge the user opens in a narrow window stays.
   if (inner.minimumWidth > fitted.width || inner.minimumHeight > fitted.height) fit();
   fitted = { width: inner.minimumWidth, height: inner.minimumHeight };
@@ -577,6 +654,11 @@ const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => 
 
 function travel(to: ReturnType<typeof snapshot> | undefined) {
   if (!to) return;
+  // Which record a tab shows is no step: it keeps the one of now.
+  for (const saved of Object.values(to.inner.panels)) {
+    const now = inner.getPanel(saved.id);
+    if (now && recordOf(now)) saved.params = { ...saved.params, record: recordOf(now), kept: now.params?.kept };
+  }
   load(asSaved(to, to.edges));
   const now = snapshot();
   history.replace(now); // the window may have another size than at that step
@@ -599,11 +681,12 @@ export const setDockTheme = (scheme: string) => [outer, inner].forEach((dock) =>
 // ---------- Start ----------
 
 /** `workspace` is the saved one, or null; `onLayout` gets the one of now after every change, or null when it is too long to save. */
-export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLayout }: { workspace: unknown; firstUse: boolean; onLayout: typeof save }) {
+export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLayout, ...on }: { workspace: unknown; firstUse: boolean; onLayout: typeof save; onRecord: typeof onRecord }) {
   const gone = new AbortController();
   const { signal } = gone;
   root = main;
   save = onLayout;
+  ({ onRecord } = on);
   const box = root.querySelector<HTMLElement>(".dock-outer")!;
   const middle = document.createElement("div");
   middle.className = "dock-centre";
@@ -635,7 +718,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   });
   inner = createDockview(workspace, {
     ...shared,
-    createComponent: ({ id, name }) => ({ element: panelHost(name === "viewport" ? id : name), init() {} }),
+    createComponent: ({ id, name }) => ({ element: panelHost(showsRecord(name) ? id : name), init() {} }),
     tabGroupColors: Object.keys(TAB_COLORS).map((id) => ({ id, value: `var(--dv-tab-group-color-${id})` })),
     createTabGroupChipComponent: (tabGroup) => {
       const chip = part(() => ({ kind: "chip", tabGroup }), "dock-chip");
@@ -711,7 +794,11 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   used = [];
   use(inner.activePanel?.id);
   for (const dock of [outer, inner]) {
-    dock.onDidActivePanelChange(({ panel }) => { if (!busy) use(panel?.id); });
+    dock.onDidActivePanelChange(({ panel }) => {
+      if (busy) return;
+      use(panel?.id);
+      turnTo();
+    });
     dock.onDidLayoutChange(({ reasons }) => {
       if (busy) return;
       if (reasons.size === 1 && reasons.has("panelTitle")) changed(); // a record that opened, not a change of the user
@@ -719,6 +806,11 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
     });
   }
   root.addEventListener("pointerdown", pressTab, { signal });
+  root.addEventListener("pointerdown", ({ target }) => { if ((target as Element).closest(".panel")) workIn(target as Element); }, { capture: true, signal });
+  root.addEventListener("dblclick", ({ target }) => {
+    const panel = (target as Element).closest(".dv-tab") && panelAt(target);
+    if (panel && panelOf(panel.api.component)?.id === "record") keepTab(recordOf(panel));
+  }, { signal });
 
   window.addEventListener("resize", () => {
     if (resizing === undefined) {
@@ -736,7 +828,9 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   document.addEventListener("focusin", ({ target }) => {
     const node = target as Element;
     held = root.contains(node) ? { node, id: panelIdAt(node), inPanel: node.closest(".panel") !== null } : null;
-    if (held?.inPanel) use(held.id);
+    if (!held?.inPanel) return;
+    use(held.id);
+    turnTo();
   }, { signal });
 
   return () => {

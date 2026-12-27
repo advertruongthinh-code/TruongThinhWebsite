@@ -3,6 +3,8 @@ import { flushSync } from "react-dom";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
 import { recordKey } from "../../cms/draft-session.ts";
 import { EditingMark } from "../app/PresenceSlot.tsx";
+import { openRecord } from "../app/record.ts";
+import { keepTab } from "../dock/controller.ts";
 import type { Peek } from "../dock/EdgePeek.tsx";
 import { shortTime, time } from "../dom.js";
 import { drafts } from "../drafts.js";
@@ -262,7 +264,7 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
                 moves.set(node, (step) => move(index, index + step));
                 return () => { moves.delete(node); };
               }}
-              onClick={() => open(type, item.id)} onContextMenu={(event) => onMenu(event, item)}
+              onClick={() => open(type, item.id)} onDoubleClick={() => void openRecord(type, item.id).then((opened) => { if (opened) keepTab(recordKey(type, item.id)); })} onContextMenu={(event) => onMenu(event, item)}
               onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = "move";
                 event.dataTransfer.setData("text/plain", item.id);

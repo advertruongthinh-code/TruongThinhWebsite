@@ -5,6 +5,7 @@ import { call, MESSAGES, SESSION_EVENT, setClient } from "../api.js";
 import { setProfiles } from "../canvas/views.ts";
 import { drafts, loadDrafts, session } from "../drafts.js";
 import { state } from "../state.js";
+import { openRecords, savesOut } from "./open-records.ts";
 import { createPrefs, type Layout } from "./prefs.ts";
 import { createPresence, readPresence } from "./presence.ts";
 import { createPlace } from "./session.ts";
@@ -48,10 +49,7 @@ export const place = createPlace({
     location.assign(url);
   },
   reload: () => location.reload(),
-  watch: () => {
-    const { record } = session.state;
-    return record ? [{ type: record.type, id: record.id }] : [];
-  },
+  watch: openRecords,
   heard: (answer) => store.set({ presence: readPresence(store.get().presence, answer) }),
 });
 const presence = createPresence({ ask: place.presence, visible: () => !document.hidden });
@@ -90,14 +88,14 @@ export async function startAccount() {
 }
 
 const waited = () => Promise.race([
-  Promise.all([prefs.flush(), Promise.resolve(session.settled()).then(drafts.flush)]),
+  Promise.all([prefs.flush(), Promise.all(savesOut()).then(drafts.flush)]),
   new Promise((resolve) => setTimeout(resolve, FLUSH_MS)),
 ]);
 
 /** The Đăng xuất button, once the layout and the drafts are on the server: asks first while a draft is not, or a save is still out. */
 export async function signOut() {
   await waited(); // before the count: the page can still be edited meanwhile
-  const losing = Math.max(drafts.unsynced(), session.saving() ? 1 : 0);
+  const losing = Math.max(drafts.unsynced(), savesOut().length);
   if (losing) store.set({ losing });
   else place.leave(false);
 }

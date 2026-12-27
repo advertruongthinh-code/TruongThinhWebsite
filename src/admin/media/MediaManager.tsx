@@ -1,7 +1,8 @@
 // Media panel (cms-editor-media R1, R2, R3, R8): the whole library, one media of it, and the files on their way in.
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { fileOf } from "../panels/props/MediaTab.tsx";
 import { useShown } from "../panels/shown.ts";
+import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { More } from "../ui/More.tsx";
@@ -42,6 +43,11 @@ export function MediaManager() {
   const { items, next, done, failed, turn, read, put } = useLibrary(query, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
   const queue = useQueue(() => void read("refresh"));
   useShown(panel, () => (seen ? void read("refresh") : setSeen(true)));
+  useEffect(() => { // "Làm mới" of its tab
+    const load = () => void read("refresh");
+    state.addEventListener("library", load);
+    return () => state.removeEventListener("library", load);
+  });
   // The open one stays when a search or a new first page leaves it out: what is typed in it is not saved yet.
   const now = open && items.find(({ id }) => id === open.id);
   if (now && now !== open) setOpen(now);

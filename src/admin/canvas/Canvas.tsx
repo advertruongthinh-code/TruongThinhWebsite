@@ -3,8 +3,9 @@ import { inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
 import { NavCluster } from "./NavCluster.tsx";
 import { CropFrame } from "./CropFrame.tsx";
 import { usePhoto } from "./photo.ts";
-import { box, change, zoomBy } from "./store.ts";
+import { boxOf, change as changeOf, zoomBy } from "./store.ts";
 import { ToolCluster } from "./ToolCluster.tsx";
+import type { Size } from "../dock/rules.ts";
 import { typing, ViewLabel, ViewportFrame, zooms } from "./ViewportFrame.tsx";
 import { cameraOf, mainOf, nameOf, panned, pick, pickMore, type Canvas as State, type Viewport } from "./views.ts";
 
@@ -19,7 +20,12 @@ type Gesture = { kind: "pan" | "move" | "draw"; from: Point; last: Point; moved:
 
 // The plane with the viewports of one record (cms-viewports R1, R3, R4, R10). The main viewport takes the mouse like a page, but for its middle
 // button; a clear layer over the others, and over all of them during a gesture, keeps the pointer on the canvas.
-export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolean; narrow: boolean }) {
+// `tab`: the key of the canvas (store.ts).
+export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: string; canvas: State; empty: boolean; narrow: boolean }) {
+  const mine = useRef(tab); // for what a frame or a listener keeps
+  mine.current = tab;
+  const box = boxOf(tab);
+  const change = useRef((command: (canvas: State) => State) => changeOf(command, mine.current)).current;
   const root = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture>(null);
   const [busy, setBusy] = useState<Gesture["kind"] | null>(null);
@@ -29,7 +35,8 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
   const camera = cameraOf(canvas, box);
   const { zoom, pan } = camera;
   const main = mainOf(canvas);
-  const photo = usePhoto();
+  const open = usePhoto();
+  const photo = open?.tab === tab ? open : null;
   const lasso = canvas.tool === "lasso";
   const hand = space || canvas.tool === "hand";
   const onScreen = ({ x, y }: Point): Point => ({ x: x * zoom + pan.x, y: y * zoom + pan.y });
@@ -47,7 +54,8 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
     // Not React's onWheel: that one is passive, and the browser would zoom the whole CMS.
     node.addEventListener("wheel", (event) => {
       event.preventDefault();
-      if (zooms(event)) zoomBy(wheelFactor(event), place(event));
+      const box = boxOf(mine.current);
+      if (zooms(event)) zoomBy(wheelFactor(event, box), place(event), mine.current);
       else if (event.shiftKey && !event.deltaX) change((now) => panned(now, box, -event.deltaY, 0));
       else change((now) => panned(now, box, -event.deltaX, -event.deltaY));
     }, { passive: false, signal });
@@ -72,7 +80,7 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       if (!zooms(event) && !from) return; // the page scrolls
       event.preventDefault();
       event.stopImmediatePropagation(); // the site's smooth scroll
-      if (zooms(event)) zoomBy(wheelFactor(event), at(event));
+      if (zooms(event)) zoomBy(wheelFactor(event, boxOf(mine.current)), at(event), mine.current);
     }, { passive: false, capture: true });
     win.addEventListener("keydown", (event) => {
       if (typing(event.target)) return;
@@ -93,7 +101,7 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       if (!from) return;
       const [dx, dy] = [event.screenX - from.x, event.screenY - from.y];
       from = { x: event.screenX, y: event.screenY };
-      change((now) => panned(now, box, dx, dy));
+      change((now) => panned(now, boxOf(mine.current), dx, dy));
     }, true);
     win.addEventListener("pointerup", () => { from = null; }, true);
   }).current;
@@ -169,7 +177,7 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
           const seen = x < box.width && y < box.height && x + view.width * zoom > 0 && y + view.height * zoom > 0;
           return (
             <div key={view.id} className="viewport" data-main={view.id === main || undefined} data-picked={canvas.picked.includes(view.id) || undefined} style={{ left: view.x, top: view.y, width: view.width, height: view.height }}>
-              <ViewportFrame id={view.id} name={nameOf(view)} shown={seen && !empty} onWindow={onWindow} />
+              <ViewportFrame at={at} tab={tab} id={view.id} name={nameOf(view)} shown={seen && !empty} onWindow={onWindow} />
               {(view.id !== main || hand) && <div className="viewport__shield" data-view={view.id} />}
             </div>
           );
@@ -187,13 +195,13 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       {guides.y !== null && <i className="canvas__guide" style={{ left: 0, top: guide.y, width: "100%", height: 1 }} />}
       {drawn.length > 1 && <svg className="canvas__drawn" data-crossing={crossing || undefined} aria-hidden="true"><polygon points={shape.map(({ x, y }) => `${x},${y}`).join(" ")} /></svg>}
       {photo && (home || !photo.view) ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={home ? zoom : 1} page={home ? onScreen(home) : { x: 0, y: 0 }} room={box} />
-        : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} />}</>}
+        : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} box={box} />}</>}
     </div>
   );
 }
 
 /** Zoom of one wheel step or pinch, the same for a mouse and a touchpad. */
-function wheelFactor({ deltaY, deltaMode }: WheelEvent) {
+function wheelFactor({ deltaY, deltaMode }: WheelEvent, box: Size) {
   const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? box.height : 1;
   return Math.exp(-Math.max(-50, Math.min(50, deltaY * unit)) * 0.005);
 }

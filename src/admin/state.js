@@ -1,4 +1,4 @@
-// Shared editor state (CMS plan E12): the signed-in user and the open record. Panels listen to "open" on `state`.
+// Shared editor state (CMS plan E12): the signed-in user and the record in hand. Panels listen to "open" on `state`.
 const OPEN_KEY = "tt-cms-open";
 export const state = Object.assign(new EventTarget(), {
   user: /** @type {import("./app/store.ts").User | null} */ (null),
@@ -23,8 +23,13 @@ export function lastOpen() {
   return { type: "page-copy", id: "home" };
 }
 
+/** What is selected in each open record, by recordKey: it is there again when the work comes back to that record. */
+export const blocks = new Map();
+export const blockOf = (at) => blocks.get(at) ?? null;
+
 // What is selected on the preview: a block (index into the page's blocks), a slot of a standard page (its id) or null. Thuộc tính shows its fields.
 export function selectBlock(index) {
   state.block = index;
+  if (state.open) blocks.set(`${state.open.type}:${state.open.id}`, index);
   state.dispatchEvent(new Event("block"));
 }

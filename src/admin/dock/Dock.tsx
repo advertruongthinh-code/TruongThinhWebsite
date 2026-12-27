@@ -3,13 +3,14 @@ import { createPortal } from "react-dom";
 import type { DockviewPanelApi } from "dockview";
 import { signOut } from "../app/account.ts";
 import { DOCK_KEYS } from "../app/keymap.ts";
+import { useRecord } from "../app/open-records.ts";
 import { editors } from "../app/presence.ts";
 import { STATUS, store, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
 import { walk } from "../ui/walk.ts";
-import { closeTab, focusPanel, isPinned, maximize, mayClose, openEdge, panelAt, slide, tabGroupAt, tabsByUse, useDock, type EdgeGroup, type Part } from "./controller.ts";
+import { closeTab, focusPanel, isKept, isPinned, maximize, mayClose, openEdge, panelAt, recordOf, slide, tabGroupAt, tabsByUse, useDock, type EdgeGroup, type Part } from "./controller.ts";
 import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
 import { EDGE_NAMES, panelOf } from "./panels.ts";
 import { TabChip } from "./TabChip.tsx";
@@ -56,7 +57,7 @@ export function Dock({ ref, hidden, peeks }: { ref: Ref<HTMLElement>; hidden: bo
       <div className="dock-outer" />
       {dock && left !== "open" && <HotZone off={left === "off"} />}
       {dock?.parts.map((part) => createPortal(<PartView part={part} />, part.element, part.key))}
-      {menu && <Menu label={menu.label} items={menu.items()} at={menu.at} onClose={() => { menu.of.removeAttribute("data-menu"); setMenu(null); }} />}
+      {menu?.of.isConnected && <Menu label={menu.label} items={menu.items()} at={menu.at} onClose={() => { menu.of.removeAttribute("data-menu"); setMenu(null); }} />}
       {finding && dock && <TabList label="Chuyển tab nhanh" tabs={tabsByUse()} onClose={() => store.set({ finding: false })} />}
     </main>
   );
@@ -78,12 +79,15 @@ function PartView({ part }: { part: Part }) {
 // A tab of the workspace or of the right edge (cms-ui-system R10). The record's tab also tells its status, that it has unsaved
 // changes and who else edits it.
 function Tab({ panel }: { panel: DockviewPanelApi }) {
-  const { status, changes, sync, presence, at } = useApp();
   const node = useRef<HTMLDivElement>(null);
   const { id, icon, kind } = panelOf(panel.component)!;
   const place = panel.group.panels.findIndex((tab) => tab.id === panel.id);
-  const pinned = place >= 0 && isPinned(panel.group.panels[place]); // not from the api of the panel: a loaded layout leaves that one empty
+  const tab = panel.group.panels[place]; // not from the api of the panel: a loaded layout leaves its params empty
+  const pinned = Boolean(tab) && isPinned(tab);
   const isRecord = id === "record";
+  const at = (isRecord && tab && recordOf(tab)) || "";
+  const { status, changes, sync } = useRecord(at);
+  const { presence } = useApp();
   const unsaved = isRecord && changes > 0;
   const others = isRecord ? editors(presence, at) : "";
   const more = isRecord ? [STATUS[status], unsaved && sync && SYNC[sync], unsaved && `Chưa lưu ${changes} thay đổi`, others].filter(Boolean).join(", ") : "";
@@ -92,7 +96,7 @@ function Tab({ panel }: { panel: DockviewPanelApi }) {
   // Pinned tabs stay at the start of a row that scrolls, side by side (cms-ui-system R10).
   useEffect(() => { node.current!.closest<HTMLElement>(".dv-tab")?.style.setProperty("left", pinned ? `${place * 40 + 2}px` : ""); });
   return (
-    <div ref={node} className="dock-tab" data-pinned={pinned || undefined} data-unsaved={unsaved ? sync ?? "waiting" : undefined} data-others={others ? true : undefined} data-tip={[panel.title, more].filter(Boolean).join(" · ")}>
+    <div ref={node} className="dock-tab" data-pinned={pinned || undefined} data-temporary={(isRecord && tab && !isKept(tab)) || undefined} data-unsaved={unsaved ? sync ?? "waiting" : undefined} data-others={others ? true : undefined} data-tip={[panel.title, more].filter(Boolean).join(" · ")}>
       <span className="dock-tab__icon"><Icon name={others ? "triangle-alert" : icon} />{isRecord && status && <i data-status={status} />}</span>
       {!pinned && <span className="dock-tab__name">{panel.title}</span>}
       {kind === "main" && !pinned && (
