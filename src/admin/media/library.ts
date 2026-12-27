@@ -27,11 +27,15 @@ export function labelsOf({ data, variant }: Pick<Item, "data" | "variant">): { t
   ].filter((label) => !!label);
 }
 
-/** One list before the other, a media once: the first page read again before what was loaded, or that before the next page. */
+/** One list before the other, a media once. */
 export const merged = (fresh: Item[], old: Item[]) => {
   const ids = new Set(fresh.map(({ id }) => id));
   return [...fresh, ...old.filter(({ id }) => !ids.has(id))];
 };
+
+/** The first page read again: what was scrolled in stays below it. One that is newer than its last but not in it is no longer in the list:
+    it went to the trash, or the filter leaves it out now. */
+export const refreshed = (fresh: Item[], more: boolean, old: Item[]) => (more ? merged(fresh, old.filter(({ updatedAt }) => updatedAt <= fresh.at(-1)!.updatedAt)) : fresh);
 
 const POLL_MS = 20_000;
 // `turn`: which reading from the top the list is of.
@@ -51,8 +55,8 @@ export function useLibrary(query: string, filter: string, wanted: boolean, on: (
     if (mine !== turn.current || (how === "refresh" && nth !== refreshes.current)) return;
     if (error) return how === "refresh" ? undefined : setFound((now) => ({ ...now, failed: true }));
     setFound((now) => ({
-      items: how === "start" ? data.items : how === "more" ? merged(now.items, data.items) : merged(data.items, now.items),
-      next: how === "refresh" && now.done ? now.next : data.next, done: true, failed: false, turn: mine,
+      items: how === "start" ? data.items : how === "more" ? merged(now.items, data.items) : refreshed(data.items, data.next !== null, now.items),
+      next: how === "refresh" && now.done && data.next ? now.next : data.next, done: true, failed: false, turn: mine,
     }));
   }, [query, filter]);
   useEffect(() => {
