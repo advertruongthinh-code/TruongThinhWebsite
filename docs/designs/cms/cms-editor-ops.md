@@ -87,7 +87,7 @@ Nút nằm trên thanh trên và trong panel Trạng thái. Trường `releaseBl
 | `live-unreadable` | Chỉ kiểu nội dung: không đọc được bản site chính đang chạy | "Chưa đọc được site chính, thử lại sau" |
 | `already-released` | Site chính đang chạy đúng bản đích | Nội dung: "Site chính đã có nội dung mới nhất"; nội dung và code: "Site chính đã là bản này" |
 | `needs-code` | Chỉ kiểu nội dung: luật nội dung của hai bản khác nhau (`contract`, [dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)), hoặc site chính chưa từng dựng từ CMS | "Cần owner phát hành code mới trước" |
-| `release-running` | Một lần phát hành hoặc quay về của site chính chưa xong | "Đang phát hành" |
+| `release-running` | Một lần phát hành hoặc quay về của site chính chưa xong | "Site chính đang phát hành hoặc quay về bản trước" |
 
 Người khác lưu hoặc dựng lại liên tục, hay một run chờ máy quá lâu, có thể giữ nút của owner ở `staging-behind` hoặc `release-running`.
 Lối ra: hủy run ở link trong panel Trạng thái, hoặc khóa tài khoản đang bấm; mọi lần bấm đều có trong nhật ký.
@@ -98,7 +98,7 @@ ghi; quá 50 bản ghi thì ghi tổng số). Hai bản khác code (`codeChanged
 nội dung và code, và "Code mới chưa lên lần này, trang có thể trông hơi khác staging" với kiểu nội dung. `since` trống thì ghi
 đây là lần phát hành đầu tiên từ CMS. Danh sách rỗng mà hai bản vẫn khác nhau thì ghi "Có thay đổi thứ tự hoặc ảnh vừa xử lý
 xong, danh sách này không hiện". Bấm "Phát hành lên site chính" gọi lệnh `release` với `scope`, và `commit`, `snapshotId` của bản
-staging mà hộp thoại đang hiện.
+staging mà hộp thoại đang hiện. Điều kiện đổi trong lúc hộp thoại đang mở thì nút mờ đi và hộp thoại ghi lý do.
 
 Hợp đồng của `release`, để cùng đầu vào luôn cho cùng kết quả:
 
@@ -151,7 +151,7 @@ Then site chính có nội dung mới trên code cũ, code mới ở lại stagi
 
 Mỗi nút mở hộp thoại xác nhận (`<dialog>`, không dùng `confirm()`) ghi rõ bản sẽ quay về và điều xảy ra sau đó. Sau khi
 quay site chính về bản trước, dòng Site chính ghi "Đã quay về bản lúc <giờ>" và nút Phát hành sáng lại vì staging khác
-site chính. Nhân viên thấy hai danh sách nhưng không có nút. Mọi lần deploy site chính đều ghi dấu phát hành, kể cả
+site chính. Nhân viên thấy hai danh sách nhưng không có nút. Bản đang chạy cũng không có nút. Mọi lần deploy site chính đều ghi dấu phát hành, kể cả
 lần dựng từ repo trước khi CMS bật, nên lần phát hành đầu từ CMS vẫn có bản để quay về.
 
 Đang phát hành, từ CMS hay chạy tay trên GitHub, thì chưa quay site chính về được (409 `release-running`): chờ xong, hoặc hủy run ở

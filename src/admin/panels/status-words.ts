@@ -57,7 +57,7 @@ const BLOCKS: Record<string, string> = {
   "staging-failed": "Lần dựng gần nhất bị lỗi",
   "live-unreadable": "Chưa đọc được site chính, thử lại sau",
   "needs-code": "Cần owner phát hành code mới trước",
-  "release-running": "Đang phát hành",
+  "release-running": "Site chính đang phát hành hoặc quay về bản trước",
 };
 /** Why a release cannot go: a code of `releaseBlock`, or what `release` answered. */
 export const blockText = (code: string, scope: Scope) => (code === "already-released"

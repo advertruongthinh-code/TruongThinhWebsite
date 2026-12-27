@@ -2850,6 +2850,12 @@ try {
     await page.getByRole("alertdialog").getByRole("button", { name: "Quay về bản này" }).click();
     await state.getByText(/^Tạm dừng/).waitFor();
 
+    // Staging is at the older build now: that one runs, so it has no button either.
+    answer.staging = older;
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    await state.getByRole("button", { name: "Quay staging về bản này" }).waitFor({ state: "detached" });
+    answer.staging = newer;
+
     // The strip under the top bar (R7) leads to the panel that tells more, and goes when the cause does.
     answer.contentBuild = "failed";
     await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
@@ -2938,6 +2944,22 @@ try {
     const used = await place.textContent();
     await place.click();
     await nameIs(page, used);
+    await page.context().close();
+
+    // Staff have no choice of what goes live, so the dialog itself says why it cannot go any more (cms-editor-ops R2).
+    page = await open({ routes: {
+      whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null, active: FREE, prefs: null, firstUse: true } }),
+      "build-status": (route) => route.fulfill({ json: answer }),
+      "release-changes": (route) => route.fulfill({ json: { since: older.at, until: newer.at, truncated: false, codeChanged: false, items: [] } }),
+    } });
+    Object.assign(answer, { contentBuild: "idle", releaseBlock: { content: null, all: null } });
+    await page.locator(".topbar").getByRole("button", { name: "Phát hành" }).click();
+    const staffGo = page.getByRole("dialog").getByRole("button", { name: "Phát hành lên site chính" });
+    await staffGo.and(page.locator(":enabled")).waitFor();
+    answer.releaseBlock.content = "staging-behind"; // someone else saves
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    await page.getByRole("dialog").getByText("Chờ staging cập nhật xong.").waitFor();
+    assert.equal(await staffGo.isDisabled(), true);
     await page.context().close();
   }
 

@@ -98,6 +98,7 @@ function ReleaseDialog({ scopes, onClose }: { scopes: Scope[]; onClose: () => vo
               ))}
             </fieldset>
           )}
+          {scopes.length === 1 && block[scope] && !refused && <p className="warn" role="status">{blockText(block[scope], scope)}.</p>}
           {asked ? <ChangeList changes={asked.changes} scope={scope} /> : <p className="note">Đang tải danh sách thay đổi</p>}
         </>}
         {refused && <p className="dialog__error" role="alert">{refused}</p>}
