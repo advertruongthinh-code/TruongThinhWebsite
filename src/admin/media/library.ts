@@ -56,7 +56,7 @@ export function useLibrary(query: string, wanted: boolean, on: () => boolean) {
     if (error) return how === "refresh" ? undefined : setFound((now) => ({ ...now, failed: true }));
     setFound((now) => ({
       items: how === "start" ? data.items : how === "more" ? merged(now.items, data.items) : merged(data.items, now.items),
-      next: how === "refresh" ? now.next : data.next, done: true, failed: false, turn: mine,
+      next: how === "refresh" && now.done ? now.next : data.next, done: true, failed: false, turn: mine,
     }));
   }, [query]);
   useEffect(() => {

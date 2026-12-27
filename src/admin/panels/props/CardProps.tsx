@@ -170,7 +170,7 @@ const tagsOf = (text: string) => [...new Set(text.split(",").map((tag) => tag.tr
 
 // The alt belongs to the media, not to the draft of the card: saving it changes every place that shows the media (R1).
 // `tagged`: its tags too, which only the library shows.
-export function Alt({ media, tagged = false, onSaved }: { media: Media; tagged?: boolean; onSaved?: () => void }) {
+export function Alt({ media, tagged = false, onSaved }: { media: Media; tagged?: boolean; onSaved?: (media: Media) => void }) {
   const [typed, setTyped] = useState<Partial<Pick<Media, "altVi" | "altEn">>>({});
   const [tagText, setTagText] = useState<string>();
   const [uses, setUses] = useState<number>();
@@ -196,8 +196,9 @@ export function Alt({ media, tagged = false, onSaved }: { media: Media; tagged?:
     if (!result || result.error) return setRefused(REFUSED[result?.error ?? ""] ?? "Chưa lưu được. Thử lại sau.");
     setTyped({});
     setTagText(undefined);
-    session.mediaSaved({ ...media, ...alts, ...(tags && { tags }) });
-    onSaved?.();
+    const saved = { ...media, ...alts, ...(tags && { tags }) };
+    session.mediaSaved(saved);
+    onSaved?.(saved);
   }
   return (
     <>

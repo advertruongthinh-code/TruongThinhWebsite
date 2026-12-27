@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { startLocalWorker } from "./local-worker.mjs";
@@ -2953,8 +2954,23 @@ try {
     await library.getByLabel("Lọc media").selectOption({ label: "Thiếu alt" });
     await mine.click();
     const detail = library.getByRole("region", { name: "Chi tiết Bếp gỗ óc chó thử" });
+    // The places it is used at could not be read: it says so, and asks again.
+    await library.getByRole("button", { name: "Đóng", exact: true }).click();
+    await page.route(/\/api\/admin\/get\?type=media/, (route) => route.fulfill({ status: 500, json: { error: "unavailable" } }));
+    await mine.click();
+    await detail.getByText("Chưa đọc được chỗ dùng.").waitFor();
+    await page.unroute(/\/api\/admin\/get\?type=media/);
+    await detail.getByRole("button", { name: "Thử lại" }).click();
     await detail.getByText("Chưa chỗ nào dùng.").waitFor();
+    // Words that are not saved yet stay while a search leaves the photo out, and the search keeps the keyboard.
     await detail.getByLabel("Mô tả ảnh, alt (EN)").fill("Test walnut kitchen");
+    await library.getByLabel("Tìm media").fill("zzzz");
+    await library.getByText("Không có media phù hợp.", { exact: false }).waitFor();
+    await library.getByLabel("Tìm media").press("Control+a");
+    await library.getByLabel("Tìm media").press("Delete");
+    await mine.waitFor();
+    assert.equal(await library.getByLabel("Tìm media").evaluate((input) => input === input.ownerDocument.activeElement), true);
+    assert.equal(await detail.getByLabel("Mô tả ảnh, alt (EN)").inputValue(), "Test walnut kitchen");
     await shot(page, "31-media-chi-tiet");
     await detail.getByRole("button", { name: "Lưu alt" }).click();
     await mine.waitFor({ state: "detached" }); // nothing is missing any more
@@ -2972,6 +2988,39 @@ try {
     await detail.getByRole("button", { name: "Đưa vào thùng rác" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Đưa vào thùng rác" }).click();
     await mine.waitFor({ state: "detached" });
+    assert.equal(await library.getByLabel("Tìm media").evaluate((input) => input === input.ownerDocument.activeElement), true);
+
+    // A file dropped beside the panel does not open in place of the CMS or of the preview.
+    const dropFile = (node) => {
+      const dataTransfer = new globalThis.DataTransfer();
+      dataTransfer.items.add(new globalThis.File(["x"], "bep.png", { type: "image/png" }));
+      return ["dragover", "drop"].map((name) => !node.dispatchEvent(new globalThis.DragEvent(name, { bubbles: true, cancelable: true, dataTransfer })));
+    };
+    assert.deepEqual(await page.getByRole("button", { name: "Hoàn tác" }).evaluate(dropFile), [true, true]);
+    assert.deepEqual(await page.frameLocator(MAIN).locator("body").evaluate(dropFile), [true, true]);
+
+    // A video (cms-editor-media R3): the frame the user picks goes first and is its poster. clip.mp4 is red for a second, then blue.
+    await library.getByLabel("File ảnh, video").setInputFiles([
+      { name: "clip.mp4", mimeType: "video/mp4", buffer: await readFile(new URL("./clip.mp4", import.meta.url)) },
+      { name: "hong.mp4", mimeType: "video/mp4", buffer: png },
+    ]);
+    await waiting.getByText("Không đọc được video này, xuất lại dạng MP4 (H.264).").waitFor();
+    await waiting.getByRole("button", { name: "Bỏ hong.mp4" }).click();
+    await waiting.getByLabel("Ảnh bìa: giây 0,5").fill("1.5");
+    await waiting.getByLabel("Mô tả video, alt (VI)").fill("Quay thử tủ bếp");
+    await shot(page, "35-media-video");
+    await waiting.getByRole("button", { name: "Tải lên 1 file" }).click();
+    await waiting.waitFor({ state: "detached" });
+    await library.getByLabel("Lọc media").selectOption({ label: "Video" });
+    const clip = shelf.filter({ hasText: "Quay thử tủ bếp" });
+    await clip.getByText("Video 2 giây").waitFor();
+    const [red, , blue] = await clip.locator("img").evaluate(async (img) => {
+      await img.decode();
+      const canvas = new globalThis.OffscreenCanvas(1, 1).getContext("2d");
+      canvas.drawImage(img, 0, 0, 1, 1);
+      return [...canvas.getImageData(0, 0, 1, 1).data];
+    });
+    assert.ok(blue > red, "the poster is the frame at 1.5 s");
 
     await library.getByLabel("Lọc media").selectOption({ label: "Đang dùng" });
     const known = await shelf.nth(2).getAttribute("title");

@@ -159,7 +159,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .queue, .media-detail { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .queue ul, .media-detail__uses { margin: 0 0 8px; padding: 0; list-style: none; }
 .queue li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; padding-bottom: 12px; }
-.queue li > img { width: 96px; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
+.queue li > :is(img, video) { width: 96px; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
 .queue li > div { grid-column: 2; max-width: 480px; }
 .queue__name, .media-detail__name { overflow: hidden; margin: 0 0 4px; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
 .media-detail { display: flex; flex-wrap: wrap; gap: 16px; scroll-margin-top: 68px; }

@@ -48,18 +48,19 @@
     target = next;
     mark(target?.node, "tt-drop", true);
   };
+  const hasFiles = ({ dataTransfer }) => dataTransfer?.types.includes("Files"); // a file dropped here would open in place of the page
   document.addEventListener("dragover", (event) => {
     const block = parent.editMode() && blockOf(event);
     const node = block && (block.dataset.slot === undefined ? imageAt(block, event) : block);
     const sources = node ? sourcesOf(block) : [];
     const place = node && [idOf(block), Math.max(0, sources.indexOf(node.src)), sources.length];
     aim(place && library.takes(...place) ? { node, place } : null);
-    if (target) event.preventDefault();
+    if (target || hasFiles(event)) event.preventDefault();
   });
   document.addEventListener("dragleave", ({ relatedTarget }) => { if (!relatedTarget) aim(null); });
   document.addEventListener("drop", (event) => {
+    if (target || hasFiles(event)) event.preventDefault();
     if (!target) return;
-    event.preventDefault();
     const { place } = target;
     aim(null);
     library.drop(...place);
