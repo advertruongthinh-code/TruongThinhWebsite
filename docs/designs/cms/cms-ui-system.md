@@ -230,6 +230,7 @@ Then không còn icon mặc định nào của Dockview
 | Thành phần | Luật |
 | --- | --- |
 | Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng. Dòng của panel Nội dung là một dòng chữ: tên bên trái, cắt bằng dấu ba chấm; bên phải là ngày sửa cuối kiểu `--muted` (giờ nếu là hôm nay, ngày/tháng trong năm, thêm năm nếu cũ hơn), hoặc nhãn "Lỗi media", "Đang xử lý media", "Chưa lưu" thay chỗ của ngày (owner 2026-12-26: "Một dòng, có ngày bên phải"). Bài nháp có một vòng nhỏ sau tên; tooltip của dòng ghi đủ tên, trạng thái, người sửa và giờ |
+| Tay kéo của dòng | Sáu chấm ở cuối dòng, vùng bấm rộng 24px, hiện khi rê hoặc focus dòng, dùng chung cho mọi danh sách xếp được ở Nội dung và Thuộc tính (owner 2026-12-27: "tay kéo là vùng để kéo"). Chỉ tay kéo mới kéo được. Kéo thì dòng nhấc lên và đi theo chuột trong danh sách của nó, các dòng khác nhường chỗ như khi kéo tab; thả thì dòng trượt vào chỗ rồi thứ tự mới mới được ghi. Chuột ở gần đầu hoặc cuối vùng cuộn thì danh sách tự cuộn. Esc, hoặc chuyển sang cửa sổ khác, thì dòng về chỗ cũ. Danh sách một dòng, đang tìm hoặc đang lọc thì không có tay kéo. Bàn phím: Alt+mũi tên ở Nội dung, nút Lên và Xuống ở Thuộc tính |
 | Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
 | Ô bật tắt | `<input type="checkbox">` thật và nhãn trên một dòng, cách nhau 8px. Ô ghi vào dữ liệu có thể bị từ chối ("Hiện ở trang chủ" của bài News) thì câu lỗi nằm ngay dưới, chữ chú thích màu `--danger`, và cả ô cách ô kế tiếp 12px như ô nhập |
 | Menu, popover | Nền `--pop`, bo 14px (đo trên claude.ai 2026-12-15), lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`; chữ tắt hoặc phím của mục canh phải, chữ 13px `--muted`, không khung. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
@@ -404,6 +405,7 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | File | `src/admin/ui/tokens.css` | Token của R1 tới R5 cho hai theme. Cỡ của dock (dãy tab 44px, dải 52px) là biến của file theme Dockview |
 | File | `src/admin/ui/ui.css` | Kiểu của thành phần dùng chung, vòng focus, thanh cuộn; `editor.css` nạp hai file này bằng `@import`, build gom thành một file |
 | File | `src/admin/ui/dockview-theme.css` | Class `dockview-theme-tt`: đủ biến nền của Dockview, biến của R9 và selector của R10. File theme duy nhất |
+| Component | `src/admin/ui/drag-list.ts`, `motion.ts` | Tay kéo của dòng (R8) và chuyển động dùng chung với kéo tab |
 | Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx`, `Segmented.tsx`, `Field.tsx`, `Loading.tsx` | Thành phần dùng chung của R8 đã có |
 | Component | `src/admin/ui/DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
@@ -424,7 +426,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 | R1, R2 | `tests/admin/tokens.test.mjs` (tương phản từng cặp chữ và nền, viền ô nhập, vòng focus ở hai theme), `tests/admin/admin-colors.test.mjs` (không mã màu ngoài `tokens.css`); `tests/admin/editor.e2e.mjs` (đổi theme) |
 | R3, R4 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab |
 | R6 | `tests/admin/ui-kit.e2e.mjs`: nút rút về chỉ icon khi vùng chứa hẹp mà vẫn có tên, nút đang chạy không bấm được và giữ bề rộng; `tests/admin/editor.e2e.mjs`: nút thanh trên rút về icon ở 1024px |
-| R5, R8 | `tests/admin/ui-kit.e2e.mjs`: menu (phím, menu con, chữ tắt, trả focus, bấm ra ngoài, bấm vào khung, không ra khỏi cửa sổ), tooltip (rê, focus, trễ, Esc, rê lên tooltip, icon giải thích); `tests/admin/page-props.test.mjs`: ô nhập lỗi có dòng chữ lỗi. Cần thêm: soát bóng đổ khi không có lớp nổi |
+| R5, R8 | `tests/admin/ui-kit.e2e.mjs`: menu (phím, menu con, chữ tắt, trả focus, bấm ra ngoài, bấm vào khung, không ra khỏi cửa sổ), tooltip (rê, focus, trễ, Esc, rê lên tooltip, icon giải thích); `tests/admin/page-props.test.mjs`: ô nhập lỗi có dòng chữ lỗi, tay kéo của dòng, mục con của menu chỉ xếp trong mục lớn của nó; `tests/admin/editor.e2e.mjs`: kéo dòng ở Nội dung và Thuộc tính. Cần thêm: soát bóng đổ khi không có lớp nổi |
 | R7 | kiểu `IconName` buộc `dock/panels.ts` chỉ dùng icon có trong `icons.ts`; cần e2e soát không còn icon mặc định của Dockview |
 | R9, R10 | `tests/admin/editor.e2e.mjs` (một class theme cho hai giao diện, dock đổi màu theo; kéo panel vào mép không được phép; viên "Ẩn" hiện và tắt đúng mốc); cần e2e đọc màu của tab, vạch kéo, menu ở hai theme |
 | R11 | `tests/admin/editor.e2e.mjs`: tên dài, nhãn chưa lưu, lúc đang lưu và chữ trong ô báo không làm phần nào của thanh trên đổi chỗ; cần thêm e2e đi bằng phím Tab và kiểm viền focus |

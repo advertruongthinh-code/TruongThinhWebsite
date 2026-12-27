@@ -191,7 +191,38 @@ const threeMedia = async () => {
   await settle();
 };
 
-test("a media row moves by button and by drag, goes away, and ignores a drop from another panel", async () => {
+// linkedom has no layout: every line of a list is 32px high, and an entry is as high as the lines in it.
+const LINE = 32;
+const lines = () => [...root().querySelectorAll(".media-row")];
+/** Drags the row by its handle to where `to` lies, `from` where it is pressed. */
+async function dragTo(from, to, handle = from.querySelector(".drag-handle")) {
+  let proto = root();
+  while (!Object.hasOwn(proto, "closest")) proto = Object.getPrototypeOf(proto);
+  const view = { matchMedia: () => ({ matches: true }), requestAnimationFrame: () => 0 };
+  const layout = {
+    getBoundingClientRect() {
+      const own = this.classList.contains("media-row") ? [this] : [...this.querySelectorAll(".media-row")];
+      const top = lines().indexOf(own[0]) * LINE;
+      return { top, height: own.length * LINE, bottom: top + own.length * LINE };
+    },
+    setPointerCapture() {},
+    animate: () => ({ finished: Promise.resolve(), cancel() {} }),
+  };
+  const [before, viewBefore] = [Object.getOwnPropertyDescriptors(proto), Object.getOwnPropertyDescriptors(globalThis)];
+  Object.assign(globalThis, view);
+  for (const [name, value] of Object.entries(layout)) Object.defineProperty(proto, name, { configurable: true, writable: true, value });
+  Object.defineProperty(globalThis.document, "scrollingElement", { configurable: true, value: { scrollTop: 0, getBoundingClientRect: () => ({ top: 0, bottom: 9999 }) } });
+  const fire = (node, type, clientY) => node.dispatchEvent(Object.assign(new globalThis.window.Event(type, { bubbles: true, cancelable: true }), { pointerId: 1, button: 0, clientY }));
+  const start = lines().indexOf(from) * LINE + 9;
+  fire(handle, "pointerdown", start);
+  fire(globalThis.window, "pointermove", start + (lines().indexOf(to) - lines().indexOf(from)) * LINE);
+  fire(globalThis.window, "pointerup", start);
+  await settle();
+  for (const name of Object.keys(layout)) (before[name] ? Object.defineProperty(proto, name, before[name]) : delete proto[name]);
+  for (const name of Object.keys(view)) (viewBefore[name] ? Object.defineProperty(globalThis, name, viewBefore[name]) : delete globalThis[name]);
+}
+
+test("a media row moves by button and by its handle, goes away, and ignores a drop from another panel", async () => {
   await threeMedia();
   ui.setView({ tab: "media" });
   await settle();
@@ -203,7 +234,9 @@ test("a media row moves by button and by drag, goes away, and ignores a drop fro
   row(0).querySelector(".media-row__down").click();
   await settle();
   assert.equal(mediaIds(), "b a c");
-  await drop(0, "2");
+  await dragTo(row(2), row(0), row(2).querySelector(".media-row__name"));
+  assert.equal(mediaIds(), "b a c", "only the handle drags");
+  await dragTo(row(2), row(0));
   assert.equal(mediaIds(), "c b a");
   for (const foreign of ["2-mau-bang-hieu", "", "7"]) await drop(0, foreign);
   assert.equal(mediaIds(), "c b a");
@@ -259,20 +292,11 @@ test("a menu entry and an item inside it move only within their own list", async
   await settle();
   const order = () => session.state.data.groups.map(({ title, items }) => title.vi + items.map(({ label }) => label.vi.slice(1)).join("")).join(" ");
   const row = (name) => [...root().querySelectorAll(".media-row")].find((node) => node.textContent.includes(name));
-  const drag = async (from, to) => {
-    let text = "";
-    const dataTransfer = { setData: (_type, value) => { text = value; }, getData: () => text };
-    const fire = (node, type) => node.dispatchEvent(Object.assign(new globalThis.window.Event(type, { bubbles: true, cancelable: true }), { dataTransfer }));
-    fire(from, "dragstart");
-    fire(to, "drop");
-    fire(from, "dragend");
-    await settle();
-  };
   assert.equal(order(), "A123 B123 C123");
-  await drag(row("A1"), row("A3"));
+  await dragTo(row("A1"), row("A3"));
   assert.equal(order(), "A231 B123 C123", "the entries around it stay");
-  await drag(row("A2"), row("C ·"));
-  assert.equal(order(), "A231 B123 C123", "an item is not an entry");
-  await drag(row("C ·"), row("A3"));
-  assert.equal(order(), "C123 A231 B123", "an entry dropped on an item takes the place of its entry");
+  await dragTo(row("A2"), row("C ·"));
+  assert.equal(order(), "A312 B123 C123", "an item goes no further than the end of its list");
+  await dragTo(row("C ·"), row("A ·"));
+  assert.equal(order(), "C123 A312 B123", "an entry goes past an open one as a whole");
 });

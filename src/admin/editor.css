@@ -113,15 +113,20 @@ button.presence:focus-visible { outline-offset: -2px; }
 .row:is(:hover, :focus-within):has(> .ui-btn) .count { visibility: hidden; }
 .row:hover { background-color: var(--hover); }
 .row[aria-current="true"] { background-color: var(--selected); }
-.row__handle { position: absolute; inset: 0 auto 0 -20px; width: 10px; background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 0 50% / 5px 5px; opacity: 0; cursor: grab; }
-.row:hover .row__handle, .row:focus-visible .row__handle { opacity: 1; }
-.row.is-dragging { opacity: 0.45; }
-.row.is-drop-before { box-shadow: inset 0 2px 0 var(--resize); }
-.row.is-drop-after { box-shadow: inset 0 -2px 0 var(--resize); }
+/* The handle takes the place of the day at the end of the line. */
+.row > .drag-handle { display: none; }
+.row:is(:hover, :focus-visible, [data-lifted]) > .drag-handle { display: grid; }
+.row:is(:hover, :focus-visible, [data-lifted]):has(> .drag-handle) .row__when { display: none; }
 .row__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row__mark { display: grid; flex: none; width: 16px; } /* the open row always has its place, so the mark moves nothing */
 .row__when { flex: none; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
 .row__draft { flex: none; width: 8px; height: 8px; border: 2px solid var(--warn-text); border-radius: 50%; }
+
+/* The handle that drags a row of a list (ui/drag-list.ts): six dots, in a box that is easy to hit. */
+.drag-handle { display: grid; flex: none; align-self: stretch; place-items: center; width: 24px; min-height: 24px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
+[data-lifted] > .drag-handle, [data-lifted] > * > .drag-handle { cursor: grabbing; }
+.is-sorting > * { transition: translate var(--tab-move); }
+.is-sorting > [data-lifted] { position: relative; z-index: 1; border-radius: var(--radius); background-color: var(--pop); box-shadow: var(--shadow-pop); transition: none; }
 
 /* Dialogs. */
 dialog { border: 0; border-radius: var(--radius-pop); background: var(--pop); color: var(--ink); box-shadow: var(--ring), var(--shadow-pop); }

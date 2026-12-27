@@ -18,6 +18,7 @@ Token và các bộ phận nhỏ của giao diện admin. Dock và thanh trên d
 - `More.tsx:More({ load })`: cuối một danh sách còn trang sau, gọi `load` khi cuộn tới.
 - `Field.tsx:Field({ label, name, value, error, alert, help, type, rows, options, onInput })`: ô nhập có nhãn và dòng lỗi; `rows` thành ô nhiều dòng, `options` thành danh sách chọn, `help` là icon giải thích cạnh nhãn, `name` là `data-field`, `alert` cho trình đọc màn hình đọc lỗi ngay khi hiện. Nơi gọi giữ `value` và trả lại đúng chữ `onInput` vừa đưa; `value` khác chữ đó thì ô được tạo mới, để Ctrl+Z của trình duyệt không trộn chữ cũ.
 - `walk.ts:walk(tabs, event, back, on)`: phím mũi tên, Home, End đi giữa các tab của một dãy; trả về phím đó có phải của nó không.
+- `drag-list.ts:dragRow(down, row, rows, drop)`: kéo một dòng bằng tay kéo trong danh sách của nó; `drop` nhận chỗ mới khi dòng đã trượt vào chỗ. `motion.ts`: chuyển động và tốc độ tự cuộn dùng chung với `../dock/tab-drag.ts`.
 - `place.ts:place`, `pointBox`: đặt lớp nổi cạnh phần tử neo, lật và giữ trong cửa sổ.
 
 ## Invariants

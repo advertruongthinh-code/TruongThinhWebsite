@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, type DragEvent, type MouseEvent } from "react";
+import { memo, useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { recordKey } from "../../cms/draft-session.ts";
 import { EditingMark } from "../app/PresenceSlot.tsx";
@@ -10,6 +10,7 @@ import { drafts } from "../drafts.js";
 import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
+import { dragRow } from "../ui/drag-list.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
 import { More } from "../ui/More.tsx";
@@ -58,7 +59,6 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   const [filter, setFilter] = useState(FILTERS[0]);
   const [shut, setShut] = useState<string[]>([]); // branches closed during this search, which opens them all
   const [focused, setFocused] = useState<string>(); // the tree is one stop of Tab: this row, else the open record, else the first
-  const [drag, setDrag] = useState<{ row: Row; to: number | null } | null>(null); // to: the gap it would drop into, counted from 0
   const [creating, setCreating] = useState<{ type: Creatable; scope?: string } | null>(null);
   const [menu, setMenu] = useState<{ name: string; items: MenuEntry[]; at: { x: number; y: number } } | null>(null);
   const [trashing, setTrashing] = useState<Row | null>(null);
@@ -134,22 +134,6 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
     moved.focus({ preventScroll: true });
     moved.scrollIntoView({ block: "nearest" });
   };
-  const over = (event: DragEvent, row: Row) => {
-    if (!drag || row.parent?.key !== drag.row.parent!.key) return drag?.to != null && setDrag({ ...drag, to: null });
-    event.preventDefault();
-    const box = event.currentTarget.getBoundingClientRect();
-    const gap = placeOf(row)!.at + (event.clientY > box.top + box.height / 2 ? 1 : 0);
-    const from = placeOf(drag.row)!.at;
-    const to = gap === from || gap === from + 1 ? null : gap; // its own place
-    if (to !== drag.to) setDrag({ ...drag, to });
-  };
-  const drop = (event: DragEvent) => {
-    if (!drag) return;
-    event.preventDefault();
-    setDrag(null);
-    if (drag.to !== null) move(drag.row, drag.to > placeOf(drag.row)!.at ? drag.to - 1 : drag.to);
-  };
-
   const onMenu = (event: MouseEvent, row: Row) => {
     const { type, item } = row;
     const url = item && stagingUrl(type!, item, state.user?.stagingOrigin);
@@ -182,9 +166,8 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
         </div>
       </div>
       <div className="content__groups">
-        <ul className="tree" role="tree" aria-label="Nội dung" ref={tree} onDrop={drop}
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setFocused(undefined); }}
-          onDragLeave={(event) => { if (drag?.to != null && !event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setDrag({ ...drag, to: null }); }}>
+        <ul className="tree" role="tree" aria-label="Nội dung" ref={tree}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setFocused(undefined); }}>
           {rows.map((row) => {
             const { key, name, icon, level, parent, type, item, children, create, scope, note, of } = row;
             const base = { role: "treeitem", "aria-level": level, style: { "--level": level - 1 } as object };
@@ -192,10 +175,9 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
             if (note && note !== "error") return <li key={key} className="rows__more" {...base} aria-disabled>{name}</li>;
             const isOpen = children && (filtering ? !shut.includes(key) : opened.includes(key));
             const place = placeOf(row);
-            const mark = !drag || drag.to === null || !place || parent!.key !== drag.row.parent!.key ? "" : drag.to === place.at ? " is-drop-before" : drag.to === place.all.length && place.at === drag.to - 1 ? " is-drop-after" : "";
             const label = `${ids}${key}`;
             return (
-              <li key={key} {...base} data-key={key} data-type={type} className={`row${drag?.row.key === key ? " is-dragging" : ""}${mark}`} tabIndex={key === stop ? 0 : -1} draggable={Boolean(place)}
+              <li key={key} {...base} data-key={key} data-type={type} className="row" tabIndex={key === stop ? 0 : -1}
                 aria-labelledby={label} aria-expanded={isOpen} aria-current={item && isOpenRecord(type!, item.id) ? "true" : undefined}
                 title={[name, item?.status === "draft" && "Nháp", item?.updatedBy, item?.updatedAt && time(item.updatedAt)].filter(Boolean).join("\n")}
                 ref={(node) => {
@@ -207,16 +189,9 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                 }}
                 onFocus={() => setFocused(key)} onClick={() => press(row)} onContextMenu={(event) => onMenu(event, row)}
                 onKeyDown={(event) => { if (event.key === "Enter" && event.target === event.currentTarget) press(row); }}
-                onDoubleClick={() => { if (item) void openRecord(type!, item.id).then((done) => { if (done) keepTab(recordKey(type!, item.id)); }); }}
-                onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData("text/plain", key);
-                  setDrag({ row, to: null });
-                }}
-                onDragOver={(event) => over(event, row)} onDragEnd={() => setDrag(null)}>
+                onDoubleClick={() => { if (item) void openRecord(type!, item.id).then((done) => { if (done) keepTab(recordKey(type!, item.id)); }); }}>
                 <span className="row__arrow" aria-hidden="true" {...(children && { onClick: (event) => { event.stopPropagation(); toggle(key); }, onDoubleClick: (event) => event.stopPropagation() })}>{children && <Icon name="chevron-right" />}</span>
                 <span className="row__body" id={label}>
-                  {place && <span className="row__handle" aria-hidden="true" />}
                   {icon && <Icon name={icon} />}
                   <span className="row__name">{name}</span>
                   {item && isOpenRecord(type!, item.id) && <span className="row__mark"><EditingMark at={recordKey(type!, item.id)} /></span>}
@@ -226,6 +201,8 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                     : drafts.sync(recordKey(type!, item.id)) ? <Badge tone="warn">Chưa lưu</Badge> : item.updatedAt && <span className="row__when">{shortTime(item.updatedAt)}</span>
                     : of && lists[of]?.done && <span className="count">{countOf(children!)}</span>}
                 </span>
+                {place && place.all.length > 1 && <span className="drag-handle" aria-hidden="true" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
+                  onPointerDown={(event) => dragRow(event, rowAt(key)!, place.all.map((node) => rowAt(node.key)!), (to) => move(row, to))}><Icon name="grip-vertical" /></span>}
                 {create && <Button size="s" kind="ghost" icon="plus" iconOnly label={CREATE_TITLE[create]} tabIndex={key === stop ? 0 : -1} onDoubleClick={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); setCreating({ type: create, scope }); }} />}
               </li>
             );

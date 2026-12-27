@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Media, PageData, ProjectData } from "../../../cms/contract.ts";
 import { fitMessage } from "../../../cms/errors-vi.ts";
@@ -8,6 +8,8 @@ import { isFrameOf, RATIOS, type Ratio } from "../../../cms/ratios.ts";
 import { call } from "../../api.js";
 import { drag, replacePhoto, takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
+import { dragRow } from "../../ui/drag-list.ts";
+import { Icon } from "../../ui/Icon.tsx";
 import { Loading } from "../../ui/Loading.tsx";
 import { More } from "../../ui/More.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
@@ -88,7 +90,6 @@ export function MediaTab({ page }: { page: Page }) {
 // One entry of an ordered list, with what the list adds below it. `image`: null for an entry without a picture.
 // `from`: what the entry is taken out of; without it the entry stays. `onOpen`: its name shows and hides what is below.
 type RowProps<T> = { name: string; image: MediaRef | null; index: number; list: T[]; setList: (list: T[]) => void; from?: string; field?: string; open?: boolean; onOpen?: () => void; children?: ReactNode };
-let dragging: Element | null = null; // the list the row on its way comes from
 export function Row<T>({ name, image, index, list, setList, from: owner, field, open, onOpen, children }: RowProps<T>) {
   const move = (from: number, to: number) => setList(list.toSpliced(from, 1).toSpliced(to, 0, list[from]));
   const step = (to: number) => (event: MouseEvent) => {
@@ -104,28 +105,20 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
     const next = row?.querySelector(".media-row__remove") ?? row?.querySelector("button") ?? rows.nextElementSibling;
     if (!rows.contains(document.activeElement)) (next as HTMLElement | null)?.focus();
   };
-  const drop = (event: DragEvent) => {
-    event.preventDefault();
-    // An entry of the menu holds a list of its own: the inner row takes its drop first, and a row moves only within its list.
-    if (dragging && dragging !== event.currentTarget.parentElement) return;
-    const text = event.dataTransfer.getData("text/plain"); // a Content row carries its record id, which may start with a digit
-    if (/^\d+$/.test(text) && Number(text) < list.length) {
-      event.stopPropagation();
-      move(Number(text), index);
-    }
+  const drag = (event: PointerEvent) => {
+    const row = event.currentTarget.closest("li")!;
+    dragRow(event, row, [...row.parentElement!.children] as HTMLElement[], (to) => move(index, to));
   };
   return (
-    <li data-field={field} onDragOver={(event) => event.preventDefault()} onDrop={drop}>
-      <div className={image === null ? "media-row media-row--text" : "media-row"} draggable onDragEnd={() => { dragging = null; }} onDragStart={(event) => {
-        event.dataTransfer.setData("text/plain", String(index));
-        dragging = event.currentTarget.parentElement!.parentElement;
-      }}>
+    <li data-field={field}>
+      <div className={image === null ? "media-row media-row--text" : "media-row"}>
         <span className="media-row__n">{index + 1}</span>
         {image && <img className="media-row__thumb" src={thumbOf(image)} alt="" loading="lazy" />}
         {onOpen ? <button type="button" className="media-row__name" aria-expanded={open} onClick={onOpen}>{name}</button> : <span className="media-row__name" title={name}>{name}</span>}
         {index > 0 && <Button className="media-row__up" size="s" kind="ghost" icon="chevron-up" iconOnly label="Lên" onClick={step(index - 1)} />}
         {index < list.length - 1 && <Button className="media-row__down" size="s" kind="ghost" icon="chevron-down" iconOnly label="Xuống" onClick={step(index + 1)} />}
         {owner && <Button className="media-row__remove" size="s" kind="ghost" icon="x" iconOnly label={`Gỡ khỏi ${owner}`} onClick={remove} />}
+        {list.length > 1 && <span className="drag-handle" aria-hidden="true" onPointerDown={drag}><Icon name="grip-vertical" /></span>}
       </div>
       {children}
     </li>
