@@ -1587,6 +1587,14 @@
     position: fixed;
   }
 
+  /* A layer of its own: without it Chrome 161 counts each turn from sticky to fixed and back as a layout shift (CLS 0.3), though
+     nothing moves on screen. */
+  @media (hover: none) and (pointer: coarse) {
+    .about-journey.is-pinned .about-journey__list {
+      will-change: transform;
+    }
+  }
+
   /* Every milestone fills the stage, so each title sits at the same height (owner 2026-12-13). */
   .about-journey.is-pinned .about-journey__item {
     grid-area: 1 / 1;
