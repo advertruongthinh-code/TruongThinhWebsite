@@ -67,6 +67,17 @@ const boxOf = (page, edge, index = 0) => page.locator(`.dv-groupview[data-edge="
 const edgeSize = async (page, edge) => (await boxOf(page, edge)).width;
 const inWorkspace = (page) => page.locator(".dock-inner").evaluate((node) => Math.round(node.getBoundingClientRect().width));
 // A panel of the left edge: its row, or its icon on the strip. One of the right edge: its tab.
+// Drags a photo of the library onto a place of the page in a viewport.
+const dropPhoto = async (page, photo, place) => {
+  await place.scrollIntoViewIfNeeded();
+  await photo.hover();
+  await page.mouse.down();
+  await place.hover({ force: true });
+  await place.hover({ force: true }); // the page hears of the drag from the second move on
+  await page.locator(".is-dragging-photo").waitFor();
+  await page.mouse.up();
+  await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
+};
 const edgeTab = (page, name) => page.locator(`:is(.dock-tabs [role="tab"], .dv-groupview[data-edge="right"]:not([inert]) .dv-tab)[aria-label="${name}"]:visible`).first();
 const tabOf = (page, id) => page.locator(`.dv-tab[data-tab-panel-id="${id}"]`);
 const settled = (page) => page.waitForTimeout(400);
@@ -1784,6 +1795,14 @@ try {
       const before = await bar.boundingBox();
       assert.equal(await tool("Cắt ảnh").count(), 0);
       const old = (await api(page, `get?type=${type}&id=${id}`)).data.blocks[at].images.map(({ mediaId }) => mediaId);
+      // A photo of the library dropped on the first one takes its place (cms-editor-media R1).
+      await edgeTab(page, "Media chọn nhanh").click();
+      await dropPhoto(page, page.locator(".panel--media-picker [draggable=true]").filter({ hasNotText: "anh-thu" }).nth(3), main.locator(`[data-block-index="${at}"] img`).first());
+      await settled(page);
+      const now = await pair();
+      assert.notEqual(now[0].mediaId, old[0]);
+      assert.equal(now[1].mediaId, old[1]);
+      old[0] = now[0].mediaId;
       await main.locator(`[data-block-index="${at}"] img`).nth(1).click();
       await frame.waitFor();
       await page.keyboard.press("Escape");
@@ -1803,7 +1822,7 @@ try {
       await page.getByText(/^Chọn ảnh thay cho/).waitFor();
       await page.locator(".picker .search:focus").waitFor();
       // Not the two photos uploaded above: a post has one of them by now, and a photo is for one page.
-      const tile = page.locator(".picker__tile").filter({ hasNotText: "anh-thu" }).first();
+      const tile = page.locator("button.picker__tile").filter({ hasNotText: "anh-thu" }).first();
       await tile.waitFor();
       await shot(page, "bar-swap");
       await tile.click();
@@ -2895,6 +2914,19 @@ try {
     await page.mouse.up();
     await field.getByTitle(name).waitFor();
     await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
+
+    // Dropped on a photo of the page itself, in any viewport, it takes that photo's place too; on a text it does not.
+    const other = photos.nth(0);
+    const otherName = await other.getAttribute("title");
+    const laptop = page.frameLocator(MAIN);
+    const text = panel.locator('[data-slot-field="dich-vu.text-1"] textarea').first();
+    const words = await text.inputValue();
+    await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.text-1"]'));
+    await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.image-1"]'));
+    await panel.locator('[data-field="dich-vu.image-1"]').getByTitle(otherName).waitFor();
+    assert.equal(await text.inputValue(), words);
+    await quick.getByText("Đang dùng", { exact: true }).first().waitFor();
+    await shot(page, "34-keo-vao-xem-truoc");
 
     // Media (cms-editor-media R1, R2, R8): a file that cannot go says why, a photo goes in and gets its other description, where one is
     // used leads to that record, and one that nothing uses goes to the trash.

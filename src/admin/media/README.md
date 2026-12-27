@@ -11,6 +11,7 @@ Thư viện media: xem, lọc, tải ảnh lên, sửa mô tả ảnh, xem nơi 
 - `Queue.tsx:useQueue(onSent)`, `Queue`: hàng chờ tải lên, gửi lần lượt từng file.
 - `upload.ts:refusalOf(file)`, `slugBaseOf(id)`, `send(file, words)`: kiểm file trước khi gửi, phần đầu của id mới, và gửi một file (chờ rồi gửi lại khi 429).
 - `Detail.tsx:Detail`: chi tiết một media; ô mô tả là `Alt` của `../panels/props/CardProps.tsx`.
+- `drop.ts`: ảnh đang kéo (`drag`), ô nhận ảnh (`takesPhoto`), đổi ảnh ở một chỗ của trang (`replacePhoto`); `window.TTDrop` là cửa để `../overlay.js` hỏi ảnh dưới con trỏ có nhận được không.
 
 ## Invariants
 

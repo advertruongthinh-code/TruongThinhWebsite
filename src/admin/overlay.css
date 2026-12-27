@@ -1,5 +1,6 @@
 /* Overlay in the CMS preview iframe (cms-editor R3). Not part of the Design System: only the admin preview loads it. */
 .tt-hover { outline: 1px dashed #1a5fd0; outline-offset: -1px; cursor: pointer; }
 .tt-selected { outline: 2px solid #1a5fd0; outline-offset: -2px; }
+.tt-drop { outline: 3px dashed #1a5fd0; outline-offset: -3px; }
 .tt-original { position: relative; }
 .tt-original::after { content: "bản xem trước"; position: absolute; right: 6px; bottom: 6px; z-index: 5; padding: 1px 6px; border-radius: 3px; background: rgb(20 24 31 / 0.72); color: #fff; font: 11px/16px system-ui, sans-serif; pointer-events: none; }

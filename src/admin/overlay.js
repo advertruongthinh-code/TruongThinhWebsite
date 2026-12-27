@@ -34,10 +34,36 @@
 
   // The photos of a block in reading order. A carousel repeats its slides: a source counts once.
   const sourcesOf = (block) => [...new Set([...block.querySelectorAll("img")].map(({ src }) => src))];
-  const photo = (block, { clientX, clientY }) => {
-    const img = document.elementsFromPoint(clientX, clientY).find((node) => node instanceof HTMLImageElement && block.contains(node));
+  const imageAt = (block, { clientX, clientY }) => document.elementsFromPoint(clientX, clientY).find((node) => node instanceof HTMLImageElement && block.contains(node));
+  const photo = (block, event) => {
+    const img = imageAt(block, event);
     if (img) tell(block, img);
   };
+
+  // A photo dragged from the library (cms-editor-media R1): the photo under it is marked when it can take its place.
+  const library = window.parent.TTDrop;
+  let target = null; // { node, place }: what takes the photo now
+  const aim = (next) => {
+    mark(target?.node, "tt-drop", false);
+    target = next;
+    mark(target?.node, "tt-drop", true);
+  };
+  document.addEventListener("dragover", (event) => {
+    const block = parent.editMode() && blockOf(event);
+    const node = block && (block.dataset.slot === undefined ? imageAt(block, event) : block);
+    const sources = node ? sourcesOf(block) : [];
+    const place = node && [idOf(block), Math.max(0, sources.indexOf(node.src)), sources.length];
+    aim(place && library.takes(...place) ? { node, place } : null);
+    if (target) event.preventDefault();
+  });
+  document.addEventListener("dragleave", ({ relatedTarget }) => { if (!relatedTarget) aim(null); });
+  document.addEventListener("drop", (event) => {
+    if (!target) return;
+    event.preventDefault();
+    const { place } = target;
+    aim(null);
+    library.drop(...place);
+  });
   const tell = (block, img) => {
     const sources = sourcesOf(block);
     const { x, y, width, height } = img.getBoundingClientRect();

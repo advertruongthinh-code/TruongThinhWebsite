@@ -6,11 +6,12 @@ import { ADVERTISING_TAG_REGISTRY } from "../../../site/advertising-products/pho
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../../site/advertising-products/taxonomy.mjs";
 import { call } from "../../api.js";
 import { openCardPhoto } from "../../canvas/photo.ts";
+import { takesPhoto } from "../../media/drop.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
-import { Picker, Row, takesPhoto } from "./MediaTab.tsx";
+import { Picker, Row } from "./MediaTab.tsx";
 import { edit, inputOf, session, setView, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));

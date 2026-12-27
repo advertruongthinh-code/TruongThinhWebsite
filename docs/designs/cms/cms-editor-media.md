@@ -27,7 +27,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1); panel Media (R1, R2, R8). Chưa có: upload video (R3), sửa tag, và kéo từ panel Media thả vào Xem trước.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1); panel Media (R1, R2, R8). Chưa có: upload video (R3), sửa tag.
 
 ## Hành vi
 
@@ -45,8 +45,9 @@ Sửa alt hay tag rồi bấm "Lưu alt" gọi `update-media`; vì alt mới đ�
 "Lưu alt cho n chỗ dùng". Media thiếu alt VI hoặc alt EN là bản ghi `draft`: đặt được vào nội dung nhưng bản ghi dùng nó
 không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bản ghi đó nêu tên media.
 
-Kéo một ô thả vào Xem trước: thả vào một khung media là đổi media của khung, thả vào tab Media của bài là thêm vào cuối
-danh sách, thả vào card là thêm media cho card. Còn nơi dùng thì nút "Đưa vào thùng rác" tắt và có câu "Gỡ media khỏi các
+Kéo một ảnh từ panel Media hay Media chọn nhanh thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
+trang chuẩn là đổi ảnh đó (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả vào tab Media của bài là thêm vào cuối
+danh sách, thả vào card là thêm media cho card. Ảnh đang được chỗ khác dùng ghi "Đang dùng" ở lưới chọn ảnh. Còn nơi dùng thì nút "Đưa vào thùng rác" tắt và có câu "Gỡ media khỏi các
 chỗ này trước khi xóa."; nơi dùng vừa thêm ở chỗ khác thì lệnh `trash` trả 409 `in-use` và editor báo cùng ý đó.
 
 Panel Media chọn nhanh ở mép trái là lưới ảnh nhỏ có ô tìm, tải thêm khi cuộn tới cuối; chưa có video và SVG. Đang kéo một

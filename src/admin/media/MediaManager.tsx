@@ -1,11 +1,12 @@
 // Media panel (cms-editor-media R1, R2, R8): the whole library, one media of it, and the files on their way in.
 import { useRef, useState, type DragEvent } from "react";
-import { drag, fileOf } from "../panels/props/MediaTab.tsx";
+import { fileOf } from "../panels/props/MediaTab.tsx";
 import { useShown } from "../panels/shown.ts";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { More } from "../ui/More.tsx";
 import { Detail } from "./Detail.tsx";
+import { drag } from "./drop.ts";
 import { FILTERS, labelsOf, useLibrary, type Item } from "./library.ts";
 import { Queue, useQueue } from "./Queue.tsx";
 import { TYPES } from "./upload.ts";

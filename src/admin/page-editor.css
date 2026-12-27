@@ -153,7 +153,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .library__list { display: grid; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .library__list .picker__tile { align-content: start; height: 100%; }
 .library__list .picker__tile[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
-.library__list small { color: var(--muted); font: var(--type-caption); }
+:is(.library__list, .picker__list) small { color: var(--muted); font: var(--type-caption); }
 .library__list .ui-badge { justify-self: start; }
 .library__blank { display: grid; place-content: center; aspect-ratio: 4 / 3; border-radius: var(--radius-s); background: var(--hover); }
 .queue, .media-detail { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }

@@ -3,8 +3,9 @@ import { flushSync } from "react-dom";
 import type { Media, PageData, ProjectData } from "../../../cms/contract.ts";
 import { fitMessage } from "../../../cms/errors-vi.ts";
 import type { MediaRef } from "../../../cms/media-ref.ts";
-import { fitCrops, listedAt, swapPhoto, type PageMedia } from "../../../cms/page-model.ts";
+import { listedAt, type PageMedia } from "../../../cms/page-model.ts";
 import { call } from "../../api.js";
+import { drag, replacePhoto, takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
 import { More } from "../../ui/More.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
@@ -34,11 +35,7 @@ export function MediaTab({ page }: { page: Page }) {
   const swapped = swap ? media[listedAt(page, swap.block, swap.nth)]?.image : undefined; // none: the page has changed since
   if (swapped) {
     const put = (record: Media) => {
-      session.addMediaRecord(record);
-      session.mutate((draft) => {
-        swapPhoto(draft, swap!.block, swap!.nth, record.id);
-        fitCrops(draft.record.type, draft.data, draft.mediaById);
-      });
+      replacePhoto(swap!.block, swap!.nth, record);
       setView({ swap: null });
     };
     return (
@@ -108,28 +105,10 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
   );
 }
 
-// The photo on its way from the library to a photo field; page-editor.css marks the fields that take it.
-let dragged: Media | null = null;
-export const drag = (record: Media | null) => {
-  dragged = record;
-  document.documentElement.classList.toggle("is-dragging-photo", record !== null);
-};
-/** For a photo field: a photo dropped on it counts as picked. */
-export const takesPhoto = (onPick: (record: Media) => void, used?: Set<string | undefined>) => ({
-  "data-takes-photo": "",
-  onDragOver(event: DragEvent) {
-    if (dragged && !used?.has(dragged.id)) event.preventDefault();
-  },
-  onDrop(event: DragEvent) {
-    if (!dragged || used?.has(dragged.id)) return;
-    event.preventDefault();
-    onPick(dragged);
-  },
-});
-
 // The library: it stays open while media are added one after another. Upload comes with the library panel (E15).
 // Without `onPick` its photos are there to be dragged to a field.
-const START = { records: [] as Media[], next: null as string | null, failed: null as { from: string | null } | null, done: false };
+type Listed = Media & { usedByCount?: number };
+const START = { records: [] as Listed[], next: null as string | null, failed: null as { from: string | null } | null, done: false };
 export function Picker({ onPick, used, autoFocus }: { onPick?: (record: Media) => void; used?: Set<string | undefined>; autoFocus?: boolean }) {
   const [query, setQuery] = useState("");
   const [{ records, next, failed, done }, setFound] = useState(START);
@@ -139,8 +118,8 @@ export function Picker({ onPick, used, autoFocus }: { onPick?: (record: Media) =
     const mine = turn.current += 1;
     const { error, data } = await call("media-list", { query: { q: query, cursor: from } });
     if (mine !== turn.current) return;
-    const items: { id: string; data: Media }[] = data.items ?? [];
-    const photos = items.filter(({ data: { kind, mime } }) => kind !== "video" && mime !== "image/svg+xml").map(({ id, data: record }) => ({ ...record, id }));
+    const items: { id: string; usedByCount: number; data: Media }[] = data.items ?? [];
+    const photos = items.filter(({ data: { kind, mime } }) => kind !== "video" && mime !== "image/svg+xml").map(({ id, usedByCount, data: record }) => ({ ...record, id, usedByCount }));
     setFound((now) => (error ? { ...now, failed: { from } } : { records: from ? [...now.records, ...photos] : photos, next: data.next, failed: null, done: true }));
   }
   useEffect(() => {
@@ -160,11 +139,11 @@ export function Picker({ onPick, used, autoFocus }: { onPick?: (record: Media) =
   );
 }
 
-export const Tiles = ({ records, used, onPick, more }: { records: Media[]; used?: Set<string | undefined>; onPick?: (record: Media) => void; more?: ReactNode }) => (
+export const Tiles = ({ records, used, onPick, more }: { records: Listed[]; used?: Set<string | undefined>; onPick?: (record: Media) => void; more?: ReactNode }) => (
   <ul className="picker__list">
     {records.map((record) => {
       const name = record.altVi || record.id;
-      const face = <><img src={fileOf(record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span></>;
+      const face = <><img src={fileOf(record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span>{Boolean(record.usedByCount) && <small>Đang dùng</small>}</>;
       return (
         <li key={record.id}>
           {onPick ? <button type="button" className="picker__tile" title={name} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>

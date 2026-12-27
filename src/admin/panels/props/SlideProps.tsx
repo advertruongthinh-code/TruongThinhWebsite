@@ -1,13 +1,14 @@
 import { useState, type ComponentProps } from "react";
 import type { HeroSlideData, LogoData, Media } from "../../../cms/contract.ts";
 import { motionOf, PAN_MIN, setMotion, type Motion, type Way } from "../../../cms/site-model.ts";
+import { takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf, pageName } from "../content-records.ts";
 import { TrashConfirm } from "../TrashConfirm.tsx";
 import { Alt, Part } from "./CardProps.tsx";
 import { FocalPoint, Slider } from "./FocalPoint.tsx";
-import { Picker, takesPhoto, thumbOf } from "./MediaTab.tsx";
+import { Picker, thumbOf } from "./MediaTab.tsx";
 import { edit, session, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
