@@ -1965,7 +1965,7 @@ try {
       await page.locator('.group[data-group="pages"] .row', { hasText: "Nhà ở" }).first().click();
       await nameIs(page, "Nhà ở");
       await pageReady();
-      const SLOT = "cong-trinh.image-2";
+      const SLOT = "media.image-1";
       const phone = viewport(page, "Điện thoại");
       const photo = phone.locator(`[data-slot="${SLOT}"]`);
       const frame = page.locator(".crop__frame");
@@ -1979,8 +1979,8 @@ try {
       await photo.click();
       await frame.waitFor();
       assert.equal(await mainName(), "Điện thoại");
-      const [seen, box] = [await photo.boundingBox(), await frame.boundingBox()];
-      assert.ok(["x", "y", "width", "height"].every((side) => Math.abs(seen[side] - box[side]) < 3), "the frame lies on the photo");
+      const [seen, box] = [await photo.boundingBox(), await page.locator(".crop__seen").boundingBox()];
+      assert.ok(["x", "y", "width", "height"].every((side) => Math.abs(seen[side] - box[side]) < 3), `what the page shows is marked on the photo: ${JSON.stringify([box, seen])}`);
       await shot(page, "crop-slot");
       await page.locator(".crop__frame:focus").waitFor(); // the panel shows the slot too, and leaves the keys to the frame
       for (let press = 0; press < 3; press += 1) await page.keyboard.press("+");
@@ -1988,8 +1988,8 @@ try {
       await frame.waitFor({ state: "detached" });
       await settled(page);
       const { mediaId, crop } = await now();
-      assert.ok(Math.abs(crop[2] / crop[3] - 2 / 3) < 0.01, `the crop has the shape of the slot: ${crop}`);
-      await page.waitForFunction(([title, slot, src]) => globalThis.document.querySelector(`iframe[title="Xem trước ${title}"]`).contentDocument.querySelector(`[data-slot="${slot}"]`).getAttribute("src") !== src, ["Laptop", SLOT, old]);
+      assert.ok(Math.abs(crop[2] / crop[3] - 3 / 2) < 0.01, `the crop has the shape of the slot: ${crop}`);
+      await page.waitForFunction(([title, slot, src]) => globalThis.document.querySelector(`iframe[title="Xem trước ${title}"]`).contentDocument.querySelector(`[data-slot="${slot}"]:not([src="${src}"])`), ["Laptop", SLOT, old]);
 
       const tool = (label) => page.locator(".canvas-bar").getByRole("button", { name: label, exact: true });
       await tool("Đổi media").click();
