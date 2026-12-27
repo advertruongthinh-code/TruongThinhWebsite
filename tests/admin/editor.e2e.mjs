@@ -2491,8 +2491,7 @@ try {
       await fieldInSight("channels.facebook");
       await openRow("pages", "Dải công trình");
       const third = viewport(page, "Laptop").locator(".project-card").nth(2);
-      await third.scrollIntoViewIfNeeded();
-      await third.click();
+      await third.click(); // it scrolls there, also when the page draws its cards again meanwhile
       await fieldInSight("ids.2");
       await goesTo(["Điện thoại", "Tablet"], ".project-card:nth-of-type(3)");
       await openRow("logos");
@@ -2550,7 +2549,7 @@ try {
       const before = await words(viewport(page, "Laptop").locator(place));
       await typeInto("Tablet", place);
       await page.keyboard.press("Control+End");
-      await page.keyboard.type(" them");
+      await page.keyboard.insertText(" them"); // at once: Chrome ends a step of its undo at a pause between two keys
       assert.equal(await words(box("Tablet")), `${before} them`);
       assert.equal((await input("note-2.body").inputValue()).replace(/\s+/g, " "), `${before} them`);
       await reads(["Điện thoại", "Laptop"], place, `${before} them`);
@@ -3618,7 +3617,7 @@ try {
     // The Card tab of a project (cms-editor-media R7): media of its own page, in one frame, the first one is the cover.
     await listed("projects").locator(".row", { hasText: "Căn hộ gỗ sồi ấm" }).click();
     // R4: the kept point of the photo that fills the screen, dragged on the photo; of the cover, by its slider.
-    await site.locator('[data-block-index="0"] h1').click();
+    await site.locator('[data-block-index="0"] .hero-title').click();
     const kept = panel.locator(".block-fields .focal");
     await kept.scrollIntoViewIfNeeded();
     const { width, height } = await kept.boundingBox();
