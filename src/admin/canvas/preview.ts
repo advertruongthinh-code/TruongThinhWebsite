@@ -87,7 +87,9 @@ async function build(at: string) {
       : renderPreview(type, await loadFrame(KINDS[kindOf(type)].frame(now)), now as PageData, previewContext(context, context.shared.contact[0], type, now as PageData, { editor: true }), options);
     if (mine !== preview.turn) return;
     if (html === null) return say(preview, "Card chưa có ảnh nên chưa xem trước được.", true);
-    preview.page = { at, locale, html, path: pathOf(type, now, locale), doc: new DOMParser().parseFromString(html, "text/html"), catalog: card?.catalog };
+    // The site draws the first view of a card page before its scripts are there; that measures with the stylesheets, which a page written
+    // into a frame does not wait for. Without the mark the page starts under its veil.
+    preview.page = { at, locale, html: html.replace(" data-content-first", ""), path: pathOf(type, now, locale), doc: new DOMParser().parseFromString(html, "text/html"), catalog: card?.catalog };
     say(preview, "", false);
     frames.forEach(sync);
   } catch (error) {

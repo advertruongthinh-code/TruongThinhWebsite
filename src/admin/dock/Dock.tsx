@@ -91,10 +91,11 @@ function Tab({ panel }: { panel: DockviewPanelApi }) {
   const unsaved = isRecord && changes > 0;
   const others = isRecord ? editors(presence, at) : "";
   const more = isRecord ? [STATUS[status], unsaved && sync && SYNC[sync], unsaved && `Chưa lưu ${changes} thay đổi`, others].filter(Boolean).join(", ") : "";
-  // Dockview names the tab after its title only.
-  useEffect(() => { node.current!.closest(".dv-tab")?.setAttribute("aria-description", more); }, [more]);
-  // Pinned tabs stay at the start of a row that scrolls, side by side (cms-ui-system R10).
-  useEffect(() => { node.current!.closest<HTMLElement>(".dv-tab")?.style.setProperty("left", pinned ? `${place * 40 + 2}px` : ""); });
+  useEffect(() => { // every time: Dockview makes a new element for a tab that moves
+    const slot = node.current!.closest<HTMLElement>(".dv-tab");
+    slot?.setAttribute("aria-description", more); // Dockview names the tab after its title only
+    slot?.style.setProperty("left", pinned ? `${place * 40 + 2}px` : ""); // pinned tabs stay at the start of a row that scrolls, side by side (cms-ui-system R10)
+  });
   return (
     <div ref={node} className="dock-tab" data-pinned={pinned || undefined} data-temporary={(isRecord && tab && !isKept(tab)) || undefined} data-unsaved={unsaved ? sync ?? "waiting" : undefined} data-others={others ? true : undefined} data-tip={[panel.title, more].filter(Boolean).join(" · ")}>
       <span className="dock-tab__icon"><Icon name={others ? "triangle-alert" : icon} />{isRecord && status && <i data-status={status} />}</span>

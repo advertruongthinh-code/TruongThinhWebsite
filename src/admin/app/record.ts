@@ -70,8 +70,11 @@ export async function startRecord(type: string, id: string) {
 }
 /** Gets an open record from the server again. */
 async function reload(type: RecordType, id: string) {
-  const { error } = await session.open(type, id);
+  const at = recordKey(type, id);
+  const { error } = await openSession(at)!.open(type, id);
   if (error) return toast("Chưa mở được mục này. Thử lại sau.");
+  blocks.delete(at);
+  if (!isNow(at)) return void state.dispatchEvent(new Event("draft"));
   selectBlock(null);
   announce();
 }
@@ -85,6 +88,9 @@ export async function saveRecord() {
 }
 
 const keyNow = () => recordKey(session.state.record!.type, session.state.record!.id);
+const isNow = (at: string) => session.state.record !== null && keyNow() === at;
+/** The one in hand is open also after its last tab closed. */
+const openSession = (at: string) => (isNow(at) ? session : sessionOf(at));
 /** The answer about the record in hand, with the name of that record when another one is in hand by then. */
 function told<Answer>(coming: Promise<Answer>): Promise<Answer & { away?: string }> {
   const [at, name] = [keyNow(), recordName(session)];
@@ -147,14 +153,12 @@ async function changeTrash(command: string, body: { type: string; id: string; co
   state.dispatchEvent(new CustomEvent("trashed", { detail: body.type }));
   return error ? null : data;
 }
-/** Drops the user's draft of a record; true when that record is the open one. */
-function dropDraft(type: string, id: string) {
-  const { record } = session.state;
-  const isOpen = record?.type === type && record.id === id;
-  if (isOpen) session.discard();
-  else if (drafts.sync(recordKey(type, id))) drafts.write(recordKey(type, id), null);
+/** Drops the user's draft of a record, also of one that is open in a tab. */
+function dropDraft(at: string) {
+  const open = openSession(at);
+  if (open) open.discard();
+  else if (drafts.sync(at)) drafts.write(at, null);
   void drafts.flush();
-  return isOpen;
 }
 /** Puts a record in the trash, the user's draft of it included. When it is the open one, the page that showed it opens. */
 export async function trashRecord({ type, id, page }: { type: string; id: string; page?: string | null }) {
@@ -162,8 +166,10 @@ export async function trashRecord({ type, id, page }: { type: string; id: string
   if (!data) return false;
   const places = data.referencedBy.map((place: string) => nameOf(place, { id: "main" })).join(", ");
   toast(places ? `Đã đưa vào thùng rác. ${type === "news" ? "Bài" : "Công trình"} này đang có trong: ${places}.` : "Đã đưa vào thùng rác, giữ 30 ngày.");
-  if (dropDraft(type, id)) await openRecord("page-copy", page ?? "home");
-  closeRecord(recordKey(type, id));
+  const at = recordKey(type, id);
+  dropDraft(at);
+  if (isNow(at)) await openRecord("page-copy", page ?? "home");
+  closeRecord(at);
   state.dispatchEvent(new Event("draft"));
   return true;
 }
@@ -178,6 +184,8 @@ export async function purgeRecord(type: string, id: string, confirm: string) {
 
 /** "Bỏ nháp" of the Nháp panel; the open record shows its saved text again. The server hears it at once: a drop is not kept for a reload. */
 export async function discardDraft(type: string, id: string) {
-  if (dropDraft(type, id)) await reload(type as RecordType, id);
+  const at = recordKey(type, id);
+  dropDraft(at);
+  if (openSession(at)) await reload(type as RecordType, id);
   else state.dispatchEvent(new Event("draft"));
 }

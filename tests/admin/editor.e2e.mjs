@@ -2073,6 +2073,7 @@ try {
       await page.getByRole("menuitem", { name: "Chuyển tới" }).hover();
       await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
       await settled(page);
+      await says(`${two} sửa`, "Chưa lưu 1 thay đổi"); // also on the element that the move made
       const pages = page.locator(".panel--record:visible");
       assert.equal(await pages.count(), 2);
       await page.waitForFunction((names) => {
@@ -2091,6 +2092,15 @@ try {
       await page.locator(".dv-tab", { hasText: `${two} sửa` }).getByRole("button", { name: /^Đóng / }).click({ force: true });
       await rows.nth(1).click();
       await says(`${two} sửa`, "Chưa lưu");
+      // "Bỏ nháp" of a record behind the one in hand takes its text away too, not only its row.
+      await rows.nth(0).click();
+      await page.waitForFunction((text) => globalThis.document.querySelector("[data-field='title'] input")?.value === text, one);
+      await edgeTab(page, "Nháp").click();
+      await page.locator(".drafts__row", { hasText: two }).getByRole("button", { name: "Bỏ nháp" }).click();
+      await says(two, "Đã đăng");
+      assert.equal(await title.inputValue(), one);
+      await tabs.filter({ hasText: two }).click();
+      await page.waitForFunction((text) => globalThis.document.querySelector("[data-field='title'] input")?.value === text, two);
     },
     // cms-layout R10, cms-viewports R9
     "Chia phải shows one record twice: the same draft and viewports, a camera of its own; Làm mới loads the pages of its tab": async () => {
