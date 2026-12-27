@@ -1607,6 +1607,72 @@ try {
       assert.equal(sent.at(-1).news.views.length, 1);
     },
   };
+  // The crop frame (cms-editor-media R4). `pairPage`: a page with two photos side by side.
+  const pairPage = async () => {
+    for (const type of ["project", "news"]) {
+      for (const { id, name } of (await api(page, `list?type=${type}`)).items) {
+        const { data } = await api(page, `get?type=${type}&id=${id}`);
+        const at = data.blocks.findIndex(({ type: block, layout, images }) => block === "media-pair" && layout === "equal" && images.every((image) => image.mediaId && !image.legacySrc));
+        if (at >= 0) return { type, id, name, at };
+      }
+    }
+    throw new Error("no page with an equal pair");
+  };
+  const cropCases = {
+    "a click on a photo opens its crop frame, and Enter writes the crop of the pair": async () => {
+      const { type, id, name, at } = await pairPage();
+      await page.locator(`.group[data-group="${type === "news" ? type : "projects"}"] .row`, { hasText: name }).first().click();
+      await nameIs(page, name);
+      await pageReady();
+      const photo = page.frameLocator(MAIN).locator(`[data-block-index="${at}"] img`).first();
+      const cropNow = () => page.evaluate((key) => JSON.parse(globalThis.localStorage.getItem(key) ?? "null"), `tt-cms-draft:${WHOAMI.accountKey}:${type}:${id}`).then((draft) => draft?.data.blocks[at].images.map(({ crop }) => crop));
+      const frame = page.locator(".crop__frame");
+      await photo.click();
+      await frame.waitFor();
+      await shot(page, "crop-1");
+      await page.getByRole("button", { name: "3:4", exact: true }).click();
+      const { width, height } = await frame.boundingBox();
+      assert.ok(Math.abs(width / height - 3 / 4) < 0.01, "the frame has the ratio");
+      await frame.focus();
+      for (let step = 0; step < 5; step += 1) await page.keyboard.press("+");
+      await page.keyboard.press("Shift+ArrowRight");
+      await shot(page, "crop-2");
+      await page.keyboard.press("Enter");
+      await frame.waitFor({ state: "detached" });
+      await settled(page);
+      const [crop, other] = await cropNow();
+      assert.deepEqual([crop[2] / crop[3], other[2] / other[3]], [3 / 4, 3 / 4], "both photos of the pair");
+      const shows = (text) => page.waitForFunction(([main, block, wanted]) => globalThis.document.querySelector(main).contentDocument?.querySelector(`[data-block-index="${block}"] img`)?.src.includes(wanted), [MAIN, at, text]);
+      await shows(crop.join(","));
+      await pageReady();
+      await shot(page, "crop-3");
+      // The photo is its original by now, so the next crop is written into the live page.
+      const loads = () => page.locator(".viewport__frame").evaluateAll((nodes) => nodes.map(({ src }) => src));
+      const loaded = await loads();
+      await photo.click();
+      await frame.waitFor();
+      await page.mouse.wheel(0, -200);
+      await page.getByRole("button", { name: "Xong", exact: true }).click();
+      await shows((await cropNow())[0].join(","));
+      assert.notDeepEqual((await cropNow())[0], crop, "the wheel zooms the photo");
+      assert.deepEqual(await loads(), loaded, "no viewport loads again");
+      await page.click("#undo");
+      await shows(crop.join(","));
+      await photo.click();
+      await frame.waitFor();
+      await frame.focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Escape");
+      await frame.waitFor({ state: "detached" });
+      await settled(page);
+      assert.deepEqual(await cropNow(), [crop, other], "Esc writes nothing");
+    },
+  };
+  for (const [name, run] of Object.entries(cropCases)) {
+    await ready();
+    await run().catch((error) => { throw new Error(name, { cause: error }); });
+    await page.context().close();
+  }
   for (const [name, run] of Object.entries(canvasCases)) {
     await ready();
     await run().catch((error) => { throw new Error(name, { cause: error }); });

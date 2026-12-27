@@ -12,8 +12,10 @@ import { h } from "../dom.js";
 import { session } from "../drafts.js";
 import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
 import { selectBlock, state } from "../state.js";
-import { canvasOf } from "./store.ts";
+import type { Rect } from "./geometry.ts";
 import { changesOf, patch } from "./patch.ts";
+import { closePhoto, openPhoto } from "./photo.ts";
+import { canvasOf } from "./store.ts";
 
 const DELAY = 300; // R2: a build this long after the last change
 
@@ -88,6 +90,7 @@ async function build() {
   }
 }
 export function rebuild(delay = 0) {
+  closePhoto(); // it is of the page before
   clearTimeout(timer);
   if (!composing) timer = setTimeout(build, delay); // an input method that is still at a word: `compositionend` builds
 }
@@ -152,6 +155,7 @@ Object.assign(window, { TTPreview: {
   catalog: (built: Catalog) => page!.catalog!(built),
   editMode: () => !page || canvasOf(page.at).editing,
   select: (index: number | string | null) => selectBlock(index),
+  photo: (win: Window, block: number, nth: number, count: number, rect: Rect) => openPhoto(frameOf(win)!.id, block, nth, count, rect),
   blocked: (href: string) => say(`Link rời trang bị chặn trong xem trước: ${href}`),
   ready(win: Overlay) {
     const frame = frameOf(win);

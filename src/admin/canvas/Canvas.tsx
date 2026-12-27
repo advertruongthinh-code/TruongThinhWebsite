@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { groupOf, inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
 import { NavCluster } from "./NavCluster.tsx";
+import { CropFrame } from "./CropFrame.tsx";
+import { usePhoto } from "./photo.ts";
 import { box, change, zoomBy } from "./store.ts";
 import { ToolCluster } from "./ToolCluster.tsx";
 import { ViewportFrame } from "./ViewportFrame.tsx";
@@ -30,6 +32,8 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
   const camera = cameraOf(canvas, box);
   const { zoom, pan } = camera;
   const main = mainOf(canvas);
+  const photo = usePhoto();
+  const home = photo && canvas.views.find(({ id }) => id === photo.view);
   const lasso = canvas.tool === "lasso";
   const hand = space || canvas.tool === "hand";
   const onScreen = ({ x, y }: Point): Point => ({ x: x * zoom + pan.x, y: y * zoom + pan.y });
@@ -182,8 +186,8 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       {guides.x !== null && <i className="canvas__guide" style={{ left: guide.x, top: 0, width: 1, height: "100%" }} />}
       {guides.y !== null && <i className="canvas__guide" style={{ left: 0, top: guide.y, width: "100%", height: 1 }} />}
       {drawn.length > 1 && <svg className="canvas__drawn" data-crossing={crossing || undefined} aria-hidden="true"><polygon points={shape.map(({ x, y }) => `${x},${y}`).join(" ")} /></svg>}
-      <ToolCluster canvas={canvas} />
-      {canvas.nav && !narrow && <NavCluster canvas={canvas} />}
+      {home ? <CropFrame key={`${photo.block} ${photo.nth}`} photo={photo} zoom={zoom} page={onScreen(home)} />
+        : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} />}</>}
     </div>
   );
 }

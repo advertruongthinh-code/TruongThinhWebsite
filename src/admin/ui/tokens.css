@@ -70,6 +70,9 @@
   --shadow-pop: 0 8px 24px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.32)), 0 2px 6px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.2));
   --shadow-tip: 0 2px 8px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.24));
   --scrim: light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.6));
+  /* Around the crop frame, and its lines of thirds: over a photo, so the same in both schemes. */
+  --crop-shade: rgb(0 0 0 / 0.6);
+  --crop-line: rgb(255 255 255 / 0.6);
 
   /* Lucide search for an input's background, which cannot take currentColor: one grey with 3:1 on --pop in both schemes. */
   --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='m21 21-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/svg%3E");

@@ -61,7 +61,8 @@ Mọi màu trong CMS lấy từ token ở `src/admin/ui/tokens.css`; component v
 
 Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào `--paper`, viết bằng
 `color-mix()`; không thêm mã màu mới. Nền này đặc, không trong suốt: pha vào trong suốt thì chữ cảnh báo tối chỉ còn 4,46:1 trên
-`--pop` và thấp hơn nữa trên dòng đang chọn. `--on-danger-fill` là chữ trắng trên `--danger-fill`; `--scrim` là lớp phủ sau hộp thoại (đen 32% sáng, 60% tối).
+`--pop` và thấp hơn nữa trên dòng đang chọn. `--on-danger-fill` là chữ trắng trên `--danger-fill`; `--scrim` là lớp phủ sau hộp thoại (đen 32% sáng, 60% tối). `--crop-shade`
+(đen 60%) và `--crop-line` (trắng 60%) là nền tối và lưới ba phần của khung crop, giống nhau ở hai nền.
 Đã bỏ `--faint`, `--accent-solid`, `--accent-solid-hover`, `--accent-soft`, `--accent-text`, `--en-soft`, `--warn-line`; giữ `--en-text` (tím `#5b3a9b` sáng, `#c3aff0` tối) cho nhãn tiếng Anh và màu tím
 của chip.
 
