@@ -3560,7 +3560,7 @@ try {
     await shot(page, "36-video-dang-chon");
     assert.equal(await tool("Cắt ảnh").count(), 0, "a video is not cropped");
     const frame = await page.frameLocator(MAIN).locator(".blk-video").first().getAttribute("data-block-index");
-    await swap(".blk-video video", { hasNotText: /Video|Đang dùng/ });
+    await swap(".blk-video video", { hasNotText: "Video" });
     await film.waitFor({ state: "detached" });
     await page.frameLocator(MAIN).locator(".blk-video").first().waitFor({ state: "detached" });
     await swap(`[data-block-index="${frame}"] img`, { hasText: "Video" });
