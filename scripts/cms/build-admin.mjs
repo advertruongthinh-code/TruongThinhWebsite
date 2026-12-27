@@ -20,8 +20,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const site = path.join(root, ".site-output");
 export const ADMIN_OUTPUT = path.join(root, ".admin-output");
 const admin = path.join(ADMIN_OUTPUT, "admin");
-// Files of src/admin the browser loads as they are: stylesheets, the preview overlay, the page of a panel's own window and the two standalone pages.
-const STATIC_FILES = ["popout.html", "page-editor.css", "overlay.js", "overlay.css", "records.html", "records.js", "status.html", "status.js"];
+// Files of src/admin the browser loads as they are: stylesheets, the preview overlay and the two standalone pages.
+const STATIC_FILES = ["page-editor.css", "overlay.js", "overlay.css", "records.html", "records.js", "status.html", "status.js"];
 
 // What the bundle may contain: the admin, the shared core, the pure modules of the site listed here (a new one is added on purpose,
 // never pulled in by accident: catalog.mjs, for example, would bring the whole Advertising manifest) and the Dockview and React packages.
@@ -105,6 +105,7 @@ async function bundleStyles() {
 // The editor puts the page HTML in window.parent.TTPreview and loads this shell per render. The shell sets the page's real path
 // as its URL first, then writes the HTML itself: document.open() called by the parent would give the iframe the admin URL, and the
 // site's scripts read location. A fresh load per render also drops the old page's timers and animations.
+// The window of a panel of its own starts as this shell too (dock/popout.ts), and stays empty there.
 const PREVIEW_SHELL = `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Xem trước</title>
 <script>

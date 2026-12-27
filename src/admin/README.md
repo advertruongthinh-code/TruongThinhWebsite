@@ -6,7 +6,7 @@ Giao diện trình duyệt của CMS (editor dạng dock). `scripts/cms/build-ad
 
 ## Interface
 
-Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, entry này import `app/main.tsx`; React vẽ khung trang vào `#app`), `records.html` (trang CRUD tạm, `records.js`), `status.html` (trang vận hành, `status.js`), `popout.html` (trang trống của một cửa sổ rời, `dock/popout.ts` mở).
+Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, entry này import `app/main.tsx`; React vẽ khung trang vào `#app`), `records.html` (trang CRUD tạm, `records.js`), `status.html` (trang vận hành, `status.js`). Cửa sổ rời mở khung trống `preview.html` của xem trước (`dock/popout.ts`).
 
 - `api.js:call(command, { query, body, upload, quiet, keepalive })`: gọi `/api/admin/<lệnh>`, không bao giờ throw, trả `{ status, error, data }`; `quiet`: lỗi phiên của lệnh đó không báo `SESSION_EVENT`; `keepalive`: gửi xong cả khi trang đã đóng; `setClient(id)`: id gửi trong header `X-CMS-Client` của mọi lệnh. `SESSION_EVENT` báo trang không còn dùng được, `detail` là `session` (phiên Access hết hạn), `signed-out` (bị đá phiên) hoặc `moved` (CMS mở ở nơi khác); `MESSAGES`: câu cho người dùng.
 - `state.js:state`, `setOpen`, `lastOpen`, `selectBlock`: trạng thái chung (người dùng, bản ghi đang mở, block chọn).

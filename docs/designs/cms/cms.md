@@ -242,7 +242,6 @@ And test so HTML preview và HTML build của cùng dữ liệu trả kết qu�
 | Module | `src/worker/**/*.ts` | Admin Worker: `index.ts` là lối vào, `router.ts` giữ bảng lệnh R5, mỗi file trong `commands/` là một lệnh; Wrangler gói thẳng từ TypeScript, Node chạy test không cần bước dựng |
 | File sinh | `.admin-output/admin/app.js` | Code admin gom thành một file từ `src/admin/main.ts` ([editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)) |
 | File sinh | `.admin-output/admin/editor.css` | CSS admin gom từ `src/admin/editor.css` và các file `src/admin/ui/*.css` nó nạp; font hoặc file từ nguồn khác làm build dừng |
-| File | `src/admin/popout.html` | Trang trống của một cửa sổ rời, chép vào `.admin-output/admin/` |
 | Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT` (`[[ratelimits]]`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |
 | Secret | `CMS_BOOTSTRAP_OWNER`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, token Access API, id chính sách Access, service token, token GitHub Actions, token D1 export; ở CI: token R2 chỉ ghi bucket public | R2, R6; không ghi trong repo |
 | Header | `Cf-Access-Jwt-Assertion`, `Origin` | Đầu vào R2, R5 |

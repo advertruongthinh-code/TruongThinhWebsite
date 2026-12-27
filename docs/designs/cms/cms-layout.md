@@ -572,7 +572,7 @@ Then mép trái thu về dải và focus về group workspace đang chọn
 | Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true` (R5); dòng của thẻ do từng panel đưa ra, `src/admin/app/Editor.tsx` nối theo id panel |
 | Component | `src/admin/dock/EdgeToggle.tsx` | Nút của một mép ở thanh trên (R5) |
 | Component | `src/admin/dock/Watermark.tsx` | Watermark (R13) |
-| File | `src/admin/popout.html`, `src/admin/dock/PopoutBar.tsx` | Trang của cửa sổ rời và dải đầu của nó (R12) |
+| File | `src/admin/dock/PopoutBar.tsx` | Dải đầu của cửa sổ rời (R12); trang của cửa sổ là khung trống `/admin/preview.html` của xem trước |
 | Data | `layout`, `edges` của `account_prefs.workspace` | Dạng lưu (R14) |
 
 ### Cách dựng

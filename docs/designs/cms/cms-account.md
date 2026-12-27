@@ -160,7 +160,7 @@ Theme: `index.html` vẫn áp `tt-cms-theme` trước lần vẽ đầu, giá tr
 thì client gửi giao diện đang dùng lên. Bố cục và nháp cũ trong `localStorage` không chuyển lên server: lần đầu sau PR 3
 bố cục về Mặc định, và owner Lưu hoặc bỏ hết nháp trước khi PR 3 lên production (owner 2026-11-29).
 
-Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải tab, "Mở thành cửa sổ riêng", mở `/admin/popout/` cùng host theo
+Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải tab, "Mở thành cửa sổ riêng", mở `/admin/preview.html` cùng host theo
 [bố cục CMS R12](cms-layout.md#r12-cửa-sổ-rời)); đóng cửa sổ hoặc tải lại CMS thì panel về chỗ cũ. Workspace trống hiện watermark logo mờ và "Chọn một trang ở
 panel Nội dung để mở"; tải lại vẫn trống; chỉ lần đầu tài khoản dùng CMS (`firstUse`) mới tự mở Trang chủ.
 
