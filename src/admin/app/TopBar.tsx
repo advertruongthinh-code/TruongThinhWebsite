@@ -29,10 +29,7 @@ export function TopBar({ onTheme }: OnTheme) {
       </div>
       <PresenceSlot />
       <ThemePicker onTheme={onTheme} />
-      <div className="topbar__actions">
-        <EdgeToggle edge="bottom" />
-        <EdgeToggle edge="right" />
-      </div>
+      <EdgeToggle edge="right" />
     </header>
   );
 }

@@ -10,8 +10,8 @@ export type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
     the last place the tab may take in it; `room` opens a row more, or takes it away again. `list` scrolls under the tabs, but not under
     the pinned ones at its start. */
 export interface Row { group: DockviewGroupPanel; tabs: HTMLElement[]; box: Box; down: boolean; pinned: boolean; from: number; to: number; list?: HTMLElement; room?: (more: boolean) => void }
-/** A box that takes the tab as a whole or, near a side, in half of it; an edge that shows nothing takes it from the `band` at its side. */
-export interface Area { place: { group: DockviewGroupPanel } | { edge: string }; box: Box; band?: Box; whole: boolean; halves: Half[] }
+/** A box that takes the tab as a whole or, near a side, in half of it. */
+export interface Area { group: DockviewGroupPanel; box: Box; whole: boolean; halves: Half[] }
 export type Place = { row: Row; index: number } | { area: Area; half: Half | null };
 export interface DragRules {
   start: () => { rows: Row[]; areas: Area[] };
@@ -126,7 +126,7 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
     };
 
     const areaAt = (x: number, y: number): Place | null => {
-      const area = areas.find(({ band }) => band && holds(band, x, y)) ?? areas.find(({ band, box }) => !band && holds(box, x, y));
+      const area = areas.find(({ box }) => holds(box, x, y));
       if (!area) return null;
       const { left, top, right, bottom } = area.box;
       const share = { left: (x - left) / (right - left), right: (right - x) / (right - left), top: (y - top) / (bottom - top), bottom: (bottom - y) / (bottom - top) };
@@ -169,14 +169,12 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
     const move = (event: typeof at) => {
       at = event;
       const { clientX: x, clientY: y } = event;
-      const atEdge = areas.some(({ band }) => band && holds(band, x, y));
-      const next = lane && holds(lane.box, x, y, SLACK) ? lane : atEdge ? null : lanes.find(({ box }) => holds(box, x, y)) ?? null;
+      const next = lane && holds(lane.box, x, y, SLACK) ? lane : lanes.find(({ box }) => holds(box, x, y)) ?? null;
       const changes = next !== lane;
       if (changes) enter(next);
       if (!lane) {
         place = areaAt(x, y);
         shine(place && "area" in place ? boxOf(place.area, place.half) : null);
-        for (const { place: at } of areas) if ("edge" in at) root.querySelector(`.dock-room[data-edge="${at.edge}"]`)?.toggleAttribute("data-over", place !== null && "area" in place && place.area.place === at);
         return put(clamp(x - grip.x, 4, innerWidth - width - 4), clamp(y - grip.y, 4, innerHeight - from.height - 4), width, changes);
       }
       if (changes) shine(null);

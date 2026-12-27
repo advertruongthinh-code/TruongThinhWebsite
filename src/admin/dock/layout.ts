@@ -2,8 +2,8 @@
 // (cms-layout "Cách dựng"): `outer` holds the edge groups around one locked group with the panel WORKSPACE, `inner` is the workspace.
 // A read never hands the saved JSON on: both docks are built again from the parts that pass, so Dockview gets only what it can load.
 import type { GroupviewPanelState, Orientation, SerializedDockview, SerializedGridObject, SerializedTabGroup } from "dockview";
-import { EDGES, PANELS, panelOf, type Edge, type Panel } from "./panels.ts";
-import { EDGE_MIN, EDGE_SPLIT, edgeMax, FOLDED, pinnedFirst, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
+import { EDGES, PANELS, panelOf, showsRecord, type Edge, type Panel } from "./panels.ts";
+import { EDGE_GROUPS, EDGE_MAX, EDGE_MIN, FOLDED, pinnedFirst, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
 
 export const VERSION = 1;
 /** major.minor of the installed Dockview; a layout written by another one is not read. */
@@ -12,7 +12,7 @@ export const DOCKVIEW = "8.11";
 export const WORKSPACE = "workspace";
 /** What `prefs-set` takes, in characters. */
 export const MAX_CHARS = 48_000;
-export const EDGE_SIZE: Record<Edge, number> = { left: 280, right: 380, bottom: 240 };
+export const EDGE_SIZE: Record<Edge, number> = { left: 280, right: 320 };
 const NARROW = 1024; // cms-dock R3: the side edges start closed in a window under this width
 const MAX_DEPTH = 20; // no screen has room for a deeper split at the smallest group size
 
@@ -135,7 +135,7 @@ function readInner(dock: Json, size: Size): SerializedDockview {
 
 /** The groups of each edge and the edge's size, by where they lie around the workspace; `strays` are the main panels among them. */
 function readOuter(dock: Json, size: Size) {
-  const groups: Record<Edge, Leaf[]> = { left: [], right: [], bottom: [] };
+  const groups: Record<Edge, Leaf[]> = { left: [], right: [] };
   const sizes = { ...EDGE_SIZE };
   const strays: string[] = [];
   const seen = new Set<string>();
@@ -144,11 +144,8 @@ function readOuter(dock: Json, size: Size) {
     for (const leaf of leavesOf(node)) {
       const views = leaf.data.views.filter((id) => {
         const panel = panelOf(id);
-        if (!panel?.edges.includes(edge)) {
-          if (panel?.kind !== "edge") strays.push(id);
-          return false;
-        }
-        return !seen.has(id) && seen.add(id);
+        if (panel?.kind !== "edge") strays.push(id);
+        return panel?.edge === edge && !seen.has(id) && seen.add(id);
       });
       if (views.length) groups[edge].push({ ...leaf, data: { ...leaf.data, views, activeView: views.find((id) => id === leaf.data.activeView) ?? views[0] } });
     }
@@ -160,23 +157,22 @@ function readOuter(dock: Json, size: Size) {
     node.data.forEach((child, index) => {
       if (index === at) walk(child, !horizontal);
       else if (at >= 0 && horizontal) take(index < at ? "left" : "right", child);
-      else if (at >= 0 && index > at) take("bottom", child);
     });
   };
   const grid = readGrid(dock, () => true, size);
   walk(grid.root, grid.horizontal);
 
   for (const edge of EDGES) {
-    while (groups[edge].length > EDGE_SPLIT[edge].groups) {
+    while (groups[edge].length > EDGE_GROUPS[edge]) {
       const [into, extra] = groups[edge].splice(-2);
       groups[edge].push({ ...into, size: into.size + extra.size, data: { ...into.data, views: [...into.data.views, ...extra.data.views] } });
     }
   }
-  for (const { id, homeEdge } of PANELS) {
-    if (!homeEdge || seen.has(id)) continue;
-    const [home] = groups[homeEdge];
+  for (const { id, edge } of PANELS) {
+    if (!edge || seen.has(id)) continue;
+    const [home] = groups[edge];
     if (home) home.data.views.push(id);
-    else groups[homeEdge].push({ type: "leaf", size: sizes[homeEdge], data: { id: "", views: [id], activeView: id } });
+    else groups[edge].push({ type: "leaf", size: sizes[edge], data: { id: "", views: [id], activeView: id } });
   }
   return { groups, sizes, strays };
 }
@@ -184,66 +180,61 @@ function readOuter(dock: Json, size: Size) {
 /** The edge sizes of an outer dock, also of the edges that are closed. */
 export const savedSizes = (outer: SerializedDockview): Record<Edge, number> => readOuter(outer as unknown as Json, outer.grid).sizes;
 
-function outerDock(groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, edges: Edges, { width, height }: Size): SerializedDockview {
-  const room = (edge: Edge) => (edges[edge].state === "open" && groups[edge].length > 0 ? sizes[edge] : 0);
+function outerDock(groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, open: Record<Edge, boolean>, { width, height }: Size): SerializedDockview {
+  const room = (edge: Edge) => (open[edge] ? sizes[edge] : 0);
   const nodesOf = (edge: Edge): Node[] => {
-    const hidden = edges[edge].state !== "open" && { visible: false };
+    const hidden = !open[edge] && { visible: false };
     const leaves = groups[edge].map(({ data, size }, index): Leaf => ({ type: "leaf", size, ...hidden, data: { id: `${edge}-${index + 1}`, views: data.views, activeView: data.activeView } }));
     if (leaves.length > 1) return [{ type: "branch", data: leaves, size: sizes[edge], ...hidden }];
     return leaves.map((leaf) => ({ ...leaf, size: sizes[edge] }));
   };
   const middle = Math.max(WORKSPACE_MIN.width, width - room("left") - room("right"));
   const centre: Leaf = { type: "leaf", size: middle, data: { id: WORKSPACE, views: [WORKSPACE], activeView: WORKSPACE, locked: "no-drop-target", hideHeader: true } };
-  const bottom = nodesOf("bottom");
-  const column: Node = bottom.length
-    ? { type: "branch", size: middle, data: [{ ...centre, size: Math.max(WORKSPACE_MIN.height, height - room("bottom")) }, ...bottom] }
-    : centre;
-  const root: Branch = { type: "branch", size: height, data: [...nodesOf("left"), column, ...nodesOf("right")] };
+  const root: Branch = { type: "branch", size: height, data: [...nodesOf("left"), centre, ...nodesOf("right")] };
   return dockOf({ root, horizontal: true, width, height }, [
     { id: WORKSPACE, contentComponent: WORKSPACE, renderer: "always" },
     ...PANELS.filter(({ kind }) => kind === "edge").map((panel) => panelState(panel)),
   ]);
 }
 
-/** Closes the right edge, then the left one, until the workspace keeps its smallest width; size and `closed` stay. */
-function fitEdges(edges: Edges, groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, width: number): Edges {
-  const wide = (edge: Edge) => (edges[edge].state === "open" && groups[edge].length > 0 ? sizes[edge] : 0);
-  const fitted = { ...edges };
-  if (wide("left") + wide("right") + WORKSPACE_MIN.width <= width) return fitted;
-  if (wide("right")) fitted.right = { ...edges.right, state: FOLDED.right };
-  if (wide("left") + WORKSPACE_MIN.width > width) fitted.left = { ...edges.left, state: FOLDED.left };
-  return fitted;
+/** The edges on screen: first the right one, then the left one makes way for the smallest workspace. The user still has the right one open. */
+function fitEdges(edges: Edges, sizes: Record<Edge, number>, width: number, record: boolean): Record<Edge, boolean> {
+  const left = edges.left.state === "open" && sizes.left + WORKSPACE_MIN.width <= width;
+  return { left, right: record && edges.right.state === "open" && (left ? sizes.left : 0) + sizes.right + WORKSPACE_MIN.width <= width };
 }
 
 function readEdges(value: unknown, windowWidth: number): Edges {
   const saved = objectOf(value);
   const read = (edge: Edge): EdgeState => {
     const { state, closed } = objectOf(saved[edge]);
-    const first = edge === "bottom" || windowWidth < NARROW ? FOLDED[edge] : "open";
+    const first = windowWidth < NARROW ? FOLDED[edge] : "open";
     return { state: state === "open" || state === "off" ? state : state === "strip" ? FOLDED[edge] : first, closed: closed === "off" ? "off" : FOLDED[edge] };
   };
-  return { left: read("left"), right: read("right"), bottom: read("bottom") };
+  return { left: read("left"), right: read("right") };
 }
 
 // ---------- Read and write ----------
 
-/** The workspace to load from a saved value, whatever it is. `dock` is the room of the outer dock, `view` the window. */
-export function readWorkspace(value: unknown, dock: Size, view: Size): Workspace {
+/** The workspace to load from a saved value, whatever it is. `dock` is the room of the outer dock. */
+export function readWorkspace(value: unknown, dock: Size, windowWidth: number): Workspace {
   const saved = objectOf(value);
   const known = saved.v === VERSION ? saved : {};
   const layout = known.dockview === DOCKVIEW ? objectOf(known.layout) : {};
   const { groups, sizes, strays } = readOuter(objectOf(layout.outer), dock);
-  for (const edge of EDGES) sizes[edge] = Math.max(EDGE_MIN[edge], Math.min(edgeMax(edge, view.height), sizes[edge]));
-  const edges = fitEdges(readEdges(known.edges, view.width), groups, sizes, dock.width);
+  for (const edge of EDGES) sizes[edge] = Math.max(EDGE_MIN[edge], Math.min(EDGE_MAX, sizes[edge]));
   const inner = readInner(objectOf(layout.inner), dock);
   for (const id of strays) {
     const state = Object.hasOwn(inner.panels, id) ? null : readMain(objectOf(layout.outer), id);
     if (state) addMain(inner, state);
   }
-  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, edges, dock), inner }, edges, canvas: objectOf(known.canvas) };
+  const edges = readEdges(known.edges, windowWidth);
+  const shown = leavesOf(inner.grid.root as Branch).map(({ data }) => inner.panels[data.activeView!].contentComponent);
+  const open = fitEdges(edges, sizes, dock.width, shown.some(showsRecord));
+  if (!open.left && edges.left.state === "open") edges.left = { ...edges.left, state: FOLDED.left };
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas) };
 }
 
-export const defaultWorkspace = (dock: Size, view: Size): Workspace => readWorkspace(null, dock, view);
+export const defaultWorkspace = (dock: Size, windowWidth: number): Workspace => readWorkspace(null, dock, windowWidth);
 
 /** A panel in its own window, with the workspace group and tab index it left (R12). Lists of them are in the order they left. */
 export interface Popout { panel: GroupviewPanelState; group: string; index: number }

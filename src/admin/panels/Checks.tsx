@@ -7,7 +7,10 @@ import { inputOf, nounOf, setView, useView, type Problem } from "./props/page.ts
 
 type Reveal = (id: string) => void;
 function jump(problem: Problem, reveal: Reveal) {
-  if (problem.block !== null) return selectBlock(problem.block);
+  if (problem.block !== null) {
+    reveal("props");
+    return selectBlock(problem.block);
+  }
   // The input has to be there to take the focus.
   if (state.open?.type === "page-copy") flushSync(() => selectBlock(problem.field?.replace(/\.en$/, "") ?? null));
   flushSync(() => setView({ tab: problem.field === "card" ? "card" : "info" }));

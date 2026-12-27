@@ -31,7 +31,7 @@ export function Button({ label, kind = "secondary", size = "m", keys, busy = fal
       className={`ui-btn ui-btn--${kind} ui-btn--${size} ui-btn--${form} ${className}`.trim()}
       // aria-disabled, not disabled: the button keeps the keyboard focus while its command runs.
       aria-busy={busy || undefined}
-      aria-disabled={busy || undefined}
+      aria-disabled={busy || rest["aria-disabled"]}
       onClick={busy ? (event) => event.preventDefault() : onClick}
     >
       {busy ? <Icon name="loader-circle" className="ui-spin" /> : icon && <Icon name={icon} />}

@@ -85,7 +85,7 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Chung | Đóng thứ đang nổi | Esc | nổi |
 | Chung | Chạy mục của menu đang mở (mới) | Chữ tắt hoặc phím ghi bên phải mục | nổi |
 | Chung | Bảng phím tắt (mới) | Ctrl+/ | mọi lúc |
-| Chung | Vùng kế tiếp, vùng trước: thanh trên, mép trái, workspace, mép phải, mép dưới (mới) | F6, Shift+F6 | mọi lúc |
+| Chung | Vùng kế tiếp, vùng trước: thanh trên, mép trái, workspace, mép phải (mới) | F6, Shift+F6 | mọi lúc |
 | Soạn | Lưu | Ctrl+S | bản ghi |
 | Soạn | Hoàn tác nội dung | Ctrl+Z | bản ghi |
 | Soạn | Làm lại nội dung | Ctrl+Shift+Z, Ctrl+Y | bản ghi |
@@ -95,7 +95,6 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Soạn | Đổi thứ tự dòng đang chọn, ở danh sách sắp lại được | Alt+Shift+Mũi tên lên, Alt+Shift+Mũi tên xuống | danh sách |
 | Bố cục | Thu hoặc mở mép trái | Ctrl+B | mọi lúc |
 | Bố cục | Thu hoặc mở mép phải | Ctrl+Alt+B | mọi lúc |
-| Bố cục | Thu hoặc mở mép dưới | Ctrl+J | mọi lúc |
 | Bố cục | Đóng tab đang có focus, trừ tab của mép và tab ghim (mới) | Delete, Backspace | tab |
 | Bố cục | Dời tab sang trái, sang phải (mới) | Ctrl+Shift+Mũi tên trái, Ctrl+Shift+Mũi tên phải | tab |
 | Bố cục | Đóng tab đang chọn | Ctrl+Alt+W | workspace |
@@ -126,8 +125,9 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Canvas | Mở viewport chính thành panel | Enter | canvas |
 | Canvas | Tắt bắt dính khi kéo | Giữ Alt (chỉ để hiện) | canvas |
 
-Ba phím thu hoặc mở mép làm theo [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép): đổi giữa Mở và trạng thái thu
-chọn lần cuối của mép đó.
+Hai phím thu hoặc mở mép làm theo [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép): đổi giữa Mở và trạng thái thu
+chọn lần cuối của mép đó. Ctrl+J là của Chrome (owner 2026-12-26 bỏ mép dưới). Lệnh ở vùng bản ghi tác động bài đang làm ([bố cục CMS
+R5](cms-layout.md#r5-ba-trạng-thái-của-mép)).
 
 [CẦN LÀM RÕ: trên macOS, Cmd+Option+M thu nhỏ mọi cửa sổ; phím phóng to group trên macOS cần thử trên máy thật.]
 

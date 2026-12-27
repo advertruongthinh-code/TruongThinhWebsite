@@ -30,7 +30,7 @@ panel này.
 
 ### R1. Trạng thái staging và site chính
 
-Bên phải thanh trạng thái ở đáy editor ([editor R1](cms-editor.md#r1-khung-làm-việc), owner 2026-11-28) luôn có hai mục ngắn, bấm vào thì mở panel Trạng thái ở mép dưới:
+Bên phải thanh trạng thái ở đáy editor ([editor R1](cms-editor.md#r1-khung-làm-việc), owner 2026-11-28) luôn có hai mục ngắn, bấm vào thì mở panel Trạng thái ở mép trái (nội dung xếp dọc, đọc được ở 280px):
 
 | Dòng | Giá trị | Nguồn (`build-status`) |
 | --- | --- | --- |

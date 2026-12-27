@@ -1,23 +1,25 @@
 // The right-click menus of a tab or strip icon, and of the chip of a tab group (cms-layout R10): what does not apply to the place is left
 // out, never greyed. Reload, the splits with the same record and its own window come with their steps.
-import type { IDockviewPanel, ITabGroup } from "dockview";
+import type { DockviewGroupPanel, IDockviewPanel, ITabGroup } from "dockview";
 import { DOCK_KEYS } from "../app/keymap.ts";
 import type { MenuEntry } from "../ui/Menu.tsx";
-import { addToTabGroup, closeTab, dissolve, edgeOf, isPinned, leaveTabGroup, maximize, maximized, mayClose, moveToEdge, nameTabGroup, pinTab, tabGroupOf, tabGroupsOf, tabsIn, tabStep, workspaceGroups } from "./controller.ts";
-import { EDGE_NAMES, panelOf } from "./panels.ts";
-import { TAB_COLORS } from "./rules.ts";
+import { addToTabGroup, closeTab, dissolve, edgeGroups, isPinned, leaveTabGroup, maximize, maximized, mayClose, nameTabGroup, pinTab, tabGroupOf, tabGroupsOf, tabsIn, tabStep, workspaceGroups } from "./controller.ts";
+import { panelOf } from "./panels.ts";
+import { canSplit, TAB_COLORS } from "./rules.ts";
 
 const HALVES = [["Trái", "left"], ["Phải", "right"], ["Trên", "top"], ["Dưới", "bottom"]] as const;
 /** Clusters of entries with a separator between them. */
 const clusters = (...all: MenuEntry[][]): MenuEntry[] => all.filter(({ length }) => length).flatMap((entries, index) => (index ? [null, ...entries] : entries));
 
 export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
-  const { kind, edges } = panelOf(panel.api.component)!;
+  const spec = panelOf(panel.api.component)!;
   const { group } = panel;
-  if (kind === "edge") {
-    const others = edges.filter((edge) => edge !== edgeOf(group));
-    return others.length ? [{ label: "Chuyển tới", items: others.map((edge) => ({ label: EDGE_NAMES[edge], run: () => moveToEdge(panel.id, edge) })) }] : [];
-  }
+  const placesAmong = (groups: readonly DockviewGroupPanel[]): MenuEntry[] => [
+    ...(group.size > 1 ? HALVES.filter(([, half]) => canSplit(spec, spec.edge, half, group.api, groups.length)) : []).map(([label, position]) => ({ label, run: () => panel.api.moveTo({ group, position }) })),
+    ...groups.filter((other) => other !== group).map((other) => ({ label: `Nhóm của ${other.activePanel?.title}`, run: () => panel.api.moveTo({ group: other, position: "center" }) })),
+  ];
+  const places = placesAmong(spec.edge ? edgeGroups(spec.edge) : workspaceGroups());
+  if (spec.edge) return places.length ? [{ label: "Chuyển tới", items: places }] : [];
   const closable = group.panels.filter(mayClose);
   const others = closable.filter((other) => other !== panel);
   const mine = tabGroupOf(panel);
@@ -25,10 +27,6 @@ export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
     const run = tabStep(panel, step);
     return run ? [{ label, run }] : [];
   });
-  const places: MenuEntry[] = [
-    ...(group.size > 1 ? HALVES.map(([label, position]) => ({ label, run: () => panel.api.moveTo({ group, position }) })) : []),
-    ...workspaceGroups().filter((other) => other !== group).map((other) => ({ label: `Nhóm của ${other.activePanel?.title}`, run: () => panel.api.moveTo({ group: other, position: "center" }) })),
-  ];
   return clusters(
     [
       ...(mayClose(panel) ? [{ label: "Đóng tab", run: () => closeTab(panel) }] : []),

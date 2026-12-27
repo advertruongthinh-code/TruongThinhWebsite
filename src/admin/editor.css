@@ -62,7 +62,7 @@ button.presence:focus-visible { outline-offset: -2px; }
 .field > .ui-help { margin: -4px 0; }
 .field:has(> .ui-help) > :not(label, .ui-help) { grid-column: 1 / -1; }
 .field > small { color: var(--muted); font: var(--type-caption); }
-.field input, .field select, .field textarea, .acc-row select, .search { width: 100%; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
+.field input, .field select, .field textarea, .acc-row select, .search { width: 100%; min-width: 0; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
 .field textarea { height: auto; padding: 6px 10px; resize: vertical; }
 .field > .field__error { color: var(--danger); }
 .field--error :is(input, select, textarea) { border-color: var(--danger); }

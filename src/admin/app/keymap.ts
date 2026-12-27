@@ -16,7 +16,7 @@ const onTab = (event: KeyboardEvent) => Boolean((event.target as Partial<Element
 export const KEYS = { save: "Ctrl+S", undo: "Ctrl+Z", undoLayout: "Ctrl+Alt+Z", redoLayout: "Ctrl+Alt+Y" };
 
 /** Keys of dock commands that tooltips, tab menus and the empty workspace show too. */
-export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", bottom: "Ctrl+J", settings: "Ctrl+,", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M" } as const;
+export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", settings: "Ctrl+,", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M" } as const;
 
 // The first enabled entry wins, so the order of the Esc entries is the order things close in.
 export function keymap(on: {
@@ -24,7 +24,7 @@ export function keymap(on: {
   peek: Closable; // the card of a strip icon
   maximized: Closable;
   maximize: () => void;
-  switchEdge: (edge: "left" | "right" | "bottom") => void;
+  switchEdge: (edge: "left" | "right") => void;
   openSettings: () => void;
   save: () => void;
   undo: () => void;
@@ -46,7 +46,6 @@ export function keymap(on: {
     { id: "layout.redo", keys: [KEYS.redoLayout, "Ctrl+Alt+Shift+Z"], label: "Làm lại bố cục", enabled: always, run: on.redoLayout },
     { id: "edge.left", keys: [DOCK_KEYS.left], label: "Thu hoặc mở mép trái", enabled: always, run: () => on.switchEdge("left") },
     { id: "edge.right", keys: [DOCK_KEYS.right], label: "Thu hoặc mở mép phải", enabled: always, run: () => on.switchEdge("right") },
-    { id: "edge.bottom", keys: [DOCK_KEYS.bottom], label: "Thu hoặc mở mép dưới", enabled: always, run: () => on.switchEdge("bottom") },
     { id: "settings.open", keys: [DOCK_KEYS.settings], label: "Mở Cài đặt", enabled: always, run: on.openSettings },
     { id: "group.maximize", keys: [DOCK_KEYS.maximize], label: "Phóng to group, trả group về cỡ cũ", enabled: always, run: on.maximize },
     { id: "tab.pin", keys: [DOCK_KEYS.pin], label: "Ghim, bỏ ghim tab", enabled: always, run: on.pinTab },

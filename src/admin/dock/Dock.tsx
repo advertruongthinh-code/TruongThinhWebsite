@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { DockviewPanelApi } from "dockview";
 import { signOut } from "../app/account.ts";
@@ -8,16 +8,15 @@ import { STATUS, store, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
-import { closeTab, focusPanel, isPinned, maximize, mayClose, openEdge, panelAt, roomOf, slide, tabGroupAt, tabsByUse, useDock, type EdgeGroup, type Part } from "./controller.ts";
+import { closeTab, focusPanel, isPinned, maximize, mayClose, openEdge, panelAt, slide, tabGroupAt, tabsByUse, useDock, type EdgeGroup, type Part } from "./controller.ts";
 import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
-import { EDGE_NAMES, panelOf, type Edge } from "./panels.ts";
+import { EDGE_NAMES, panelOf } from "./panels.ts";
 import { TabChip } from "./TabChip.tsx";
 import { MoreTabs, TabList } from "./TabList.tsx";
 import { chipMenu, tabMenu } from "./tab-menu.ts";
 import { Watermark } from "./Watermark.tsx";
 
-// The frame around the two docks (cms-layout R4, R5): the strip of the left edge, the places to drop a tab at an empty edge, the tab
-// menu. controller.ts fills .dock-outer and sets data-left of <main>.
+// The frame around the two docks (cms-layout R4, R5): the strip of the left edge and the menu of a tab. controller.ts fills .dock-outer and sets data-left of <main>.
 export function Dock({ ref, hidden, peeks }: { ref: Ref<HTMLElement>; hidden: boolean; peeks: Peeks }) {
   const dock = useDock();
   const { finding } = useApp();
@@ -50,12 +49,11 @@ export function Dock({ ref, hidden, peeks }: { ref: Ref<HTMLElement>; hidden: bo
         });
       }}>
       <div className="dock-strip">
-        <LeftTabs groups={dock?.groups.left ?? []} folded peeks={peeks} />
+        {dock && <LeftTabs group={dock.left} folded peeks={peeks} />}
         <div className="dock-foot"><Foot /></div>
       </div>
       <div className="dock-outer" />
-      {left !== "open" && dock !== null && dock.groups.left.length > 0 && <HotZone off={left === "off"} />}
-      {dock?.drops.map((edge) => <Room key={edge} edge={edge} />)}
+      {dock && left !== "open" && <HotZone off={left === "off"} />}
       {dock?.parts.map((part) => createPortal(<PartView part={part} />, part.element, part.key))}
       {menu && <Menu label={menu.label} items={menu.items()} at={menu.at} onClose={() => { menu.of.removeAttribute("data-menu"); setMenu(null); }} />}
       {finding && dock && <TabList label="Chuyển tab nhanh" tabs={tabsByUse()} onClose={() => store.set({ finding: false })} />}
@@ -76,7 +74,7 @@ const inHeader = (target: EventTarget) => (target as Element).closest(".dv-tab")
 function PartView({ part }: { part: Part }) {
   const dock = useDock()!;
   if (part.kind === "tab") return panelOf(part.panel.component) && <Tab panel={part.panel} />; // the outer dock has a hidden tab for the workspace
-  if (part.kind === "head") return <LeftTabs groups={dock.groups.left.filter(({ id }) => id === part.group.id)} folded={false} />;
+  if (part.kind === "head") return part.group.id === dock.left.id && <LeftTabs group={dock.left} folded={false} />;
   if (part.kind === "chip") return <TabChip tabGroup={part.tabGroup} />;
   if (part.kind === "list") return <MoreTabs group={part.group} />;
   if (part.kind === "foot") return <Foot rows />;
@@ -85,7 +83,7 @@ function PartView({ part }: { part: Part }) {
   return <Button kind="ghost" size="s" icon={dock.maximized ? "minimize" : "maximize"} iconOnly label={dock.maximized ? "Hiện lại bố cục" : "Phóng to group"} keys={DOCK_KEYS.maximize} onClick={() => maximize(part.group.activePanel)} />;
 }
 
-// A tab of the workspace, or of the right or the bottom edge (cms-ui-system R10). The record's tab also tells its status, that it has unsaved
+// A tab of the workspace or of the right edge (cms-ui-system R10). The record's tab also tells its status, that it has unsaved
 // changes and who else edits it.
 function Tab({ panel }: { panel: DockviewPanelApi }) {
   const { status, changes, sync, presence, at } = useApp();
@@ -115,33 +113,27 @@ function Tab({ panel }: { panel: DockviewPanelApi }) {
   );
 }
 
-// The panels of the left edge (R5): icons on its strip, rows with icon and name at the head of an open group. One list per group.
-function LeftTabs({ groups, folded, peeks }: { groups: EdgeGroup[]; folded: boolean; peeks?: Peeks }) {
-  const dock = useDock();
+// The panels of the left edge (R5): icons on its strip, rows with icon and name at the head of the open edge.
+function LeftTabs({ group, folded, peeks }: { group: EdgeGroup; folded: boolean; peeks?: Peeks }) {
   const { card, closed, onIcon, onCard } = usePeekCard(folded);
   const cardId = useId();
-  const many = (dock?.groups.left.length ?? 0) > 1;
   const hasCard = (id: string) => folded && panelOf(id)!.peek && peeks !== undefined && id in peeks;
+  // Tab stops at the icon whose card is open, so that it goes on into the card.
+  const stop = group.tabs.find(({ id }) => id === card)?.id ?? group.active;
 
   return (
     <div className="dock-tabs">
-      {groups.map((group) => {
-        // Tab stops at the icon whose card is open, so that it goes on into the card.
-        const stop = group.tabs.find(({ id }) => id === card)?.id ?? group.active ?? group.tabs[0].id;
-        return <Fragment key={group.id}>
-          <div role="tablist" aria-orientation="vertical" aria-label={EDGE_NAMES.left + (many ? `, nhóm ${dock!.groups.left.findIndex(({ id }) => id === group.id) + 1}` : "")} onKeyDown={(event) => walk([...event.currentTarget.children] as HTMLElement[], event, "ArrowUp", "ArrowDown")}>
-            {group.tabs.map(({ id, title }) => (
-              <button key={id} type="button" role="tab" aria-selected={!folded && group.active === id} aria-label={title} tabIndex={stop === id ? 0 : -1} data-tab-panel-id={id}
-                data-tip={folded && !hasCard(id) ? title : undefined} data-tip-keys={DOCK_KEYS.left}
-                aria-details={card === id ? cardId : undefined} {...(hasCard(id) && onIcon(id))}
-                onClick={() => focusPanel(id)}>
-                <Icon name={panelOf(id)!.icon} />{!folded && <span>{title}</span>}
-              </button>
-            ))}
-          </div>
-          {group.tabs.map(({ id, title }) => hasCard(id) && card === id && <EdgePeek key={id} id={cardId} panel={id} title={title} usePeek={peeks![id]} onClose={closed} {...onCard} />)}
-        </Fragment>;
-      })}
+      <div role="tablist" aria-orientation="vertical" aria-label={EDGE_NAMES.left} onKeyDown={(event) => walk([...event.currentTarget.children] as HTMLElement[], event, "ArrowUp", "ArrowDown")}>
+        {group.tabs.map(({ id, title }) => (
+          <button key={id} type="button" role="tab" aria-selected={!folded && group.active === id} aria-label={title} tabIndex={stop === id ? 0 : -1} data-tab-panel-id={id}
+            data-tip={folded && !hasCard(id) ? title : undefined} data-tip-keys={DOCK_KEYS.left}
+            aria-details={card === id ? cardId : undefined} {...(hasCard(id) && onIcon(id))}
+            onClick={() => focusPanel(id)}>
+            <Icon name={panelOf(id)!.icon} />{!folded && <span>{title}</span>}
+          </button>
+        ))}
+      </div>
+      {group.tabs.map(({ id, title }) => hasCard(id) && card === id && <EdgePeek key={id} id={cardId} panel={id} title={title} usePeek={peeks![id]} onClose={closed} {...onCard} />)}
     </div>
   );
 }
@@ -163,6 +155,3 @@ const HotZone = ({ off }: { off: boolean }) => (
   <button type="button" className="dock-zone" data-edge="left" data-off={off || undefined} aria-label="Mở mép trái" data-tip="Kéo để đổi cỡ, bấm để mở" data-tip-keys={DOCK_KEYS.left}
     onPointerDown={(event) => event.button === 0 && slide(event.nativeEvent)} onClick={() => openEdge("left")} />
 );
-
-// Where a tab may go at an edge that shows nothing (R4); tab-drag.ts lights the room up.
-const Room = ({ edge }: { edge: Edge }) => <div className="dock-room" data-edge={edge} style={roomOf(edge)}><span><Icon name={`panel-${edge}`} /></span></div>;
