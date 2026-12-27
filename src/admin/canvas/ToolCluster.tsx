@@ -7,7 +7,7 @@ import type { Canvas, Tool } from "./views.ts";
 
 const TOOLS: [Tool, string, IconName][] = [["frame", "Chọn bằng khung", "square-dashed"], ["lasso", "Chọn bằng lasso", "lasso"], ["hand", "Kéo canvas", "hand"]];
 const HOW = "Kéo trên nền để chọn nhiều khung: kéo sang phải thì lấy khung nằm trọn, sang trái thì lấy cả khung chạm vào. Giữ Shift để chọn thêm. "
-  + "Kéo nhãn của khung để dời, giữ Alt để không bắt dính. Lăn chuột hoặc giữ Space rồi kéo để đi, Ctrl+lăn chuột để zoom.";
+  + "Kéo nhãn của khung để dời, giữ Alt để không bắt dính. Lăn chuột, kéo bằng chuột giữa, hoặc giữ Space rồi kéo để đi, Ctrl+lăn chuột để zoom.";
 
 // What a drag on the ground of the canvas does (cms-viewports R4).
 export const ToolCluster = ({ canvas }: { canvas: Canvas }) => (

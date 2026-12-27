@@ -112,6 +112,7 @@ tô mờ của R5.
 | Phím mũi tên | Dời 1% mỗi lần bấm, giữ Shift là 10% |
 | Chip tỷ lệ | Chỉ các tỷ lệ chỗ đó cho phép theo layout-library R7; đổi tỷ lệ giữ tâm vùng crop |
 | "Đặt lại" | Về vùng lớn nhất ở giữa ảnh với tỷ lệ đang chọn |
+| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn. Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
 | "Xong", Enter | Ghi `crop` vào nháp; Esc bỏ thay đổi |
 
 `crop` lưu là bốn số nguyên `[x, y, w, h]` tính bằng pixel của bản gốc. Luật riêng: `media-pair` bằng nhau đổi tỷ lệ
@@ -211,8 +212,8 @@ Then nhãn thành "Sẵn sàng" mà không cần tải lại trang, preview bỏ
 
 ## UI
 
-Theo [editor](cms-editor.md#ui). Khung crop: nền tối 60% quanh khung, viền khung màu nhấn, lưới ba phần mờ khi đang
-kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có phím tương đương (R4).
+Theo [editor](cms-editor.md#ui). Khung crop: nền tối 60% quanh khung (không có khi bật "Chỉ ô ảnh"), viền khung màu nhấn, lưới ba phần
+mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có phím tương đương (R4).
 
 ## Kiểm tra
 
@@ -220,7 +221,7 @@ kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có 
 | --- | --- |
 | R1, R8 | cần: e2e lọc, sửa alt nhiều chỗ dùng, 409 khi xóa media đang dùng, đổi nhãn khi biến thể xong |
 | R2, R3 | cần: e2e hàng chờ với file sai loại, quá cỡ, 429; chụp poster cùng tỷ lệ video |
-| R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại |
+| R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại |
 | R5 | cần: e2e vùng mờ từng mốc |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, lưu, sửa alt; cần: e2e upload, khung crop |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |

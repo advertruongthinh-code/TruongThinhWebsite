@@ -11,9 +11,8 @@ export type Tool = "frame" | "lasso" | "hand";
 export interface Camera { zoom: number; pan: Point }
 export interface Canvas {
   views: Viewport[];
+  /** The one picked last at the end: that one is the main viewport. */
   picked: string[];
-  /** Every viewport, the one picked last at the end: that one is the main viewport. */
-  used: string[];
   /** null: all viewports in sight, whatever the size of the panel. */
   camera: Camera | null;
   tool: Tool;
@@ -26,7 +25,8 @@ export interface Canvas {
 
 export const profileOf = (view: Viewport): Profile | undefined => PROFILES.find(({ id }) => id === view.profile);
 export const nameOf = (view: Viewport): string => profileOf(view)?.name ?? "Tùy chỉnh";
-export const mainOf = ({ used }: Canvas): string => used[used.length - 1];
+/** None while nothing is selected: then no viewport takes the mouse (R4, R10). */
+export const mainOf = ({ picked }: Canvas): string | undefined => picked[picked.length - 1];
 
 const right = (views: readonly Rect[]): number => (views.length ? Math.max(...views.map((view) => view.x + view.width)) + VIEW_GAP : 0);
 const top = (views: readonly Rect[]): number => (views.length ? Math.min(...views.map((view) => view.y)) : 0);
@@ -38,24 +38,21 @@ function freshId(views: readonly Viewport[]): string {
 const place = (views: Viewport[], { id: profile, width, height }: Profile): Viewport[] =>
   [...views, { id: freshId(views), profile, width, height, rotated: false, x: right(views), y: top(views) }];
 const starting = (views: Viewport[]): Canvas =>
-  ({ views, picked: [], used: views.map(({ id }) => id), camera: null, tool: "frame", nav: true, locale: "vi", editing: true });
+  ({ views, picked: views.slice(-1).map(({ id }) => id), camera: null, tool: "frame", nav: true, locale: "vi", editing: true });
 
-/** The profiles marked open, side by side. */
+/** The profiles marked open, side by side, the last one selected. */
 export const firstCanvas = (): Canvas => starting(PROFILES.filter(({ open }) => open).reduce(place, []));
 
 /** Selects exactly `ids`, or with `toggle` adds and removes each of them. The last one becomes the main viewport. */
 export function pick(canvas: Canvas, ids: readonly string[], toggle = false): Canvas {
-  const added = toggle ? ids.filter((id) => !canvas.picked.includes(id)) : [...ids];
-  const picked = toggle ? [...canvas.picked.filter((id) => !ids.includes(id)), ...added] : added;
-  // The main viewport is the last one of the selection, also after one left it (R4).
-  const order = picked.length ? picked : added;
-  return { ...canvas, picked, used: [...canvas.used.filter((id) => !order.includes(id)), ...order] };
+  return { ...canvas, picked: toggle ? [...canvas.picked.filter((id) => !ids.includes(id)), ...ids.filter((id) => !canvas.picked.includes(id))] : [...ids] };
 }
 /** Adds `ids` to the selection of before. */
 export const pickMore = (canvas: Canvas, ids: readonly string[]): Canvas => pick(canvas, [...canvas.picked.filter((id) => !ids.includes(id)), ...ids]);
 export function pickNext(canvas: Canvas, step: 1 | -1): Canvas {
   const now = canvas.views.findIndex(({ id }) => id === mainOf(canvas));
-  return pick(canvas, [canvas.views[(now + step + canvas.views.length) % canvas.views.length].id]);
+  const next = now < 0 && step < 0 ? canvas.views.length - 1 : (now + step + canvas.views.length) % canvas.views.length;
+  return pick(canvas, [canvas.views[next].id]);
 }
 
 /** A viewport of the first profile that is not on the canvas yet, to the right of all others; the canvas unchanged when it is full. */
@@ -68,8 +65,7 @@ export function add(canvas: Canvas): Canvas {
 export const mayRemove = ({ views, picked }: Canvas): boolean => picked.length > 0 && picked.length < views.length;
 export function remove(canvas: Canvas): Canvas {
   if (!mayRemove(canvas)) return canvas;
-  const stays = (id: string) => !canvas.picked.includes(id);
-  return { ...canvas, views: canvas.views.filter(({ id }) => stays(id)), used: canvas.used.filter(stays), picked: [] };
+  return { ...canvas, views: canvas.views.filter(({ id }) => !canvas.picked.includes(id)), picked: [] };
 }
 
 const forPicked = (canvas: Canvas, change: (view: Viewport) => Viewport): Canvas =>

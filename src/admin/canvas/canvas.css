@@ -49,9 +49,12 @@
 .canvas__map > i[data-main] { background: var(--accent); }
 .canvas__map > .canvas__seen { border: 1px solid var(--ink); background: none; }
 
-/* Crop frame (cms-editor-media R4): the photo reaches out of its frame, dimmed. */
-.crop__shade, .crop__rest, .crop__frame, .crop__frame > img, .crop__bar { position: absolute; }
+/* Crop frame (cms-editor-media R4): the photo reaches out of its frame, dimmed; plain, there is only the frame on the page as it is. */
+.crop__shade, .crop__ground, .crop__rest, .crop__frame, .crop__frame > img, .crop__bar { position: absolute; }
 .crop__shade { inset: 0; background: var(--crop-shade); }
+.crop__shade[data-plain] { background: none; }
+/* The photo as the page has it, which a smaller frame would leave in sight. */
+.crop__ground { background: Canvas; color-scheme: light; }
 .crop__rest { max-width: none; opacity: 0.35; pointer-events: none; }
 .crop__frame { overflow: clip; outline: 2px solid var(--accent); cursor: grab; touch-action: none; }
 .crop__frame:focus-visible { outline-width: 3px; }

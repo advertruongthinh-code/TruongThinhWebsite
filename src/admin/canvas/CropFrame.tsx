@@ -6,6 +6,7 @@ import type { Point } from "./geometry.ts";
 import { closePhoto, savePhoto, type Photo } from "./photo.ts";
 import { box } from "./store.ts";
 
+const PLAIN = "tt-cms-crop-plain"; // localStorage: only the frame, without the rest of the photo
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 // The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: the corner of its viewport on screen; `zoom`: of the canvas.
@@ -13,6 +14,7 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
   const { media, ref, ratios, rect, wide } = photo;
   const [view, setView] = useState(() => viewOf(media, ratios, ref.legacySrc ? undefined : ref.crop));
   const [moving, setMoving] = useState(false);
+  const [plain, setPlain] = useState(() => localStorage.getItem(PLAIN) === "1");
   const last = useRef({ x: 0, y: 0 });
   const frame = useRef<HTMLDivElement>(null);
   const crop = cropOf(view);
@@ -66,9 +68,10 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
   const small = wide && crop[wide.side] < wide.px;
 
   return (
-    <div className="crop" role="group" aria-label="Cắt ảnh" onKeyDown={onKeyDown} onPointerDown={(event) => event.stopPropagation()}>
-      <div className="crop__shade" />
-      <img {...image} className="crop__rest" style={{ ...size, left: place.left - crop[0] * scale, top: place.top - crop[1] * scale }} />
+    <div className="crop" role="group" aria-label="Cắt ảnh" onKeyDown={onKeyDown} onPointerDown={(event) => event.button !== 1 && event.stopPropagation()}>
+      <div className="crop__shade" data-plain={plain || undefined} />
+      {plain ? <div className="crop__ground" style={{ left: place.left, top: place.top, width: rect.width * zoom, height: rect.height * zoom }} />
+        : <img {...image} className="crop__rest" style={{ ...size, left: place.left - crop[0] * scale, top: place.top - crop[1] * scale }} />}
       <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh để dời, lăn chuột để phóng" data-moving={moving || undefined} style={place}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => setMoving(false)} onPointerCancel={() => setMoving(false)}>
         <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
@@ -78,6 +81,10 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
           {ratios.map((ratio) => <button key={ratioLabel(ratio)} type="button" className="seg" aria-pressed={ratioLabel(ratio) === ratioLabel(view.ratio)} onClick={() => setView((old) => withRatio(media, old, ratio))}>{ratioLabel(ratio)}</button>)}
         </div>
         <input type="range" aria-label="Phóng ảnh" min={1} max={8} step={0.01} value={zoomOf(media, view)} onChange={({ target }) => setView((old) => zoomedAt(media, old, Number(target.value) / zoomOf(media, old)))} />
+        <Button kind="ghost" size="s" label="Chỉ ô ảnh" aria-pressed={plain} onClick={() => {
+          localStorage.setItem(PLAIN, plain ? "0" : "1");
+          setPlain(!plain);
+        }} />
         <Button kind="ghost" size="s" label="Đặt lại" onClick={() => setView((old) => wholeView(media, old.ratio))} />
         <Button kind="ghost" size="s" label="Bỏ" onClick={closePhoto} />
         <Button kind="primary" size="s" label="Xong" onClick={() => savePhoto(view)} />

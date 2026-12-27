@@ -1490,6 +1490,42 @@ try {
       await page.waitForFunction((was) => parseInt(globalThis.document.querySelector(".canvas__zoom").textContent, 10) > was, zoom);
       assert.equal(await scrolled("Điện thoại"), 0, "the page did not scroll");
     },
+    // R4, R10: nothing selected, nothing takes the mouse.
+    "a click on the ground lets go of the viewport, and its page no longer takes the wheel": async () => {
+      await pageReady();
+      const [, tablet, laptop] = await boxesNow();
+      const body = viewport(page, "Laptop").locator("body");
+      await page.mouse.click(tablet.x + tablet.width / 2, tablet.y + tablet.height + 40);
+      assert.deepEqual([await pickedSays(), await page.locator(".viewport[data-main]").count()], ["Chưa chọn viewport", 0]);
+      assert.deepEqual([await page.locator(".canvas:focus").count(), await page.locator(".canvas:focus-visible").count()], [1, 0], "it takes the keys, and shows no focus ring after a click");
+      await page.mouse.move(laptop.x + laptop.width / 2, laptop.y + laptop.height / 2);
+      await page.mouse.wheel(0, 60);
+      await page.waitForFunction((top) => globalThis.document.querySelectorAll(".viewport")[2].getBoundingClientRect().y < top - 50, laptop.y);
+      assert.equal(await body.evaluate(() => globalThis.TruongThinhMotion.getLogicalScroll()), 0);
+    },
+    // R3, R10
+    "the middle button drags the view from the page of the main viewport, which does nothing itself": async () => {
+      await pageReady();
+      const site = viewport(page, "Laptop");
+      // From the middle of the page, then from a link: that one would open a tab.
+      for (const place of [site.locator("body"), site.locator("a[href]:visible").first()]) {
+        const [, , laptop] = await boxesNow();
+        const { x, y, width, height } = await place.boundingBox();
+        const from = { x: x + width / 2, y: y + Math.min(height, laptop.height) / 2 };
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down({ button: "middle" });
+        await page.mouse.move(from.x + 40, from.y + 30, { steps: 6 });
+        await page.mouse.wheel(0, 300);
+        await settled(page); // time for a smooth scroll, or below a new tab, that must not come
+        await page.mouse.up({ button: "middle" });
+        const [, , now] = await boxesNow();
+        level(now.x, laptop.x + 40, "to the side");
+        level(now.y, laptop.y + 30, "down");
+        assert.equal(await site.locator("body").evaluate(() => globalThis.TruongThinhMotion.getLogicalScroll()), 0, "the page did not scroll");
+      }
+      await settled(page);
+      assert.equal(page.context().pages().length, 1, "no link opened");
+    },
     // R3
     "a dragged viewport snaps to another one, not with Alt": async () => {
       const [phone, tablet] = await boxesNow();
@@ -1633,6 +1669,12 @@ try {
       await page.getByRole("button", { name: "3:4", exact: true }).click();
       const { width, height } = await frame.boundingBox();
       assert.ok(Math.abs(width / height - 3 / 4) < 0.01, "the frame has the ratio");
+      // Only the frame, without the rest of the photo; the next crop frame opens the same way.
+      const plain = page.getByRole("button", { name: "Chỉ ô ảnh" });
+      assert.equal(await page.locator(".crop img").count(), 2);
+      await plain.click();
+      assert.equal(await page.locator(".crop img").count(), 1);
+      await shot(page, "crop-plain");
       await frame.focus();
       for (let step = 0; step < 5; step += 1) await page.keyboard.press("+");
       await page.keyboard.press("Shift+ArrowRight");
@@ -1651,6 +1693,9 @@ try {
       const loaded = await loads();
       await photo.click();
       await frame.waitFor();
+      assert.equal(await page.locator(".crop img").count(), 1);
+      await plain.click();
+      await frame.hover();
       await page.mouse.wheel(0, -200);
       await page.getByRole("button", { name: "Xong", exact: true }).click();
       await shows((await cropNow())[0].join(","));

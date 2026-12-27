@@ -13,20 +13,21 @@ test("a record starts with the profiles marked open, side by side, the last one 
   const canvas = firstCanvas();
   assert.deepEqual(canvas.views.map(nameOf), PROFILES.filter(({ open }) => open).map(({ name }) => name));
   canvas.views.slice(1).forEach((view, index) => assert.ok(view.x > canvas.views[index].x + canvas.views[index].width));
-  assert.deepEqual([mainOf(canvas), canvas.picked, canvas.locale, canvas.editing], [laptop, [], "vi", true]);
+  assert.deepEqual([mainOf(canvas), canvas.picked, canvas.locale, canvas.editing], [laptop, [laptop], "vi", true]);
 });
 
-test("the viewport picked last is the main one, also after the others go or the selection is dropped", () => {
+test("the viewport picked last is the main one, and there is none while nothing is selected", () => {
   let canvas = pick(firstCanvas(), [phone]);
   assert.deepEqual([canvas.picked, mainOf(canvas)], [[phone], phone]);
   canvas = pick(canvas, [tablet], true);
   assert.deepEqual([canvas.picked, mainOf(canvas)], [[phone, tablet], tablet]);
-  assert.equal(mainOf(pick(canvas, [])), tablet, "an empty selection keeps the main viewport");
+  assert.equal(mainOf(pick(canvas, [])), undefined);
   canvas = pick(canvas, [tablet], true);
   assert.deepEqual([canvas.picked, mainOf(canvas)], [[phone], phone], "Shift takes it out of the selection");
   canvas = pickMore(canvas, [laptop, phone]);
   assert.deepEqual(canvas.picked, [laptop, phone]);
-  assert.equal(mainOf(remove(canvas)), tablet);
+  assert.equal(mainOf(remove(canvas)), undefined);
+  assert.deepEqual([1, -1].map((step) => mainOf(pickNext(pick(canvas, []), step))), [phone, laptop]);
   assert.deepEqual([mainOf(pickNext(pick(firstCanvas(), [laptop]), 1)), mainOf(pickNext(pick(firstCanvas(), [phone]), -1))], [phone, laptop]);
 });
 
@@ -64,14 +65,14 @@ test("zoom keeps the point under the pointer and stops at its limits", () => {
   assert.deepEqual([zoomed(canvas, box, 9, at).camera.zoom, zoomed(canvas, box, 0, at).camera.zoom], [1.5, 0.08]);
   const near = fitPicked(pick(canvas, [phone]), box);
   assert.ok(near.camera.zoom > cameraOf(firstCanvas(), box).zoom);
-  assert.equal(fitPicked(firstCanvas(), box).camera, null, "nothing picked: the camera stays");
+  assert.equal(fitPicked(pick(firstCanvas(), []), box).camera, null, "nothing picked: the camera stays");
 });
 
 test("a saved canvas comes back without its selection and its language", () => {
   const canvas = { ...panned(rotate(pick(firstCanvas(), [phone])), box, 10, 20), tool: "lasso", nav: false, locale: "en", editing: false };
   const back = fromSaved(JSON.parse(JSON.stringify(toSaved(canvas))));
   assert.deepEqual([sizes(back), back.views[0].rotated, back.tool, back.nav], [sizes(canvas), true, "lasso", false]);
-  assert.deepEqual([back.picked, back.locale, back.editing], [[], "vi", true]);
+  assert.deepEqual([back.picked, back.locale, back.editing], [[laptop], "vi", true]);
   assert.ok(Math.abs(back.camera.zoom - canvas.camera.zoom) < 0.001);
 });
 

@@ -32,6 +32,7 @@ Canvas xem thử của panel Bài: một bản ghi hiện cùng lúc ở nhiều
 
 - Tải iframe `/admin/preview.html`; gọi lệnh `context` qua `src/cms/preview-data.ts`; đặt `window.TTPreview`.
 - Lưu khóa `canvas` của bố cục vào `account_prefs`.
+- `CropFrame.tsx` nhớ kiểu "Chỉ ô ảnh" trong `localStorage` (`tt-cms-crop-plain`).
 
 ## Verification
 
