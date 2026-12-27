@@ -1683,11 +1683,12 @@
       if (!copy || copy.scrollHeight <= copy.clientHeight + 1) return false;
       return down ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 0;
     };
-    // The browser scrolls and coasts under a finger, except in two drags it cannot carry through, which are driven here: one begun
-    // in the text's own scroll box goes on from the text's end to the timeline (even at that end a part of a pixel left keeps the
-    // browser in the box), and one sideways on a screen lying down, where half the screen's width is one milestone (owner
-    // 2026-12-27). Its first pixels decide; `at` is how far the drag has gone.
-    /** @type {{ x: number, y: number, target: Element, live?: boolean, far?: number, sideways?: boolean, copy?: HTMLElement, text?: number,
+    // The browser scrolls under a finger until the stage is pinned and on the way out past an end; between them a drag is driven here:
+    // the browser's own coast threw a 2cm flick three milestones on (owner 2026-12-27: too sensitive) and cannot be shortened. One
+    // begun in the text's own scroll box goes on from the text's end to the timeline (even at that end a part of a pixel left keeps
+    // the browser in the box), and one sideways on a screen lying down counts half the screen's width as one milestone. Its first
+    // pixels decide; `at` is how far the drag has gone.
+    /** @type {{ x: number, y: number, t: number, target: Element, live?: boolean, far?: number, sideways?: boolean, copy?: HTMLElement, text?: number,
      *   room?: number, page?: number, at?: number, moves?: { t: number, at: number }[] } | null} */
     let drag = null;
     const pull = (d, at) => {
@@ -1701,7 +1702,7 @@
     };
     list.addEventListener("touchstart", (event) => {
       const [{ clientX: x, clientY: y }] = event.touches;
-      drag = pinned && event.touches.length === 1 && !onRail(event.target) ? { x, y, target: /** @type {Element} */ (event.target) } : null;
+      drag = pinned && event.touches.length === 1 && !onRail(event.target) ? { x, y, t: event.timeStamp, target: /** @type {Element} */ (event.target) } : null;
     }, { passive: true, signal });
     list.addEventListener("touchmove", (event) => {
       if (!drag) return;
@@ -1714,14 +1715,18 @@
         if (far < 6) return;
         const copy = sideways || desktop.matches ? undefined
           : /** @type {HTMLElement | undefined} */ (drag.target.closest(".about-journey__item.is-shown .about-journey__copy") ?? undefined);
-        if (!sideways && !copy) {
+        const box = journey.getBoundingClientRect();
+        const past = (pageY() - start) / (unit * STEP) - SETTLE;
+        const inside = finger.matches && box.top <= 0 && box.bottom >= window.innerHeight
+          && (dy > 0 ? past < items.length - 1 - REST : past > REST);
+        if (!sideways && !copy && !inside) {
           drag = null;
           return;
         }
         // As in the browser's own drags the first 15px at most only tell a drag from a tap, so nothing jumps.
         const slop = Math.min(1, 15 / far);
         Object.assign(drag, { x: drag.x - dx * slop, y: drag.y - dy * slop, live: true, far: 0, copy, text: copy?.scrollTop ?? 0,
-          room: copy ? copy.scrollHeight - copy.clientHeight : 0, page: pageY(), at: 0, moves: [] });
+          room: copy ? copy.scrollHeight - copy.clientHeight : 0, page: pageY(), at: 0, moves: [{ t: drag.t, at: 0 }] });
       }
       // A finger lands slanted: over its first 48px the axis may still change.
       if (drag.far < 48) Object.assign(drag, { sideways, far });
@@ -1730,19 +1735,27 @@
       pull(drag, drag.sideways ? (drag.x - x) * unit / window.innerWidth : drag.y - y);
       drag.moves.push({ t: event.timeStamp, at: drag.at });
     }, { passive: false, signal });
-    // Let go: on at the finger's speed over COAST_MS of it, then to rest on a milestone, in one slowing move.
-    const COAST_MS = 400;
+    // Let go: on at the finger's speed over COAST_MS of it, then to rest on a milestone, in one slowing move. A usual flick goes one
+    // milestone, a hard one two or three.
+    const COAST_MS = 200;
     const release = (event) => {
       const d = drag;
       drag = null;
       if (!d?.live) return;
       const from = d.at;
-      const recent = d.moves.find((move) => event.timeStamp - move.t < 100);
-      const speed = recent ? (from - recent.at) / Math.max(16, event.timeStamp - recent.t) : 0;
+      // Over its last 40ms or a little more: a busy phone hands over a whole flick in one or two moves. Held still, it has none.
+      const last = d.moves.at(-1);
+      const recent = d.moves.findLast((move) => last.t - move.t >= 40) ?? d.moves[0];
+      const speed = event.timeStamp - last.t > 100 ? 0 : (from - recent.at) / Math.max(16, last.t - recent.t);
       let to = from + speed * COAST_MS;
       const over = d.text + to - Math.max(0, Math.min(d.room, d.text + to));
       const place = (d.page + over - start) / (unit * STEP) - SETTLE;
-      if (over && place > 0 && place < items.length - 1) to += settleY(Math.round(place)) - d.page - over;
+      if (over && place > 0 && place < items.length - 1) {
+        // A light flick still turns to the milestone ahead instead of falling back.
+        const here = (pageY() - start) / (unit * STEP) - SETTLE;
+        const next = speed > 0.3 ? Math.max(Math.round(place), Math.ceil(here)) : speed < -0.3 ? Math.min(Math.round(place), Math.floor(here)) : Math.round(place);
+        to += settleY(next) - d.page - over;
+      }
       const ms = speed * (to - from) > 0 ? Math.max(DUR.card, Math.min(1500, 3 * (to - from) / speed)) : DUR.card;
       const began = performance.now();
       const step = (now) => {
