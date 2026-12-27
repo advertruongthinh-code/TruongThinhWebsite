@@ -98,7 +98,7 @@ trang công trình và News nhận cả ảnh lẫn video, nên gọi chung là 
 - Bản gốc ở bucket R2 private để lần dựng không cần PC bật; sao lưu tuần chép bản gốc về NAS (owner 2026-11-15, thay
   quyết định bản gốc trên NAS ngày 2026-10-12).
 
-Ảnh upload tối đa 25 MB; bản gốc giữ nguyên byte, EXIF và GPS bị bỏ ở mọi biến thể public. SVG logo mở ở phần 2.
+Ảnh upload tối đa 25 MB; bản gốc giữ nguyên byte, EXIF và GPS bị bỏ ở mọi biến thể public. Logo SVG tối đa 200 KB, theo [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể).
 
 Video upload (owner 2026-11-22: bản đầu có video) là MP4 tối đa 95 MB và phải kèm poster. Thang chất lượng sinh trong
 job biến thể bằng script của [tải video R5](../site/video-delivery.md#r5-dữ-liệu-và-script), không cần PC bật; mọi file public bỏ

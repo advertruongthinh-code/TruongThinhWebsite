@@ -15,6 +15,10 @@ export interface MediaRef {
   altVi?: string;
   altEn?: string;
   focal?: { x: number; y: number };
+  // A video: its playlist and the poster; the build picks the files (resolveVideoRungs).
+  hlsSrc?: string;
+  poster?: string;
+  posterSrc?: string; // the same in a card (media-contract.mjs)
 }
 // The same fields before anything checked their values.
 export type Raw<T> = { [K in keyof T]?: unknown };
@@ -45,7 +49,7 @@ export function mediaRefs(type: RecordType, data: unknown): Raw<MediaRef>[] {
   if (!isObject(data)) return [];
   if (type === "news" || type === "project") return [
     ...(isObject(data.cover) ? [data.cover] : []),
-    ...list(data.blocks).flatMap((block) => [...(isObject(block.image) ? [block.image] : []), ...list(block.images)]),
+    ...list(data.blocks).flatMap((block) => [...(isObject(block.image) ? [block.image] : []), ...(isObject(block.video) ? [block.video] : []), ...list(block.images)]),
     ...(type === "project" && isObject(data.card) ? list(data.card.media) : []),
   ];
   if (type === "advertising-card") return [...(isObject(data.media) ? [data.media] : []), ...list(data.mediaItems)];
@@ -54,6 +58,10 @@ export function mediaRefs(type: RecordType, data: unknown): Raw<MediaRef>[] {
   if (type === "page-copy") return Object.values(isObject(data.slots) ? data.slots : {}).filter((slot): slot is Loose => isObject(slot) && !Object.hasOwn(slot, "vi") && Object.keys(slot).length > 0);
   return [];
 }
+
+// Every media id a record needs the media record of: the ones it places and the posters of its videos.
+export const mediaIds = (type: RecordType, data: RecordData, mediaById: MediaById) => mediaRefs(type, data)
+  .flatMap(({ mediaId }) => [mediaId, mediaById.get(mediaId)?.posterId]).filter((id) => id !== undefined);
 
 // Rewrites src, width, height and alts of every placement from its media record; client-sent values are not trusted.
 // A placement with legacySrc (seed data) or an unknown mediaId is left as is (shapeErrors reports the unknown id).
@@ -65,6 +73,17 @@ export async function materialize<T extends RecordData>(type: RecordType, data: 
     const media = isLegacy(ref) ? undefined : mediaById.get(ref.mediaId);
     if (!media) continue;
     delete ref.legacySrc;
+    // A video is never cropped. Its poster is the whole photo that was uploaded with it.
+    if (media.kind === "video") {
+      const poster = mediaById.get(media.posterId);
+      const files = await Promise.all([media, ...(poster ? [poster] : [])].map(async ({ id, hash, width, height }) => ({ mediaId: id, key: await variantKey(hash, [0, 0, width, height]), crop: `0,0,${width},${height}` })));
+      for (const use of files) uses.set(`${use.mediaId}|${use.key}`, use);
+      for (const field of ["src", "poster", "posterSrc", "crop"] as const) delete ref[field];
+      const still = poster && `/v/${files[1].key}/${poster.id}.webp`;
+      Object.assign(ref, { hlsSrc: `/v/${files[0].key}/master.m3u8`,
+        ...(poster && (type === "advertising-card" ? { posterSrc: still, posterWidth: poster.width, posterHeight: poster.height, durationSeconds: media.duration } : { poster: still })), width: media.width, height: media.height, altVi: media.altVi, altEn: media.altEn });
+      continue;
+    }
     // A logo is never cropped: its one variant is the whole SVG, and the record keeps only src and viewBox (K9).
     const logo = type === "client-logo";
     const crop: Crop = !logo && ref.crop || [0, 0, media.width, media.height];

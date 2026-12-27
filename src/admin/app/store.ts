@@ -1,13 +1,14 @@
 // What the React frame shows: one small store read with useSyncExternalStore, fed by the draft session and by the frame itself.
 import { useSyncExternalStore } from "react";
 import { recordKey, type createSession } from "../../cms/draft-session.ts";
+import type { Profile } from "../../cms/viewport-profiles.ts";
 import { nameOf } from "../panels/content-records.ts";
 import type { Clash } from "./DraftDialog.tsx";
 import type { Sync } from "./draft-sync.ts";
 import type { Prefs } from "./prefs.ts";
 import { editors, NOBODY } from "./presence.ts";
 
-export type User = { email: string; accountKey: string; role: string; stagingOrigin: string | null; prefs: Prefs | null; firstUse: boolean };
+export type User = { email: string; accountKey: string; role: string; stagingOrigin: string | null; prefs: Prefs | null; firstUse: boolean; profiles?: readonly Profile[] | null };
 export type Conflict = { current: { updatedBy: string | null; updatedAt: string } };
 export type Session = ReturnType<typeof createSession>;
 

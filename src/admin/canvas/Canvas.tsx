@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { groupOf, inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
+import { inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
 import { NavCluster } from "./NavCluster.tsx";
 import { CropFrame } from "./CropFrame.tsx";
 import { usePhoto } from "./photo.ts";
 import { box, change, zoomBy } from "./store.ts";
 import { ToolCluster } from "./ToolCluster.tsx";
-import { ViewportFrame } from "./ViewportFrame.tsx";
-import { cameraOf, mainOf, nameOf, panned, pick, pickMore, profileOf, type Canvas as State, type Viewport } from "./views.ts";
-import { Help } from "../ui/Tooltip.tsx";
+import { typing, ViewLabel, ViewportFrame, zooms } from "./ViewportFrame.tsx";
+import { cameraOf, mainOf, nameOf, panned, pick, pickMore, type Canvas as State, type Viewport } from "./views.ts";
 
 const PRESS = 4; // px a press may move and still be a click; also the distance between two points of a lasso
-const NOTE = "Khung trên máy tính không giả lập được cảm ứng, nên trang chạy như khi dùng chuột. Kiểm lại trên máy thật trước khi phát hành.";
-const typing = (target: EventTarget | null) => (target as HTMLElement | null)?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes((target as Element | null)?.nodeName ?? "");
 /** Which viewports a drawn shape takes, and whether it is the crossing kind (R4). */
 const taken = (points: Point[], views: Viewport[], lasso: boolean) => (lasso ? inLasso(points, views) : inFrame(points[0], points[1], views)).map(({ id }) => id);
 const isCrossing = (points: Point[], lasso: boolean) => (lasso
@@ -50,7 +47,7 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
     // Not React's onWheel: that one is passive, and the browser would zoom the whole CMS.
     node.addEventListener("wheel", (event) => {
       event.preventDefault();
-      if (event.ctrlKey || event.metaKey) zoomBy(wheelFactor(event), place(event));
+      if (zooms(event)) zoomBy(wheelFactor(event), place(event));
       else if (event.shiftKey && !event.deltaX) change((now) => panned(now, box, -event.deltaY, 0));
       else change((now) => panned(now, box, -event.deltaX, -event.deltaY));
     }, { passive: false, signal });
@@ -72,11 +69,10 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
     // pointer: only screen coordinates stay the same.
     let from: Point | null = null;
     win.addEventListener("wheel", (event) => {
-      const zooms = event.ctrlKey || event.metaKey;
-      if (!zooms && !from) return; // the page scrolls
+      if (!zooms(event) && !from) return; // the page scrolls
       event.preventDefault();
       event.stopImmediatePropagation(); // the site's smooth scroll
-      if (zooms) zoomBy(wheelFactor(event), at(event));
+      if (zooms(event)) zoomBy(wheelFactor(event), at(event));
     }, { passive: false, capture: true });
     win.addEventListener("keydown", (event) => {
       if (typing(event.target)) return;
@@ -183,15 +179,14 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
         const { x, y } = onScreen(view);
         return (
           <div key={view.id} className="viewport__label" data-view={view.id} data-main={view.id === main || undefined} style={{ left: x, top: y, width: view.width * zoom }}>
-            <b>{nameOf(view)}</b><span>{view.width} x {view.height}</span>
-            {groupOf({ group: profileOf(view)?.group, width: view.width }) !== "desktop" && <><em>Chưa giống máy thật</em><Help about={`${nameOf(view)} chưa giống máy thật`}>{NOTE}</Help></>}
+            <ViewLabel view={view} />
           </div>
         );
       })}
       {guides.x !== null && <i className="canvas__guide" style={{ left: guide.x, top: 0, width: 1, height: "100%" }} />}
       {guides.y !== null && <i className="canvas__guide" style={{ left: 0, top: guide.y, width: "100%", height: 1 }} />}
       {drawn.length > 1 && <svg className="canvas__drawn" data-crossing={crossing || undefined} aria-hidden="true"><polygon points={shape.map(({ x, y }) => `${x},${y}`).join(" ")} /></svg>}
-      {photo && (home || !photo.view) ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={home ? zoom : 1} page={home ? onScreen(home) : { x: 0, y: 0 }} />
+      {photo && (home || !photo.view) ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={home ? zoom : 1} page={home ? onScreen(home) : { x: 0, y: 0 }} room={box} />
         : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} />}</>}
     </div>
   );

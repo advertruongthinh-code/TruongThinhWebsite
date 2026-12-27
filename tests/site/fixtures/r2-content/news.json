@@ -155,7 +155,9 @@
      "hlsSrc": "https://media.test/v/e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5/master.m3u8",
      "poster": "https://media.test/v/f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6/m-poster.webp",
      "width": 1920,
-     "height": 1080
+     "height": 1080,
+     "altVi": "Quán cà phê trong ngày mở cửa",
+     "altEn": "The coffee shop on its opening day"
     }
    },
    {

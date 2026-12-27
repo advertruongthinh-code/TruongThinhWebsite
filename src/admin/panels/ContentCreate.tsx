@@ -10,13 +10,13 @@ import { Button } from "../ui/Button.tsx";
 import { Field } from "../ui/Field.tsx";
 import { ProductOptions } from "./props/CardProps.tsx";
 import { Picker } from "./props/MediaTab.tsx";
-import { CREATE_TITLE, newRecord, pageName, projectTypes, SECTORS, type Creatable } from "./content-records.ts";
+import { CREATE_TITLE, newRecord, pageName, projectTypes, SECTORS, type Named } from "./content-records.ts";
 
 const RULE = "chỉ gồm chữ thường không dấu, số và gạch ngang, tối đa 80 ký tự.";
 
 // The Create dialog (cms-editor R2). The id and the VI slug follow the name until the author types their own. A refused record keeps all
 // that was typed and says why under its field.
-export function CreateDialog({ type, onClose, onCreated }: { type: Exclude<Creatable, "hero-slide">; onClose: () => void; onCreated: (id: string, product?: string) => void }) {
+export function CreateDialog({ type, onClose, onCreated }: { type: Named; onClose: () => void; onCreated: (id: string, product?: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [name, setName] = useState<string>(); // undefined: nothing typed yet, so nothing is wrong yet

@@ -1,7 +1,7 @@
 // Snapshot projection (cms-plan Q2): repo content files <-> CMS records <-> snapshot <-> content files the build reads.
 // Pure module: callers read and write files; fileFacts carries each media file's { hash, bytes } computed by the seed.
 import { deriveCard, HERO_PAGES, OPEN_TYPES, SINGLETON_TYPES, SVG } from "./contract.ts";
-import type { CardData, ContactData, HeroSlideData, LogoData, Media, MenuData, NewsData, PageCopyData, ProjectData, RecordData, RecordDataMap, RecordType, Redirect, Snapshot, StoredRecord } from "./contract.ts";
+import type { CardData, CardMedia, ContactData, HeroSlideData, LogoData, Media, MenuData, NewsData, PageCopyData, ProjectData, RecordData, RecordDataMap, RecordType, Redirect, Snapshot, StoredRecord } from "./contract.ts";
 import { mediaRefs } from "./media-ref.ts";
 import type { MediaRef } from "./media-ref.ts";
 
@@ -91,9 +91,9 @@ export function recordsToSnapshot(records: readonly StoredRecord[], redirects: R
 export function snapshotToFiles(snapshot: Partial<Snapshot>, { mediaOrigin = "" } = {}): Record<string, unknown> {
   const records = structuredClone(snapshot.records ?? {});
   for (const type of Object.keys(records) as RecordType[]) for (const data of records[type] as RecordData[]) for (const ref of mediaRefs(type, data)) {
-    if (typeof ref.src === "string" && ref.src.startsWith("/v/")) ref.src = mediaOrigin + ref.src;
+    for (const field of ["src", "hlsSrc", "poster", "posterSrc"] as const) if (ref[field]?.startsWith("/v/")) ref[field] = mediaOrigin + ref[field];
     // The card artifact copies media fields as they are; the placement fields are CMS-only.
-    if (type === "advertising-card") { delete ref.mediaId; delete ref.crop; }
+    if (type === "advertising-card") { delete ref.mediaId; delete ref.crop; delete (ref as CardMedia).posterId; }
   }
   const files: Record<string, unknown> = {};
   const projectIds = new Set((records.project ?? []).map(({ id }) => id));

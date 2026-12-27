@@ -1,17 +1,25 @@
-// What the upload queue takes and how a file goes to the server (cms-editor-media R2).
+// What the upload queue takes and how a file goes to the server (cms-editor-media R2, R3).
 import { ID } from "../../cms/contract.ts";
 import { call } from "../api.js";
 
-export const TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
-const MAX_BYTES = 25 * 1024 * 1024; // MAX_UPLOAD_BYTES of the Worker
+const VIDEO = "video/mp4";
+const PHOTOS = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+export const TYPES = [...PHOTOS, VIDEO];
+export const isVideo = ({ type }: Pick<File, "type">) => type === VIDEO;
+// MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES and the longest video of the Worker.
+const MAX_BYTES = 25 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 95_000_000;
+const MAX_SECONDS = 600;
 const BUSY_MS = 10_000;
 const TRIES = 8; // longer than the minute that the upload limit counts
 
 /** Why a file stays in the queue; "" for one that can go. */
-export function refusalOf({ name, type, size }: Pick<File, "name" | "type" | "size">) {
+export function refusalOf(file: Pick<File, "name" | "type" | "size">) {
+  const { name, type, size } = file;
   if (/\.hei[cf]$/i.test(name) || /^image\/hei[cf]/.test(type)) return "Chưa nhận HEIC, đổi sang JPEG.";
-  if (type.startsWith("video/")) return "Chưa tải được video ở đây.";
-  if (!TYPES.includes(type)) return "Chỉ nhận JPEG, PNG, WebP, AVIF.";
+  if (isVideo(file)) return size > MAX_VIDEO_BYTES ? "Quá 95 MB." : "";
+  if (type.startsWith("video/")) return "Chỉ nhận video MP4 (H.264).";
+  if (!TYPES.includes(type)) return "Chỉ nhận ảnh JPEG, PNG, WebP, AVIF và video MP4.";
   return size > MAX_BYTES ? "Quá 25 MB." : "";
 }
 
@@ -33,20 +41,61 @@ async function sizeOf(file: File) {
   }
 }
 
+export const UNREADABLE = "Không đọc được video này, xuất lại dạng MP4 (H.264).";
+/** The size and length of a video, and its frame at `at` seconds as a photo; null when the browser cannot read it. */
+async function videoOf(file: File, at: number) {
+  const video = document.createElement("video");
+  const on = (event: string) => new Promise((resolve, reject) => {
+    video.addEventListener(event, resolve, { once: true });
+    video.addEventListener("error", reject, { once: true });
+  });
+  const url = URL.createObjectURL(file);
+  try {
+    video.muted = true;
+    video.preload = "auto";
+    video.src = url;
+    await on("loadeddata");
+    const { videoWidth: width, videoHeight: height, duration } = video;
+    video.currentTime = Math.min(at, duration);
+    await on("seeked");
+    const canvas = Object.assign(document.createElement("canvas"), { width, height });
+    canvas.getContext("2d")!.drawImage(video, 0, 0);
+    const frame = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    return frame && { size: { width, height }, duration, frame };
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 const REFUSED: Record<string, string> = {
   bytes: "File không đúng loại ghi ở tên. Xuất lại rồi thử lại.",
-  "too-large": "Quá 25 MB.",
-  query: "Ảnh quá lớn hoặc mô tả quá dài.",
+  "too-large": "File quá lớn.",
+  query: "Khung hình quá lớn hoặc mô tả quá dài.",
   forbidden: "Tài khoản không có quyền này.",
 };
-/** Sends one file, waiting while the server is busy; "" once it is in the library, else why not. */
-export async function send(file: File, words: { slugBase: string; altVi: string; altEn: string }, wait = BUSY_MS): Promise<string> {
-  const size = await sizeOf(file);
-  if (!size) return "Không đọc được ảnh này. Xuất lại rồi thử lại.";
+interface Words { slugBase: string; altVi: string; altEn: string }
+/** One upload, waiting while the server is busy: the new id, or why there is none. */
+async function post(upload: Blob, query: object, wait: number): Promise<{ id?: string; why: string }> {
   for (let left = TRIES; ; left -= 1) {
-    const { status, error } = await call("upload-media", { query: { ...words, ...size }, upload: file });
-    if (!error) return "";
-    if (!left || (status !== 429 && error !== "retry")) return REFUSED[error] ?? "Lỗi, thử lại.";
+    const { status, error, data } = await call("upload-media", { query, upload });
+    if (!error) return { id: data.id, why: "" };
+    if (!left || (status !== 429 && error !== "retry")) return { why: REFUSED[error] ?? "Lỗi, thử lại." };
     if (status === 429) await new Promise((resolve) => setTimeout(resolve, wait));
   }
+}
+
+/** Sends one file; "" once it is in the library, else why not. A video goes after its frame at `at` seconds, which becomes its poster. */
+export async function send(file: File, words: Words, { at = 0, wait = BUSY_MS } = {}): Promise<string> {
+  if (!isVideo(file)) {
+    const size = await sizeOf(file);
+    return size ? (await post(file, { ...words, ...size }, wait)).why : "Không đọc được ảnh này. Xuất lại rồi thử lại.";
+  }
+  const video = await videoOf(file, at);
+  if (!video) return UNREADABLE;
+  const { size, duration, frame } = video;
+  if (duration > MAX_SECONDS) return "Video dài quá 10 phút.";
+  const poster = await post(frame, { ...words, ...size }, wait);
+  return poster.why || (await post(file, { ...words, ...size, duration, posterId: poster.id }, wait)).why;
 }

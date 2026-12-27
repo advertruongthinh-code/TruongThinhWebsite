@@ -308,7 +308,7 @@ const item = (n) => ({ image: { mediaId: `m${n}`, crop: [0, 0, 1200, 800] } });
 test("a video the layout cannot place blocks the save and says so", async () => {
   const api = fake({ current: record(page()) });
   const { session } = await open(api);
-  session.setMedia([item(0), { video: { src: "/assets/content/v.mp4", poster: "/p.webp" } }, item(2)], "news-2-5");
+  session.setMedia([item(0), { video: { mediaId: "clip-01" } }, item(2)], "news-2-5");
   assert.equal(session.fit(), "video-slot");
   const result = await session.save();
   assert.equal(result.kind, "fit");

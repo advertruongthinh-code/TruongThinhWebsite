@@ -10,6 +10,8 @@ import { listHtml, listOf, markedInner, marksErrors, paragraphs, parseMarks, pla
 export const BLOCK_SCHEMA_VERSION = 1;
 
 const VIDEO_SRC = /^\/assets\/content\/[a-z0-9/-]+\.mp4$/;
+// What the CMS stores until the build puts the media origin and the files in (media-ref.ts materialize).
+const isStored = (video) => video?.src === undefined && /^\/v\/[0-9a-f]{32}\/master\.m3u8$/.test(video?.hlsSrc ?? "") && /^\/v\/[0-9a-f]{32}\/[a-z0-9-]+\.webp$/.test(video.poster ?? "");
 const isR2 = (src, extension) => variantKeyOf(src) !== null && src.endsWith(extension);
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -168,7 +170,7 @@ const renderImage = (block, ctx) => [
 ].join("\n");
 const renderVideo = (block, ctx) => [
   '<section class="blk blk-video section-gap" data-header-tone="ink">',
-  `  <figure class="blk-video__figure"><video src="${block.video.src}" poster="${block.video.poster}" width="${block.video.width}" height="${block.video.height}" muted playsinline controls preload="metadata"></video>${block.caption ? marked("figcaption", block.caption, "", ctx) : ""}</figure>`,
+  `  <figure class="blk-video__figure"><video src="${block.video.src}" poster="${block.video.poster}" width="${block.video.width}" height="${block.video.height}"${block.video.altVi ? ` aria-label="${escapeHtml(block.video.altVi)}" data-en-aria-label="${escapeHtml(block.video.altEn)}"` : ""} muted playsinline controls preload="metadata"></video>${block.caption ? marked("figcaption", block.caption, "", ctx) : ""}</figure>`,
   "</section>",
 ].join("\n");
 
@@ -464,9 +466,10 @@ export async function validateBlockPage(page, { checkImage, projects = new Map()
         const value = block.video;
         // Same field check the video-single spec ran before.
         // A video on the media origin (cms-plan part 2 K5) has an R2 rung .mp4 and an R2 poster .webp.
-        if (!(VIDEO_SRC.test(value?.src ?? "") || isR2(value?.src, ".mp4")) || !(IMAGE_SRC.test(value?.poster ?? "") || isR2(value?.poster, ".webp")) || !Number.isInteger(value?.width) || !Number.isInteger(value?.height)) errors.push(`${where}.video: needs src .mp4, poster .webp, width, height`);
+        if (!isStored(value) && (!(VIDEO_SRC.test(value?.src ?? "") || isR2(value?.src, ".mp4")) || !(IMAGE_SRC.test(value?.poster ?? "") || isR2(value?.poster, ".webp"))) || !Number.isInteger(value?.width) || !Number.isInteger(value?.height)) errors.push(`${where}.video: needs src .mp4, poster .webp, width, height`);
         else if (value.width * 9 !== value.height * 16) errors.push(`${where}: a video must be 16:9`);
         if (block.position !== "wide") errors.push(`${where}: a video must use position wide`);
+        if (value?.hlsSrc) for (const field of ["altVi", "altEn"]) if (!value[field]?.trim()) errors.push(`${where}.video: missing ${field}`);
       }
     }
     for (const field of spec.href ?? []) href(block[field], `${where}.${field}`);

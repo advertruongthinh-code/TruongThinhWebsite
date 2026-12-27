@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from "react";
-import { addCardMedia, frameOf, setCardCrop, setCardFrame, setCardMedia, setCardProducts } from "../../../cms/card-model.ts";
+import { addCardMedia, frameOf, setCardCrop, setCardFrame, setCardMedia, setCardProducts, videoFrame } from "../../../cms/card-model.ts";
 import type { CardData, CardMedia, Media } from "../../../cms/contract.ts";
 import { CARD_RATIOS, ratioLabel, type Ratio } from "../../../cms/ratios.ts";
 import { ADVERTISING_TAG_REGISTRY } from "../../../site/advertising-products/photo-tags.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../../site/advertising-products/taxonomy.mjs";
 import { call } from "../../api.js";
 import { openCardPhoto } from "../../canvas/photo.ts";
+import { takesPhoto } from "../../media/drop.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
-import { Picker, Row, takesPhoto } from "./MediaTab.tsx";
+import { pick, Picker, Row } from "./MediaTab.tsx";
 import { edit, inputOf, session, setView, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));
@@ -111,8 +112,9 @@ function Frame({ data, error }: { data: CardData; error?: string }) {
   const items = data.mediaItems ?? [];
   return (
     <Part title="Khung card" name="frame" help="Mọi media của card dùng chung một khung. Đổi khung thì mọi media về vùng cắt lớn nhất ở giữa." error={error}>
-      <Frames current={frameOf(items)} disabled={!items.length} onChoose={(ratio) => change((draft, mediaById) => setCardFrame(draft, ratio, mediaById))} />
+      <Frames current={frameOf(items)} disabled={!items.length || Boolean(videoFrame(items))} onChoose={(ratio) => change((draft, mediaById) => setCardFrame(draft, ratio, mediaById))} />
       {!items.length && <p className="note">Thêm media trước rồi chọn khung.</p>}
+      {videoFrame(items) && <p className="note">Video không cắt được, nên card giữ khung của video. Gỡ video để đổi khung.</p>}
     </Part>
   );
 }
@@ -129,28 +131,27 @@ function CardMediaList({ card: { data, mediaById, picking }, error }: { card: Ca
   const items = data.mediaItems ?? [];
   const frame = frameOf(items);
   const setList = (list: CardMedia[]) => change((draft) => setCardMedia(draft, list));
-  const add = (record: Media) => {
-    session.addMediaRecord(record);
-    change((draft) => addCardMedia(draft, record));
+  const add = async (record: Media) => {
+    if (await pick(record)) change((draft) => addCardMedia(draft, record));
   };
   const used = new Set(items.map(({ mediaId }) => mediaId));
   return (
-    <Part title={`Media của card · ${items.length}`} name="mediaItems" help="Kéo để đổi thứ tự." error={error}>
+    <Part title={`Media của card · ${items.length}`} name="mediaItems" help="Kéo để đổi thứ tự. Video chỉ có trong danh sách chọn khi đúng khung của card." error={error}>
       <div {...takesPhoto(add, used)}>
         <ol className="media-list">{items.map((item, index) => {
           const media = mediaById.get(item.mediaId);
           return (
-            <Row key={item.id} name={media?.altVi || item.altVi || item.id!} image={item} index={index} list={items} setList={setList} from="card">
+            <Row key={item.id} name={`${item.kind === "video" ? "Video: " : ""}${media?.altVi || item.altVi || item.id}`} image={item.kind === "video" ? { mediaId: item.posterId, src: item.posterSrc } : item} index={index} list={items} setList={setList} from="card">
               <div className="media-row__more">
                 <PhotoActions cover={item.id === data.coverMediaId} onCover={() => change((draft) => setCardMedia(draft, items, item.id))}
-                  onCrop={media && frame && (() => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))))} />
+                  onCrop={media && media.kind !== "video" && frame ? () => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))) : undefined} />
                 {media && <Alt media={media} />}
               </div>
             </Row>
           );
         })}</ol>
         <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
-        {picking && <Picker onPick={add} used={used} />}
+        {picking && <Picker videos={frame ? [frame] : CARD_RATIOS} onPick={add} used={used} />}
       </div>
     </Part>
   );
@@ -165,33 +166,45 @@ const REFUSED: Record<string, string> = {
 const libraryRow = async (id: string): Promise<{ id: string; version: number; usedByCount: number; data: Media } | undefined> =>
   (await call("media-list", { query: { q: id } })).data?.items?.find((row: { id: string }) => row.id === id);
 
+const tagsOf = (text: string) => [...new Set(text.split(",").map((tag) => tag.trim()).filter(Boolean))];
+
 // The alt belongs to the media, not to the draft of the card: saving it changes every place that shows the media (R1).
-export function Alt({ media, onSaved }: { media: Media; onSaved?: () => void }) {
+// `tagged`: its tags too, which only the library shows.
+export function Alt({ media, tagged = false, onSaved }: { media: Media; tagged?: boolean; onSaved?: (media: Media) => void }) {
   const [typed, setTyped] = useState<Partial<Pick<Media, "altVi" | "altEn">>>({});
+  const [tagText, setTagText] = useState<string>();
   const [uses, setUses] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState("");
   const alts = { altVi: typed.altVi ?? media.altVi, altEn: typed.altEn ?? media.altEn };
-  const changed = alts.altVi !== media.altVi || alts.altEn !== media.altEn;
-  const input = (side: "altVi" | "altEn") => (value: string) => {
+  const tags = tagText === undefined ? undefined : tagsOf(tagText);
+  const changed = alts.altVi !== media.altVi || alts.altEn !== media.altEn || (tags !== undefined && tags.join() !== media.tags.join());
+  const typing = () => {
     if (!changed) libraryRow(media.id).then((row) => setUses(row?.usedByCount));
     setRefused("");
+  };
+  const input = (side: "altVi" | "altEn") => (value: string) => {
+    typing();
     setTyped({ ...typed, [side]: value });
   };
   async function save() {
+    if (tags && (tags.length > 20 || tags.some((tag) => tag.length > 40))) return setRefused("Tối đa 20 tag, mỗi tag 40 ký tự.");
     setBusy(true);
     const row = await libraryRow(media.id); // its version now, also after a refusal
-    const result = row && await call("update-media", { body: { id: media.id, version: row.version, ...alts, tags: row.data.tags } });
+    const result = row && await call("update-media", { body: { id: media.id, version: row.version, ...alts, tags: tags ?? row.data.tags } });
     setBusy(false);
     if (!result || result.error) return setRefused(REFUSED[result?.error ?? ""] ?? "Chưa lưu được. Thử lại sau.");
     setTyped({});
-    session.mediaSaved({ ...media, ...alts });
-    onSaved?.();
+    setTagText(undefined);
+    const saved = { ...media, ...alts, ...(tags && { tags }) };
+    session.mediaSaved(saved);
+    onSaved?.(saved);
   }
   return (
     <>
       <Field label="Mô tả ảnh, alt (VI)" value={alts.altVi} onInput={input("altVi")} />
       <Field label="Mô tả ảnh, alt (EN)" value={alts.altEn} error={refused} alert onInput={input("altEn")} />
+      {tagged && <Field label="Tag, cách nhau bằng dấu phẩy" value={tagText ?? media.tags.join(", ")} onInput={(value) => { typing(); setTagText(value); }} />}
       {changed && <Button size="s" kind="primary" busy={busy} label={uses ? `Lưu alt cho ${uses} chỗ dùng` : "Lưu alt"} onClick={save} />}
     </>
   );

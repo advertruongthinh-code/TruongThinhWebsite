@@ -10,7 +10,7 @@ export function MediaPicker() {
   useShown(panel, () => setShown(true));
   return (
     <div className="drafts" ref={panel} role="group" aria-label="Media chọn nhanh">
-      <p className="note">Kéo ảnh vào ô ảnh ở Thuộc tính. <button type="button" className="link" onClick={() => focusPanel("media-manager")}>Tải ảnh lên, sửa mô tả</button></p>
+      <p className="note">Kéo ảnh vào một ảnh trên trang hoặc ô ảnh ở Thuộc tính. <button type="button" className="link" onClick={() => focusPanel("media-manager")}>Tải ảnh lên, sửa mô tả</button></p>
       {shown && <Picker />}
     </div>
   );

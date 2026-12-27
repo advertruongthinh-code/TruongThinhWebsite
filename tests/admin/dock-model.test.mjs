@@ -168,6 +168,7 @@ test("read drops unknown and Viewport riêng panels and sends missing edge panel
   const value = read(saved({ outer, inner }));
   assert.deepEqual(edgesOf(value), DEFAULT_EDGES);
   assert.deepEqual([innerOf(value), Object.keys(value.layout.inner.panels)], [[["a"]], ["a"]]);
+  assert.deepEqual(innerOf(readWorkspace(saved({ outer, inner }), DOCK, 1440, true)), [["vp"], ["a"]], "an undo keeps the one that was open");
 });
 
 test("read moves a panel off a place it may not be in: forbidden edge, workspace, main panel on an edge", () => {

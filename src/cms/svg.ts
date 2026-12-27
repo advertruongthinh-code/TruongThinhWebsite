@@ -29,6 +29,8 @@ export function isSafeSvg(text: unknown): text is string {
   // Comments and the DOCTYPE are inert; drop them so their text (a DTD URL, a generator note) is not checked as markup.
   const svg = raw.replace(/<!--[\s\S]*?-->/g, " ").replace(/<!doctype\s[^[>]*>/i, " ");
   if (!rootTag(svg) || !/<\/svg>\s*$/i.test(svg) || !svgViewBox(svg)) return false;
+  // Checked as UTF-8 here, so a file that asks the browser for another encoding is not the text that was checked.
+  if (/^\s*<\?xml[^?]*\sencoding\s*=\s*["'](?!utf-8["'])/i.test(text.replace(/^\uFEFF/, ""))) return false;
   // Control characters (tab, LF, CR are fine), a DOCTYPE internal subset or ENTITY (entity expansion), other processing instructions.
   // A backslash is a CSS escape (@\69mport, u\72l() that hides words from the checks below. xml:base moves where #ids resolve.
   // A < inside a quoted value, a CDATA section or the DOCTYPE could open a comment this check strips but the browser does not.

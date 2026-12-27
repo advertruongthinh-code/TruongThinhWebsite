@@ -67,6 +67,7 @@ test("rejected: one fixture per rule", () => {
     "element with an svg-namespace prefix": svg(`<x:script xmlns:x="http://www.w3.org/2000/svg">alert(1)</x:script>`),
     "comment opened and closed inside CDATA": svg(`<style><![CDATA[ <!-- ]]></style><script>document.title="PWNED"</script><style><![CDATA[ --> ]]></style>`),
     "prefixed element of an editor": svg(`<i:pgf xmlns:i="http://ns.adobe.com/AdobeIllustrator/10.0/">x</i:pgf>${OK}`),
+    "another encoding": `<?xml version="1.0" encoding="utf-7"?>${svg(OK)}`,
     "root is not svg": `<g>${svg(OK)}</g>`,
     "text after the root": `${svg(OK)}junk`,
     "no viewBox": `<svg xmlns="http://www.w3.org/2000/svg">${OK}</svg>`,

@@ -1,7 +1,7 @@
 // Allowed crop ratios per placement (layout-library R7, cms-plan part 2 E10).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CARD_RATIOS, RATIOS, allowedRatios, matchesRatio, ratioErrors } from "../../src/cms/ratios.ts";
+import { CARD_RATIOS, COVER_FRAMES, RATIOS, allowedRatios, keptPart, matchesRatio, ratioErrors } from "../../src/cms/ratios.ts";
 import { shapeErrors } from "../../src/cms/contract.ts";
 import { seed } from "./seed.mjs";
 
@@ -72,4 +72,14 @@ test("crop-ratio: every repo record passes shapeErrors (seeded frames outside th
   for (const { type, id, data } of records.filter((record) => record.type !== "media")) {
     assert.deepEqual((await shapeErrors(type, data, { ...ctx, id })).filter(({ code }) => code === "crop-ratio"), [], `${type} ${id}`);
   }
+});
+
+test("keptPart: the part of a covering photo that a screen shows moves with the focal point; all screens share the smallest part", () => {
+  const photo = { width: 3000, height: 2000 };
+  const shown = (frames, point) => Object.values(keptPart(photo, frames, point)).map((side) => Math.round(side)); // left, right, top, bottom
+  const frames = COVER_FRAMES["hero-project"];
+  assert.deepEqual(shown([frames[384]], { x: 50, y: 50 }), [35, 35, 0, 0], "a phone cuts the sides");
+  assert.deepEqual(shown([frames[384]], { x: 100, y: 50 }), [70, 0, 0, 0]);
+  assert.deepEqual(shown([frames[1920]], { x: 50, y: 0 }), [0, 0, 0, 30], "a wide screen cuts top and bottom");
+  assert.deepEqual(shown(Object.values(frames), { x: 50, y: 50 }), [35, 35, 15, 15]);
 });

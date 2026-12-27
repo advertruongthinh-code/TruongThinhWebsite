@@ -12,6 +12,7 @@ import { MediaManager } from "../media/MediaManager.tsx";
 import { MediaPicker } from "../panels/MediaPicker.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { Record } from "../panels/Record.tsx";
+import { Viewports } from "../panels/Viewport.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
 import { Status } from "../panels/Status.tsx";
 import { useTrashRows } from "../panels/trash-list.ts";
@@ -124,6 +125,7 @@ export function Editor() {
       )}
       {user && <>
         <Panel id="record"><Record /></Panel>
+        <Viewports />
         <Panel id="content"><Content open={open} /></Panel>
         <Panel id="props"><PageProps /></Panel>
         <Panel id="drafts"><Drafts open={open} /></Panel>

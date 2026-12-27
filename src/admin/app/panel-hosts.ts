@@ -8,7 +8,7 @@ export function panelHost(id: string) {
   let host = hosts.get(id);
   if (!host) {
     host = document.createElement("section");
-    host.className = `panel panel--${id}`;
+    host.className = `panel panel--${id.split(":")[0]}`; // "viewport:v2" is one of several
     hosts.set(id, host);
   }
   return host;

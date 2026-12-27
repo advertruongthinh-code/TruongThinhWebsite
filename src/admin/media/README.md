@@ -2,15 +2,16 @@
 
 ## Overview
 
-Thư viện media: xem, lọc, tải ảnh lên, sửa mô tả ảnh, xem nơi dùng, đưa vào thùng rác. Là tab của workspace, mở từ panel Media chọn nhanh hoặc từ workspace trống. Spec sở hữu: [cms-editor-media.md](../../../docs/designs/cms/cms-editor-media.md) (R1, R2, R8).
+Thư viện media: xem, lọc, tải ảnh và video lên, sửa mô tả ảnh, xem nơi dùng, đưa vào thùng rác. Là tab của workspace, mở từ panel Media chọn nhanh hoặc từ workspace trống. Spec sở hữu: [cms-editor-media.md](../../../docs/designs/cms/cms-editor-media.md) (R1, R2, R3, R8).
 
 ## Interface
 
 - `MediaManager.tsx:MediaManager`: cả panel; nhận file thả vào bất kỳ chỗ nào trong panel.
 - `library.ts:useLibrary(query, wanted, on)`: danh sách từ `media-list`, tải thêm theo `next`, tự hỏi lại mỗi 20 giây khi còn media đang xử lý và panel đang hiện. `FILTERS`: bộ lọc. `labelsOf(item)`: nhãn "Đang xử lý", "Lỗi" (kèm lý do), "Thiếu alt". `merged`: ghép trang đầu mới vào danh sách đã tải.
 - `Queue.tsx:useQueue(onSent)`, `Queue`: hàng chờ tải lên, gửi lần lượt từng file.
-- `upload.ts:refusalOf(file)`, `slugBaseOf(id)`, `send(file, words)`: kiểm file trước khi gửi, phần đầu của id mới, và gửi một file (chờ rồi gửi lại khi 429).
+- `upload.ts:refusalOf(file)`, `slugBaseOf(id)`, `send(file, words, { at })`: kiểm file trước khi gửi, phần đầu của id mới, và gửi một file (chờ rồi gửi lại khi 429). Video gửi hai lần: khung hình ở giây `at` thành ảnh bìa trước, rồi tới file video.
 - `Detail.tsx:Detail`: chi tiết một media; ô mô tả là `Alt` của `../panels/props/CardProps.tsx`.
+- `drop.ts`: ảnh đang kéo (`drag`), ô nhận ảnh (`takesPhoto`), đổi ảnh ở một chỗ của trang (`replacePhoto`); `window.TTDrop` là cửa để `../overlay.js` hỏi ảnh dưới con trỏ có nhận được không.
 
 ## Invariants
 

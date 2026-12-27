@@ -3,12 +3,13 @@ import type { Media, SlotValue } from "../../../cms/contract.ts";
 import { cropTo } from "../../../cms/page-model.ts";
 import { slotName } from "../../../cms/site-model.ts";
 import { SLOTS } from "../../../cms/slots.generated.ts";
+import { takesPhoto } from "../../media/drop.ts";
 import { selectBlock } from "../../state.js";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf } from "../content-records.ts";
 import { Alt } from "./CardProps.tsx";
-import { nameOfImage, Picker, takesPhoto, thumbOf } from "./MediaTab.tsx";
+import { nameOfImage, Picker, thumbOf } from "./MediaTab.tsx";
 import { edit, session, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 

@@ -107,11 +107,12 @@ function dropDraft(type: string, id: string) {
 /** Puts a record in the trash, the user's draft of it included. When it is the open one, the page that showed it opens. */
 export async function trashRecord({ type, id, page }: { type: string; id: string; page?: string | null }) {
   const data = await changeTrash("trash", { type, id }, "Chưa đưa được vào thùng rác. Thử lại sau.");
-  if (!data) return;
+  if (!data) return false;
   const places = data.referencedBy.map((place: string) => nameOf(place, { id: "main" })).join(", ");
   toast(places ? `Đã đưa vào thùng rác. ${type === "news" ? "Bài" : "Công trình"} này đang có trong: ${places}.` : "Đã đưa vào thùng rác, giữ 30 ngày.");
   if (dropDraft(type, id)) await openRecord("page-copy", page ?? "home");
   else state.dispatchEvent(new Event("draft"));
+  return true;
 }
 export async function restoreRecord(type: string, id: string) {
   const data = await changeTrash("restore", { type, id }, "Chưa khôi phục được. Thử lại sau.");
