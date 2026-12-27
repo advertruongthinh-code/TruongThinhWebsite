@@ -3,6 +3,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-touch.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import sharp from "sharp";
 import { BASE_URL, launchBrowser, MOTION, openPage, quietFor } from "./harness.mjs";
 
 const ART = ".about-journey__item.is-shown .about-journey__thumb";
@@ -62,7 +63,7 @@ const onTimeline = async (width, height, run, options = {}) => {
     };
     const hold = () => quietFor(page, 250);
     const letGo = () => touch("touchEnd");
-    await run({ page, touch, start, place, shows, restsOn, middle, drag, hold, letGo });
+    await run({ page, cdp, touch, start, place, shows, restsOn, middle, drag, hold, letGo });
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -182,6 +183,8 @@ test("384x730: one drag goes out past the last or the first milestone, and the p
   await letGo();
   await quietFor(page, 1800);
   assert(await place() > 9.5, `out below: ${await place()}`);
+  const ends = await page.evaluate(() => [".about-journey__list", ".about-journey"].map((name) => document.querySelector(name).getBoundingClientRect().bottom));
+  near(ends[0], ends[1], "the stage leaves with its section", 1);
   await start(2);
   await drag(ART, [0, 0.45]);
   await letGo();
@@ -206,4 +209,66 @@ test("384x730: the browser's bar sliding away under a finger leaves the timeline
   await shows(8);
   await letGo();
   await restsOn(8);
+}));
+
+// Owner 2026-12-27: held and dragged in DevTools' phone view, the title, the text and the drawing shook up and down: at 2.625 screen
+// pixels to a CSS pixel (DevTools shrinks the phone to fit its window as well) the stage and the scroll rounded apart.
+test("412x915 at 2.625x: the milestone does not shake while the page moves under the finger", () => onTimeline(412, 915, async ({ page, cdp, touch, start, middle, drag, letGo }) => {
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 412, height: 915, deviceScaleFactor: 2.625, mobile: true });
+  await start(4);
+  const from = await middle(ART);
+  const item = await page.evaluate(() => {
+    const { left, top, width, height } = document.querySelector(".about-journey__item.is-shown").getBoundingClientRect();
+    return { left, top, width, height };
+  });
+  const scrolls = [];
+  const looks = new Set();
+  await touch("touchStart", from);
+  for (let i = 1; i <= 10; i++) {
+    await touch("touchMove", { x: from.x, y: from.y - 15 - i * 3 });
+    await quietFor(page, 60);
+    scrolls.push(await page.evaluate(() => scrollY));
+    const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+    const box = Object.fromEntries(Object.entries(item).map(([side, px]) => [side, Math.floor(px * 2.625)]));
+    // The first move may still bring the stage to whole pixels.
+    if (i > 1) looks.add((await sharp(Buffer.from(data, "base64")).extract(/** @type {import("sharp").Region} */ (box)).raw().toBuffer()).toString("base64"));
+  }
+  await touch("touchEnd");
+  assert(scrolls.at(-1) > scrolls[1] + 10, `the page moved: ${scrolls}`);
+  assert.equal(looks.size, 1, "the milestone looks the same at every scroll position");
+  // Each change between the two ways of pinning costs a layout, so a fast swipe near an end makes one at most.
+  await start(1);
+  await page.evaluate(() => {
+    const view = /** @type {any} */ (window);
+    view.pinChanges = 0;
+    new MutationObserver((all) => { view.pinChanges += all.length; }).observe(document.querySelector(".about-journey__list"), { attributeFilter: ["class"] });
+  });
+  await drag(ART, [0, -0.45]);
+  await letGo();
+  await quietFor(page, 1500);
+  const changes = await page.evaluate(() => /** @type {any} */ (window).pinChanges);
+  assert(changes <= 1, `pinned one way through the swipe: ${changes} changes`);
+}));
+
+// Card #1874, Galaxy A05s: the first swipe after the page opened stood still for 300ms where it brought in a drawing without its
+// layers, while the browser read that drawing's hundreds of lines.
+test("384x730: the drawings' lines are read before the first swipe, none during it", () => onTimeline(384, 730, async ({ page, drag, hold, letGo, start }) => {
+  await page.evaluate(() => {
+    const view = /** @type {any} */ (window);
+    view.linesRead = new Set();
+    const read = SVGGeometryElement.prototype.getTotalLength;
+    SVGGeometryElement.prototype.getTotalLength = function () {
+      view.linesRead.add(this.closest("svg"));
+      view.lastRead = performance.now();
+      return read.call(this);
+    };
+    document.querySelector(".about-journey").scrollIntoView({ behavior: "instant" });
+  });
+  await page.waitForFunction(() => /** @type {any} */ (window).linesRead.size === document.querySelectorAll(".about-journey__item").length, null, { timeout: 15_000 });
+  await start(1);
+  const from = await page.evaluate(() => performance.now());
+  await drag(ART, [0, -0.45]);
+  await hold();
+  await letGo();
+  assert(await page.evaluate(() => /** @type {any} */ (window).lastRead) < from, "no line is read during the swipe");
 }));
