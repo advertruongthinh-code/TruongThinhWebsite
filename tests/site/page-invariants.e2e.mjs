@@ -1,10 +1,11 @@
 // Page invariants (ci-test-suites R18): checks that hold whatever the design is. Every page type of the public site, read
 // from the build output, opens on every device of DEVICES (phones upright and sideways, touch tablets both ways, PCs) in VI and
-// EN, and must load, throw no script error, stick out past no screen edge and clip no text (Vietnamese marks included). A
+// EN, and must load, throw no script error, stick out past no screen edge, not scroll sideways, break no word in the middle and
+// clip no text (Vietnamese marks included). A
 // phone page is also turned sideways and back. The page list is the built sitemaps (every public, indexable page), so new
 // pages and page types join by themselves; redirect stubs and noindex pages are not in them.
 //   node tests/site/page-invariants.e2e.mjs                 every page type x every device
-//   PAGE_SWEEP_SHARD=3/7 node tests/site/...               every sitemap page, phone upright and sideways, shard 3 of 7
+//   PAGE_SWEEP_SHARD=3/7 node tests/site/...               every sitemap page, phones upright and sideways, shard 3 of 7
 //   PAGE_SWEEP_SHARD=auto                                    the shard of the current weekday (UTC), so a week covers all pages
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -55,7 +56,7 @@ const sweepAll = Boolean(sweep);
 const routes = sweepAll ? shard([...pages].sort((a, b) => a.route.localeCompare(b.route))) : sample();
 // The 404 page is served for any unknown path.
 if (!sweepAll) routes.push({ route: "/khong-co-trang-nay/", title: "404", status: 404 });
-const devices = sweepAll ? [DEVICES.phoneUpright, DEVICES.phoneSideways] : Object.values(DEVICES);
+const devices = sweepAll ? [DEVICES.phoneNarrow, DEVICES.phoneUpright, DEVICES.phoneSideways] : Object.values(DEVICES);
 
 // In-page check: content past the left or right screen edge, and text cut by a box that hides its overflow.
 function inspect() {
@@ -117,7 +118,22 @@ function inspect() {
       }
     }
   }
-  return { sideways, clipped };
+  // A line of text wider than its own box widens the page without moving any element box (card #1882).
+  const scrolls = document.documentElement.scrollWidth - edge;
+  // A word split over two lines without a hyphen: the column is narrower than the word (or than the tied words) at this type size.
+  const broken = [];
+  const words = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
+  const part = document.createRange();
+  for (let node = words.nextNode(); node && broken.length < 5; node = words.nextNode()) {
+    if (!node.textContent.trim() || !node.parentElement.checkVisibility()) continue;
+    for (const { 0: word, index } of node.textContent.matchAll(/[\p{L}\p{M}\p{N}]+/gu)) {
+      part.setStart(node, index);
+      part.setEnd(node, index + word.length);
+      const tops = [...part.getClientRects()].filter((rect) => rect.width).map((rect) => rect.top);
+      if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) broken.push(`${name(node.parentElement)}: "${word}"`);
+    }
+  }
+  return { sideways, clipped, scrolls, broken };
 }
 
 const settle = async (page) => {
@@ -150,9 +166,11 @@ async function check(browser, device, item) {
     const status = response?.status();
     if (status !== (item.status ?? 200)) failures.push(`${label}: HTTP ${status}`);
     await settle(page);
-    const report = (when, { sideways, clipped }) => {
+    const report = (when, { sideways, clipped, scrolls, broken }) => {
       if (sideways.length) failures.push(`${label}${when}: past the screen edge: ${sideways.join(", ")}`);
       if (clipped.length) failures.push(`${label}${when}: clipped text: ${clipped.join("; ")}`);
+      if (scrolls > 1) failures.push(`${label}${when}: the page scrolls sideways by ${scrolls}px`);
+      if (broken.length) failures.push(`${label}${when}: word broken in the middle: ${broken.join("; ")}`);
     };
     report("", await page.evaluate(inspect));
     // A phone turned sideways and back keeps the page whole (rotation without reload).

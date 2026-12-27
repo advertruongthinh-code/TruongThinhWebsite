@@ -262,6 +262,17 @@ try {
         const issue = await heritageMinorClip(page);
         if (issue) failures.push(`${locale} / heritage minor @${width}: ${issue}`);
       }
+      // Every motto row stays on one line from 681px, EN "our commitment ... to" included (page-home R7, owner 2026-12-27).
+      for (const width of [681, 768, 1024, 1180, 1300]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${origin}${locale === "en" ? "/en" : ""}/`, { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        const wrapped = await page.$$eval(".heritage-row", (rows) => rows.filter((row) => {
+          const parts = [...row.children].map((part) => part.getBoundingClientRect());
+          return parts.some((part, at) => at && part.left < parts[at - 1].right - 1);
+        }).map((row) => row.textContent.replace(/\s+/g, " ").trim()));
+        if (wrapped.length) failures.push(`${locale} / heritage row wraps @${width}: ${wrapped}`);
+      }
     } finally {
       await context.close();
     }

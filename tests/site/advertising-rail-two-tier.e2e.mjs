@@ -213,6 +213,8 @@ try {
   if (SOFT) assert.ok(edge.overflow && Math.abs(edge.chip - edge.grid) <= 1, `long chip row starts at the grid edge: ${JSON.stringify(edge)}`);
   assert.deepEqual(edge.fade, [false, true], "only the end fades before scrolling");
   const box = await longRow.boundingBox();
+  // Cards mount under the page-load veil: until it lifts the wheel lands on the veil and moves nothing (row 0, page 0).
+  await narrow.waitForFunction(([x, y]) => document.elementFromPoint(x, y)?.closest(".rail-chips"), [box.x + box.width / 2, box.y + box.height / 2]);
   await narrow.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const pageBefore = await narrow.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
   await narrow.mouse.wheel(0, 200);
@@ -254,6 +256,49 @@ try {
   });
   if (SOFT) assert.deepEqual(phoneUnderline, { line: "underline", after: "none" }, "phone: selected cluster underlined via text-decoration");
   await phone.close();
+
+  // Card #1881: an in-place URL change (card, Back, filter, Forward) leaves the head of that URL's own page, so the phone's Share
+  // button sends the page on screen. The built HTML of the same URL is the expected value.
+  const headMatchesUrl = async (page, label) => {
+    const [shown, built] = await page.evaluate(async () => {
+      const headOf = (doc) => [
+        doc.title,
+        ...[...doc.querySelectorAll('meta[property="og:title"], meta[property="og:url"]')].map((node) => node.getAttribute("content")),
+        ...[...doc.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang]')].map((node) => `${node.hreflang} ${node.getAttribute("href")}`),
+      ];
+      const html = await (await fetch(location.pathname)).text();
+      return [headOf(document), headOf(new DOMParser().parseFromString(html, "text/html"))];
+    });
+    assert.ok(built.length >= 7, `${label}: the built page has title, og and link tags: ${built}`);
+    assert.deepEqual(shown, built, `${label}: head differs from the page's own HTML`);
+  };
+  for (const prefix of ["", "/en"]) {
+    const sharing = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const root = `${prefix}/advertising-products/`;
+    await sharing.goto(`${baseUrl}${root}`, { waitUntil: "networkidle" });
+    await sharing.waitForSelector("[data-masonry-card]");
+    await sharing.locator("[data-masonry-card] .card-interactive").first().tap();
+    await sharing.waitForFunction((path) => location.pathname.startsWith(`${path}p/`) && document.body.classList.contains("is-detail"), root);
+    await headMatchesUrl(sharing, `${root} card`);
+    await sharing.goBack();
+    await sharing.waitForFunction((path) => location.pathname === path && !document.body.classList.contains("is-detail"), root);
+    await headMatchesUrl(sharing, `${root} Back`);
+    await sharing.goForward();
+    await sharing.waitForFunction((path) => location.pathname.startsWith(`${path}p/`) && document.body.classList.contains("is-detail"), root);
+    await headMatchesUrl(sharing, `${root} Forward`);
+    await sharing.goBack();
+    await sharing.waitForFunction(() => !document.body.classList.contains("is-detail"));
+    await sharing.locator('[data-masonry-filter="office-signs"]').tap();
+    await sharing.waitForFunction((path) => location.pathname !== path, root);
+    await headMatchesUrl(sharing, `${root} filter`);
+
+    await sharing.goto(`${baseUrl}${prefix}/projects/`, { waitUntil: "networkidle" });
+    await sharing.waitForSelector("[data-masonry-card]");
+    await sharing.locator('[data-masonry-filter]:not([data-masonry-filter="all"])').first().tap();
+    await sharing.waitForFunction((path) => location.pathname !== path, `${prefix}/projects/`);
+    await headMatchesUrl(sharing, `${prefix}/projects/ filter`);
+    await sharing.close();
+  }
   console.log("advertising rail two-tier: ok");
 } finally {
   await browser.close();

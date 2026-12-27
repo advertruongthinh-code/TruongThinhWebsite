@@ -27,6 +27,8 @@ Trang có `title` là tên card, `meta description` là mô tả card, `canonica
 Detail đổi URL sang path này: bấm card masonry hoặc related ghi path bằng `pushState` thay cho `?photo=<id>`; URL cũ
 `?photo=<id>` vào thẳng thì runtime `replaceState` sang path. Mở thẳng path thì runtime mở detail của card như vào
 thẳng `?photo=` hiện nay ([detail R1](advertising-detail.md#r1-url-và-vào-detail)); hành vi, motion, scroll giữ nguyên.
+Đổi URL tại chỗ (mở card, Back, Next, đổi filter, cả trang Công trình) thì `title`, `og:title`, `canonical`, `og:url` và `hreflang` đổi
+theo, bằng đúng head của trang đó khi tải thẳng, vì nút Chia sẻ của Chrome Android lấy `canonical`; `?tag=`, `?category=` không vào canonical.
 Sitemap, schema và link nội bộ chỉ dùng path này, nên Google Hình ảnh dẫn khách về đúng card.
 
 ```gherkin
@@ -34,6 +36,10 @@ Given card signage-raised-letters-02
 When mở /advertising-products/p/signage-raised-letters-02/
 Then detail của card mở, canonical là https://truongthinhads.vn/advertising-products/p/signage-raised-letters-02/
 And bấm một card related ghi path của card đó, history thêm đúng một entry
+
+Given /advertising-products/ trên điện thoại
+When chạm một card, rồi Back
+Then canonical là trang của card đó, sau Back lại là /advertising-products/
 ```
 
 ### R2. HTML ban đầu đọc được khi không chạy JavaScript
@@ -135,7 +141,7 @@ R7 đổi cách hiện mô tả trong detail (`detail.css`, hàng bullet treo đ
 | R | Test hoặc command |
 | --- | --- |
 | R1, R6 | `media-seo.test.mjs` (head trang card); `advertising-products-history.test.mjs` (parse, serialize path) |
-| R1 runtime | e2e detail đọc URL path: `advertising-card-interactions`, `advertising-photo-transitions`, `shared-header-locale` |
+| R1 runtime | e2e detail đọc URL path: `advertising-card-interactions`, `advertising-photo-transitions`, `shared-header-locale`; head đổi theo URL: `advertising-rail-two-tier.e2e.mjs` |
 | R2, R4 | `media-seo.test.mjs` (HTML thô, JSON-LD); Rich Results Test trên demo sau khi deploy |
 | R3 | `site-media-card-contract.test.mjs` (alt trùng) |
 | R5 | `media-seo.test.mjs` (sitemap) |

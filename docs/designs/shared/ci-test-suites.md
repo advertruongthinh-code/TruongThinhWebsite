@@ -228,7 +228,7 @@ Job `lint-types` chạy [`scripts/ci/legacy-scan.mjs`](../../../scripts/ci/legac
 
 ### R18. Bất biến mọi trang
 
-`tests/site/page-invariants.e2e.mjs` (bộ `pages`) kiểm điều đúng dù thiết kế đổi (owner 2026-12-12: "trên các thiết bị di động còn test cả màn ngang và dọc, test mọi trang trên public site"). Danh sách trang là các `<loc>` trong sitemap của bản build (`sitemap-*.xml`), nên trang và loại trang mới tự vào test; trang chuyển hướng, `noindex` không có trong sitemap. Mỗi trang phải: trả 200 (404 vẫn dựng trang), không lỗi script, không lòi mép trái phải, không chữ bị cắt, và trên điện thoại
+`tests/site/page-invariants.e2e.mjs` (bộ `pages`) kiểm điều đúng dù thiết kế đổi (owner 2026-12-12: "trên các thiết bị di động còn test cả màn ngang và dọc, test mọi trang trên public site"). Danh sách trang là các `<loc>` trong sitemap của bản build (`sitemap-*.xml`), nên trang và loại trang mới tự vào test; trang chuyển hướng, `noindex` không có trong sitemap. Mỗi trang phải: trả 200 (404 vẫn dựng trang), không lỗi script, không lòi mép trái phải, trang không cuộn ngang, không từ nào bị bẻ giữa chừng, không chữ bị cắt (cỡ nhỏ nhất 320px), và trên điện thoại
 xoay ngang rồi dọc vẫn đạt. Lệnh mặc định chạy mỗi loại trang trên đủ `DEVICES`; `PAGE_SWEEP_SHARD=auto` quét mọi trang
 trong sitemap, mỗi đêm một phần bảy.
 
