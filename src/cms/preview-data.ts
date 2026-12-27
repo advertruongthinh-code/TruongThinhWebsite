@@ -90,7 +90,8 @@ export function standardPageOf(type: RecordType, data: RecordData): string | nul
 export interface PublishedContext { news: PageData[]; projects: PageData[]; shared: Snapshot["records"] }
 export interface StandardOptions { locale?: string; orderScript: string; finish: Record<string, unknown>; srcs?: PreviewSrcOptions }
 
-// The content files and links of the build, from the published records with the open one put in its place.
+// The content files and links of the build, from the published records with the open one put in its place. `draft`: a record without EN,
+// the open one or another of the page, stops the build but not the preview.
 function pageFiles(type: RecordType, view: RecordData, context: PublishedContext, srcs?: PreviewSrcOptions) {
   const records = structuredClone({ news: context.news, project: context.projects, ...context.shared }) as Partial<Record<RecordType, RecordData[]>>;
   const rows = records[type] ?? [];
@@ -99,14 +100,14 @@ function pageFiles(type: RecordType, view: RecordData, context: PublishedContext
   for (const [rowType, list] of Object.entries(records) as [RecordType, RecordData[]][]) for (const row of list) previewSrcs(rowType, row, srcs);
   const files = snapshotToFiles({ records: records as Snapshot["records"] });
   const links = linkContext({ news: files["news.json"], projects: files["projects.json"] }, files["contact.json"]);
-  return { files, links, fill: (shell: string, page: string): string => fillPageSource(shell, page, { menu: files["menu.json"], clientLogos: files["client-logos.json"], links }) };
+  return { files, links, fill: (shell: string, page: string): string => fillPageSource(shell, page, { menu: files["menu.json"], clientLogos: files["client-logos.json"], links, draft: true }) };
 }
 
 // The standard page of the open record. shell: HTML of the page before any record fills it (readShellSource).
 export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs }: StandardOptions): string {
   const id = standardPageOf(type, view) as string;
   const { files, links, fill } = pageFiles(type, view, context, srcs);
-  const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined });
+  const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined, draft: true });
   return localeHtml(finishPage(html, { file: id, ...finish }), locale);
 }
 

@@ -98,10 +98,10 @@ export const linkContext = ({ projects, news }, contact) => ({
   clusters: ADVERTISING_CLUSTERS.map(({ id, slugVi, slugEn }) => ({ slug: id, slugVi, slugEn })), projectTypes: Object.keys(PROJECT_TYPES), contact,
 });
 
-// Page source with the shell in place (readShellSource) and the menu, navbar list, contact links and logos put in from their records.
-export const fillPageSource = (shellSource, relativePath, { menu, clientLogos, links }) => {
+// Page source with the shell in place (readShellSource) and the menu, navbar list, contact links and logos put in from their records. draft: see fillSlots.
+export const fillPageSource = (shellSource, relativePath, { menu, clientLogos, links, draft }) => {
   const { contact } = links;
-  const source = fillClientLogos(fillContact(shellSource, contact), clientLogos, relativePath);
+  const source = fillClientLogos(fillContact(shellSource, contact), clientLogos, relativePath, { draft });
   if (!navMarker.test(source)) throw new Error(`${relativePath} is missing <!-- menu-nav -->`);
   if (!desktopMarker.test(source)) throw new Error(`${relativePath} is missing <!-- desktop-nav -->`);
   const nav = renderMenuNav(menu, links);
@@ -129,9 +129,9 @@ const projectStrip = (id, homeProjectIds, links) => {
 };
 
 // A standard page (SLOT_PAGES id) from its filled source: slots, project strip, News, self canonical and hreflang, hero. finishPage and
-// localeHtml come after it. pageCopy: page-copy.json; hero: { data, orderScript } of expandHero; warn hears of slots the page lost.
-export const renderStandardPage = (id, source, { pageCopy, homeProjectIds, hero, links, warn }) => {
-  let html = fillSlots(source, pageCopy[id], { warn });
+// localeHtml come after it. pageCopy: page-copy.json; hero: { data, orderScript } of expandHero; warn hears of slots the page lost; draft: see fillSlots.
+export const renderStandardPage = (id, source, { pageCopy, homeProjectIds, hero, links, warn, draft }) => {
+  let html = fillSlots(source, pageCopy[id], { warn, draft });
   if (id === "home" || SECTORS.includes(id)) html = replaceCounted(html, "<!-- project-strip -->", () => projectStrip(id, homeProjectIds, links), `${id} project strip`);
   if (id === "home") html = replaceCounted(html, "<!-- home-news -->", () => renderHomeNews([...links.news.values()]), "home news");
   html = replaceCounted(html, "</title>", () => `</title>\n    ${alternateLinks(standardPageHref(id, "vi"), standardPageHref(id, "en")).join("\n    ")}`, `${id} canonical`);
