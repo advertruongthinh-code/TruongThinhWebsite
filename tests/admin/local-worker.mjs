@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import http from "node:http";
 import { createServer } from "node:net";
 import path from "node:path";
 import process from "node:process";
@@ -23,7 +24,25 @@ export async function startLocalWorker(name) {
       server.close(() => resolve(free));
     });
   });
-  const baseUrl = `http://127.0.0.1:${port}`;
+  // `wrangler dev` 4.124 ends when a request is cut inside its body (a page that reloads or closes while it saves a draft), and so does
+  // the run. This server in front of it takes each request whole and passes on only a complete one, to the end of its answer.
+  const front = http.createServer(async (request, response) => {
+    const body = [];
+    try {
+      for await (const chunk of request) body.push(chunk);
+    } catch {
+      return;
+    }
+    const passed = http.request({ host: "127.0.0.1", port, path: request.url, method: request.method, headers: request.headers }, (answer) => {
+      response.on("close", () => answer.resume());
+      response.writeHead(answer.statusCode ?? 502, answer.rawHeaders);
+      answer.pipe(response);
+    });
+    passed.on("error", () => response.destroy());
+    passed.end(Buffer.concat(body));
+  });
+  await new Promise((resolve) => front.listen(0, "127.0.0.1", () => resolve(undefined)));
+  const baseUrl = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (front.address()).port}`;
 
   // `wrangler dev` sometimes exits during start-up on CI (#1303): a Worker that dies before it answers is started once more.
   // One that dies later fails the run with that cause, instead of a later assertion or a kill on a process that is gone.
@@ -49,6 +68,8 @@ export async function startLocalWorker(name) {
   };
   // On Windows workerd can still hold the D1 files for a moment after the kill; a folder left behind is only a warning.
   const clean = () => {
+    front.close();
+    front.closeAllConnections();
     stopWorker();
     try {
       rmSync(persist, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
