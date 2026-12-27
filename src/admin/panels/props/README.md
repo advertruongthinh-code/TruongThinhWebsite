@@ -10,10 +10,11 @@ Panel Thuộc tính của editor CMS: bài News và trang dự án có các tab 
 - `CardTab.tsx:CardTab`: tab Card của trang dự án, card lấy media của chính bài.
 - `CardProps.tsx:CardProps`: ô sửa của card quảng cáo; `ProductOptions`: danh sách sản phẩm theo cụm cho một ô chọn; `PhotoActions`: nút bìa và "Cắt ảnh" dưới một ảnh của card, dùng chung với `CardTab.tsx`.
 - `SiteProps.tsx:MenuProps`, `ContactProps`, `HomeProjectsProps`: ô sửa của dữ liệu chung.
-- `StandardProps.tsx:StandardProps`: ô sửa của bốn trang chuẩn, theo slot; chọn slot trên xem trước và focus ở ô luôn đi cùng nhau.
+- `StandardProps.tsx:StandardProps`: ô sửa của bốn trang chuẩn, theo slot; section của slot đang chọn tự mở.
 - `FocalPoint.tsx:FocalPoint`: chọn điểm giữ của một ảnh phủ, dùng cho ảnh đầu bài, ảnh bìa và ảnh hero; `Slider`: thanh trượt phần trăm.
 - `SlideProps.tsx:SlideProps`, `LogoProps`: ô sửa của một ảnh hero và một logo khách hàng, kèm nút gỡ (`../../app/record.ts:trashRecord`).
 - `page.ts:startPageProps({ onCount, reveal })`: nghe phiên nháp, kiểm bài sau mỗi thay đổi; `onCount` nhận số mục còn thiếu, `reveal` mở panel. Trả `{ show, showErrors, linkTaken, swap }` cho `../../app/record.ts`.
+- `page.ts:fieldAt(view, place)`: `data-field` của ô ở một chỗ; `PageProps.tsx` viền ô có tên đó (`data-here`) và cuộn tới nó. `lookAt(field)`: ô vừa nhận focus thì trang tới chỗ của nó. Ô mới cần một chỗ trên trang thì đặt `data-field` là tên của nó.
 - `page.ts:useView`, `setView`, `edit`, `inputOf`: bản chép của phiên nháp mà hai panel đọc, và cách sửa một giá trị.
 
 ## Invariants

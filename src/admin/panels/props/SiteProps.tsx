@@ -140,9 +140,9 @@ export function ContactProps({ contact: { data, problems } }: { contact: Open<"c
         const name = `cta.${id}`;
         const edit = (key: string, fn: (draft: ContactData["cta"][string]) => void) => changeContact((draft) => fn(draft.cta[id]), `${name}.${key}`);
         return (
-          <section key={id} className="block-fields">
+          <section key={id} className="block-fields" data-field={name}>
             <h3>{CTA_NAMES[id]}</h3>
-            <Field name={name} label="Nút dẫn tới" options={Object.entries(CHANNEL_NAMES)} value={cta.channel} error={errorAt(name)} onInput={(channel) => edit("channel", (draft) => { draft.channel = channel; })} />
+            <Field label="Nút dẫn tới" options={Object.entries(CHANNEL_NAMES)} value={cta.channel} error={errorAt(name)} onInput={(channel) => edit("channel", (draft) => { draft.channel = channel; })} />
             <Pair label="Chữ trên nút" value={cta} onInput={(side, value) => edit(side, (draft) => { draft[side] = value; })} />
             {cta.aria && <Pair label="Lời đọc màn hình" value={cta.aria} help="Trình đọc màn hình đọc câu này thay cho chữ trên nút. Để trống cả hai thì đọc chữ trên nút." onInput={(side, value) => edit(`aria.${side}`, (draft) => setPair(draft, "aria", side, value))} />}
           </section>
@@ -160,7 +160,7 @@ export function HomeProjectsProps({ strip: { data: { ids }, problems } }: { stri
       <Head title="Dải công trình trang chủ" missing={problems.length} help={`Dải có từ ${HOME_PROJECTS_MIN} tới ${HOME_PROJECTS_MAX} công trình đã đăng. Kéo để đổi thứ tự.`} />
       <ol className="media-list">{ids.map((id, index) => {
         const project = projects.find((entry) => entry.id === id);
-        return <Row key={id} name={project?.title.vi ?? id} image={project?.cover ?? {}} index={index} list={ids} setList={setIds} from={ids.length > HOME_PROJECTS_MIN ? "dải" : undefined} />;
+        return <Row key={id} name={project?.title.vi ?? id} image={project?.cover ?? {}} index={index} list={ids} setList={setIds} field={`ids.${index}`} from={ids.length > HOME_PROJECTS_MIN ? "dải" : undefined} />;
       })}</ol>
       {problems.map(({ text }) => <p key={text} className="field__error">{text}</p>)}
       {ids.length < HOME_PROJECTS_MAX && <Adder label="Thêm công trình" onAdd={(id) => setIds([...ids, id])}>{projects.filter(({ id }) => !ids.includes(id)).map(({ id, title }) => <option key={id} value={id}>{title.vi}</option>)}</Adder>}

@@ -8,7 +8,7 @@ import { recordAt } from "../canvas/preview.ts";
 import { workIn } from "../dock/controller.ts";
 import { pages } from "../dock/popout.ts";
 import { session } from "../drafts.js";
-import { selectBlock } from "../state.js";
+import { select } from "../state.js";
 
 let dragged: Media | null = null;
 /** page-editor.css marks the fields that take the photo. */
@@ -59,7 +59,7 @@ Object.assign(window, { TTDrop: {
   drop(win: Window, at: string | number, nth: number, count: number) {
     workIn(win.frameElement!); // now its record is the one in hand
     dropAt(win, at, nth, count)?.();
-    selectBlock(at);
+    select({ block: at, nth }, { by: win });
   },
 } });
 

@@ -64,7 +64,7 @@ export function LogoProps({ logo: { record, data, problems } }: { logo: Open<"cl
   return (
     <>
       <Head title="Logo khách hàng" missing={problems.length} help="Tên là mô tả của logo cho người dùng trình đọc màn hình và máy tìm kiếm. Kéo dòng logo trong panel Nội dung để đổi thứ tự." />
-      <img className="logo-thumb" src={thumbOf(data)} alt="" />
+      <img className="logo-thumb" data-field="logo" src={thumbOf(data)} alt="" />
       <Field label="Tên (VI)" name="vi" value={data.name ?? ""} error={errorAt("vi")} onInput={input("name")} />
       <Field label="Tên (EN)" name="en" value={data.nameEn ?? ""} error={errorAt("en")} onInput={input("nameEn")} />
       <Remove label="Gỡ logo này" name={data.name} record={record} />

@@ -1,13 +1,14 @@
 // Commands on records (cms-editor R1, R8): open, save, drop a draft, and the answers of the two dialogs.
-import type { RecordType } from "../../cms/contract.ts";
+import type { RecordData, RecordType } from "../../cms/contract.ts";
+import type { Place } from "../../cms/place.ts";
 import { explain } from "../../cms/errors-vi.ts";
 import { recordKey } from "../../cms/draft-session.ts";
 import { call, MESSAGES } from "../api.js";
 import { drafts, session as draftSession } from "../drafts.js";
 import { refreshContext } from "../site-context.js";
 import { nameOf } from "../panels/content-records.ts";
-import { closeRecord, hasEmptyTab, recordInHand, recordsShown, setInHand, showRecord } from "../dock/controller.ts";
-import { blockOf, blocks, selectBlock, setOpen, state } from "../state.js";
+import { closeRecord, focusPanel, hasEmptyTab, recordInHand, recordsShown, setInHand, showRecord } from "../dock/controller.ts";
+import { placeAt, places, select, setOpen, state } from "../state.js";
 import { keepRecords, loadRecord, sessionOf, takeRecord } from "./open-records.ts";
 import { pageProps } from "./panel-hosts.ts";
 import { recordName, store, syncRecord, toast, type Session } from "./store.ts";
@@ -24,7 +25,7 @@ export function turnToRecord(at: string) {
   if (!sessionOf(at)) return; // its tab is still getting it, and calls this again
   takeRecord(at);
   announce();
-  selectBlock(blockOf(at));
+  select(placeAt(at));
 }
 /** Gets the record of a tab that has none yet, as after a start. A record that is gone closes its tab. */
 export async function fillTab(at: string) {
@@ -51,11 +52,19 @@ export async function openRecord(type: string, id: string): Promise<boolean> {
       toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
       return false;
     }
-    blocks.delete(at);
+    places.delete(at);
     if (recordInHand() === at) turnToRecord(at); // it was in hand when its tab closed, and this is a new session of it
   }
   showRecord(at, recordName(sessionOf(at)!));
   return true;
+}
+/** The one way to a place of a record (cms-editor R11): opens the record in its tab, then the pages and Thuộc tính go there. `place` may be looked up
+ * in the data, once that is here. `focus`: its input takes the focus. */
+export async function goTo({ type, id, place, focus }: { type: string; id: string; place: Place | ((data: RecordData) => Place | undefined); focus?: boolean }) {
+  if (!await openRecord(type, id) || !isNow(recordKey(type, id))) return; // a record that is gone opens Trang chủ
+  if (focus) focusPanel("props");
+  const to = typeof place === "function" ? place(session.state.data as unknown as RecordData) : place;
+  if (to) select(to, { focus });
 }
 /** The record that is in hand when the CMS starts and no tab shows one: it fills the empty tab of a first visit, else it has none until the
     user asks for it (cms-layout R13). */
@@ -73,9 +82,9 @@ async function reload(type: RecordType, id: string) {
   const at = recordKey(type, id);
   const { error } = await openSession(at)!.open(type, id);
   if (error) return toast("Chưa mở được mục này. Thử lại sau.");
-  blocks.delete(at);
+  places.delete(at);
   if (!isNow(at)) return void state.dispatchEvent(new Event("draft"));
-  selectBlock(null);
+  select(null);
   announce();
 }
 
@@ -120,7 +129,7 @@ export async function resolveConflict(choice: "take" | "keep") {
   const result = await told(session.resolve(choice));
   if ("kind" in result) return afterSave(result); // "keep" saves again
   if (result.error) toast("Chưa lấy được bản mới. Nháp vẫn ở máy này, thử lại sau.");
-  else selectBlock(null);
+  else select(null);
   sync();
 }
 
@@ -128,7 +137,7 @@ export async function resolveConflict(choice: "take" | "keep") {
 export async function resolveDraft(choice: "take" | "keep") {
   const result = await session.resolveDraft(choice);
   if (result?.error) toast("Chưa lấy được bản trên server. Nháp vẫn ở máy này, thử lại sau.");
-  else if (choice === "take") selectBlock(null);
+  else if (choice === "take") select(null);
   sync();
 }
 

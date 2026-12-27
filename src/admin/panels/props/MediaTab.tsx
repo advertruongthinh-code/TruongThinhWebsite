@@ -71,7 +71,7 @@ export function MediaTab({ page }: { page: Page }) {
       <p className="props__line">{`${media.length} media`}<Help about="thứ tự media">Thứ tự ở đây là thứ tự layout đặt media vào các khối. Kéo để đổi.</Help></p>
       {fit && <p className="warn">{fitMessage(fit)}</p>}
       {lost.length > 0 && <p className="warn">{`Card đang dùng media này: ${lost.map((image) => nameOfImage(image, mediaById)).join("; ")}. Gỡ ở tab Card trước, hoặc thêm lại vào bài.`}</p>}
-      <ol className="media-list">{media.map((item, index) => <Row key={keyOf(item, index)} name={`${item.video ? "Video: " : ""}${nameOfImage(item.video ?? item.image ?? {}, mediaById)}`} image={item.video ? { mediaId: mediaById.get(item.video.mediaId)?.posterId } : item.image ?? {}} index={index} list={media} setList={setMedia} from="bài" />)}</ol>
+      <ol className="media-list">{media.map((item, index) => <Row key={keyOf(item, index)} name={`${item.video ? "Video: " : ""}${nameOfImage(item.video ?? item.image ?? {}, mediaById)}`} image={item.video ? { mediaId: mediaById.get(item.video.mediaId)?.posterId } : item.image ?? {}} index={index} list={media} setList={setMedia} field={`media.${index}`} from="bài" />)}</ol>
       <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
       {picking && <Picker videos={RATIOS["media-single"].video} onPick={add} />}
     </div>

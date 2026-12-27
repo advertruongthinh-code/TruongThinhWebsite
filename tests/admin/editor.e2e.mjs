@@ -2408,6 +2408,129 @@ try {
       assert.equal(await win.locator(".canvas").isVisible(), false);
     },
   };
+  // cms-editor R11: the page and Thuộc tính lead to each other, and a link of the CMS leads to the very place.
+  const field = (name) => page.locator(`.panel--props [data-here][data-field="${name}"]`);
+  const fieldInSight = async (name) => {
+    await field(name).waitFor();
+    await page.waitForFunction((want) => {
+      const panel = globalThis.document.querySelector(".panel--props").getBoundingClientRect();
+      const { top } = globalThis.document.querySelector(`.panel--props [data-field="${want}"]`).getBoundingClientRect();
+      return panel.height > 0 && top >= panel.top && top < panel.bottom;
+    }, name);
+  };
+  const goesTo = (names, place) => Promise.all(names.map((name) => page.waitForFunction(([title, css]) => {
+    const win = globalThis.document.querySelector(`iframe[title="Xem trước ${title}"]`).contentWindow;
+    const node = win.document.querySelector(`${css}.tt-selected`);
+    if (!node) return false;
+    const { top, bottom } = node.getBoundingClientRect();
+    return top + bottom > 0 && top + bottom < 2 * win.innerHeight;
+  }, [name, place])));
+  const ALL = ["Điện thoại", "Tablet", "Laptop"];
+  const scrollOf = (name) => viewport(page, name).locator("body").evaluate(() => Math.round(globalThis.TruongThinhMotion.getLogicalScroll()));
+  const openRow = async (group, text) => {
+    const list = page.locator(`.group[data-group="${group}"]`);
+    if (!await list.locator(".row").count()) await list.locator(".group__toggle").click();
+    const row = text ? list.locator(".row", { hasText: text }).first() : list.locator(".row").first();
+    const name = await row.locator(".row__name").textContent();
+    await row.click();
+    await nameIs(page, name);
+    await pageReady();
+  };
+  const placeCases = {
+    "a press on a text leads Thuộc tính to its field and the other viewports to the text; the caret stays on the page": async () => {
+      await openRow("pages", "Nhà ở");
+      const text = viewport(page, "Laptop").locator('[data-slot="note-2.body"]');
+      await text.scrollIntoViewIfNeeded();
+      const before = await scrollOf("Laptop");
+      await text.click();
+      await fieldInSight("note-2.body");
+      assert.equal(await page.evaluate(() => globalThis.document.activeElement.nodeName), "IFRAME");
+      await goesTo(["Điện thoại", "Tablet"], '[data-slot="note-2.body"]');
+      assert.equal(await scrollOf("Laptop"), before, "the page that was pressed stays");
+      await shot(page, "place-pressed");
+
+      // The other way: a field leads every viewport to its text.
+      await page.locator(".slots__toggle").first().click();
+      await page.locator('[data-field="hero.text-1.en"] :is(input, textarea)').focus();
+      await goesTo(ALL, '[data-slot="hero.text-1"]');
+      assert.equal(await field("hero.text-1.en").count(), 1);
+
+      // Hidden stays hidden, and shows the field once it is open again.
+      await page.locator(".canvas").focus();
+      await press("Control+Alt+b");
+      await edgeIs("right", "off");
+      await text.scrollIntoViewIfNeeded();
+      await text.click();
+      await goesTo(["Điện thoại", "Tablet"], '[data-slot="note-2.body"]');
+      await edgeIs("right", "off");
+      await press("Control+Alt+b");
+      await fieldInSight("note-2.body");
+    },
+    "a photo of a post leads to its row in Media của bài, a row to its photo, and words on the photo of a hero to the texts": async () => {
+      await openRow("projects", "Căn hộ gỗ sồi ấm");
+      const { blocks } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
+      const at = blocks.findIndex(({ image, type }) => image && type === "media-single");
+      const row = blocks.slice(0, at).flatMap(({ image, video, images = [] }) => [image, video, ...images]).filter(Boolean).length;
+      const photo = viewport(page, "Laptop").locator(`[data-block-index="${at}"] img`);
+      await photo.scrollIntoViewIfNeeded();
+      await photo.click();
+      await fieldInSight(`media.${row}`);
+      await goesTo(["Điện thoại", "Tablet"], `[data-block-index="${at}"] img`);
+      await page.keyboard.press("Escape");
+      await page.locator('[data-field="media.0"] button').first().focus();
+      await goesTo(ALL, '[data-block-index="0"] img');
+      await page.getByRole("tab", { name: "Media của bài", selected: true }).waitFor();
+      await viewport(page, "Laptop").locator('[data-block-index="0"] h1').click();
+      await fieldInSight("blocks.0");
+    },
+    "the records of every page lead both ways too": async () => {
+      await openRow("site", "Liên hệ");
+      await page.locator('[data-field="cta.home-2"] select').focus();
+      await goesTo(ALL, '[data-cta="home-2"]');
+      await viewport(page, "Laptop").locator('footer [data-channel="facebook"]').click();
+      await fieldInSight("channels.facebook");
+      await openRow("pages", "Dải công trình");
+      const third = viewport(page, "Laptop").locator(".project-card").nth(2);
+      await third.scrollIntoViewIfNeeded();
+      await third.click();
+      await fieldInSight("ids.2");
+      await goesTo(["Điện thoại", "Tablet"], ".project-card:nth-of-type(3)");
+      await openRow("logos");
+      await page.getByLabel("Tên (EN)").focus();
+      await goesTo(ALL, ".client-logo-slot");
+      await openRow("hero");
+      await viewport(page, "Laptop").locator("h1").first().click();
+      await fieldInSight("focal");
+    },
+    "a use of a photo opens its record at that photo, in a page that was not there yet": async () => {
+      const { cover, blocks } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
+      const at = blocks.findLastIndex(({ images }) => images?.length);
+      const { mediaId } = blocks[at].images.findLast((image) => image.mediaId !== cover.mediaId);
+      await edgeTab(page, "Media chọn nhanh").click();
+      await page.getByRole("button", { name: "Tải ảnh lên, sửa mô tả" }).click();
+      const library = page.getByRole("group", { name: "Media", exact: true });
+      await library.getByLabel("Tìm media").fill(mediaId);
+      await library.locator(".library__list > li > button").nth(1).waitFor({ state: "detached" });
+      await library.locator(".library__list > li > button").first().click();
+      await library.locator(".media-detail__uses button").first().click();
+      await nameIs(page, "Căn hộ gỗ sồi ấm");
+      await goesTo(ALL, `[data-block-index="${at}"] img`);
+      await shot(page, "place-of-use");
+      // Back at the record later, the page is where the user left it.
+      await viewport(page, "Laptop").locator("body").evaluate(() => globalThis.TTOverlay.scrollTo(0));
+      await edgeTab(page, "Nội dung").click();
+      await page.locator('.group[data-group="projects"] .row', { hasText: "Căn hộ gỗ sồi ấm" }).dblclick(); // its tab stays
+      await openRow("pages", "Nhà ở");
+      await openRow("projects", "Căn hộ gỗ sồi ấm");
+      await viewport(page, "Laptop").locator(".tt-selected").waitFor();
+      assert.equal(await scrollOf("Laptop"), 0);
+    },
+  };
+  for (const [name, run] of Object.entries(placeCases)) {
+    await ready();
+    await run().catch((error) => { throw new Error(name, { cause: error }); });
+    await page.context().close();
+  }
   for (const [name, run] of Object.entries(cropCases)) {
     await ready();
     await run().catch((error) => { throw new Error(name, { cause: error }); });
@@ -3210,7 +3333,8 @@ try {
     await site.locator('[data-slot="dich-vu.text-2"]').click();
     const texts = panel.getByLabel("Chữ 2 (VI)");
     await texts.waitFor();
-    assert.equal(await texts.evaluate((node) => node === node.ownerDocument.activeElement), true);
+    await panel.locator('[data-here][data-field="dich-vu.text-2"]').waitFor();
+    assert.equal(await page.evaluate(() => globalThis.document.activeElement.nodeName), "IFRAME", "the caret stays on the page (cms-editor R11)");
     // The click scrolled the page in the frame only: the dock and its tab row stay where they are.
     assert.deepEqual(await page.evaluate(() => [".dock", ".canvas-stage", ".canvas"].map((box) => globalThis.document.querySelector(box).scrollTop)), [0, 0, 0]);
     await texts.fill("Nhà của bạn");
@@ -3513,7 +3637,8 @@ try {
     });
     await edgeTab(page, "Nội dung").click();
     await page.locator('.group[data-group="pages"] .row', { hasText: "Trang chủ" }).first().dblclick();
-    await panel.getByRole("button", { name: "Ba lĩnh vực chính" }).click();
+    const section = panel.getByRole("button", { name: "Ba lĩnh vực chính" });
+    if (await section.getAttribute("aria-expanded") === "false") await section.click(); // open already where the user left the page there
     await edgeTab(page, "Media chọn nhanh").click();
     const quick = page.locator(".panel--media-picker");
     const photos = quick.locator("[draggable=true]");
@@ -3540,7 +3665,7 @@ try {
     // of a card, where the words lie on it; on a text of its own it does not.
     const otherName = await photos.nth(0).getAttribute("title");
     const other = quick.getByTitle(otherName, { exact: true }).first();
-    const text = panel.locator('[data-slot-field="dich-vu.text-1"] textarea').first();
+    const text = panel.locator('[data-field="dich-vu.text-1"] textarea').first();
     const words = await text.inputValue();
     await dropPhoto(page, other, laptop.locator('[data-slot="tay-nghe.text-9"]'), false);
     assert.equal(await panel.locator('[data-field="dich-vu.image-1"]').getByTitle(otherName).count(), 0);

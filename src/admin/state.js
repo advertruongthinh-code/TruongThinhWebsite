@@ -1,9 +1,12 @@
 // Shared editor state (CMS plan E12): the signed-in user and the record in hand. Panels listen to "open" on `state`.
+/** @typedef {import("../cms/place.ts").Place} Place */
+/** Who asked for a place: the window of the page that was pressed, or "props"; that one does not move. `focus`: its input takes the focus.
+ * @typedef {{ by?: Window | "props", focus?: boolean }} How */
 const OPEN_KEY = "tt-cms-open";
 export const state = Object.assign(new EventTarget(), {
   user: /** @type {import("./app/store.ts").User | null} */ (null),
   open: /** @type {{ type: string, id: string } | null} */ (null),
-  block: /** @type {number | string | null} */ (null),
+  place: /** @type {Place | null} */ (null),
 });
 
 // record: { type, id, name, status, version, data } as `get` returns it.
@@ -24,12 +27,14 @@ export function lastOpen() {
 }
 
 /** What is selected in each open record, by recordKey: it is there again when the work comes back to that record. */
-export const blocks = new Map();
-export const blockOf = (at) => blocks.get(at) ?? null;
+export const places = /** @type {Map<string, Place | null>} */ (new Map());
+export const placeAt = (at) => places.get(at) ?? null;
 
-// What is selected on the preview: a block (index into the page's blocks), a slot of a standard page (its id) or null. Thuộc tính shows its fields.
-export function selectBlock(index) {
-  state.block = index;
-  if (state.open) blocks.set(`${state.open.type}:${state.open.id}`, index);
-  state.dispatchEvent(new Event("block"));
+/** Selects a place of the record in hand: every page of it and Thuộc tính go there.
+ * @param {Place | null} place
+ * @param {How} [how] */
+export function select(place, how = {}) {
+  state.place = place;
+  if (state.open) places.set(`${state.open.type}:${state.open.id}`, place);
+  state.dispatchEvent(new CustomEvent("place", { detail: how }));
 }

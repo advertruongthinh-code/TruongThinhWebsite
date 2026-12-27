@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Media, SlotValue } from "../../../cms/contract.ts";
 import { cropTo } from "../../../cms/page-model.ts";
 import { slotName } from "../../../cms/site-model.ts";
 import { SLOTS } from "../../../cms/slots.generated.ts";
-import { usePhoto } from "../../canvas/photo.ts";
 import { takesPhoto } from "../../media/drop.ts";
-import { selectBlock } from "../../state.js";
+import { select } from "../../state.js";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf } from "../content-records.ts";
@@ -23,14 +22,13 @@ const titleOf = (ids: string[], slots: Slots) => {
   return (text(ids.find((id) => /\.title/.test(id))) || ids.map(text).filter(Boolean).join(" ") || "Ảnh lớn").replace(/\*/g, "").replace(/\s+/g, " ");
 };
 
-// Thuộc tính panel of a standard page (cms-editor R6): its slots by section, one section open at a time. A slot clicked on the preview opens
-// its section and takes the focus, which stays on the crop frame when that opened; a field with the focus shows its slot on the preview.
-export function StandardProps({ page: { record, data, mediaById, block, problems, swap } }: { page: Open<"page-copy"> }) {
-  const slot = typeof block === "string" ? block : null;
-  const [open, setOpen] = useState<string | null>(null);
-  const [seen, setSeen] = useState(slot);
-  if (slot !== seen) {
-    setSeen(slot);
+// Thuộc tính panel of a standard page (cms-editor R6): its slots by section, one section open at a time. The one of the selected slot opens.
+export function StandardProps({ page: { record, data, mediaById, place, how, problems, swap } }: { page: Open<"page-copy"> }) {
+  const slot = typeof place?.block === "string" ? place.block : null;
+  const [open, setOpen] = useState(slot && sectionOf(slot));
+  const [seen, setSeen] = useState(how);
+  if (how !== seen) {
+    setSeen(how);
     if (slot) setOpen(sectionOf(slot));
   }
   const [asked, setAsked] = useState(swap);
@@ -38,13 +36,6 @@ export function StandardProps({ page: { record, data, mediaById, block, problems
     setAsked(swap);
     if (swap) setOpen(sectionOf(swap.block as string));
   }
-  const root = useRef<HTMLDivElement>(null);
-  const cropping = usePhoto() !== null;
-  useEffect(() => {
-    const at = slot && root.current!.querySelector(`[data-slot-field="${CSS.escape(slot)}"]`);
-    if (at && cropping) at.scrollIntoView({ block: "nearest" });
-    else if (at && !at.contains(document.activeElement)) at.querySelector<HTMLElement>("textarea, button")?.focus();
-  }, [slot]);
 
   const kinds = SLOTS[record.id];
   const slots: Slots = data.slots;
@@ -52,12 +43,12 @@ export function StandardProps({ page: { record, data, mediaById, block, problems
   const empty = ids.filter((id) => isEmpty(kinds[id].kind, slots[id]));
   const errorAt = (field: string) => problems.find((problem) => problem.field === field)?.text;
   return (
-    <div ref={root}>
+    <>
       <Head title={nameOf("page-copy", record)} missing={problems.length} help="Bấm một chữ hay một ảnh trên xem trước để tới đúng ô của nó. Chữ nằm giữa hai dấu * là chữ nghiêng." />
       {empty.length > 0 && (
         <div className="warn">
           {`${empty.length} chỗ đang hiện chữ mẫu trên site: `}
-          {empty.map((id, index) => <span key={id}>{index > 0 && ", "}<button type="button" className="link" onClick={() => selectBlock(id)}>{slotName(id)}</button></span>)}
+          {empty.map((id, index) => <span key={id}>{index > 0 && ", "}<button type="button" className="link" onClick={() => select({ block: id }, { focus: true })}>{slotName(id)}</button></span>)}
         </div>
       )}
       {[...Map.groupBy(ids, sectionOf)].map(([section, own]) => (
@@ -71,7 +62,7 @@ export function StandardProps({ page: { record, data, mediaById, block, problems
             const value = slots[id];
             const rows = kind.kind === "text" && kind.marks === "body" ? 5 : (value.vi ?? "").length > 60 ? 3 : 1;
             return (
-              <div key={id} className="slots__slot" data-slot-field={id} onFocus={() => { if (slot !== id) selectBlock(id); }}>
+              <div key={id} className="slots__slot">
                 {kind.kind === "text"
                   ? (["vi", "en"] as const).map((side) => {
                     const name = side === "en" ? `${id}.en` : id;
@@ -83,7 +74,7 @@ export function StandardProps({ page: { record, data, mediaById, block, problems
           })}
         </section>
       ))}
-    </div>
+    </>
   );
 }
 

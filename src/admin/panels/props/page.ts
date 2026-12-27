@@ -5,12 +5,14 @@ import { fullErrors, shapeErrors, type PageData, type RecordDataMap, type Record
 import { blockInput, explain } from "../../../cms/errors-vi.ts";
 import type { Loose } from "../../../cms/media-ref.ts";
 import { expandLayout, LAYOUTS } from "../../../cms/layouts.ts";
-import { kindOf, relayout, type PageMedia } from "../../../cms/page-model.ts";
+import { mediaPlaces } from "../../../cms/media-ref.ts";
+import { kindOf, listedAt, relayout, type PageMedia } from "../../../cms/page-model.ts";
+import { placeOf, type Place } from "../../../cms/place.ts";
 import { viewData } from "../../../cms/preview-data.ts";
 import type { Session } from "../../app/store.ts";
 import { session as draftSession } from "../../drafts.js";
 import { validationContext } from "../../site-context.js";
-import { state } from "../../state.js";
+import { select, state, type How } from "../../state.js";
 
 export const session: Session = draftSession;
 export type Tab = "info" | "media" | "layout" | "card";
@@ -19,15 +21,15 @@ export type Problem = ReturnType<typeof explain> & Pick<RecordError, "level"> & 
 // The session edits its data in place, so React sees a change as a new `view`, never by comparing data.
 const copy = () => {
   const { record, data, media, mediaById } = session.state;
-  return { record, data, media, mediaById, block: state.block };
+  return { record, data, media, mediaById, place: state.place };
 };
-let view = { ...copy(), tab: "info" as Tab, picking: false, swap: null as { block: number | string; nth: number } | null, problems: [] as Problem[] };
+let view = { ...copy(), how: {} as How, tab: "info" as Tab, picking: false, swap: null as { block: number | string; nth: number } | null, problems: [] as Problem[] };
 export type View = typeof view;
 export type Page = View & { record: NonNullable<View["record"]>; data: PageData; media: PageMedia[] };
 
 let count = (_problems: number) => {};
 const listeners = new Set<() => void>();
-export function setView(patch: Partial<Pick<View, "tab" | "picking" | "swap" | "problems">> = {}) {
+export function setView(patch: Partial<Pick<View, "how" | "tab" | "picking" | "swap" | "problems">> = {}) {
   view = { ...view, ...copy(), ...patch };
   if (patch.problems) count(patch.problems.length);
   listeners.forEach((listener) => listener());
@@ -65,6 +67,25 @@ export const setQuote = (on: boolean) => session.mutate((draft) => {
 // The input a problem belongs to, as its data-field: the English half of a text is "<field>.en".
 export const inputOf = ({ field, chip, input }: Problem) => input ?? (chip?.startsWith("EN") && ["title", "description", "seoTitle"].includes(field!) ? `${field}.en` : field);
 
+/** The input of a place, as its data-field: of a photo its row in Media của bài, or the kept point of a photo that fills the screen. */
+export function fieldAt({ data, media }: Pick<View, "data" | "media">, place: Place | null): string | undefined {
+  const { block, nth, field } = place ?? {};
+  if (field !== undefined) return field;
+  if (typeof block !== "number") return block;
+  if (nth !== undefined && (data as PageData).blocks?.[block]?.type === "hero-project") return `blocks.${block}.image`;
+  const row = nth === undefined ? -1 : listedAt({ data: data as PageData, media }, block, nth);
+  return row < 0 ? `blocks.${block}` : `media.${row}`;
+}
+const tabOf = (field = "") => (/^(media|card)\b/.exec(field)?.[1] ?? "info") as Tab;
+/** An input took the focus: the pages show its place. */
+export function lookAt(field: string) {
+  const { record, data, media } = view;
+  const [, row] = /^media\.(\d+)$/.exec(field) ?? [];
+  const place = row === undefined ? placeOf(record!.type, field) : mediaPlaces(record!.type, data).map((item) => item.place)
+    .find(({ block, nth }) => typeof block === "number" && listedAt({ data: data as PageData, media }, block, nth!) === Number(row));
+  if (place?.block !== undefined) select({ ...place, field }, { by: "props" });
+}
+
 // shapeErrors and fullErrors in the browser after each change (R4); server answers (400) go through showErrors.
 let validating = 0;
 async function validate() {
@@ -100,7 +121,11 @@ export function startPageProps({ onCount, reveal }: { onCount: (count: number) =
     setView();
     validate();
   });
-  state.addEventListener("block", () => setView({ swap: null, ...(isPage(view) && { tab: "info" }) }));
+  state.addEventListener("place", (event) => {
+    const { detail: how } = event as CustomEvent<How>;
+    if (how.by !== "props") setView({ how, swap: null, tab: tabOf(fieldAt(copy(), state.place)) });
+    else setView({ how, ...(view.swap?.block !== state.place!.block && { swap: null }) });
+  });
   return {
     showErrors,
     /** The server refused a link (409): its input says so until the next edit is checked. */

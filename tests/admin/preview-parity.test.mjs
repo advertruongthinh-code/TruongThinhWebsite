@@ -57,9 +57,9 @@ const records = [...seeded, ...filesToRecords({ "page-copy.json": repoPageCopy()
 const published = (type) => records.filter((record) => record.type === type).toSorted((a, b) => a.position - b.position).map(({ data }) => data);
 const context = { news: published("news"), projects: published("project"), shared: Object.fromEntries(SHARED.map((type) => [type, published(type)])) };
 const orderScript = readFileSync(path.join(siteRoot, "hero-order-inline.js"), "utf8");
-const standard = async (type, data, finish, locale = "vi") => {
+const standard = async (type, data, finish, locale = "vi", editor = false) => {
   const view = await viewData(type, data, ctx.mediaById);
-  return renderStandardPreview(type, readShellSource(SLOT_PAGES[standardPageOf(type, view)]), view, context, { locale, orderScript, finish });
+  return renderStandardPreview(type, readShellSource(SLOT_PAGES[standardPageOf(type, view)]), view, context, { locale, orderScript, finish, editor });
 };
 
 test("a standard page and every record shown on it preview as the built page", { skip: !existsSync(path.join(out, "index.html")) && "site not built" }, async () => {
@@ -100,6 +100,21 @@ test("an unsaved change of a shared record is on its page", async () => {
   const [first, ...rest] = context.shared["home-projects"][0].ids;
   const strip = await edited("home-projects", undefined, (data) => { data.ids = [...rest, first]; });
   assert.notEqual(strip, await edited("home-projects", undefined, () => {}));
+});
+
+test("in the editor a record of every page has a mark at each of its places", async () => {
+  const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
+  const marks = async (type, data, locale) => [...(await standard(type, data, finish, locale, true)).matchAll(/<\w+ data-place="([^"]+)"[^>]*>(?:\s*<img[^>]* alt="([^"]*)")?/g)].map(([, name, alt]) => [name, alt]);
+  const names = async (type, data, locale) => [...new Set((await marks(type, data, locale)).map(([name]) => name))].sort();
+  const [[strip], [menu], [contact]] = ["home-projects", "menu", "contact"].map((type) => context.shared[type]);
+  for (const locale of ["vi", "en"]) {
+    assert.deepEqual(await names("home-projects", strip, locale), strip.ids.map((_id, nth) => `ids.${nth}`));
+    assert.deepEqual(await names("menu", menu, locale), menu.groups.map((_group, nth) => `groups.${nth}`));
+    assert.deepEqual(await names("contact", contact, locale), [...Object.keys(contact.channels).map((key) => `channels.${key}`), ...["floating", "home-1", "home-2", "menu"].map((key) => `cta.${key}`)].sort());
+    for (const page of ["home", "residential", "commercial"]) assert.deepEqual(await names("hero-slide", context.shared["hero-slide"].find((slide) => slide.page === page), locale), ["focal"]);
+  }
+  const logo = context.shared["client-logo"][3];
+  assert.deepEqual(await marks("client-logo", logo), [["logo", logo.name]]);
 });
 
 // Owner 2026-12-27: the client logos of the CMS were from before the EN name, and no page with them had a preview.

@@ -5,30 +5,31 @@ import { useRef, useSyncExternalStore } from "react";
 import { KINDS } from "../../../scripts/site/block-pages.mjs";
 import { shapeErrors, type PageData, type RecordData, type RecordType } from "../../cms/contract.ts";
 import { kindOf } from "../../cms/page-model.ts";
+import type { Place } from "../../cms/place.ts";
 import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData, type Catalog } from "../../cms/preview-data.ts";
 import { sessionOf } from "../app/open-records.ts";
 import { store } from "../app/store.ts";
 import { workIn } from "../dock/controller.ts";
 import { h } from "../dom.js";
 import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
-import { blockOf, selectBlock, state } from "../state.js";
+import { placeAt, select, state, type How } from "../state.js";
 import { failureOf } from "./failure.ts";
 import { changesOf, patch } from "./patch.ts";
-import { closePhoto, dropPicked, openPhoto, type Picked, type Shown } from "./photo.ts";
+import { closePhoto, knows, leavePicked, openPhoto, type Picked, type Shown } from "./photo.ts";
 import { canvasOf, keyNow } from "./store.ts";
 
 const DELAY = 300; // R2: a build this long after the last change
 const RETRY = 5000; // and this long after what it needs did not load
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; catalog?: (built: Catalog) => Catalog }
-interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; centre: boolean; page: Page | null; onWindow: (win: Window) => void }
-type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (index: number | string | null, options?: { scroll?: boolean }) => void; photo: (block: number | string, nth: number) => void } };
+interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; page: Page | null; onWindow: (win: Window) => void }
+type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; photo: (block: number | string, nth: number) => void } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
 const scrolls = new Map<string, number>(); // by record and viewport: a frame that comes back is where it was (R1)
+const seen = new Map<string, Place | null>(); // the same way: the place it has gone to
 let loads = 0;
 let composing = false;
-let pressed: Window | null = null; // the page a press selects in: what it pressed stays under the pointer
 
 // ---------- What the panel shows around the frames ----------
 
@@ -83,7 +84,7 @@ async function build(at: string) {
     // The site shows its hero slides in a random order: here the open one is the only one.
     const alone = { ...context, shared: { ...context.shared, "hero-slide": [] } };
     const html = card === null ? null : card ? card.html : standard
-      ? renderStandardPreview(type, await loadStandardPage(standard), now, type === "hero-slide" ? alone : context, { ...options, orderScript: await loadHeroOrder() })
+      ? renderStandardPreview(type, await loadStandardPage(standard), now, type === "hero-slide" ? alone : context, { ...options, orderScript: await loadHeroOrder(), editor: true })
       : renderPreview(type, await loadFrame(KINDS[kindOf(type)].frame(now)), now as PageData, previewContext(context, context.shared.contact[0], type, now as PageData, { editor: true }), options);
     if (mine !== preview.turn) return;
     if (html === null) return say(preview, "Card chưa có ảnh nên chưa xem trước được.", true);
@@ -115,6 +116,16 @@ function between(from: Page, to: Page) {
 }
 
 const pageOf = ({ at }: Frame) => previews.get(at)?.page ?? null;
+const keyOf = ({ at, id }: Frame) => `${at} ${id}`;
+/** Marks what is selected, and goes there once: not again for a new build, nor where it was pressed (R11). True: it went. */
+function show(frame: Frame, by?: unknown) {
+  const { TTOverlay } = frame.node.contentWindow as Overlay;
+  if (!TTOverlay || !frame.shown || frame.loading) return false;
+  const place = placeAt(frame.at);
+  const scroll = seen.get(keyOf(frame)) !== place && frame.node.contentWindow !== by;
+  seen.set(keyOf(frame), place);
+  return TTOverlay.select(place, { scroll });
+}
 function sync(frame: Frame) {
   const page = pageOf(frame);
   if (!page || !frame.shown || frame.page === page) return; // a record that just opened has no page yet
@@ -123,11 +134,11 @@ function sync(frame: Frame) {
   const changes = same ? between(frame.page!, page) : null;
   if (!changes || !patch(frame.node.contentDocument!, changes)) return load(frame, page);
   frame.page = page;
-  (frame.node.contentWindow as Overlay).TTOverlay?.select(blockOf(frame.at));
+  show(frame);
 }
 function load(frame: Frame, page: Page) {
   // A new language puts the selected block back in the middle (R3).
-  frame.centre = blockOf(frame.at) !== null && frame.page?.at === page.at && frame.page.locale !== page.locale;
+  if (frame.page?.at === page.at && frame.page.locale !== page.locale) seen.delete(keyOf(frame));
   frame.loading = true;
   frame.node.src = `/admin/preview.html?path=${encodeURIComponent(page.path)}&n=${++loads}`;
 }
@@ -142,7 +153,7 @@ function attach(frame: Frame) {
 
 /** Gives a viewport's iframe its page from here on. `tab`: the canvas (store.ts) or the panel it is in. `onWindow` gets the window of every page it loads. */
 export function mountFrame({ node, ...of }: Pick<Frame, "at" | "tab" | "id" | "node" | "onWindow">) {
-  const frame: Frame = { ...of, node, shown: false, loading: false, centre: false, page: null };
+  const frame: Frame = { ...of, node, shown: false, loading: false, page: null };
   frames.set(node, frame);
   const listen = () => attach(frame);
   node.addEventListener("load", listen);
@@ -156,6 +167,7 @@ export function showFrame(node: HTMLIFrameElement, shown: boolean) {
   const frame = frames.get(node)!;
   frame.shown = shown;
   sync(frame);
+  show(frame);
 }
 
 /** Opens the crop frame of a photo again, as a click on it does. */
@@ -183,20 +195,21 @@ Object.assign(window, { TTPreview: {
   },
   catalog: (built: Catalog, win: Window) => frameOf(win)!.page!.catalog!(built),
   editMode: (win: Window) => canvasOf(frameOf(win)!.at).editing,
-  select(index: number | string | null, win: Window) {
-    pressed = win;
-    selectBlock(index);
-    pressed = null;
+  /** `photo`: the one under the pointer, as `photo` below takes it. */
+  select(win: Window, block: number | string | null, ...photo: [] | [nth: number, count: number, rect: Shown]) {
+    const { at, id } = frameOf(win)!;
+    const [nth, count] = photo;
+    select(block === null ? null : { block, ...(nth !== undefined && knows(sessionOf(at)!.state.data as PageData, block, nth, count!) && { nth }) }, { by: win });
+    if (block !== null && photo.length) openPhoto(id, block, ...photo);
   },
   photo: (win: Window, block: number | string, nth: number, count: number, rect: Shown) => openPhoto(frameOf(win)!.id, block, nth, count, rect),
   blocked: (href: string, win: Window) => say(previews.get(frameOf(win)!.at)!, `Link rời trang bị chặn trong xem trước: ${href}`),
   ready(win: Overlay) {
     const frame = frameOf(win);
     if (!frame?.page) return;
-    const key = `${frame.page.at} ${frame.id}`;
+    const key = keyOf(frame);
     frame.loading = false;
-    if (!frame.centre) win.TTOverlay!.scrollTo(scrolls.get(key) ?? 0);
-    win.TTOverlay!.select(blockOf(frame.at), { scroll: frame.centre });
+    if (!show(frame)) win.TTOverlay!.scrollTo(scrolls.get(key) ?? 0);
     win.addEventListener("pagehide", () => scrolls.set(key, win.TruongThinhMotion.getLogicalScroll()));
     sync(frame);
   },
@@ -223,5 +236,8 @@ export function startPreview(at: string) {
 }
 document.addEventListener("compositionstart", () => { composing = true; }, true);
 document.addEventListener("compositionend", () => { composing = false; }, true);
-state.addEventListener("block", dropPicked);
-state.addEventListener("block", () => frames.forEach(({ at, node, loading }) => at !== store.get().at || loading || (node.contentWindow as Overlay | null)?.TTOverlay?.select(state.block, { scroll: node.contentWindow !== pressed })));
+state.addEventListener("place", (event) => {
+  const { by } = (event as CustomEvent<How>).detail;
+  leavePicked(state.place, by);
+  frames.forEach((frame) => frame.at === store.get().at && show(frame, by));
+});

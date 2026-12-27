@@ -9,13 +9,13 @@ Giao diện trình duyệt của CMS (editor dạng dock). `scripts/cms/build-ad
 Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, entry này import `app/main.tsx`; React vẽ khung trang vào `#app`), `records.html` (trang CRUD tạm, `records.js`), `status.html` (trang vận hành, `status.js`). Cửa sổ rời mở khung trống `preview.html` của xem trước (`dock/popout.ts`).
 
 - `api.js:call(command, { query, body, upload, quiet, keepalive })`: gọi `/api/admin/<lệnh>`, không bao giờ throw, trả `{ status, error, data }`; `quiet`: lỗi phiên của lệnh đó không báo `SESSION_EVENT`; `keepalive`: gửi xong cả khi trang đã đóng; `setClient(id)`: id gửi trong header `X-CMS-Client` của mọi lệnh. `SESSION_EVENT` báo trang không còn dùng được, `detail` là `session` (phiên Access hết hạn), `signed-out` (bị đá phiên) hoặc `moved` (CMS mở ở nơi khác); `MESSAGES`: câu cho người dùng.
-- `state.js:state`, `setOpen`, `lastOpen`, `selectBlock`: trạng thái chung (người dùng, bản ghi đang mở, block chọn).
+- `state.js:state`, `setOpen`, `lastOpen`: trạng thái chung (người dùng, bản ghi đang mở, chỗ đang chọn). `select(place, { by, focus })`: chọn một chỗ (`src/cms/place.ts`), sự kiện `place` báo cho trang và Thuộc tính; `by` là bên vừa chọn, bên đó đứng yên; `placeAt(at)`: chỗ mà một bản ghi còn nhớ. Từ nơi khác tới một chỗ thì gọi `app/record.ts:goTo`.
 - `drafts.js:session`: phiên nháp của bài đang làm; mỗi bài đang mở có một phiên (`app/open-records.ts`, logic ở `src/cms/draft-session.ts`); `drafts`: nháp của tài khoản trên máy và trên server (`app/draft-sync.ts`); `loadDrafts`: đọc lại danh sách từ server.
 - `site-context.js:loadContext`, `refreshContext`, `loadFrame`, `loadStandardPage`, `loadHeroOrder`, `loadAdvertising`, `loadHeadInline`, `loadRepoFiles`, `validationContext`: dữ liệu preview và kiểm tra, có cache; `validationContext` có cả nơi dùng ảnh và nhóm Advertising, nên panel báo thiếu giống lúc lưu.
 - `dom.js:h`, `time`, `shortTime`: dựng DOM, ghi ngày giờ đủ, và ghi ngắn cho một dòng (giờ của hôm nay, ngày của ngày khác).
 - `theme.mjs:initTheme`, `normalizePref`, `resolveTheme`, `THEME_KEY`, `PREFS`: giao diện sáng, tối, theo hệ thống.
 - `slug.mjs:slugOf`: sinh id và slug VI từ tên.
-- `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn block, viền hover); chuyển phím kèm Ctrl hoặc Alt lên bảng phím của editor (`app/keymap.ts`).
+- `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn chỗ, viền hover; tìm chỗ theo `data-block-index`, `data-place`, `data-slot`); chuyển phím kèm Ctrl hoặc Alt lên bảng phím của editor (`app/keymap.ts`).
 - Thư mục con: [./canvas/README.md](./canvas/README.md) (canvas xem thử nhiều cỡ màn hình), [./ui/README.md](./ui/README.md) (token và bộ phận giao diện dùng chung), [./app/README.md](./app/README.md) (khung trang React), [./panels/README.md](./panels/README.md) (panel dock), [./media/README.md](./media/README.md) (panel Media), [./ops/README.md](./ops/README.md) (phần Tài khoản của panel Cài đặt), [./dock/README.md](./dock/README.md) (dock và bố cục).
 
 ## Invariants

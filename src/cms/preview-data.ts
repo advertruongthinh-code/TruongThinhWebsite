@@ -96,7 +96,7 @@ export function standardPageOf(type: RecordType, data: RecordData): string | nul
 
 // Answer of the `context` command: the published records, `shared` by type.
 export interface PublishedContext { news: PageData[]; projects: PageData[]; shared: Snapshot["records"] }
-export interface StandardOptions { locale?: string; orderScript: string; finish: Record<string, unknown>; srcs?: PreviewSrcOptions }
+export interface StandardOptions { locale?: string; orderScript: string; finish: Record<string, unknown>; srcs?: PreviewSrcOptions; editor?: boolean }
 
 // The content files and links of the build, from the published records with the open one put in its place. `draft`: a record without EN,
 // the open one or another of the page, stops the build but not the preview.
@@ -111,12 +111,30 @@ function pageFiles(type: RecordType, view: RecordData, context: PublishedContext
   return { files, links, fill: (shell: string, page: string): string => fillPageSource(shell, page, { menu: files["menu.json"], clientLogos: files["client-logos.json"], links, draft: true }) };
 }
 
-// The standard page of the open record. shell: HTML of the page before any record fills it (readShellSource).
-export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs }: StandardOptions): string {
+// Where a record without slots or blocks is on its page: data-place, which the editor selects by, is the name place.ts gives that place. `own`: the
+// number of the open logo. The full menu and the bar on top both show the first groups.
+const MARKS: Partial<Record<RecordType, [tag: RegExp, name: (nth: number, own: number, kind: string, key: string) => string | false][]>> = {
+  "hero-slide": [[/<section(?=[^>]*\sclass="hero[ "])/g, () => "focal"]],
+  "home-projects": [[/<a(?= class="project-card [^"]*blk-projects__card")/g, (nth) => `ids.${nth}`]],
+  "client-logo": [[/<span(?= class="client-logo-slot")/g, (nth, own) => nth === own && "logo"]],
+  menu: [[/<div(?= class="menu-group")/g, (nth) => `groups.${nth}`], [/<li(?=(?: class="selected")?><a href="[^"]*" data-vi=)/g, (nth) => `groups.${nth}`]],
+  contact: [[/<\w+(?=\s[^>]*?\sdata-(channel|cta)="([\w-]+)")/g, (_nth, _own, kind, key) => `${kind === "cta" ? "cta" : "channels"}.${key}`]],
+};
+const markPlaces = (type: RecordType, html: string, own: number) => (MARKS[type] ?? []).reduce((page, [tag, name]) => {
+  let nth = 0;
+  return page.replace(tag, (start: string, kind: string, key: string) => {
+    const place = name(nth++, own, kind, key);
+    return place ? `${start} data-place="${place}"` : start;
+  });
+}, html);
+
+// The standard page of the open record. shell: HTML of the page before any record fills it (readShellSource). `editor`: with the marks of its places.
+export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs, editor }: StandardOptions): string {
   const id = standardPageOf(type, view) as string;
   const { files, links, fill } = pageFiles(type, view, context, srcs);
   const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined, draft: true });
-  return localeHtml(finishPage(html, { file: id, ...finish }), locale);
+  const page = localeHtml(finishPage(html, { file: id, ...finish }), locale);
+  return editor ? markPlaces(type, page, (files["client-logos.json"] as RecordData[]).findIndex(({ id: logo }) => logo === view.id)) : page;
 }
 
 // Advertising template and list pages of the repo build, written by build-admin.

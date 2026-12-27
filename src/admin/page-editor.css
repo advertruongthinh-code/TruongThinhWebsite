@@ -8,6 +8,8 @@
 .props__focal { grid-column: 1 / -1; }
 .props__line { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin: 0 0 8px; color: var(--muted); font: var(--type-caption); }
 .props__none { display: flex; align-items: center; gap: 4px; }
+/* The input of the place that was pressed on the page, or that a link led to (cms-editor R11). */
+[data-here] { border-radius: var(--radius-s); outline: 2px solid var(--resize); outline-offset: 3px; }
 .block-fields { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
 .block-fields > :is(h3, h4) { display: flex; align-items: center; gap: 4px; }
 

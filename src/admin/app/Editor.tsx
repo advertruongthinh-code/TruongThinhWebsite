@@ -29,7 +29,7 @@ import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
-import { openRecord, saveRecord, startRecord, turnToRecord } from "./record.ts";
+import { goTo, openRecord, saveRecord, startRecord, turnToRecord } from "./record.ts";
 import { followSession, store, useApp } from "./store.ts";
 import { Shortcuts, ShortcutsDialog } from "./Shortcuts.tsx";
 import { Toast } from "./Toast.tsx";
@@ -152,7 +152,7 @@ export function Editor() {
         <Panel id="content"><Content open={open} /></Panel>
         <Panel id="props"><PageProps /></Panel>
         <Panel id="drafts"><Drafts open={open} /></Panel>
-        <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
+        <Panel id="checks"><Checks go={(place) => void goTo({ ...state.open!, place, focus: true })} /></Panel>
         <Panel id="settings"><Settings user={user} onTheme={setTheme} keys={<Shortcuts table={KEYS} />} /></Panel>
         <Panel id="media-picker"><MediaPicker /></Panel>
         <Panel id="media-manager"><MediaManager /></Panel>

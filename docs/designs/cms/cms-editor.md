@@ -173,7 +173,7 @@ Then chỉ chữ thuần được dán, không thẻ nào vào dữ liệu
 
 Trang chủ, Nhà ở, Kinh doanh, Giới thiệu sửa theo slot ([nội dung CMS R6](cms-content.md#r6-trang-chuẩn)). Mỗi chỗ sửa được trong `<main>` của bốn trang mang thuộc tính `data-slot="<id>"` viết sẵn trong HTML nguồn; `id` có dạng `<section>.<tên>` (ví dụ `hero.title-1`, `intro.body`, `process.step-3.image`), duy nhất trong trang và không đổi khi HTML quanh nó đổi. Kiểu `page-copy` có đúng bốn bản ghi cố định `home`, `residential`, `commercial`, `about`, mỗi bản ghi là `{ slots: { <id>: { vi, en } } }` cho chữ và `{ slots: { <id>: { mediaId, crop } } }` cho media; slot không có trong bản ghi thì trang giữ nội dung viết sẵn trong HTML. Hàm thuần `fillSlots(html, record, locale)` dùng chung cho build và preview điền slot. Một slot chữ là một phần tử khối (tiêu đề, đoạn, chú thích, mục danh sách, nút đứng riêng): phần nghiêng trong tiêu đề là dấu của cùng slot, không phải slot riêng; khối có chữ con gắn chuyển động riêng thì mỗi chữ con là một slot `small`. Tên theo thẻ: `h1` tới `h6` là `title`, đoạn là `body`, còn lại `label`, `caption`, `link`, `text`. Khóa gán một lần bằng `scripts/cms/assign-slots.mjs` rồi sống trong HTML, đóng băng bằng `tests/site/fixtures/slots.json`: PR thêm hay đổi chỗ sửa được trên bốn trang tự đặt `data-slot` và sửa fixture trong cùng PR (`assign-slots.mjs --check` báo khi lệch).
 
-Overlay vẽ viền khi rê chuột lên một slot, viền đậm khi chọn; chữ sửa theo R5, media theo khung crop. Xóa hết chữ của một slot thì slot hiện chữ mẫu, xóa media thì hiện `placeholder-ngang` hoặc `placeholder-doc` theo khung; lưu được, site hiện đúng chữ mẫu đó, và editor ghi ở đầu Thuộc tính "n chỗ đang hiện chữ mẫu trên site" kèm link tới từng slot. Panel Thuộc tính của trang xếp slot theo section, mỗi lúc một section mở, tên là tiêu đề của section; bấm một slot trên preview thì section của nó mở và ô của nó nhận focus, ngược lại ô đang focus làm preview cuộn tới slot. Bấm một ảnh thì khung cắt mở và giữ focus, panel chỉ cuộn tới ô của ảnh. Ảnh đổi hay gỡ ngay ở ô, hoặc bằng nút trên thanh viewport ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)); ảnh mới tự cắt giữa theo tỉ lệ của slot. Số mục của một cụm (portal, bước quy trình, mốc thời gian, cam kết, ảnh gallery) là layout: bản đầu không thêm, không bớt. Header, menu, footer, floating CTA nằm ngoài `<main>` nên không chọn được trên preview; chúng sửa ở R7.
+Overlay vẽ viền khi rê chuột lên một slot, viền đậm khi chọn; chữ sửa theo R5, media theo khung crop. Xóa hết chữ của một slot thì slot hiện chữ mẫu, xóa media thì hiện `placeholder-ngang` hoặc `placeholder-doc` theo khung; lưu được, site hiện đúng chữ mẫu đó, và editor ghi ở đầu Thuộc tính "n chỗ đang hiện chữ mẫu trên site" kèm link tới từng slot. Panel Thuộc tính của trang xếp slot theo section, mỗi lúc một section mở, tên là tiêu đề của section; bấm một slot trên preview thì section của nó mở và tới ô của nó, ngược lại ô đang focus làm preview cuộn tới slot (R11). Bấm một ảnh thì khung cắt mở và giữ focus. Ảnh đổi hay gỡ ngay ở ô, hoặc bằng nút trên thanh viewport ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)); ảnh mới tự cắt giữa theo tỉ lệ của slot. Số mục của một cụm (portal, bước quy trình, mốc thời gian, cam kết, ảnh gallery) là layout: bản đầu không thêm, không bớt. Header, menu, footer, floating CTA nằm ngoài `<main>` nên không chọn được trên preview; chúng sửa ở R7.
 
 ```gherkin
 Given đang sửa trang Nhà ở
@@ -254,14 +254,40 @@ When nhân viên bấm "Giao diện sáng" rồi tải lại trang
 Then admin vẫn sáng, nút "Giao diện sáng" đang chọn
 ```
 
+### R11. Nhảy hai chiều và một cửa vào
+
+Trang đang xem và Thuộc tính luôn chỉ cùng một chỗ của bản ghi (owner 2026-12-27). Một chỗ là một khối, một ảnh của khối, một slot, hoặc một mục của dữ liệu chung có mặt trên trang (ảnh hero, công trình của Dải công trình, logo, mục lớn của Menu, kênh và nút của Liên hệ).
+
+| Người dùng làm | Kết quả |
+| --- | --- |
+| Bấm chữ hoặc ảnh trên trang, ở canvas hay ở panel Viewport riêng | Thuộc tính mở đúng tab, cuộn tới ô của chỗ đó và viền ô. Focus ở lại trang. Các viewport khác cuộn tới và viền chỗ đó, viewport vừa bấm không cuộn. Bấm chữ nằm trên ảnh thì không tính là bấm ảnh |
+| Đặt con trỏ vào một ô ở Thuộc tính | Mọi viewport của bản ghi cuộn tới và viền chỗ đó. Ô vẫn giữ con trỏ |
+| Bấm một mục ở Kiểm tra hiển thị | Như trên, Thuộc tính mở ra và ô nhận con trỏ |
+| Bấm một dòng chỗ dùng ở chi tiết của Media | Mở bản ghi, chọn tab Bài của nó, tới đúng ảnh ở cả trang và Thuộc tính. Bản ghi dùng ảnh nhiều lần thì tới lần đầu có mặt trên trang |
+
+- Mép phải đang ẩn thì bấm trên trang không mở nó ra; mở lại thì Thuộc tính ở đúng ô đó.
+- Chỗ đã thấy trọn trong khung thì trang không cuộn. Trang dựng lại sau khi sửa thì không cuộn lần nữa. Mỗi bản ghi nhớ chỗ đang chọn của nó khi đổi tab.
+- Ảnh của khối phủ `hero-project` tới ô Điểm giữ; ảnh khác của bài tới dòng của nó ở Media của bài.
+- Trường không có chỗ trên trang (slug, SEO, mô tả) thì trang đứng yên.
+- Mọi đường dẫn tới một chỗ đi qua một lệnh, `src/admin/app/record.ts:goTo`; nơi chỉ biết bản ghi (Nội dung, Nháp, Nhật ký, chuyển tab nhanh, thẻ nổi) thì chỉ mở bản ghi.
+
+```gherkin
+Given bài công trình đang mở, canvas có ba viewport
+When bấm một đoạn chữ ở viewport Laptop
+Then Thuộc tính cuộn tới ô của đoạn đó và viền ô, focus ở lại trang, viewport Laptop không cuộn
+And hai viewport kia cuộn tới đoạn đó
+When đặt con trỏ vào ô của khối cuối ở Thuộc tính
+Then cả ba viewport cuộn tới khối cuối
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/` ([README](../../../src/admin/README.md)) | Khung, panel, overlay (R1 tới R8), giao diện sáng tối (R10) |
-| Module thuần | `src/cms/page-model.ts`, `draft-session.ts`, `preview-data.ts`, `errors-vi.ts` | Chia media vào khối theo layout, phiên nháp và lưu, dữ liệu và HTML preview, câu lỗi tiếng Việt (R3, R4, R8) |
+| File | `src/admin/` ([README](../../../src/admin/README.md)) | Khung, panel, overlay (R1 tới R8, R11), giao diện sáng tối (R10) |
+| Module thuần | `src/cms/page-model.ts`, `draft-session.ts`, `preview-data.ts`, `errors-vi.ts`, `place.ts` | Chia media vào khối theo layout, phiên nháp và lưu, dữ liệu và HTML preview, câu lỗi tiếng Việt (R3, R4, R8), chỗ của một ô trên trang (R11) |
 | Hàm | `renderBlockPage`, `fillSlots`, `inlineMarks`, `assignMedia`, `shapeErrors`, `fullErrors` | Module thuần dùng chung với build và Worker (R3 tới R6) |
-| DOM hook | `data-slot` trên bốn trang chuẩn; iframe `data-cms-preview` | Khóa slot (R6); khung preview |
+| DOM hook | `data-slot` trên bốn trang chuẩn; `data-place` chỉ có trong preview của dữ liệu chung; `data-field` ở ô của Thuộc tính; iframe `data-cms-preview` | Khóa slot (R6); mốc của một chỗ và ô của nó (R11); khung preview |
 | Lệnh | `list`, `get`, `context`, `media-list`, `create`, `save`, `reorder`, `media-file`; `whoami`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Storage | `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>`, `tt-cms-open`, `tt-cms-preview`, `tt-cms-theme` | Nháp (R8), bản ghi mở lần cuối (R1), mốc cỡ và ngôn ngữ xem trước (R3), giao diện (R10); theo [tài khoản CMS](cms-account.md) bố cục và giao diện nằm trên server, `tt-cms-theme` là bộ đệm; `tt-cms-open` sẽ bỏ |
 | Thư viện | `dockview` (gói ESM, gom vào bundle) | Dock (R1) |
@@ -281,6 +307,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); cần thêm: e2e dán chữ thuần |
 | R6, R7 | `tests/site/slots.test.mjs` (`fillSlots`, `data-slot` duy nhất, chữ mẫu); `tests/site/contact-menu.test.mjs` (menu, CTA); `tests/cms/site-model.test.mjs` (tên tùy chọn, số điện thoại, lời báo thiếu của Menu, Liên hệ, slot và dải công trình; slot rỗng hợp lệ); `tests/admin/editor.e2e.mjs` (6 mục lớn không có nút gỡ, thêm mục con, đổi thứ tự, sửa số và link, lưu; bấm slot trên preview tới đúng ô mà khung quanh preview đứng yên, đổi và gỡ ảnh, ghi chú chữ mẫu; dải công trình gỡ tới 3, thêm; thêm ảnh hero, lia, lưu, gỡ ảnh cuối bị từ chối; sửa tên và gỡ logo) |
 | R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, panel theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, xếp thứ tự bị từ chối, danh sách tải lỗi rồi thử lại, chữ tìm và nhóm đang mở sau khi đổi bố cục, focus của dòng, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px, thứ tự Esc, phím khi gõ bộ gõ, Ctrl+S (từ ô nhập, từ khung xem trước, lúc đang lưu, lúc có hộp thoại), thanh trên đứng yên với tên dài và rút nút về icon ở 1024px, panel giữ phần tử sau hoàn tác bố cục, số lần tải khung xem trước; `tests/admin/slug.test.mjs`; `tests/admin/keymap.test.mjs`, `tests/admin/store.test.mjs`, `tests/admin/panel.test.mjs` (panel React lỗi không kéo theo panel khác) |
+| R11 | `tests/cms/place.test.mjs`, `tests/cms/media-ref.test.mjs` (chỗ của ô, của ảnh); `tests/admin/preview-parity.test.mjs` (mốc `data-place`, HTML build không có mốc); `tests/admin/page-props.test.mjs` (ô được viền, focus chỉ khi được yêu cầu); `tests/admin/editor.e2e.mjs`: bấm trên trang, đặt con trỏ vào ô, chỗ của dữ liệu chung, Kiểm tra hiển thị khi mép phải đang ẩn, chỗ dùng của Media ở trang chưa mở |
 | R10 | `tests/admin/theme.test.mjs` (chọn, lưu, theo hệ thống, lưu trữ lỗi); `tests/admin/editor.e2e.mjs` (nhãn nút, phím mũi tên, màu và dock đổi, giữ sau tải lại) |
 | R9 | `tests/tooling/admin-output.test.mjs` (output public không có admin; editor ở gốc, `/admin/` chuyển về `/`; chỉ nạp bundle `admin/app.js`, không còn `admin/lib`, nguồn `src/admin` hay `dockview.min.js`; guard metafile; không `sw.js`); `tests/admin/editor.e2e.mjs` (301 của `/admin/` trên Worker local) |
 

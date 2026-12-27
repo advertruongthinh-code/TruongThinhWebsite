@@ -4,6 +4,7 @@ import type { Block, Media, PageData, RecordType, SlotValue } from "../../cms/co
 import { cropOf, viewOf, withRatio, type CropView } from "../../cms/crop.ts";
 import type { Crop, MediaRef } from "../../cms/media-ref.ts";
 import { photoAt, setPhoto, type PageMedia } from "../../cms/page-model.ts";
+import type { Place } from "../../cms/place.ts";
 import { allowedRatios, slotRatio, wideFrame, type Ratio } from "../../cms/ratios.ts";
 import { SLOTS } from "../../cms/slots.generated.ts";
 import { store } from "../app/store.ts";
@@ -36,6 +37,8 @@ const subscribe = (listener: () => void) => {
 };
 export const usePhoto = () => useSyncExternalStore(subscribe, () => photo);
 export const usePicked = () => useSyncExternalStore(subscribe, () => picked);
+/** The one that is picked is of the place that was selected before; an input of its own block leaves it (cms-editor R11). */
+export const leavePicked = (place: Place | null, by?: unknown) => { if (by !== "props" || picked?.block !== place?.block) dropPicked(); };
 export function dropPicked() {
   picked = null;
   show(photo);
@@ -56,11 +59,12 @@ function whole(frame: Shown, [w, h]: Ratio): Rect {
   return { x: frame.x + (frame.width - width) * frame.hold[0] / 100, y: frame.y + (frame.height - height) * frame.hold[1] / 100, width, height };
 }
 /** `count`: photos the page shows in that block; another number than the draft has means that they cannot be told apart. */
+export const knows = (data: Parameters<typeof photoAt>[0], block: number | string, nth: number, count: number) => Boolean(photoAt(data, block, nth) && !photoAt(data, block, count) && photoAt(data, block, count - 1));
 export function openPhoto(view: string, block: number | string, nth: number, count: number, frame: Shown) {
   const { record, data, mediaById } = session.state as unknown as Open;
   const ref = photoAt(data, block, nth);
   const media = mediaById.get(ref?.mediaId);
-  if (!record || !ref || photoAt(data, block, count) || !photoAt(data, block, count - 1)) return;
+  if (!record || !ref || !knows(data, block, nth, count)) return;
   const ratios = ratiosOf(record, data, block, nth);
   picked = { view, block, nth };
   if (!media || media.kind === "video" || !ratios) return show(null); // a video is not cropped

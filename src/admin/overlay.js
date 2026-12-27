@@ -4,10 +4,12 @@
 (() => {
   const parent = window.parent?.TTPreview;
   if (!parent) return;
-  const PLACES = "[data-block-index], [data-slot]";
+  // The slots around the marks of a shared record (preview-data.ts:MARKS) are of another record.
+  const NAMED = document.querySelector("[data-place]") ? "[data-place]" : "[data-slot]";
+  const PLACES = `[data-block-index], ${NAMED}`;
   // A slot may lie under the link of its card: then the one below the pointer counts.
-  const blockOf = ({ target, clientX, clientY }) => target.closest?.(PLACES) ?? document.elementsFromPoint(clientX, clientY).find((node) => node.matches("[data-slot]"));
-  const idOf = ({ dataset }) => (dataset.blockIndex === undefined ? dataset.slot : Number(dataset.blockIndex));
+  const blockOf = ({ target, clientX, clientY }) => target.closest?.(PLACES) ?? document.elementsFromPoint(clientX, clientY).find((node) => node.matches(NAMED));
+  const idOf = ({ dataset }) => (dataset.blockIndex === undefined ? dataset.place ?? dataset.slot : Number(dataset.blockIndex));
   let hovered = null;
 
   const mark = (node, name, on) => node?.classList.toggle(name, on);
@@ -24,8 +26,10 @@
       event.preventDefault();
       event.stopPropagation();
       const block = blockOf(event);
-      parent.select(block ? idOf(block) : null, window);
-      if (block) photo(block, event);
+      // The words of a hero lie on its photo: a press on them is not about the photo.
+      const words = [...event.target.childNodes].some(({ nodeType, data }) => nodeType === Node.TEXT_NODE && data.trim());
+      const media = block && !words && mediaAt(block, event);
+      parent.select(window, block ? idOf(block) : null, ...(media ? shownAs(block, media) : []));
     } else if (link && !link.getAttribute("href").startsWith("#")) {
       event.preventDefault();
       parent.blocked(link.getAttribute("href"), window);
@@ -38,10 +42,6 @@
   const mediaOf = (block) => (block.matches(MEDIA) ? [block] : [...block.querySelectorAll(MEDIA)]);
   const sourcesOf = (block) => [...new Set(mediaOf(block).map(({ src }) => src))];
   const mediaAt = (block, { clientX, clientY }) => document.elementsFromPoint(clientX, clientY).find((node) => node.matches(MEDIA) && block.contains(node));
-  const photo = (block, event) => {
-    const node = mediaAt(block, event);
-    if (node) tell(block, node);
-  };
 
   // A photo dragged from the library (cms-editor-media R1): the photo under it is marked when it can take its place.
   const library = window.parent.TTDrop;
@@ -73,13 +73,28 @@
     aim(null);
     library.drop(window, ...place);
   });
-  const tell = (block, img) => {
+  // Which photo of the block it is, of how many, and its frame on the page.
+  const shownAs = (block, img) => {
     const sources = sourcesOf(block);
     const { x, y, width, height } = img.getBoundingClientRect();
     const hold = window.getComputedStyle(img).objectPosition.split(" ").map(parseFloat);
-    parent.photo(window, idOf(block), sources.indexOf(img.src), sources.length, { x, y, width, height, hold });
+    return [sources.indexOf(img.src), sources.length, { x, y, width, height, hold }];
   };
-  const nodeOf = (index) => document.querySelector(typeof index === "string" ? `[data-slot="${index}"]` : `[data-block-index="${index}"]`);
+  // The menu and a contact link are on the page more than once: the first one that shows.
+  const isDrawn = (node) => node.checkVisibility({ visibilityProperty: true });
+  const nodeOf = (index) => {
+    const nodes = [...document.querySelectorAll(typeof index === "string" ? NAMED.replace("]", `="${index}"]`) : `[data-block-index="${index}"]`)];
+    return nodes.find(isDrawn) ?? nodes[0];
+  };
+  const inSight = (node) => {
+    const { top, bottom, left, right } = node.getBoundingClientRect();
+    return right > 0 && left < window.innerWidth && bottom > 0 && top < window.innerHeight;
+  };
+  // A carousel has a photo more than once: the one in sight, else the first.
+  const photoOf = (block, nth) => {
+    const same = mediaOf(block).filter(({ src }) => src === sourcesOf(block)[nth]);
+    return same.find(inSight) ?? same[0];
+  };
   const centre = (node) => {
     const { top, height } = node.getBoundingClientRect();
     window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
@@ -99,25 +114,27 @@
     scrollTo(y) {
       if (!window.TruongThinhMotion.setLogicalScroll(y)) window.requestAnimationFrame(() => window.TTOverlay.scrollTo(y));
     },
-    select(index, { scroll = false } = {}) {
+    // True: the page went there, or is there already.
+    select(place, { scroll = false } = {}) {
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
-      const node = index === null ? null : nodeOf(index);
+      const block = nodeOf(place?.block);
+      if (!block) return false;
+      const node = photoOf(block, place.nth) ?? block;
       mark(node, "tt-selected", true);
-      if (node && scroll) centre(node);
+      if (!scroll || !isDrawn(node)) return false;
+      const { top, bottom } = node.getBoundingClientRect();
+      if (top < 0 || bottom > window.innerHeight) centre(node);
+      return true;
     },
     // Tells the editor about a photo as a click on it does. One that is out of sight comes to the middle first.
     photo(index, nth) {
       const block = nodeOf(index);
-      const same = mediaOf(block).filter(({ src }) => src === sourcesOf(block)[nth]);
-      const inSight = (img) => {
-        const { top, bottom, left, right } = img.getBoundingClientRect();
-        return right > 0 && left < window.innerWidth && bottom > 0 && top < window.innerHeight;
-      };
-      const img = same.find(inSight) ?? same[0];
+      const img = photoOf(block, nth);
       if (!img) return;
-      if (inSight(img)) return tell(block, img);
+      const tell = () => parent.photo(window, index, ...shownAs(block, img));
+      if (inSight(img)) return tell();
       centre(img);
-      window.requestAnimationFrame(() => tell(block, img));
+      window.requestAnimationFrame(tell);
     },
   };
 
