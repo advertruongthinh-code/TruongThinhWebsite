@@ -144,7 +144,7 @@ Bấm một chữ trên preview thì chữ đó thành ô sửa tại chỗ (`co
 - Ô sửa hiện chữ của ngôn ngữ đang xem, kèm dấu như lúc lưu (`Nội thất *gỗ*`); xong thì chữ trở lại chữ nghiêng, chữ đậm. Đoạn văn nhiều đoạn là một ô, cách nhau một dòng trống. Dán chỉ nhận chữ thuần.
 - Mỗi phím vào nháp ngay như gõ ở Thuộc tính; các viewport khác theo sau 300 ms, viewport đang gõ đứng yên tới khi sửa xong. Bấm vào rồi ra mà không gõ thì nháp không đổi.
 - Kết thúc bằng Esc, bấm ra ngoài, hoặc Enter ở chữ một dòng. Chữ nhiều dòng thì Enter xuống dòng. Enter và Esc khi bộ gõ đang ghép chữ là của bộ gõ. Sang cửa sổ của chương trình khác thì ô sửa còn nguyên.
-- Ctrl+Z trong ô là hoàn tác chữ của ô. Nút Hoàn tác kết thúc ô sửa trước rồi hoàn tác bước của nháp.
+- Ctrl+Z trong ô là hoàn tác chữ của ô. Nút Hoàn tác kết thúc ô sửa trước rồi hoàn tác bước của nháp. Mỗi lần mở ô là một bước riêng, dù mở lại ngay.
 - Bấm chữ của link hoặc nút thì sửa chữ, không mở link.
 - Chữ đã gõ không mất khi sửa xong. VI và EN chưa cùng dãy dấu thì trang tạm hiện chữ không dấu, Kiểm tra hiển thị vẫn báo. Lỗi khác, như dấu mở thiếu dấu đóng, thì trang chưa dựng được: chữ vừa gõ ở lại chỗ của nó với viền đỏ.
 - Số đoạn đổi thì các khung tải lại và giữ vị trí cuộn.
