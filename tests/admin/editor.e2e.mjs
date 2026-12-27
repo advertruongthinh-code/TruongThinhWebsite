@@ -261,9 +261,11 @@ try {
 
   // Markup in a bare field never reaches the same-origin preview: the old HTML stays and the note says why.
   const previewBefore = await page.evaluate(() => window.TTPreview.html());
+  const placeBefore = await page.locator(".viewport[data-main]").boundingBox();
   await page.locator('[data-field="slugVi"] input').fill('"><img src=x onerror=PWN>');
   await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor();
   assert.equal(await page.evaluate(() => window.TTPreview.html()), previewBefore);
+  assert.deepEqual(await page.locator(".viewport[data-main]").boundingBox(), placeBefore, "the note does not push the canvas");
   await page.click("#undo");
   await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor({ state: "hidden" });
 

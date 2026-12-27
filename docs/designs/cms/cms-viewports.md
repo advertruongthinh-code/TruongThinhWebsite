@@ -68,6 +68,8 @@ thứ hai. Nhịp cập nhật:
   khác vẫn theo nhịp trên.
 - Bộ gõ tiếng Việt đang ghép chữ thì chưa dựng; dựng sau khi ghép xong (`compositionend`).
 - Mỗi lần dựng có số thứ tự; kết quả về sau một lần dựng mới hơn thì bỏ.
+- Dòng báo của xem trước (giữ bản cũ, chưa dựng được, link bị chặn) nằm đè lên mép trên canvas; nó hiện hay mất thì các
+  viewport đứng yên.
 
 Xem thử áp dụng cho mọi loại nội dung: News, công trình, card quảng cáo, trang chuẩn, dữ liệu chung. Loại không có trang
 riêng (media, logo khách hàng) xem thử trên trang đang dùng nó.

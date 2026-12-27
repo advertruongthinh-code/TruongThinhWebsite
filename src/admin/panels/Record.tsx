@@ -29,8 +29,10 @@ export function Record() {
   return (
     <>
       <ViewportBar canvas={canvas} staging={record && status === "published" ? `${STAGING}${pathOf(record.type, data, canvas.locale)}` : null} />
-      <p className="preview__note" role="status" hidden={!note}>{note}</p>
-      <div ref={stage} className="canvas-stage">{size.width > 0 && at && <Canvas canvas={canvas} empty={empty} narrow={size.width < NARROW} />}</div>
+      <div ref={stage} className="canvas-stage">
+        <p className="preview__note" role="status" hidden={!note}>{note}</p>
+        {size.width > 0 && at && <Canvas canvas={canvas} empty={empty} narrow={size.width < NARROW} />}
+      </div>
     </>
   );
 }
