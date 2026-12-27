@@ -20,6 +20,7 @@ const type = async (input, value) => {
 
 before(async () => {
   const { window, document } = parseHTML("<!doctype html><html><body><div id=app></div></body></html>");
+  window.HTMLElement.prototype.scrollIntoView = () => {};
   Object.assign(globalThis, { window, document, CSS: { escape: (text) => text }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, fetch: () => Promise.reject(new Error("offline")) });
   const { outputFiles: [bundle] } = await build({
     stdin: {
@@ -29,12 +30,12 @@ before(async () => {
         import { Checks } from "./Checks.tsx";
         import { PageProps } from "./props/PageProps.tsx";
         export { session, setView, startPageProps } from "./props/page.ts";
-        export { selectBlock } from "../state.js";
+        export { select, state } from "../state.js";
         export { LAYOUTS } from "../../cms/layouts.ts";
         export { PROJECT_TYPES } from "../../../scripts/site/block-pages.mjs";
-        export const draw = (reveal) => {
+        export const draw = (go) => {
           document.getElementById("app").before(panelHost("props"));
-          flushSync(() => createRoot(document.getElementById("app")).render(<>{createPortal(<PageProps />, panelHost("props"))}<Checks reveal={reveal} /></>));
+          flushSync(() => createRoot(document.getElementById("app")).render(<>{createPortal(<PageProps />, panelHost("props"))}<Checks go={go} /></>));
         };`,
       loader: "tsx", resolveDir: path.resolve("src/admin/panels"),
     },
@@ -45,7 +46,11 @@ before(async () => {
   counts = [];
   revealed = [];
   ui = { ...ui, api: ui.startPageProps({ onCount: (count) => counts.push(count), reveal: (id) => revealed.push(id) }) };
-  ui.draw((id) => revealed.push(id));
+  // As app/record.ts:goTo does for the record in hand.
+  ui.draw((place) => {
+    revealed.push("props");
+    ui.select(place, { focus: true });
+  });
   const media = Array.from({ length: 4 }, (_, index) => ({ image: { mediaId: `anh-${index}` } }));
   Object.assign(session.state, {
     record: { type: "news", id: "bai", status: "published", version: 1 },
@@ -138,10 +143,36 @@ test("a chip of a block text goes to that input, and the input says what it miss
   const { focus } = globalThis.window.HTMLElement.prototype;
   globalThis.window.HTMLElement.prototype.focus = function () { focused = this; };
   root().querySelector(".chip").click();
-  globalThis.window.HTMLElement.prototype.focus = focus;
   await settle();
+  globalThis.window.HTMLElement.prototype.focus = focus;
   assert.equal(focused?.closest(".field").dataset.field, "blocks.0.text.en");
   assert.equal(field("blocks.0.text.en").querySelector(".field__error").textContent, "Chưa có chữ tiếng Anh.");
+});
+
+test("a place of the page is marked at its input, whose focus leads back to that place", async () => {
+  await threeMedia();
+  const here = () => root().querySelector("[data-here]")?.dataset.field;
+  const at = session.state.data.blocks.findIndex(({ images }) => images?.length > 1);
+  const press = async (place) => {
+    ui.select(place, { by: globalThis.window });
+    await settle();
+    return here();
+  };
+  const second = session.state.data.blocks.slice(0, at).filter(({ image, video }) => image ?? video).length + 1;
+  assert.equal(await press({ block: at, nth: 1 }), `media.${second}`, "a photo at its row in Media của bài");
+  const text = session.state.data.blocks.findIndex(({ type }) => type === "paragraph");
+  assert.equal(await press({ block: text }), `blocks.${text}`, "a block at its texts");
+  const focus = (name) => field(name).dispatchEvent(new globalThis.window.Event("focusin", { bubbles: true })); // not on the input: React takes linkedom for an old IE there
+  focus(`blocks.${text}.text.en`);
+  assert.deepEqual(ui.state.place, { block: text, field: `blocks.${text}.text.en` });
+  ui.setView({ tab: "media" });
+  await settle();
+  focus(`media.${second}`);
+  assert.deepEqual([ui.state.place.block, ui.state.place.nth], [at, 1]);
+  await settle();
+  assert.ok(field(`media.${second}`), "the tab stays");
+  await press(null);
+  assert.equal(here(), undefined);
 });
 
 test("the quote switch is there only for a layout that takes a quote", async () => {
@@ -202,6 +233,7 @@ test("the cover is one of the page's media; a chip without a block goes to its o
   const { focus } = owner;
   owner.focus = function note() { focused.push(this.closest(".field")?.dataset.field); };
   root().querySelector(".chip").click();
+  await settle();
   owner.focus = focus;
   assert.deepEqual(focused, ["title.en"]);
   assert.equal(revealed.at(-1), "props");

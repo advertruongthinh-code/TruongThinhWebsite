@@ -39,7 +39,7 @@ Panel Media là lưới mọi bản ghi media, đọc bằng lệnh `media-list`
 hiện poster kèm biểu tượng phát và thời lượng), tên, số chỗ đang dùng và nhãn trạng thái (R8). Ô tìm gửi `q` (tên, alt
 và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi. Bấm một ô mở chi tiết ở đầu panel:
 ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, alt VI và EN, tag, danh sách nơi dùng (bấm một dòng mở đúng
-bản ghi và chọn đúng chỗ), nút "Đưa vào thùng rác".
+bản ghi và tới đúng ảnh, [editor R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)), nút "Đưa vào thùng rác".
 Ảnh nhỏ trong mọi danh sách là bản 480px (`media-file` có `small`): lưới ảnh gốc 1.500 tới 3.000px làm panel giật khi đổi cỡ.
 Chi tiết đang mở ở lại khi ô tìm, bộ lọc hay ảnh vừa tải lên làm danh sách đổi, vì chữ đang gõ trong đó chưa lưu.
 

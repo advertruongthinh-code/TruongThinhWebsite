@@ -1,6 +1,7 @@
 // Media placements of CMS records (cms-plan Q6): variant keys, where each record type holds media, and how the Worker
 // rewrites a placement from its media record. Pure module: Worker, build and browser use crypto.subtle, never node:crypto.
 import type { Media, RecordData, RecordType } from "./contract.ts";
+import { placeOf, type Place } from "./place.ts";
 
 export type Crop = [x: number, y: number, w: number, h: number];
 // A placement: what the client sends (mediaId, crop) plus what materialize or the seed writes on it.
@@ -41,22 +42,30 @@ export const isFullCrop = (media: Pick<Media, "width" | "height">, crop?: readon
 const isObject = <T>(value: T): value is T & Loose => value !== null && typeof value === "object" && !Array.isArray(value);
 const list = (value: unknown): Loose[] => (Array.isArray(value) ? value.filter(isObject) : []);
 
-// Placements of one record, in traversal order; each entry is the object inside `data` (mutating it edits the record).
+// Placements of one record, in traversal order, each with its place (place.ts); `ref` is the object inside `data` (mutating it edits the record).
+export interface MediaPlace { ref: Loose; place: Place }
+export function mediaPlaces(type: RecordType, data: unknown): MediaPlace[] {
+  if (!isObject(data)) return [];
+  const one = (ref: unknown, place: Place) => (isObject(ref) ? [{ ref, place }] : []);
+  const all = (refs: unknown, place: Place) => list(refs).map((ref, nth) => ({ ref, place: { ...place, nth } }));
+  if (type === "news" || type === "project") return [
+    ...one(data.cover, { field: "cover" }),
+    ...list(data.blocks).flatMap(({ image, video, images }, block) => [...one(image, { block, nth: 0 }), ...one(video, { block, nth: 0 }), ...all(images, { block })]),
+    ...(type === "project" && isObject(data.card) ? all(data.card.media, { field: "card" }) : []),
+  ];
+  if (type === "advertising-card") return [...one(data.media, { field: "mediaItems" }), ...all(data.mediaItems, { field: "mediaItems" })];
+  if (type === "hero-slide" || type === "client-logo") return [{ ref: data, place: { block: placeOf(type, "").block } }];
+  // Image slots of a standard page: the slot objects that are not text (K7). An empty one places nothing: the page shows its placeholder.
+  if (type === "page-copy") return Object.entries(isObject(data.slots) ? data.slots : {})
+    .flatMap(([block, slot]) => (isObject(slot) && !Object.hasOwn(slot, "vi") && Object.keys(slot).length > 0 ? [{ ref: slot, place: { block, nth: 0 } }] : []));
+  return [];
+}
+
 // Refs of unchecked data are unchecked too. Keep Loose, not unknown, in the second overload: TypeScript would prefer unknown for typed data.
 export function mediaRefs(type: RecordType, data: RecordData | null | undefined): MediaRef[];
 export function mediaRefs(type: RecordType, data: Loose): Raw<MediaRef>[];
 export function mediaRefs(type: RecordType, data: unknown): Raw<MediaRef>[] {
-  if (!isObject(data)) return [];
-  if (type === "news" || type === "project") return [
-    ...(isObject(data.cover) ? [data.cover] : []),
-    ...list(data.blocks).flatMap((block) => [...(isObject(block.image) ? [block.image] : []), ...(isObject(block.video) ? [block.video] : []), ...list(block.images)]),
-    ...(type === "project" && isObject(data.card) ? list(data.card.media) : []),
-  ];
-  if (type === "advertising-card") return [...(isObject(data.media) ? [data.media] : []), ...list(data.mediaItems)];
-  if (type === "hero-slide" || type === "client-logo") return [data];
-  // Image slots of a standard page: the slot objects that are not text (K7). An empty one places nothing: the page shows its placeholder.
-  if (type === "page-copy") return Object.values(isObject(data.slots) ? data.slots : {}).filter((slot): slot is Loose => isObject(slot) && !Object.hasOwn(slot, "vi") && Object.keys(slot).length > 0);
-  return [];
+  return mediaPlaces(type, data).map(({ ref }) => ref);
 }
 
 // Every media id a record needs the media record of: the ones it places and the posters of its videos.

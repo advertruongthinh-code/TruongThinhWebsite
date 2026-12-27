@@ -3,7 +3,7 @@ import { listedAt, photoAt } from "../../cms/page-model.ts";
 import { pageProps } from "../app/panel-hosts.ts";
 import { useApp } from "../app/store.ts";
 import { isPage, session, setQuote, takesQuote, useView } from "../panels/props/page.ts";
-import { selectBlock } from "../state.js";
+import { select } from "../state.js";
 import { Button } from "../ui/Button.tsx";
 import { closePhoto, dropPicked, ratiosOf, usePhoto, usePicked } from "./photo.ts";
 import { showPhoto } from "./preview.ts";
@@ -18,11 +18,11 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   const { apart: others } = canvasNow();
   const picked = last && (apart ? last.view === apart : !others.includes(last.view)) ? last : null;
   const cropping = usePhoto() !== null;
-  if (!inHand || !view.record || !view.data || view.block === null) return null;
+  if (!inHand || !view.record || !view.data || view.place?.block === undefined) return null;
   const { record, data, media, mediaById } = view;
-  if (isPage(view) && data.blocks?.[Number(view.block)]?.type === "quote" && takesQuote(view)) {
+  if (isPage(view) && data.blocks?.[Number(view.place.block)]?.type === "quote" && takesQuote(view)) {
     const off = () => {
-      selectBlock(null); // its number is another block's now
+      select(null); // its number is another block's now
       setQuote(false);
       toCanvas();
     };

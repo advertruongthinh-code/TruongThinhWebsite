@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
 import type { NewsData, ProjectData } from "../../../cms/contract.ts";
@@ -18,7 +18,9 @@ import { CardTab } from "./CardTab.tsx";
 import { ContactProps, HomeProjectsProps, MenuProps } from "./SiteProps.tsx";
 import { LogoProps, SlideProps } from "./SlideProps.tsx";
 import { StandardProps } from "./StandardProps.tsx";
-import { edit, inputOf, isPage, session, setView, useView, valueAt, type Card, type Open, type Page } from "./page.ts";
+import { useOnScreen } from "../../dock/controller.ts";
+import { panelHost } from "../../app/panel-hosts.ts";
+import { edit, fieldAt, inputOf, isPage, lookAt, session, setView, useView, valueAt, type Card, type Open, type Page } from "./page.ts";
 
 const TABS = [
   { id: "info", label: "Thông tin", Body: InfoTab },
@@ -28,8 +30,38 @@ const TABS = [
 ] as const;
 const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ", "media-single": "Một media", "media-pair": "Hai ảnh", "media-carousel": "Dải ảnh trượt", "project-slider": "Công trình khác", "news-cards": "Tin khác" };
 
+// Goes to the input of the selected place and marks it; the focus stays where it is unless it was asked for (cms-editor R11). A panel that is out
+// of sight goes there once it is back.
+function usePlace() {
+  const view = useView();
+  const shown = useOnScreen("props");
+  const seen = useRef<object>(null);
+  useEffect(() => {
+    const host = panelHost("props");
+    const look = ({ target }: Event) => {
+      const field = (target as Element).closest<HTMLElement>("[data-field]")?.dataset.field;
+      if (field) lookAt(field);
+    };
+    host.addEventListener("focusin", look);
+    return () => host.removeEventListener("focusin", look);
+  }, []);
+  useEffect(() => {
+    const host = panelHost("props");
+    const { place, how } = view;
+    host.querySelector("[data-here]")?.removeAttribute("data-here");
+    const at = [fieldAt(view, place), fieldAt(view, { block: place?.block })].flatMap((name) => (name ? host.querySelector(`[data-field="${CSS.escape(name)}"]`) ?? [] : []))[0];
+    at?.setAttribute("data-here", "");
+    if (seen.current === how) return;
+    if (shown) seen.current = how;
+    if (how.by === "props") return;
+    if (how.focus) at?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
+    at?.scrollIntoView({ block: "nearest" });
+  }, [view.how, shown]);
+}
+
 // Thuộc tính panel of a News post or project page (cms-editor R4).
 export function PageProps() {
+  usePlace();
   const view = useView();
   if (!view.record) return null;
   if (view.record.type === "advertising-card") return <CardProps key={view.record.id} card={view as unknown as Card} />;
@@ -139,20 +171,20 @@ function Cover({ page: { data, mediaById, problems } }: { page: Page }) {
 // The texts of the block selected on the preview.
 function BlockTexts({ page }: { page: Page }) {
   const { data } = page;
-  const index = Number(page.block);
-  const block = page.block === null ? undefined : data.blocks?.[index];
+  const index = Number(page.place?.block);
+  const block = data.blocks?.[index];
   const help = <Help about="cách sửa chữ của một khối">Bấm một khối trên xem trước để sửa chữ của khối đó.</Help>;
   if (!block) return <p className="props__none note">Chưa chọn khối nào{help}</p>;
   const texts = blockTexts(block);
   return (
-    <section key={index} className="block-fields">
+    <section key={index} className="block-fields" data-field={`blocks.${index}`}>
       <h3>{`Khối ${index + 1}: ${BLOCK_NAMES[block.type] ?? block.type}`}{help}</h3>
       {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={textName(path)} path={["blocks", index, ...path]} rows={3} />)}
       {!texts.length && <p className="note">Khối này không có chữ để sửa.</p>}
-      {block.type === "hero-project" && block.image && <>
+      {block.type === "hero-project" && block.image && <div data-field={`blocks.${index}.image`}>
         <h4>Điểm giữ của ảnh<Help about="điểm giữ của ảnh">Ảnh này phủ kín màn hình. Bấm hoặc kéo tới chỗ quan trọng nhất: màn hình cắt bớt ảnh thì site giữ chỗ đó trong khung.</Help></h4>
         <FocalPoint frames={COVER_FRAMES[block.type]} image={block.image} point={block.image.focal} onPoint={(focal) => session.mutate((draft) => setPhoto(draft, index, 0, { focal }), { group: `focal.${index}` })} />
-      </>}
+      </div>}
     </section>
   );
 }

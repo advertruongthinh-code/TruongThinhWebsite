@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import type { Media } from "../../cms/contract.ts";
+import type { Media, RecordType } from "../../cms/contract.ts";
+import { mediaPlaces } from "../../cms/media-ref.ts";
 import { call } from "../api.js";
-import { openRecord, trashRecord } from "../app/record.ts";
+import { goTo, trashRecord } from "../app/record.ts";
 import { toast } from "../app/store.ts";
-import { focusPanel } from "../dock/controller.ts";
-import { session } from "../drafts.js";
 import { kindOf, nameOf } from "../panels/content-records.ts";
 import { Alt } from "../panels/props/CardProps.tsx";
 import { fileOf } from "../panels/props/MediaTab.tsx";
-import { selectBlock } from "../state.js";
 import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";
 import { Loading } from "../ui/Loading.tsx";
@@ -18,14 +16,11 @@ interface Use { type: string; id: string; name: string | null; page: string | nu
 
 const bytes = (size: number) => (size < 1e6 ? `${Math.ceil(size / 1000)} KB` : `${(size / 1e6).toFixed(1).replace(".", ",")} MB`);
 
-/** Opens a record that shows the media, at the block with it. */
-async function goToUse({ type, id }: Use, mediaId: string) {
-  if (!await openRecord(type, id)) return;
-  focusPanel("record");
-  const blocks: unknown[] = session.state.data?.blocks ?? [];
-  const at = blocks.findIndex((block) => JSON.stringify(block).includes(`"mediaId":${JSON.stringify(mediaId)}`));
-  if (at >= 0) selectBlock(at);
-}
+/** Opens a record that shows the media, at the first place on its page with it. */
+const goToUse = ({ type, id }: Use, mediaId: string) => goTo({ type, id, place: (data) => {
+  const places = mediaPlaces(type as RecordType, data).filter(({ ref }) => ref.mediaId === mediaId).map(({ place }) => place);
+  return places.find(({ block }) => block !== undefined) ?? places[0];
+} });
 
 /** One media of the library (cms-editor-media R1). `onChange`: the library has to be read again, `saved` is what it says now. */
 export function Detail({ item, onChange, onClose }: { item: Item; onChange: (saved?: Media) => void; onClose: (trashed?: boolean) => void }) {
@@ -66,7 +61,7 @@ export function Detail({ item, onChange, onClose }: { item: Item; onChange: (sav
         <ul className="media-detail__uses">
           {uses?.map((use) => (
             <li key={`${use.type}/${use.id}`}>
-              {use.type === "media" ? `Video ${use.id}` : <button type="button" className="link" onClick={() => goToUse(use, id)}>{nameOf(use.type, use)}</button>}
+              {use.type === "media" ? `Video ${use.id}` : <button type="button" className="link" onClick={() => void goToUse(use, id)}>{nameOf(use.type, use)}</button>}
               <small>{kindOf(use.type)}</small>
             </li>
           ))}
