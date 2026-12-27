@@ -1456,6 +1456,8 @@
       jumpFrame = requestAnimationFrame(play);
     };
     let coast = 0;
+    // The finger that landed last stopped the page on its way to a milestone.
+    let caught = false;
     const dropCoast = () => {
       cancelAnimationFrame(coast);
       coast = 0;
@@ -1514,6 +1516,7 @@
     window.addEventListener("wheel", taken, { capture: true, passive: true, signal });
     window.addEventListener("keydown", taken, { capture: true, signal });
     window.addEventListener("touchstart", (event) => {
+      caught = !!coast || performance.now() < gliding;
       dropCoast();
       if (onRail(event.target) || (dragged && grab >= 0)) return;
       touching = fingered = true;
@@ -1688,7 +1691,7 @@
     // begun in the text's own scroll box goes on from the text's end to the timeline (even at that end a part of a pixel left keeps
     // the browser in the box), and one sideways on a screen lying down counts half the screen's width as one milestone. Its first
     // pixels decide; `at` is how far the drag has gone.
-    /** @type {{ x: number, y: number, t: number, target: Element, live?: boolean, far?: number, sideways?: boolean, copy?: HTMLElement, text?: number,
+    /** @type {{ x: number, y: number, t: number, target: Element, caught: boolean, live?: boolean, far?: number, sideways?: boolean, copy?: HTMLElement, text?: number,
      *   room?: number, page?: number, at?: number, moves?: { t: number, at: number }[] } | null} */
     let drag = null;
     const pull = (d, at) => {
@@ -1702,8 +1705,11 @@
     };
     list.addEventListener("touchstart", (event) => {
       const [{ clientX: x, clientY: y }] = event.touches;
-      drag = pinned && event.touches.length === 1 && !onRail(event.target) ? { x, y, t: event.timeStamp, target: /** @type {Element} */ (event.target) } : null;
-    }, { passive: true, signal });
+      drag = pinned && event.touches.length === 1 && !onRail(event.target) ? { x, y, t: event.timeStamp, target: /** @type {Element} */ (event.target), caught } : null;
+      // As when it stops the browser's own coast, no long press follows: on Android that selected the text beside the finger, took the
+      // touch away and let the page glide on under it. The browser no longer scrolls for this finger, so its drag is driven here.
+      if (drag && caught && event.cancelable) event.preventDefault();
+    }, { passive: false, signal });
     list.addEventListener("touchmove", (event) => {
       if (!drag) return;
       const [{ clientX: x, clientY: y }] = event.touches;
@@ -1719,7 +1725,7 @@
         const past = (pageY() - start) / (unit * STEP) - SETTLE;
         const inside = finger.matches && box.top <= 0 && box.bottom >= window.innerHeight
           && (dy > 0 ? past < items.length - 1 - REST : past > REST);
-        if (!sideways && !copy && !inside) {
+        if (!sideways && !copy && !inside && !drag.caught) {
           drag = null;
           return;
         }
