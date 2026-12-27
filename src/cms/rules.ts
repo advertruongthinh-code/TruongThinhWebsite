@@ -64,6 +64,10 @@ export function poolEntry(card: Partial<CardData>, { products = ADVERTISING_PROD
   return { id: card.id, clusters, ratio: (cover?.width as number) / (cover?.height as number), keys };
 }
 
+// A published card as the Worker reads it for the pool, with its lists still JSON text (POOL_SQL of src/worker/records.ts).
+export interface PoolRow { id: string; products: string | null; width: number; height: number; keys: string }
+export const poolOf = ({ id, products, width, height, keys }: PoolRow): PoolEntry => ({ ...poolEntry({ id, productIds: JSON.parse(products ?? "[]"), media: { width, height } }), keys: new Set<string>(JSON.parse(keys)) });
+
 // Clusters that lose a ratio class when the card `id` leaves the pool or is replaced by `next` (a pool entry or null).
 export function poolLoss(pool: readonly PoolEntry[], id: string, next: PoolEntry | null | undefined, clusters: readonly { id: string }[] = ADVERTISING_CLUSTERS) {
   const after = [...pool.filter((card) => card.id !== id), ...(next ? [next] : [])];

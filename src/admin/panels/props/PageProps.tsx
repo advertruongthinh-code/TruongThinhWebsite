@@ -97,7 +97,7 @@ function InfoTab({ page }: { page: Page }) {
 function HomeNews({ page: { data, problems } }: { page: Page }) {
   const error = problems.find(({ field }) => field === "homeNews")?.text;
   return (
-    <div data-field="homeNews">
+    <div className="switch-field" data-field="homeNews">
       <label className="switch"><input type="checkbox" checked={(data as NewsData).homeNews === true} onChange={(event) => edit(["homeNews"], event.target.checked)} />Hiện ở trang chủ</label>
       {error && <small className="field__error">{error}</small>}
     </div>
