@@ -10720,6 +10720,21 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* Stacked commitment cards on a phone on its side: their copy fits the capped frame, label included. Longer lines instead of more of them,
+   and no five-line reserve, which only lines up cards side by side (card #1910). */
+@media not all and (min-width: 981px) {
+  @media (max-height: 640px) and (orientation: landscape) {
+    :root .detail-page .commitment-copy {
+      padding: 1.25rem;
+    }
+
+    :root .detail-page .commitment-body {
+      max-width: 48ch;
+      min-height: 0;
+    }
+  }
+}
+
 /**
  * Swiper 14.5.0
  * Most modern mobile touch slider and framework with hardware accelerated transitions

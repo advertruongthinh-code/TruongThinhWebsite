@@ -204,20 +204,28 @@ const UPRIGHT = { width: 411, height: 782 };
 const TABLET = { width: 800, height: 1280 };
 // A tablet's own user agent: Locomotive leaves the scroll to the browser there, also from 981px.
 const TABLET_AGENT = "Mozilla/5.0 (Linux; Android 14; SM-X200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
-for (const [path, target, nth, size] of [
+for (const [path, target, nth, size, via] of [
   ["/", ".detail-place__link", 0, UPRIGHT],
   ["/residential/", ".service-portal", 1, UPRIGHT],
   ["/news/", ".blk-news-card", 3, UPRIGHT],
   ["/projects/", "[data-masonry-card]", 8, UPRIGHT],
   ["/advertising-products/", "[data-masonry-card]", 12, UPRIGHT],
   ["/", ".detail-place__link", 0, TABLET],
-]) test(`${path} ${size.width}px turned sideways and back keeps the block on screen`, async () => {
+  // Back scrolls a grid before its cards are built, and nothing touches the page before it turns (measured on the A05s).
+  ["/advertising-products/", "[data-masonry-card]", 12, UPRIGHT, "/about/"],
+]) test(`${path} ${size.width}px${via ? ` after Back from ${via}` : ""} turned sideways and back keeps the block on screen`, async () => {
   const { context, page, health } = await openPage(browser, { ...size, isMobile: true, hasTouch: true }, { ...MOTION, ...(size === TABLET && { userAgent: TABLET_AGENT }) });
   try {
     await open(page, path);
     const top = await page.locator(target).nth(nth).evaluate((node) => node.getBoundingClientRect().top);
     await scrollTo(page, Math.round(await position(page) + top - size.height * 0.4));
     await quietFor(page, 400);
+    if (via) {
+      await follow(page, via);
+      await page.goBack();
+      await idle(page, path);
+      await quietFor(page, 1200);
+    }
     // What is read at mid-screen: one block, or the few cards side by side there. A grid builds and drops cards, so those are held by id.
     const read = await page.evaluate((want) => [...document.querySelectorAll(want)].flatMap((node, index) => {
       const box = node.getBoundingClientRect(), id = node.getAttribute("data-masonry-card");

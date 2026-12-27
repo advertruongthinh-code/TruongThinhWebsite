@@ -1,4 +1,5 @@
-// Header on touch screens (docs/designs/site/phone-header-scroll.md R1-R4): always shown, the logo goes to the top then home, no back-to-top.
+// Header on touch screens (docs/designs/site/phone-header-scroll.md R1-R5): always shown, the logo goes to the top then home, no back-to-top,
+// and a card without a link shows whole under it on a phone on its side.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
@@ -90,6 +91,25 @@ try {
     if (SOFT) assert.equal(await hidden(), false, "1440px mouse: the page top reveals the header");
   } finally {
     await desktop.close();
+  }
+  // R5: on a phone on its side every card fits the screen under the header, and its words fit the card (card #1910: the label was cut off).
+  for (const viewport of [{ width: 838, height: 331 }, { width: 568, height: 320 }, { width: 915, height: 412 }]) {
+    for (const url of ["/residential/", "/en/residential/"]) {
+      const page = await open(viewport, true, url);
+      try {
+        const cards = await page.evaluate(() => {
+          const room = window.innerHeight - document.querySelector("[data-site-header]").getBoundingClientRect().height;
+          return [...document.querySelectorAll(".service-portal")].map(card => {
+            const box = card.getBoundingClientRect();
+            const words = [...card.querySelectorAll("h3, p")].map(node => node.getBoundingClientRect());
+            return { shown: box.height > 0 && box.height <= room, whole: words.every(word => word.height > 0 && word.top >= box.top && word.bottom <= box.bottom) };
+          });
+        });
+        assert.ok(cards.length > 0 && cards.every(card => card.shown && card.whole), `${viewport.width}x${viewport.height} ${url}: ${JSON.stringify(cards)}`);
+      } finally {
+        await page.close();
+      }
+    }
   }
   console.log("phone-header-scroll PASS");
 } finally {
