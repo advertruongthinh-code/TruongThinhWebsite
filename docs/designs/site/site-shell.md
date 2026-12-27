@@ -225,7 +225,7 @@ làm khác Espacio, trang mình sẽ giữ vị trí"); mỗi entry history mang
 cũng đúng chỗ. Đổi ngôn ngữ khôi phục vị trí đã lưu, lưới masonry tự giữ vị trí cùng thứ tự card. 
 Xoay điện thoại hoặc tablet giữa trang: khối đang đọc ở giữa màn vẫn ở trên màn, xoay lại về đúng px cũ; trước đây trang giữ số px cuộn nên nhảy sang khối khác, trang chủ lệch khoảng 3 màn (card #1910).
 Trang nhớ khối ở giữa màn (cùng các khung chứa nó, và điểm giữa màn nằm ở phần nào của khối), rồi trong 3 giây sau khi bề ngang đổi đặt lại điểm đó về cùng tỷ lệ chiều cao màn mỗi lần trang dàn lại; khách chạm, lăn hoặc bấm phím thì thôi giữ.
-Đang ở đầu trang thì ở lại đầu trang. Lưới masonry giữ card đang đọc, các card quanh nó xếp lại theo số cột mới. Đang mở menu hoặc viewer ảnh thì đóng ra trang vẫn đúng chỗ. Timeline About giữ mốc theo cách riêng ([ba trang con R9](detail-pages.md)).
+Đang ở đầu trang thì ở lại đầu trang. Lưới masonry giữ card đang đọc, các card quanh nó xếp lại theo số cột mới. Đang mở menu hoặc viewer ảnh thì đóng ra trang vẫn đúng chỗ. Timeline About giữ mốc theo cách riêng ([ba trang con R9](detail-pages.md#r9-about-dòng-thời-gian-chín-bản-vẽ)).
 `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 
 ```gherkin
