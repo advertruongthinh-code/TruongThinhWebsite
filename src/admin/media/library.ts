@@ -1,0 +1,78 @@
+// The whole media library as the Media panel lists it (cms-editor-media R1, R8).
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Media } from "../../cms/contract.ts";
+import { call } from "../api.js";
+import { state } from "../state.js";
+
+export interface Item {
+  id: string;
+  status: string;
+  updatedAt: string;
+  usedByCount: number;
+  data: Media;
+  /** The whole photo or video as the site needs it; null when nothing has to be made. */
+  variant: { key: string; status: string; error: string | null } | null;
+}
+
+export const FILTERS: Record<string, [label: string, keep: (item: Item) => boolean]> = {
+  all: ["Tất cả", () => true],
+  image: ["Ảnh", ({ data }) => data.kind !== "video"],
+  video: ["Video", ({ data }) => data.kind === "video"],
+  used: ["Đang dùng", ({ usedByCount }) => usedByCount > 0],
+  unused: ["Chưa dùng", ({ usedByCount }) => usedByCount === 0],
+  alt: ["Thiếu alt", ({ data }) => !data.altVi?.trim() || !data.altEn?.trim()],
+  error: ["Có lỗi", ({ variant }) => variant?.status === "error"],
+};
+
+const ERRORS: Record<string, string> = { timeout: "Xử lý quá lâu", size: "Kích thước file không khớp, tải lại file" };
+/** What a media that is not simply ready says (R8), and why it failed. */
+export function labelsOf({ data, variant }: Pick<Item, "data" | "variant">): { text: string; tone?: "warn" | "danger"; why?: string }[] {
+  return [
+    variant?.status === "error" && { text: "Lỗi", tone: "danger" as const, why: ERRORS[variant.error ?? ""] ?? "Chưa xử lý được" },
+    variant?.status === "pending" && { text: "Đang xử lý" },
+    FILTERS.alt[1]({ data } as Item) && { text: "Thiếu alt", tone: "warn" as const },
+  ].filter((label) => !!label);
+}
+
+/** The first page read again, before what was loaded further down. */
+export const merged = (fresh: Item[], old: Item[]) => {
+  const ids = new Set(fresh.map(({ id }) => id));
+  return [...fresh, ...old.filter(({ id }) => !ids.has(id))];
+};
+
+const POLL_MS = 20_000;
+const START = { items: [] as Item[], next: null as string | null, done: false, failed: false };
+
+/** Reads once `wanted`. `refresh` keeps what was scrolled in; it runs by itself while a media is being processed and the panel is in sight (`on`). */
+export function useLibrary(query: string, wanted: boolean, on: () => boolean) {
+  const [found, setFound] = useState(START);
+  const turn = useRef(0);
+  const read = useCallback(async (how: "start" | "more" | "refresh", from: string | null = null) => {
+    const mine = how === "refresh" ? turn.current : turn.current += 1;
+    const { error, data } = await call("media-list", { query: { q: query, cursor: from }, quiet: how === "refresh" });
+    if (mine !== turn.current) return;
+    if (error) return how === "refresh" ? undefined : setFound((now) => ({ ...now, failed: true }));
+    setFound((now) => ({
+      items: how === "start" ? data.items : how === "more" ? [...now.items, ...data.items] : merged(data.items, now.items),
+      next: how === "refresh" ? now.next : data.next, done: true, failed: false,
+    }));
+  }, [query]);
+  useEffect(() => {
+    if (!wanted) return;
+    const again = () => void read("start");
+    const timer = setTimeout(again, query ? 250 : 0);
+    state.addEventListener("trashed", again); // a media went to the trash, or came back
+    return () => {
+      clearTimeout(timer);
+      state.removeEventListener("trashed", again);
+      turn.current += 1; // an answer to the old words is late
+    };
+  }, [read, wanted]);
+  const busy = found.items.some(({ variant }) => variant?.status === "pending");
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setInterval(() => { if (!document.hidden && on()) void read("refresh"); }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [busy, read]);
+  return { ...found, read };
+}

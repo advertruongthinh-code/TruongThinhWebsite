@@ -15,6 +15,8 @@ const isReturning = (sql) => /\breturning\b/i.test(sql);
 // Real D1 rejects a compound SELECT with more than 5 terms ("too many terms in compound SELECT"); node:sqlite allows 500.
 // Counted over the whole statement (stricter than per compound) so a query that only passes here never reaches workerd.
 export const D1_MAX_COMPOUND_TERMS = 5;
+// Real D1 refuses a LIKE or GLOB pattern over 50 bytes ("pattern too complex"); node:sqlite allows 50,000.
+const D1_MAX_PATTERN_BYTES = 50;
 const compoundTerms = (sql) => (sql.match(/\b(union|intersect|except)\b/gi) ?? []).length + 1;
 
 export function createD1(sqlFile, { afterSelect } = {}) {
@@ -26,6 +28,7 @@ export function createD1(sqlFile, { afterSelect } = {}) {
 
   const execute = (sql, args) => {
     if (compoundTerms(sql) > D1_MAX_COMPOUND_TERMS) throw new Error(`D1_ERROR: too many terms in compound SELECT: ${sql}`);
+    if (/\b(like|glob) \?/i.test(sql) && args.some((arg) => typeof arg === "string" && Buffer.byteLength(arg) > D1_MAX_PATTERN_BYTES)) throw new Error(`D1_ERROR: LIKE or GLOB pattern too complex: ${sql}`);
     const statement = db.prepare(sql);
     if (isSelect(sql)) return { success: true, results: statement.all(...args).map(plain), meta: { changes: 0 } };
     // A write with RETURNING gives its rows like D1 does.

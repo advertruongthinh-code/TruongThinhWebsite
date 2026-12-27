@@ -166,7 +166,7 @@ const libraryRow = async (id: string): Promise<{ id: string; version: number; us
   (await call("media-list", { query: { q: id } })).data?.items?.find((row: { id: string }) => row.id === id);
 
 // The alt belongs to the media, not to the draft of the card: saving it changes every place that shows the media (R1).
-export function Alt({ media }: { media: Media }) {
+export function Alt({ media, onSaved }: { media: Media; onSaved?: () => void }) {
   const [typed, setTyped] = useState<Partial<Pick<Media, "altVi" | "altEn">>>({});
   const [uses, setUses] = useState<number>();
   const [busy, setBusy] = useState(false);
@@ -186,6 +186,7 @@ export function Alt({ media }: { media: Media }) {
     if (!result || result.error) return setRefused(REFUSED[result?.error ?? ""] ?? "Chưa lưu được. Thử lại sau.");
     setTyped({});
     session.mediaSaved({ ...media, ...alts });
+    onSaved?.();
   }
   return (
     <>

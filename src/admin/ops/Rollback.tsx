@@ -54,8 +54,8 @@ export function Rollback({ status, owner }: { status: BuildStatus; owner: boolea
             <li key={marker.versionId ?? index}>
               {time(marker.at)}
               <small>{[marker.commit?.slice(0, 7), marker.snapshotId?.slice(0, 8), runs && "đang chạy"].filter(Boolean).join(" · ")}</small>
-              {/* The server refuses the newest build of staging, and the one that the live site runs. */}
-              {owner && marker.versionId && !(target === "staging" ? index === 0 : runs) && (
+              {/* Not to the one that runs; the server also refuses the newest build of staging. */}
+              {owner && marker.versionId && !runs && !(target === "staging" && index === 0) && (
                 <div className="trash__does"><Button size="s" label={`Quay ${target === "staging" ? "staging" : "site chính"} về bản này`} onClick={() => setAsking({ target, marker })} /></div>
               )}
             </li>

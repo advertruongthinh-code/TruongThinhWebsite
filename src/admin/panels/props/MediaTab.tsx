@@ -10,7 +10,7 @@ import { More } from "../../ui/More.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { session, setView, type Page } from "./page.ts";
 
-const fileOf = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
+export const fileOf = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
 export const thumbOf = (image: MediaRef) => (image.mediaId && !image.legacySrc ? fileOf(image.mediaId) : image.src);
 export const nameOfImage = (image: MediaRef, mediaById: Page["mediaById"]) => image.altVi || mediaById.get(image.mediaId)?.altVi || image.mediaId || "Ảnh có sẵn";
 
@@ -64,6 +64,7 @@ export function MediaTab({ page }: { page: Page }) {
 // One entry of an ordered list, with what the list adds below it. `image`: undefined for a video, null for an entry without a picture.
 // `from`: what the entry is taken out of; without it the entry stays. `onOpen`: its name shows and hides what is below.
 type RowProps<T> = { name: string; image?: MediaRef | null; index: number; list: T[]; setList: (list: T[]) => void; from?: string; field?: string; open?: boolean; onOpen?: () => void; children?: ReactNode };
+let dragging: Element | null = null; // the list the row on its way comes from
 export function Row<T>({ name, image, index, list, setList, from: owner, field, open, onOpen, children }: RowProps<T>) {
   const move = (from: number, to: number) => setList(list.toSpliced(from, 1).toSpliced(to, 0, list[from]));
   const step = (to: number) => (event: MouseEvent) => {
@@ -81,12 +82,20 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
   };
   const drop = (event: DragEvent) => {
     event.preventDefault();
+    // An entry of the menu holds a list of its own: the inner row takes its drop first, and a row moves only within its list.
+    if (dragging && dragging !== event.currentTarget.parentElement) return;
     const text = event.dataTransfer.getData("text/plain"); // a Content row carries its record id, which may start with a digit
-    if (/^\d+$/.test(text) && Number(text) < list.length) move(Number(text), index);
+    if (/^\d+$/.test(text) && Number(text) < list.length) {
+      event.stopPropagation();
+      move(Number(text), index);
+    }
   };
   return (
     <li data-field={field} onDragOver={(event) => event.preventDefault()} onDrop={drop}>
-      <div className={image === null ? "media-row media-row--text" : "media-row"} draggable onDragStart={(event) => event.dataTransfer.setData("text/plain", String(index))}>
+      <div className={image === null ? "media-row media-row--text" : "media-row"} draggable onDragEnd={() => { dragging = null; }} onDragStart={(event) => {
+        event.dataTransfer.setData("text/plain", String(index));
+        dragging = event.currentTarget.parentElement!.parentElement;
+      }}>
         <span className="media-row__n">{index + 1}</span>
         {image === null ? null : image ? <img className="media-row__thumb" src={thumbOf(image)} alt="" loading="lazy" /> : <span className="media-row__thumb">Video</span>}
         {onOpen ? <button type="button" className="media-row__name" aria-expanded={open} onClick={onOpen}>{name}</button> : <span className="media-row__name" title={name}>{name}</span>}
@@ -101,7 +110,7 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
 
 // The photo on its way from the library to a photo field; page-editor.css marks the fields that take it.
 let dragged: Media | null = null;
-const drag = (record: Media | null) => {
+export const drag = (record: Media | null) => {
   dragged = record;
   document.documentElement.classList.toggle("is-dragging-photo", record !== null);
 };

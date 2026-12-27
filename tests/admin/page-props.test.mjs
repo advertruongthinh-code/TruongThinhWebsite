@@ -217,3 +217,30 @@ test("another sector takes a type of that sector", async () => {
   await choose("sector", second);
   assert.deepEqual([session.state.data.sector, session.state.data.type], [second, typeIn(second)]);
 });
+
+test("a menu entry and an item inside it move only within their own list", async () => {
+  const entry = (name) => ({ title: { vi: name, en: name }, link: "page:about", items: [1, 2, 3].map((n) => ({ label: { vi: `${name}${n}`, en: `${name}${n}` }, link: "page:about" })) });
+  Object.assign(session.state, { record: { type: "menu", id: "main", status: "published", version: 1 }, data: { groups: ["A", "B", "C"].map(entry) }, media: null });
+  ui.setView();
+  await settle();
+  root().querySelectorAll(".media-row__name")[0].click();
+  await settle();
+  const order = () => session.state.data.groups.map(({ title, items }) => title.vi + items.map(({ label }) => label.vi.slice(1)).join("")).join(" ");
+  const row = (name) => [...root().querySelectorAll(".media-row")].find((node) => node.textContent.includes(name));
+  const drag = async (from, to) => {
+    let text = "";
+    const dataTransfer = { setData: (_type, value) => { text = value; }, getData: () => text };
+    const fire = (node, type) => node.dispatchEvent(Object.assign(new globalThis.window.Event(type, { bubbles: true, cancelable: true }), { dataTransfer }));
+    fire(from, "dragstart");
+    fire(to, "drop");
+    fire(from, "dragend");
+    await settle();
+  };
+  assert.equal(order(), "A123 B123 C123");
+  await drag(row("A1"), row("A3"));
+  assert.equal(order(), "A231 B123 C123", "the entries around it stay");
+  await drag(row("A2"), row("C ·"));
+  assert.equal(order(), "A231 B123 C123", "an item is not an entry");
+  await drag(row("C ·"), row("A3"));
+  assert.equal(order(), "C123 A231 B123", "an entry dropped on an item takes the place of its entry");
+});

@@ -26,7 +26,8 @@ export function sniff(head: Uint8Array, ext: string) {
 
 // Smallest two-digit number from 01 not yet used by `<slugBase>-NN`; trashed records keep their id.
 export async function nextMediaId(env: Env, slugBase: string) {
-  const { results } = await env.DB.prepare("SELECT id FROM records WHERE type = 'media' AND id LIKE ?").bind(`${slugBase}-%`).all<{ id: string }>();
+  // instr, not LIKE: D1 refuses a pattern over 50 bytes.
+  const { results } = await env.DB.prepare("SELECT id FROM records WHERE type = 'media' AND instr(id, ?) = 1").bind(`${slugBase}-`).all<{ id: string }>();
   const taken = new Set(results.map((row) => row.id));
   for (let n = 1; n <= 99; n++) {
     const id = `${slugBase}-${String(n).padStart(2, "0")}`;

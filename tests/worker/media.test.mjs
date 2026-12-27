@@ -155,6 +155,14 @@ test("clearing an alt of a media in use is 409 in-use; a stale version is 409 ve
   assert.deepEqual([stale.status, stale.body.error, stale.body.current.version], [409, "version", 1]);
 });
 
+test("get of a media names the records that place it, and of another record has no such list", async () => {
+  const t = await withUsers();
+  const { body } = await t.get(`get?type=media&id=${t.id}`);
+  assert.deepEqual(body.usedBy.map(({ type, id }) => [type, id]), [["news", t.news], ["project", t.project]]);
+  assert.equal(body.usedBy[0].name, t.row("news", t.news).name);
+  assert.equal("usedBy" in (await t.get(`get?type=news&id=${t.news}`)).body, false);
+});
+
 test("update-media on an unused media may clear an alt and then it is a draft; an errored variant goes back to pending", async () => {
   const t = setup();
   const { body } = await json(await t.upload(WEBP));
@@ -208,6 +216,28 @@ test("media-list pages media sharing one updated_at without gaps or repeats and 
   assert.equal(head.usedByCount, 2);
   assert.equal(first.body.items[1].variant, null);
   assert.equal((await t.get("media-list?q=m-10")).body.items.length, 3);
+  assert.equal((await t.get("media-list?q=M-10")).body.items.length, 3);
+  assert.equal((await t.get("media-list?q=m_10")).body.items.length, 0, "_ and % are plain letters");
+});
+
+test("a long description finds its media, and a long slug still gets its next number", async () => {
+  const t = setup();
+  const altVi = "Kệ bếp gỗ óc chó dưới cửa sổ căn hộ hai phòng ngủ";
+  const slugBase = `${"can-ho-".repeat(8)}bep`;
+  const query = `slugBase=${slugBase}&width=30&height=20&altVi=${encodeURIComponent(altVi)}&altEn=Kitchen`;
+  assert.equal((await json(await t.upload(WEBP, { query }))).body.id, `${slugBase}-01`);
+  assert.equal((await json(await t.upload(WEBP, { query }))).body.id, `${slugBase}-02`);
+  assert.equal((await t.get(`media-list?q=${encodeURIComponent(altVi)}`)).body.items.length, 2);
+});
+
+test("media-list looks for the words of the alts, with or without Vietnamese marks, and not for the field names", async () => {
+  const t = setup();
+  t.DB.sqlite.exec("DELETE FROM records WHERE type = 'media'");
+  const insert = t.DB.sqlite.prepare("INSERT INTO records VALUES ('media', ?, 'published', NULL, 1, 1, 0, 0, ?, NULL, NULL, ?, 'w', 't', 'u', '2026-11-22T00:00:00.000Z', 'u', NULL, 0)");
+  for (const [id, altVi, tags] of [["anh-1", "Phòng khách gỗ sồi", []], ["anh-2", "Đèn hộp 100%", ["quán cà phê"]]]) insert.run(id, id, JSON.stringify({ id, kind: "image", altVi, altEn: "x", tags, width: 4, height: 3 }));
+  const find = async (q) => (await t.get(`media-list?q=${encodeURIComponent(q)}`)).body.items.map(({ id }) => id).join();
+  assert.deepEqual([await find("phong khach"), await find("PHÒNG KHÁCH"), await find("den hop"), await find("cà phê"), await find("100%")], ["anh-1", "anh-1", "anh-2", "anh-2", "anh-2"]);
+  assert.deepEqual([await find("tags"), await find("image"), await find("khong co")], ["", "", ""]);
 });
 
 test("media-file returns the original with nosniff and sandbox headers, honours Range, redirects repo media", async () => {

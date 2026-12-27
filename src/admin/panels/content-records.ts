@@ -44,7 +44,7 @@ export const kindOf = (type: string) => GROUPS.find(({ types }) => types.include
 export const nameOf = (type: string, { id, name, page }: { id: string; name?: string | null; page?: string | null }) => (page
   ? `${pageName(page)} · ${id.replace(new RegExp(`^${page}-(hero-)?`), "")}` : FIXED[type]?.[id]?.[0] ?? name ?? id);
 /** Lower case without Vietnamese marks, for the search. */
-export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
+export { fold } from "../../cms/fold.ts";
 
 // The fixed pages keep the order of the site; News has the newest date first, and a post without a date yet leads.
 export function inOrder(type: string, items: Item[]) {
