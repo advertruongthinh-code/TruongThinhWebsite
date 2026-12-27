@@ -1,7 +1,7 @@
 // What the upload queue takes and what the Media panel says about a media (cms-editor-media R1, R2, R8).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FILTERS, labelsOf, merged } from "../../src/admin/media/library.ts";
+import { labelsOf, merged } from "../../src/admin/media/library.ts";
 import { refusalOf, send, slugBaseOf } from "../../src/admin/media/upload.ts";
 
 test("the queue keeps back what the server would refuse, and says why", () => {
@@ -49,7 +49,7 @@ test("a media says that it is being processed, has failed, or lacks a descriptio
   assert.deepEqual(says({ altEn: " " }, "pending"), ["Đang xử lý", "Thiếu alt"]);
   assert.deepEqual(says({}, "error", "size"), ["Lỗi"]);
   assert.match(labelsOf({ data, variant: { key: "k", status: "error", error: "size" } })[0].why, /không khớp/);
-  assert.equal(FILTERS.alt[1]({ data: { ...data, altEn: " " } }), true);
+  assert.deepEqual(labelsOf({ data: { ...data, altEn: " " }, variant: null }).map(({ text }) => text), ["Thiếu alt"]);
 });
 
 test("a look at the first page again keeps the ones loaded further down, each once", () => {

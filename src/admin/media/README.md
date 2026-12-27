@@ -7,7 +7,7 @@ Thư viện media: xem, lọc, tải ảnh và video lên, sửa mô tả ảnh,
 ## Interface
 
 - `MediaManager.tsx:MediaManager`: cả panel; nhận file thả vào bất kỳ chỗ nào trong panel.
-- `library.ts:useLibrary(query, wanted, on)`: danh sách từ `media-list`, tải thêm theo `next`, tự hỏi lại mỗi 20 giây khi còn media đang xử lý và panel đang hiện. `FILTERS`: bộ lọc. `labelsOf(item)`: nhãn "Đang xử lý", "Lỗi" (kèm lý do), "Thiếu alt". `merged`: ghép trang đầu mới vào danh sách đã tải.
+- `library.ts:useLibrary(query, filter, wanted, on)`: danh sách từ `media-list` theo chữ tìm và bộ lọc, tải thêm theo `next`, tự hỏi lại mỗi 20 giây khi còn media đang xử lý và panel đang hiện. `FILTERS`: bộ lọc mà server nhận và chữ của nó. `labelsOf(item)`: nhãn "Đang xử lý", "Lỗi" (kèm lý do), "Thiếu alt". `merged`: ghép trang đầu mới vào danh sách đã tải.
 - `Queue.tsx:useQueue(onSent)`, `Queue`: hàng chờ tải lên, gửi lần lượt từng file.
 - `upload.ts:refusalOf(file)`, `slugBaseOf(id)`, `send(file, words, { at })`: kiểm file trước khi gửi, phần đầu của id mới, và gửi một file (chờ rồi gửi lại khi 429). Video gửi hai lần: khung hình ở giây `at` thành ảnh bìa trước, rồi tới file video.
 - `Detail.tsx:Detail`: chi tiết một media; ô mô tả là `Alt` của `../panels/props/CardProps.tsx`.

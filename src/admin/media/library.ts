@@ -14,15 +14,8 @@ export interface Item {
   variant: { key: string; status: string; error: string | null } | null;
 }
 
-export const FILTERS: Record<string, [label: string, keep: (item: Item) => boolean]> = {
-  all: ["Tất cả", () => true],
-  image: ["Ảnh", ({ data }) => data.kind !== "video"],
-  video: ["Video", ({ data }) => data.kind === "video"],
-  used: ["Đang dùng", ({ usedByCount }) => usedByCount > 0],
-  unused: ["Chưa dùng", ({ usedByCount }) => usedByCount === 0],
-  alt: ["Thiếu alt", ({ data }) => !data.altVi?.trim() || !data.altEn?.trim()],
-  error: ["Có lỗi", ({ variant }) => variant?.status === "error"],
-};
+/** What the server filters by, and its words here. */
+export const FILTERS = { "": "Tất cả", image: "Ảnh", video: "Video", used: "Đang dùng", unused: "Chưa dùng", alt: "Thiếu alt", error: "Có lỗi" };
 
 const ERRORS: Record<string, string> = { timeout: "Xử lý quá lâu", size: "Kích thước file không khớp, tải lại file" };
 /** What a media that is not simply ready says (R8), and why it failed. */
@@ -30,7 +23,7 @@ export function labelsOf({ data, variant }: Pick<Item, "data" | "variant">): { t
   return [
     variant?.status === "error" && { text: "Lỗi", tone: "danger" as const, why: ERRORS[variant.error ?? ""] ?? "Chưa xử lý được" },
     variant?.status === "pending" && { text: "Đang xử lý" },
-    FILTERS.alt[1]({ data } as Item) && { text: "Thiếu alt", tone: "warn" as const },
+    (!data.altVi?.trim() || !data.altEn?.trim()) && { text: "Thiếu alt", tone: "warn" as const },
   ].filter((label) => !!label);
 }
 
@@ -45,7 +38,7 @@ const POLL_MS = 20_000;
 const START = { items: [] as Item[], next: null as string | null, done: false, failed: false, turn: 0 };
 
 /** Reads once `wanted`. `refresh` keeps what was scrolled in; it runs by itself while a media is being processed and the panel is in sight (`on`). */
-export function useLibrary(query: string, wanted: boolean, on: () => boolean) {
+export function useLibrary(query: string, filter: string, wanted: boolean, on: () => boolean) {
   const [found, setFound] = useState(START);
   const turn = useRef(0);
   const refreshes = useRef(0);
@@ -53,7 +46,7 @@ export function useLibrary(query: string, wanted: boolean, on: () => boolean) {
     // Only a new start makes the others late: the next page and a refresh may be under way at the same time.
     const mine = how === "start" ? turn.current += 1 : turn.current;
     const nth = how === "refresh" ? refreshes.current += 1 : refreshes.current;
-    const { error, data } = await call("media-list", { query: { q: query, cursor: from }, quiet: how === "refresh" });
+    const { error, data } = await call("media-list", { query: { q: query, filter, cursor: from }, quiet: how === "refresh" });
     // A refresh that was asked for before a save would bring the old words back.
     if (mine !== turn.current || (how === "refresh" && nth !== refreshes.current)) return;
     if (error) return how === "refresh" ? undefined : setFound((now) => ({ ...now, failed: true }));
@@ -61,7 +54,7 @@ export function useLibrary(query: string, wanted: boolean, on: () => boolean) {
       items: how === "start" ? data.items : how === "more" ? merged(now.items, data.items) : merged(data.items, now.items),
       next: how === "refresh" && now.done ? now.next : data.next, done: true, failed: false, turn: mine,
     }));
-  }, [query]);
+  }, [query, filter]);
   useEffect(() => {
     if (!wanted) return;
     const again = () => void read("start");
