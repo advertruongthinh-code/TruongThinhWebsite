@@ -2889,6 +2889,55 @@ try {
     await page.mouse.up();
     await field.getByTitle(name).waitFor();
     await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
+
+    // Media (cms-editor-media R1, R2, R8): a file that cannot go says why, a photo goes in and gets its other description, where one is
+    // used leads to that record, and one that nothing uses goes to the trash.
+    await page.unroute(/\/media-list$/);
+    await quick.getByRole("button", { name: "Tải ảnh lên, sửa mô tả" }).click();
+    const library = page.getByRole("group", { name: "Media", exact: true });
+    const shelf = library.locator(".library__list > li > button");
+    await shelf.first().waitFor();
+    await library.getByLabel("File ảnh").setInputFiles([
+      { name: "bep.png", mimeType: "image/png", buffer: png },
+      { name: "IMG_1.heic", mimeType: "image/heic", buffer: png },
+    ]);
+    const waiting = library.getByRole("region", { name: "Hàng chờ tải lên" });
+    await waiting.getByText("Chưa nhận HEIC, đổi sang JPEG.").waitFor();
+    assert.equal(await waiting.getByRole("button", { name: "Tải lên", exact: true }).isDisabled(), true);
+    await waiting.getByLabel("Mô tả ảnh, alt (VI)").fill("Bếp gỗ óc chó thử");
+    await shot(page, "30-media-hang-cho");
+    await waiting.getByRole("button", { name: "Tải lên 1 ảnh" }).click();
+    const mine = shelf.filter({ hasText: "Bếp gỗ óc chó thử" });
+    await mine.getByText("Đang xử lý").waitFor();
+    await waiting.getByRole("button", { name: "Bỏ IMG_1.heic" }).click();
+    await waiting.waitFor({ state: "detached" });
+
+    await library.getByLabel("Lọc media").selectOption({ label: "Thiếu alt" });
+    await mine.click();
+    const detail = library.getByRole("region", { name: "Chi tiết Bếp gỗ óc chó thử" });
+    await detail.getByText("Chưa chỗ nào dùng.").waitFor();
+    await detail.getByLabel("Mô tả ảnh, alt (EN)").fill("Test walnut kitchen");
+    await shot(page, "31-media-chi-tiet");
+    await detail.getByRole("button", { name: "Lưu alt" }).click();
+    await mine.waitFor({ state: "detached" }); // nothing is missing any more
+    await library.getByLabel("Lọc media").selectOption({ label: "Chưa dùng" });
+    await mine.waitFor();
+    await detail.getByRole("button", { name: "Đưa vào thùng rác" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Đưa vào thùng rác" }).click();
+    await mine.waitFor({ state: "detached" });
+
+    await library.getByLabel("Lọc media").selectOption({ label: "Đang dùng" });
+    const known = await shelf.nth(2).getAttribute("title");
+    await library.getByLabel("Tìm media").fill(known);
+    await shelf.nth(2).waitFor({ state: "detached" });
+    await shelf.first().click();
+    const place = library.locator(".media-detail__uses button").first();
+    await place.waitFor();
+    assert.equal(await library.getByRole("button", { name: "Đưa vào thùng rác" }).isDisabled(), true);
+    await shot(page, "32-media-noi-dung");
+    const used = await place.textContent();
+    await place.click();
+    await nameIs(page, used);
     await page.context().close();
   }
 

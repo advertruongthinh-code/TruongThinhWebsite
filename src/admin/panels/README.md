@@ -13,7 +13,7 @@ Các panel dock của editor: Nội dung, Media chọn nhanh, Nháp, Trạng th�
 - `Drafts.tsx:Drafts({ open })`: panel Nháp, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ nháp".
 - `Trash.tsx:Trash`, `trash-list.ts` (`loadTrash`, `useTrash`, `useTrashRows` cho thẻ nổi của dải, `daysLeft`): panel Thùng rác. `TrashConfirm.tsx`: hộp hỏi trước khi đưa một bản ghi vào thùng rác, dùng chung cho Nội dung và Thuộc tính.
 - `Log.tsx:Log({ open, openTrash })`, `log-words.ts` (tên lệnh, lý do từ chối bằng tiếng Việt): panel Nhật ký. `shown.ts:useShown`: chạy mỗi lần panel hiện ra.
-- `MediaPicker.tsx:MediaPicker`: panel Media chọn nhanh, lưới `Picker` của `props/MediaTab.tsx` để kéo ảnh; tải khi hiện lần đầu.
+- `MediaPicker.tsx:MediaPicker`: panel Media chọn nhanh, lưới `Picker` của `props/MediaTab.tsx` để kéo ảnh; tải khi hiện lần đầu; có link mở panel Media ([../media](../media/README.md)).
 - `Status.tsx:Status({ open })`, `status-words.ts` (câu trạng thái của staging và site chính): panel Trạng thái. `status-store.ts:useBuildStatus`, `look`: câu trả lời `build-status` chung của cả editor, hỏi lại mỗi 15 hoặc 60 giây.
 - `Record.tsx:Record`: panel Bài: thanh viewport, lời báo khi trang chưa xem trước được, và canvas của bản ghi đang mở ([../canvas](../canvas/README.md)). Tab bị đóng thì bỏ các khung; mở lại thì tải mỗi khung một lần.
 - `Checks.tsx:Checks({ reveal })`: panel Kiểm tra hiển thị (React), chỗ còn thiếu của bài đang mở; bấm một mục thì chọn khối hoặc tới đúng ô. Dữ liệu ở `props/page.ts`.

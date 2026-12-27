@@ -13,6 +13,7 @@ source:
   - src/cms/crop.ts
 tests:
   - tests/admin/editor.e2e.mjs
+  - tests/admin/media-library.test.mjs
   - tests/cms/card-model.test.mjs
   - tests/cms/crop.test.mjs
 updated: 2026-12-27
@@ -26,15 +27,17 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1). Chưa có panel Media.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1); panel Media (R1, R2, R8). Chưa có: upload video (R3), upload SVG, sửa tag, và kéo từ panel Media thả vào Xem trước.
 
 ## Hành vi
 
 ### R1. Thư viện media
 
+Panel Media mở từ link "Tải ảnh lên, sửa mô tả" ở Media chọn nhanh, hoặc từ workspace trống.
+
 Panel Media là lưới mọi bản ghi media, đọc bằng lệnh `media-list`, tải thêm khi cuộn tới cuối. Mỗi ô có ảnh nhỏ (video
-hiện poster kèm biểu tượng phát và thời lượng), tên, số chỗ đang dùng và nhãn trạng thái (R8). Ô tìm gửi `q` (tên và
-alt, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi. Bấm một ô mở chi tiết ở đầu panel:
+hiện poster kèm biểu tượng phát và thời lượng), tên, số chỗ đang dùng và nhãn trạng thái (R8). Ô tìm gửi `q` (tên, alt
+và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi. Bấm một ô mở chi tiết ở đầu panel:
 ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, alt VI và EN, tag, danh sách nơi dùng (bấm một dòng mở đúng
 bản ghi và chọn đúng chỗ), nút "Đưa vào thùng rác".
 
@@ -43,8 +46,8 @@ Sửa alt hay tag rồi bấm "Lưu alt" gọi `update-media`; vì alt mới đ�
 không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bản ghi đó nêu tên media.
 
 Kéo một ô thả vào Xem trước: thả vào một khung media là đổi media của khung, thả vào tab Media của bài là thêm vào cuối
-danh sách, thả vào card là thêm media cho card. "Đưa vào thùng rác" gọi `trash`; 409 `in-use` thì hiện danh sách nơi
-dùng và ghi "Gỡ media khỏi các chỗ này trước."
+danh sách, thả vào card là thêm media cho card. Còn nơi dùng thì nút "Đưa vào thùng rác" tắt và có câu "Gỡ media khỏi các
+chỗ này trước khi xóa."; nơi dùng vừa thêm ở chỗ khác thì lệnh `trash` trả 409 `in-use` và editor báo cùng ý đó.
 
 Panel Media chọn nhanh ở mép trái là lưới ảnh nhỏ có ô tìm, tải thêm khi cuộn tới cuối; chưa có video và SVG. Đang kéo một
 ảnh thì mọi chỗ nhận ảnh ở Thuộc tính có viền: ô ảnh của trang chuẩn và ảnh hero (thả là đổi ảnh), tab Media của bài (thêm
@@ -55,20 +58,19 @@ kéo được thì chọn cùng ảnh đó bằng nút "Đổi ảnh", "Thêm me
 Given một ảnh đang được 3 bản ghi dùng
 When sửa alt VI trong chi tiết media
 Then nút ghi "Lưu alt cho 3 chỗ dùng"; bấm thì cả ba bản ghi nhận alt mới ở lần dựng sau
-When bấm "Đưa vào thùng rác"
-Then lệnh trả 409, panel liệt kê đủ ba nơi dùng, media vẫn còn
+And chi tiết liệt kê đủ ba nơi dùng, nút "Đưa vào thùng rác" tắt
 ```
 
 ### R2. Upload ảnh
 
-Nút "Tải lên" hoặc thả file từ máy vào panel Media mở hàng chờ upload. Trước khi gửi, trình duyệt kiểm từng file: loại
+Nút "Chọn ảnh từ máy" hoặc thả file từ máy vào panel Media mở hàng chờ upload. Trước khi gửi, trình duyệt kiểm từng file: loại
 JPEG, PNG, WebP, AVIF; tối đa 25 MB; đọc `width`, `height` bằng `createImageBitmap` (đã xoay theo EXIF). File sai loại
 hay quá cỡ ở lại hàng chờ với lý do bằng chữ, không gửi. Mỗi file có ô alt VI (bắt buộc để bấm "Tải lên") và alt EN
 (để trống được, khi đó media là `draft` theo R1). `slugBase` là slug của bản ghi đang mở, hoặc `thu-vien` khi không mở
 bản ghi nào; tên file gốc của người dùng không dùng làm tên.
 
-Hàng chờ gửi lần lượt từng file bằng `upload-media` (thân là byte file), hiện phần trăm của từng file; 429 thì chờ rồi
-tự gửi tiếp; lỗi mạng hay 5xx thì file ghi "Lỗi, thử lại" kèm nút. Đóng trình duyệt giữa chừng thì file chưa gửi xong
+Hàng chờ gửi lần lượt từng file bằng `upload-media` (thân là byte file), ghi "Đang chờ" hay "Đang gửi" ở từng file (chưa có phần trăm);
+429 thì chờ rồi tự gửi tiếp; lỗi mạng hay 5xx thì file ghi "Lỗi, thử lại" kèm nút. Đóng trình duyệt giữa chừng thì file chưa gửi xong
 phải chọn lại. File gửi xong vào lưới với nhãn "Đang xử lý" và dùng được ngay trong nội dung
 ([editor R3](cms-editor.md#r3-xem-trước): preview dùng bản gốc).
 
@@ -215,7 +217,7 @@ Then nhãn thành "Sẵn sàng" mà không cần tải lại trang, preview bỏ
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/media/` (chưa tạo: thư viện, hàng chờ upload) | R1 tới R8 |
+| File | `src/admin/media/` (thư viện, chi tiết, hàng chờ upload) | R1, R2, R8 |
 | Lệnh | `media-list`, `upload-media`, `update-media`, `media-file`, `trash`, `retry-variant` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Data | Chỗ đặt `{ mediaId, crop }`; `legacySrc` | [Dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể) |
 | API trình duyệt | `createImageBitmap`, `HTMLVideoElement`, canvas `toBlob` | Đọc kích thước, chụp poster (R2, R3) |
@@ -229,11 +231,12 @@ mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao t�
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R8 | cần: e2e lọc, sửa alt nhiều chỗ dùng, 409 khi xóa media đang dùng, đổi nhãn khi biến thể xong |
-| R2, R3 | cần: e2e hàng chờ với file sai loại, quá cỡ, 429; chụp poster cùng tỷ lệ video |
+| R1, R8 | `tests/admin/media-library.test.mjs`: nhãn, ghép danh sách khi hỏi lại; `tests/worker/media.test.mjs`: nơi dùng trong `get`, tìm bằng câu dài; `tests/admin/editor.e2e.mjs`: lọc, tìm, sửa alt, nơi dùng mở đúng bản ghi, thùng rác; cần: e2e đổi nhãn khi biến thể xong |
+| R2 | `tests/admin/media-library.test.mjs`: file sai loại, quá cỡ, 429; `tests/admin/editor.e2e.mjs`: hàng chờ, tải lên |
+| R3 | cần: e2e chụp poster cùng tỷ lệ video |
 | R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại, kéo điểm giữ của ảnh đầu bài và ảnh bìa rồi lưu; `tests/cms/page-model.test.mjs` (`setPhoto`), `tests/cms/contract.test.mjs` (điểm giữ ngoài ảnh không đăng được) |
 | R5 | cần: e2e vùng mờ từng mốc của khối phủ |
-| R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt; cần: e2e upload |
+| R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, cắt ảnh, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
 
 ## Gate còn mở

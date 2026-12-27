@@ -1,0 +1,28 @@
+# Panel Media của editor
+
+## Overview
+
+Thư viện media: xem, lọc, tải ảnh lên, sửa mô tả ảnh, xem nơi dùng, đưa vào thùng rác. Là tab của workspace, mở từ panel Media chọn nhanh hoặc từ workspace trống. Spec sở hữu: [cms-editor-media.md](../../../docs/designs/cms/cms-editor-media.md) (R1, R2, R8).
+
+## Interface
+
+- `MediaManager.tsx:MediaManager`: cả panel; nhận file thả vào bất kỳ chỗ nào trong panel.
+- `library.ts:useLibrary(query, wanted, on)`: danh sách từ `media-list`, tải thêm theo `next`, tự hỏi lại mỗi 20 giây khi còn media đang xử lý và panel đang hiện. `FILTERS`: bộ lọc. `labelsOf(item)`: nhãn "Đang xử lý", "Lỗi" (kèm lý do), "Thiếu alt". `merged`: ghép trang đầu mới vào danh sách đã tải.
+- `Queue.tsx:useQueue(onSent)`, `Queue`: hàng chờ tải lên, gửi lần lượt từng file.
+- `upload.ts:refusalOf(file)`, `slugBaseOf(id)`, `send(file, words)`: kiểm file trước khi gửi, phần đầu của id mới, và gửi một file (chờ rồi gửi lại khi 429).
+- `Detail.tsx:Detail`: chi tiết một media; ô mô tả là `Alt` của `../panels/props/CardProps.tsx`.
+
+## Invariants
+
+- Tên file của người dùng không vào id hay dữ liệu gửi lên server.
+- Panel được dựng một lần, nên đóng tab hay chuyển tab thì hàng chờ vẫn gửi tiếp; đóng trang thì mất.
+- Bộ lọc chạy trên phần đã tải; còn trang sau thì lưới tự tải tiếp khi cuối danh sách hiện ra.
+- Media đang có chỗ dùng thì nút thùng rác tắt; server vẫn kiểm lại (409 `in-use`).
+
+## Side Effects
+
+- Gọi `media-list`, `upload-media`, `update-media`, `retry-variant`, `get`, `trash`.
+
+## Verification
+
+- Run: `node --test tests/admin/media-library.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs`.

@@ -143,3 +143,27 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .conflict menu { display: flex; justify-content: flex-end; gap: 8px; margin: 16px 0 0; padding: 0; }
 .conflict button { height: var(--control); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }
 .conflict button:hover { background: var(--hover); }
+
+/* The Media panel (src/admin/media): bar, files on their way in, one media, the grid. */
+.library { min-height: 100%; }
+.library__bar { position: sticky; z-index: 1; top: -12px; display: flex; flex-wrap: wrap; gap: 8px; margin: -12px -12px 0; padding: 12px; background: var(--paper); }
+.library__bar > .search { flex: 1 1 180px; width: auto; }
+.library__bar > select { height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
+.library__list { display: grid; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.library__list .picker__tile { align-content: start; height: 100%; }
+.library__list .picker__tile[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
+.library__list small { color: var(--muted); font: var(--type-caption); }
+.library__list .ui-badge { justify-self: start; }
+.library__blank { display: grid; place-content: center; aspect-ratio: 4 / 3; border-radius: var(--radius-s); background: var(--hover); }
+.queue, .media-detail { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.queue ul, .media-detail__uses { margin: 0 0 8px; padding: 0; list-style: none; }
+.queue li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; padding-bottom: 12px; }
+.queue li > img { width: 96px; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
+.queue li > div { grid-column: 2; max-width: 480px; }
+.queue__name, .media-detail__name { overflow: hidden; margin: 0 0 4px; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
+.media-detail { display: flex; flex-wrap: wrap; gap: 16px; scroll-margin-top: 68px; }
+.media-detail > :is(img, video) { flex: 1 1 240px; min-width: 0; max-height: 360px; background: var(--hover); object-fit: contain; }
+.media-detail > div { flex: 1 1 260px; min-width: 0; }
+.media-detail h3 { margin: 16px 0 4px; font: var(--type-title); }
+.media-detail__uses small { margin-left: 8px; color: var(--muted); }
+.media-detail__does { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }

@@ -8,6 +8,7 @@ import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { Log } from "../panels/Log.tsx";
+import { MediaManager } from "../media/MediaManager.tsx";
 import { MediaPicker } from "../panels/MediaPicker.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { Record } from "../panels/Record.tsx";
@@ -129,6 +130,7 @@ export function Editor() {
         <Panel id="checks"><Checks reveal={focusPanel} /></Panel>
         <Panel id="settings"><Settings user={user} onTheme={setTheme} /></Panel>
         <Panel id="media-picker"><MediaPicker /></Panel>
+        <Panel id="media-manager"><MediaManager /></Panel>
         <Panel id="status"><Status open={open} /></Panel>
         <Panel id="log"><Log open={open} openTrash={showTrash} /></Panel>
         <Panel id="trash"><Trash /></Panel>
