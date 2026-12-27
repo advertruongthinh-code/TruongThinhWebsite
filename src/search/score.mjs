@@ -5,7 +5,7 @@ import { DIMS } from "./embed-input.mjs";
 export const normalize = (x, [lo, hi]) => (hi > lo ? Math.min(1, Math.max(0, (x - lo) / (hi - lo))) : 0);
 const round3 = (x) => Math.round(x * 1000) / 1000;
 
-const cosine = (query, q, s) => {
+export const cosine = (query, q, s) => {
   let sum = 0;
   for (let i = 0; i < DIMS; i++) sum += q[i] * query[i];
   return s * sum;

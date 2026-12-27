@@ -50,6 +50,8 @@ kèm alt của media; video lấy poster kèm alt. Mọi vector chuẩn hóa L2 
 card). Mỗi lần gọi model thử lại tối đa 3 lần; vẫn lỗi hoặc thiếu token thì in cảnh báo rõ, ghi `status: "unavailable"`,
 deploy vẫn chạy và tìm kiếm chỉ dùng lớp từ khóa (R6).
 
+`src/search/media-index.mjs` là chỉ mục riêng của thư viện media trong CMS, cùng model và cách lượng tử, không nằm trong bản dựng của site ([cms-editor-media R9](../cms/cms-editor-media.md#r9-tìm-media-theo-nghĩa)).
+
 ```gherkin
 Given token có quyền Workers AI
 When workflow Deploy demo chạy

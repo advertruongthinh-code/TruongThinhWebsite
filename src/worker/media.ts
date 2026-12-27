@@ -9,6 +9,9 @@ export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 95_000_000;
 export const IMAGE_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
 
+/** SQL: what the vector of a media in the search index is found by (src/search/media-index.mjs), from the hash "<algorithm>:<hex>" in its data. */
+export const LOOK = "substr(data ->> 'hash', instr(data ->> 'hash', ':') + 1, 16)";
+
 export const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 const ascii = (head: Uint8Array, from: number, to: number) => String.fromCharCode(...head.subarray(from, to));
 const startsWith = (head: Uint8Array, bytes: number[]) => bytes.every((byte, index) => head[index] === byte);

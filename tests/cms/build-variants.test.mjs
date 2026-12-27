@@ -113,6 +113,7 @@ test("with a bucket a video uploads *.mp4, then *.m3u8, then manifest.json with 
   assert.equal(calls.length, 3);
   assert.match(calls[0], /--include \*\.mp4 --content-type video\/mp4 --cache-control public, max-age=31536000, immutable /);
   assert.match(calls[1], /--include \*\.m3u8 --content-type application\/vnd\.apple\.mpegurl /);
+  assert.doesNotMatch(stdout, /[0-9a-f]{32}/, "the log of a run is public, and the key is the address");
   assert.match(calls[2], /manifest\.json s3:\/\/pub\/v\/[0-9a-f]{32}\/manifest\.json --cache-control no-store /);
 });
 

@@ -37,3 +37,8 @@ jobs:
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_PUBLIC_BUCKET: ${{ vars.R2_PUBLIC_BUCKET }}
+  index:
+    needs: variants
+    if: ${{ !cancelled() && !contains(inputs.items, '"k":"video"') }}
+    uses: ./.github/workflows/cms-media-index.yml
+    secrets: inherit
