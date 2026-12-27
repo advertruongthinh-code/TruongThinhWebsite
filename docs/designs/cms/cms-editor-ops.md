@@ -272,6 +272,6 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
   `staging-diff.json` (R2 bước 5); hộp thoại Phát
   hành và panel So sánh dùng chung hàm `changesSince` (`src/worker/changes.ts`, đã có).
 - Phát hành và rollback site chính chạm Cloudflare: task của phần 2 chạy sau gate owner duyệt như mọi task deploy.
-- [#1858](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1858) muốn GitHub đòi owner duyệt mọi lần deploy site chính. Đặt cho cả lần phát hành từ CMS thì nhân viên bấm xong vẫn phải chờ owner duyệt trên GitHub, trái R2 (owner 2026-12-26); chốt ở card đó trước khi CMS bật hẳn.
+- [#1858](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1858) muốn GitHub đòi owner duyệt mọi lần deploy site chính. Đặt cho cả lần phát hành từ CMS thì nhân viên bấm xong vẫn phải chờ owner duyệt trên GitHub, trái R2 (owner 2026-12-26); owner chọn 2026-12-27: chỉ lượt `Release site` ngoài CMS chờ duyệt ([phát hành tĩnh R11](../shared/static-release.md#r11-phát-hành-demo-cloudflare)).
 - Tới khi CMS bật hẳn, site chính vẫn phát hành bằng "ok phát hành" theo [phát hành tĩnh](../shared/static-release.md).
 - `release.yml` đã nhận `commit`, `snapshot_id` của R2, ghi dấu phát hành và gọi dựng lại staging ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)); lệnh `release`, `release-changes`, `rollback` hai đích và trạng thái phát hành của `build-status` đã có, giao diện cũng đã có (R2, R3).
