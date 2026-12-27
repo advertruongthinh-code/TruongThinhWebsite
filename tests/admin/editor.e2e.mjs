@@ -1944,6 +1944,39 @@ try {
       await page.locator(".dv-tab", { hasText: "Viewport:" }).first().waitFor({ state: "detached" });
       assert.equal(await page.locator(".dv-tab", { hasText: "Viewport:" }).count(), 0, "they belong to the record before");
     },
+    // cms-layout R9
+    "the panels of a record's viewports are in one tab group with its tab, by its name, until the last one goes": async () => {
+      await pageReady();
+      const shownTabs = () => page.locator(".dock-inner :is(.dv-tab, [data-tab-group])").evaluateAll((all) => all.map((node) => (node.dataset.tabGroup ? `[${node.textContent}]` : node.ariaLabel)));
+      const record = page.locator('.dv-tab[aria-label="Trang chủ"]'); // pinned it has no words
+      const openAll = async (names) => {
+        for (const name of names) {
+          await record.click();
+          await viewLabel(page, name).click();
+          await page.getByRole("button", { name: "Mở thành panel" }).click();
+          await page.locator(".dv-tab", { hasText: `Viewport: ${name}` }).waitFor();
+        }
+      };
+      await openAll(["Laptop", "Tablet"]);
+      assert.deepEqual(await shownTabs(), ["[Trang chủ]", "Trang chủ", "Viewport: Laptop", "Viewport: Tablet"]);
+      await shot(page, "viewport-tab-group");
+      // The tab alone has no chip.
+      for (const [name, left] of [["Laptop", ["[Trang chủ]", "Trang chủ", "Viewport: Tablet"]], ["Tablet", ["Trang chủ"]]]) {
+        await page.locator(".dv-tab", { hasText: `Viewport: ${name}` }).click();
+        await page.locator(".panel--viewport .canvas-bar").getByRole("button", { name: "Đưa về canvas" }).click();
+        await page.locator(".dv-tab", { hasText: `Viewport: ${name}` }).waitFor({ state: "detached" });
+        assert.deepEqual(await shownTabs(), left);
+      }
+      // A pinned tab is in no tab group (R6): the panels have one of their own.
+      await record.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Ghim tab" }).click();
+      await openAll(["Laptop"]);
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Trang chủ]", "Viewport: Laptop"]);
+      await record.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Bỏ ghim tab" }).click();
+      await openAll(["Tablet"]);
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Trang chủ]", "Viewport: Laptop", "Viewport: Tablet"]);
+    },
     // R7, R10
     "the panel of a viewport zooms around the pointer and moves on its own; Vừa khung shows all of it again": async () => {
       await pageReady();

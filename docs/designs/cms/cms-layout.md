@@ -349,6 +349,9 @@ Người dùng tự gom tab, tự đặt tên và màu (owner chọn phương á
   lại), Đóng các tab trong nhóm.
 - Kéo một tab sang group khác hoặc đưa tab ra cửa sổ rời thì tab rời tab group. Tab group không còn tab thì mất.
 - Tab ghim không vào tab group (R6).
+- Panel Viewport riêng tự vào tab group với tab bài của nó (owner 2026-12-28: "để gom nhóm các tab"): bài chưa ở tab group nào thì có
+  một nhóm mới mang tên bài, đổi tên bài thì tên nhóm đổi theo; bài đang ở tab group thì panel vào nhóm đó. Bài đã ghim hoặc ở group
+  khác thì chỉ các panel Viewport ở chung nhóm. Tab group chỉ còn một tab bài cùng tên thì mất.
 - Tab group lưu cùng bố cục (R14).
 
 - "Sang trái", "Sang phải" (R10) đi từng ô: trong tab group thì đổi chỗ với tab bên cạnh, ở đầu hoặc cuối nhóm thì ra khỏi
