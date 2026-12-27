@@ -11,6 +11,7 @@ import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
+import { More } from "../ui/More.tsx";
 import { Help } from "../ui/Tooltip.tsx";
 import { NOTHING, useLists } from "./content-lists.ts";
 import { CREATE_TITLE, FILTERS, fold, GROUPS, inOrder, isFixed, nameOf, stagingUrl, type Creatable, type Group, type Item } from "./content-records.ts";
@@ -268,15 +269,4 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
       {more}
     </ul>
   );
-}
-
-// The end of a list that has more pages: the next one loads when this comes into sight.
-export function More({ load }: { load: () => void }) {
-  const node = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) load(); });
-    observer.observe(node.current!);
-    return () => observer.disconnect();
-  }, []);
-  return <li ref={node} className="rows__more">Đang tải thêm</li>;
 }

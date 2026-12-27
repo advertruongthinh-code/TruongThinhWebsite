@@ -2793,6 +2793,31 @@ try {
     await shot(page, "28-trang-thai");
     await state.getByRole("button", { name: "Dựng lại" }).click();
     await state.getByText("Đang dựng", { exact: true }).waitFor();
+
+    // Media chọn nhanh (cms-editor-media R1): a photo of the library dropped on a photo field takes the place of the one there.
+    // The server sends 100 a page; here the first page ends after two.
+    await page.route(/\/media-list$/, async (route) => {
+      const { items } = await (await route.fetch()).json();
+      await route.fulfill({ json: { items: items.slice(0, 2), next: `${items[1].updatedAt}|${items[1].id}` } });
+    });
+    await edgeTab(page, "Nội dung").click();
+    await page.locator('.group[data-group="pages"] .row', { hasText: "Trang chủ" }).first().dblclick();
+    await panel.getByRole("button", { name: "Ba lĩnh vực chính" }).click();
+    await edgeTab(page, "Media chọn nhanh").click();
+    const quick = page.locator(".panel--media-picker");
+    const photos = quick.locator("[draggable=true]");
+    await photos.nth(2).waitFor();
+    const field = panel.locator('[data-field="dich-vu.image-2"]');
+    const last = photos.last();
+    const name = await last.getAttribute("title");
+    await last.hover();
+    await page.mouse.down();
+    await field.hover();
+    await page.locator(".is-dragging-photo").waitFor();
+    await shot(page, "29-media-chon-nhanh");
+    await page.mouse.up();
+    await field.getByTitle(name).waitFor();
+    await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
     await page.context().close();
   }
 

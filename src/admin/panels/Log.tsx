@@ -4,7 +4,7 @@ import { call } from "../api.js";
 import { useApp } from "../app/store.ts";
 import { time } from "../dom.js";
 import { Field } from "../ui/Field.tsx";
-import { More } from "./Content.tsx";
+import { More } from "../ui/More.tsx";
 import { COMMANDS, refusalOf, targetOf, type LogRow } from "./log-words.ts";
 import { useShown } from "./shown.ts";
 
