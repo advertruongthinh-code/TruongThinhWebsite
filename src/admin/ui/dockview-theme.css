@@ -58,7 +58,7 @@
 /* sash.ts, Dock.tsx and controller.ts set these on the element that needs them. */
 .dock { --least: 0px; --fade: 1; --cut: none; --rows: 1; --room: 0px; }
 /* clip, not hidden: focus or a click inside the preview scrolls every scrollable box around the frame, and took the tab row away. */
-.dock { position: absolute; inset: var(--bar) 0 0 0; display: flex; overflow: clip; }
+.dock { position: relative; display: flex; flex: 1; min-height: 0; overflow: clip; }
 .dock[hidden] { display: none; }
 .dock-outer { position: relative; flex: 1; min-width: 0; }
 .dock-centre { display: flex; flex-direction: column; height: 100%; }

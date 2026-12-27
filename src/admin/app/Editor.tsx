@@ -30,6 +30,7 @@ import { openRecord, saveRecord } from "./record.ts";
 import { followSession, store, useApp } from "./store.ts";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
+import { Warnings } from "./Warnings.tsx";
 
 // A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
 const open = (type: string, id: string) => void openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
@@ -105,6 +106,7 @@ export function Editor() {
   return (
     <>
       <TopBar onTheme={setTheme} />
+      {user && !gate && <Boundary fallback={null}><Warnings owner={user.role === "owner"} reveal={focusPanel} /></Boundary>}
       <Dock ref={root} hidden={gate !== ""} peeks={PEEKS} />
       <Tooltips />
       <Gate message={gate} />

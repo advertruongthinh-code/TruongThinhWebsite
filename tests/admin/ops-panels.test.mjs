@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { COMMANDS as WORDS, refusalOf, targetOf } from "../../src/admin/panels/log-words.ts";
-import { liveText, runText, stagingText } from "../../src/admin/panels/status-words.ts";
+import { blockText, liveText, runText, stagingText, stopText, warningsOf } from "../../src/admin/panels/status-words.ts";
 import { daysLeft } from "../../src/admin/panels/trash-list.ts";
 import { COMMANDS } from "../../src/worker/router.ts";
 
@@ -59,4 +59,25 @@ test("the live site says which release it runs, and whether staging is ahead", (
 test("a build run says how it ended", () => {
   const says = (state, conclusion = null) => runText({ status: state, conclusion });
   assert.deepEqual([says("completed", "success"), says("completed", "timed_out"), says("completed", "cancelled"), says("in_progress"), says("queued")], ["Xong", "Lỗi", "Bị hủy", "Đang chạy", "Đang chờ"]);
+});
+
+test("every reason that stops a release has its own words", () => {
+  const other = blockText("something", "content");
+  const codes = ["cms-not-live", "paused", "staging-unreadable", "staging-changed", "staging-behind", "staging-failed", "live-unreadable", "already-released", "needs-code", "release-running"];
+  const words = codes.map((code) => blockText(code, "content"));
+  assert.equal(new Set([...words, other]).size, codes.length + 1);
+  assert.notEqual(blockText("already-released", "all"), blockText("already-released", "content"));
+  assert.equal(new Set(["staging-changed", "snapshot-changed", "ci-red", "cancelled", "unknown", "build"].map(stopText)).size, 6);
+});
+
+test("the owner is warned of what needs a hand, staff only of a failed build", () => {
+  const now = Date.parse("2026-12-27T08:00:00.000Z");
+  const fine = { ...status, cronAt: "2026-12-27T07:59:00.000Z", cronStale: false, tokenExpiresAt: "2027-06-01T00:00:00.000Z", backupAt: "2026-12-26T18:00:00.000Z", accessDrift: null };
+  const says = (change, owner = true) => warningsOf({ ...fine, ...change }, owner, now).map(({ text }) => text).join(" ");
+  assert.equal(says({}), "");
+  assert.equal(says({ cronAt: null, cronStale: true, tokenExpiresAt: null, backupAt: null }), "", "what is not known is no warning");
+  const wrong = { contentBuild: "failed", dispatchError: "502", cronStale: true, tokenExpiresAt: "2027-01-05T00:00:00.000Z", backupAt: "2026-12-24T06:00:00.000Z", accessDrift: { onlyAccess: ["a"], onlyAccounts: ["b"] } };
+  assert.equal(warningsOf({ ...fine, ...wrong }, true, now).length, 6);
+  assert.match(says(wrong), /05.01.2027.*đã 3 ngày.*2 email/);
+  assert.match(says(wrong, false), /^Lần đưa lên staging gần nhất bị lỗi\.$/);
 });
