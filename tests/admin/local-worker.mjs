@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import process from "node:process";
@@ -22,7 +22,8 @@ export async function startLocalWorker(name) {
       server.close(() => resolve(free));
     });
   });
-  const baseUrl = `http://127.0.0.1:${port}`;
+  let baseUrl = `http://127.0.0.1:${port}`;
+  const log = path.join(persist, "wrangler-dev.log");
 
   // `wrangler dev` sometimes exits during start-up on CI (#1303): a Worker that dies before it answers is started once more.
   // One that dies later fails the run with that cause, instead of a later assertion or a kill on a process that is gone.
@@ -31,7 +32,7 @@ export async function startLocalWorker(name) {
   const startWorker = () => {
     workerExit = null;
     worker = spawn("pnpm", ["-s", "demo:wrangler", "dev", "--config", CONFIG, "--persist-to", persist, "--ip", "127.0.0.1", "--port", String(port)],
-      { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32" });
+      { env: { ...process.env, WRANGLER_LOG_PATH: log }, stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32" });
     worker.on("exit", (code, signal) => { workerExit = `exit ${code ?? signal}`; });
   };
   // On POSIX the whole process group is killed even after the pnpm leader exited: wrangler and workerd can outlive it and hold
@@ -72,6 +73,11 @@ export async function startLocalWorker(name) {
       if (attempt === 2 || !workerExit) throw new Error(`local Worker did not start on ${baseUrl} (${workerExit ?? "timeout"}, attempt ${attempt})`);
       console.warn(`[${name}] wrangler dev ended during start-up (${workerExit}); starting it again`);
     }
+    // wrangler dev puts a proxy before the Worker and exits when a POST meets a connection of the proxy that has just been idle for 5
+    // seconds (4.124.0; a newer one only sends a GET again). The run talks to the Worker behind it, whose port is in the debug log.
+    const direct = [...readFileSync(log, "utf8").matchAll(/"userWorkerUrl":\{"protocol":"http:","hostname":"127\.0\.0\.1","port":"(\d+)"/g)].at(-1)?.[1];
+    if (direct) baseUrl = `http://127.0.0.1:${direct}`;
+    else console.warn(`[${name}] no port of the Worker in ${log}; the run goes through the proxy of wrangler dev`);
   } catch (error) {
     clean();
     throw error;

@@ -78,7 +78,6 @@ export function createDetailViewer({
   let skipPop = false;
   const touches = new Map();
   let backdropPress = false;
-  let lockedScroll = 0;
   let imageAnimation = null;
   let motionGeneration = 0;
   let resizeFrame = 0;
@@ -294,7 +293,7 @@ export function createDetailViewer({
     renderTransform();
   };
   const unlock = () => {
-    scroll?.unlockLogicalScroll?.(lockedScroll);
+    scroll?.unlockLogicalScroll?.();
   };
   const setBackdropOpacity = (value) => {
     if (value === 1) dialog.style.removeProperty("--viewer-backdrop-opacity");
@@ -438,7 +437,7 @@ export function createDetailViewer({
   const open = () => {
     if (!record || dialog.open) return;
     sourceRect = record.media.kind === "video" ? video.getBoundingClientRect() : null;
-    lockedScroll = scroll?.lockLogicalScroll?.() ?? scroll?.getLogicalScroll?.() ?? window.scrollY;
+    scroll?.lockLogicalScroll?.();
     if (sourceRect) attachVideo();
     else showImage();
     scale = 1;

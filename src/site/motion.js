@@ -222,8 +222,10 @@
   let pendingLocaleNavigation;
 
   const getRouteLocale = () => document.documentElement.dataset.routeLocale;
+  // Locomotive leaves the scroll to the browser on tablets and touch PCs, wide ones too: only this class says it moves the page itself.
+  const scrollsSmooth = () => Boolean(pageState?.smoothScroll) && document.documentElement.classList.contains("has-scroll-smooth");
   const getPageScroll = () =>
-    pageState?.smoothScroll
+    scrollsSmooth()
       ? Math.max(pageState.smoothScrollY, window.scrollY)
       : window.scrollY;
   const getPageChildren = () =>
@@ -1243,9 +1245,86 @@
   // (owner 2026-12-26: the page end's top and bottom gaps differed): at the end it stays at the end, for a second of resizing.
   let atPageEnd = false;
   let keepPageEndUntil = 0;
+  // Turning a phone or tablet keeps the px of scroll while the page above gets shorter or taller, so another block came on screen (site-shell
+  // R8, card #1910). The place being read is remembered while the page scrolls, and put back when the width changes: the box near mid-screen
+  // and its parents, how far into each the point lies, and where on the screen it was.
+  let place;
+  let placeTimer;
+  // The layout's own width and height: while a grid still has the width of the other way up, the browser zooms out and innerWidth grows.
+  const layoutWidth = () => document.documentElement.clientWidth;
+  let placeWidth = layoutWidth();
+  let keepPlaceUntil = 0;
+  // The scroll set for the place. Until the reader moves on, turning back uses the same place again and returns to the same px.
+  let keptAt;
+  // Where a box lies on the page once everything stands still: offsets leave out the transforms of slides, entrances, the drifting CTA words
+  // and the page shrunk under the menu. A card asks its grid, which knows the place of one not built yet.
+  const placeBox = ({ node, card }) => {
+    const inGrid = card && window.TruongThinhMasonry?.getAdapter?.()?.cardBox(card);
+    let top = inGrid ? inGrid.top : 0;
+    for (let at = inGrid ? inGrid.grid : node; at; at = at.offsetParent) top += at.offsetTop;
+    return { top, height: inGrid ? inGrid.height : node.offsetHeight };
+  };
+  const notePlace = () => {
+    placeTimer = undefined;
+    const y = getPageScroll();
+    if (!pageState || layoutWidth() !== placeWidth || performance.now() < keepPlaceUntil) return;
+    const { layoutHeight } = getViewportMetrics();
+    if (keptAt !== undefined && Math.abs(y - keptAt) < layoutHeight / 2) return;
+    keptAt = undefined;
+    place = undefined;
+    if (y <= 0) return;
+    let hit;
+    for (const share of [0.5, 0.45, 0.55, 0.4, 0.6, 0.3, 0.7]) {
+      // Left of the middle: that is a gutter in a grid of two or four columns.
+      const node = document.elementsFromPoint(placeWidth * 0.3, layoutHeight * share).find((under) => pageState.container.contains(under));
+      if (!node) continue;
+      hit ??= { share, node };
+      // A gap between blocks says little about the place: the nearest box shorter than the screen counts.
+      if (node.getBoundingClientRect().height >= layoutHeight) continue;
+      hit = { share, node };
+      break;
+    }
+    // The About journey keeps its own milestone (detail-pages R9).
+    if (!hit || hit.node.closest(".about-journey")) return;
+    const card = hit.node.closest("[data-masonry-card], [data-masonry-related-card]");
+    const boxes = [];
+    // Text lines are split again and cards unmount: the next parent still there stands in for them.
+    for (let node = card || hit.node; node && pageState.container.contains(node); node = node.parentElement) {
+      const box = { node, card: node === card ? card.dataset.masonryCard || card.dataset.masonryRelatedCard : undefined };
+      const { top, height } = placeBox(box);
+      // An SVG shape has no offset box: its parents do.
+      if (height) boxes.push({ ...box, into: (y + layoutHeight * hit.share - top) / height });
+    }
+    place = { share: hit.share, boxes };
+  };
+  const keepPlace = () => {
+    if (!place || !pageState || performance.now() >= keepPlaceUntil) return false;
+    for (const box of place.boxes) {
+      const { top, height } = placeBox(box);
+      if (!height) continue;
+      const target = top + height * box.into - getViewportMetrics().layoutHeight * place.share;
+      if (Math.abs(target - getPageScroll()) >= 1) setPageScroll(pageState, target, { instant: true });
+      break;
+    }
+    keptAt = getPageScroll();
+    if (logicalScrollLock) logicalScrollLock.scrollY = keptAt;
+    return true;
+  };
+  // Lines split again and grids built after the turn move the place once more: put it back before that frame is painted.
+  const placeObserver = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(keepPlace);
   let layoutUpdateFrame;
   const requestLayoutUpdate = (event) => {
-    if (event?.type === "resize" && atPageEnd) keepPageEndUntil = performance.now() + 1000;
+    if (event?.type === "resize" && atPageEnd && !phoneQuery.matches) keepPageEndUntil = performance.now() + 1000;
+    if (event?.type === "resize" && layoutWidth() !== placeWidth) {
+      placeWidth = layoutWidth();
+      if (phoneQuery.matches && place) {
+        // Long enough for a grid packed on a slow phone.
+        keepPlaceUntil = performance.now() + 3000;
+        keptAt = getPageScroll();
+        placeObserver?.disconnect();
+        if (pageState) placeObserver?.observe(pageState.container);
+      }
+    }
     if (layoutUpdateFrame) return;
     layoutUpdateFrame = window.requestAnimationFrame(() => {
       layoutUpdateFrame = undefined;
@@ -1259,6 +1338,7 @@
         pageState.smoothScroll.update();
         if (performance.now() < keepPageEndUntil) setPageScroll(pageState, Infinity);
       }
+      keepPlace();
       updateToneRanges();
       updateHeader();
       scheduleTextMaskMeasurement(false);
@@ -1277,7 +1357,8 @@
       Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
     );
     state.smoothScrollY = nextScroll;
-    if (state.smoothScroll) try {
+    const smooth = scrollsSmooth();
+    if (smooth) try {
       pageScrollSetting = true;
       // Without passing behavior, `html { scroll-behavior: smooth }` slides native scroll off toward 0 over many frames;
       // Chrome ignores newly set inline style with scrollTo(0, 0) because it does not update style for this coordinate.
@@ -1290,7 +1371,7 @@
       });
       // Locomotive 4.1.4 may defer a zero-duration scroll by one more frame; its next "scroll" event would then still carry the old y
       // and collapse the header again for one frame (logo click from mid-page, owner 2026-11-29). Set the position now when going to
-      // the top: on touch PCs Locomotive runs native mode, whose setScroll stores y 0 whatever the target is.
+      // the top.
       if (instant || !nextScroll) state.smoothScroll.setScroll(0, nextScroll);
       state.smoothScroll.update();
     } finally {
@@ -1300,7 +1381,7 @@
     }
     // An instant scroll to the top (opening Advertising detail) measures the header in the next frame, before paint, so the new page's style and layout
     // run only once instead of being forced again in the card-tap task (decision phone-frame-budget).
-    if (instant && !nextScroll && !state.smoothScroll) {
+    if (instant && !nextScroll && !smooth) {
       cancelAnimationFrame(state.headerSyncFrame);
       state.headerSyncFrame = requestAnimationFrame(() => {
         updateToneRanges();
@@ -1310,7 +1391,7 @@
     }
     updateToneRanges();
     // Native scroll glides there (html scroll-behavior): the header follows the page, or it would open at once, collapse on the next scroll event and open again.
-    updateHeader(state.smoothScroll ? nextScroll : getPageScroll());
+    updateHeader(smooth ? nextScroll : getPageScroll());
   };
   let logicalScrollLock;
   const viewportProbe = document.querySelector(".site-viewport-metrics") || document.createElement("div");
@@ -1350,6 +1431,7 @@
     getViewportMetrics,
     masonryTop,
     headerBottom,
+    keepPlace,
     // Glides the page to y on the card curve (search-bar R9: to the grid top after a search). Native scroll (phones) has no duration
     // option, so it is tweened here; a touch, wheel or key stops it. A caller may pass its own curve (About journey: ease-out,
     // so a step answers the gesture at once); native scroll then eases out too.
@@ -2101,6 +2183,8 @@
     state.cancelHeroHydrate?.();
     destroySmoothScroll(state, { keepNativeHidden });
     pageState = undefined;
+    place = undefined;
+    keptAt = undefined;
     toneRanges = [];
   };
 
@@ -3113,6 +3197,16 @@
     passive: true,
     signal: runtimeAbort.signal,
   });
+  window.addEventListener("scroll", () => { if (phoneQuery.matches) placeTimer ??= window.setTimeout(notePlace, 150); }, {
+    passive: true,
+    signal: runtimeAbort.signal,
+  });
+  // A hand on the page ends the keeping. The place stays until the page scrolls: turned back after a tap, the page still returns to it.
+  for (const type of ["touchstart", "wheel", "keydown"]) {
+    window.addEventListener(type, () => { keepPlaceUntil = 0; keptAt = undefined; }, { capture: true, passive: true, signal: runtimeAbort.signal });
+  }
+  // The browser zooms back in once a grid has shrunk to the new width; until then the page end lay too high.
+  window.visualViewport?.addEventListener("resize", keepPlace, { signal: runtimeAbort.signal });
   window.addEventListener("resize", requestLayoutUpdate, {
     passive: true,
     signal: runtimeAbort.signal,

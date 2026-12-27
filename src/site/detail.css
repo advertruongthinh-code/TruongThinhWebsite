@@ -6605,6 +6605,11 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     min-height: 0;
   }
 
+  /* Its picture and copy are absolute, so an auto height would leave nothing of the card (card #1910). */
+  :root .detail-page .service-portal {
+    height: var(--header-room);
+  }
+
   :root .detail-gallery {
     --gallery-image-height: min(var(--header-room) - 3.25rem, max(min(50vw, 45rem), var(--gallery-fill-height)));
   }
