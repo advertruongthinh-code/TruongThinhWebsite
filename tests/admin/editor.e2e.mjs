@@ -37,6 +37,12 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   // Every page of this run is the one account: the first answer says that no other place has it and that it saved nothing yet (cms-account
   // R3, R4); a reload meets the server.
   await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: !prefs } }), { times: 1 });
+  // The local Worker has no GitHub token, so after a save it warns that no build could be sent: a strip (cms-editor-ops R7) that moves the
+  // dock down under the drags below, which aim at fixed places. The case of the strip gives its own answer.
+  await page.route("**/api/admin/build-status", async (route) => {
+    const answer = await route.fetch().then((response) => response.json()).catch(() => null); // null: the page closed meanwhile
+    if (answer) await route.fulfill({ json: { ...answer, dispatchError: null } }).catch(() => {});
+  });
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
   await page.goto(`${baseUrl}/`);
   return page;
@@ -215,6 +221,12 @@ try {
   await page.keyboard.press("Shift+F10");
   await onStaging.waitFor();
   assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Mở trên staging"]);
+  // Another one before the browser has said that this one is closed.
+  await page.locator('.group[data-group="projects"] .row').first().evaluate((row) => {
+    globalThis.document.querySelector("[role=menu]").hidePopover();
+    row.dispatchEvent(new globalThis.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  });
+  await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
   await page.keyboard.press("Escape");
   await page.getByRole("menu").waitFor({ state: "detached" });
 
@@ -1790,7 +1802,8 @@ try {
       await tool("Đổi media").click();
       await page.getByText(/^Chọn ảnh thay cho/).waitFor();
       await page.locator(".picker .search:focus").waitFor();
-      const tile = page.locator(".picker__tile").first();
+      // Not the two photos uploaded above: a post has one of them by now, and a photo is for one page.
+      const tile = page.locator(".picker__tile").filter({ hasNotText: "anh-thu" }).first();
       await tile.waitFor();
       await shot(page, "bar-swap");
       await tile.click();
@@ -2082,7 +2095,10 @@ try {
   const at = (name) => page.getByRole("radio", { name }).evaluate((node) => node === globalThis.document.activeElement);
   await page.locator('.group[data-group="news"] .row').first().click();
   await page.locator('[data-field="title"] input').first().fill("Có thứ để hoàn tác"); // Lưu is a stop only while there is something to save
+  const releaseButton = page.locator(".topbar").getByRole("button", { name: "Phát hành" }); // a stop also while it says why it cannot be pressed
   await page.locator("#save").focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await releaseButton.evaluate((node) => node === globalThis.document.activeElement), true, "Phát hành comes after Lưu");
   await page.keyboard.press("Tab");
   assert.equal(await at("Theo hệ thống"), true, "Tab goes to the chosen theme");
   await page.keyboard.press("ArrowRight");
@@ -2090,7 +2106,7 @@ try {
   await page.keyboard.press("ArrowRight");
   assert.deepEqual([await at("Giao diện tối"), (await scheme()).pref, (await scheme()).pressed], [true, "dark", ["dark"]]);
   await page.keyboard.press("Shift+Tab");
-  assert.equal(await page.locator("#save").evaluate((node) => node === globalThis.document.activeElement), true, "Shift+Tab leaves the group");
+  assert.equal(await releaseButton.evaluate((node) => node === globalThis.document.activeElement), true, "Shift+Tab leaves the group");
   await page.context().close();
 
   // (g) The React frame (R1, R8). One News post open; `loads` counts the preview iframe loads, which may not rise.
@@ -2773,10 +2789,10 @@ try {
     await nameIs(page, "Căn hộ gỗ sồi ấm");
 
     // Trạng thái (cms-editor-ops R1): what runs where, a record that waits for its media, and a rebuild that shows at once.
-    const buildOf = (snapshotId, at) => ({ commit: "a".repeat(40), snapshotId: snapshotId.repeat(64), at });
+    const buildOf = (snapshotId, at) => ({ versionId: `${snapshotId.repeat(8)}-1111-1111-1111-111111111111`, commit: "a".repeat(40), snapshotId: snapshotId.repeat(64), snapshotAt: at, at });
     const [older, newer] = [buildOf("1", "2026-12-26T02:00:00.000Z"), buildOf("2", "2026-12-27T02:00:00.000Z")];
     const answer = {
-      cmsLive: true, paused: false, dispatchError: null, stagingBehind: false, contentBuild: "idle", buildRun: null, staging: newer, live: older, deployments: [newer, older], releases: [older], liveJob: null,
+      cmsLive: true, paused: false, dispatchError: null, stagingBehind: false, contentBuild: "idle", buildRun: null, releaseBlock: { content: "needs-code", all: null }, staging: newer, live: older, deployments: [newer, older], releases: [older], liveJob: null,
       held: [{ type: "project", id: "can-ho-go-soi", name: "Căn hộ gỗ sồi ấm", pending: 1 }],
       runs: [["CMS content build", "success"], ["feat(site): đổi ảnh đầu trang", "failure"]].map(([display_title, conclusion], id) => ({ id, status: "completed", conclusion, display_title, created_at: newer.at, html_url: "https://github.com/x/y/actions/runs/1" })),
     };
@@ -2791,6 +2807,61 @@ try {
     await state.getByText(/staging có thay đổi chưa phát hành$/).waitFor();
     await state.getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).waitFor();
     await shot(page, "28-trang-thai");
+
+    // Phát hành (cms-editor-ops R2): what goes live is told first; staging that has moved since then asks again; then its progress.
+    const release = page.getByRole("dialog", { name: "Phát hành lên site chính" });
+    const go = release.getByRole("button", { name: "Phát hành lên site chính" });
+    let sent = 0;
+    await page.route("**/api/admin/release-changes", (route) => route.fulfill({ json: {
+      since: older.at, until: newer.at, truncated: false, codeChanged: true, items: [{ type: "project", id: "can-ho-go-soi", name: "Căn hộ gỗ sồi ấm", kind: "edit", pending: false, by: "nam", at: newer.at }],
+    } }));
+    await page.route("**/api/admin/release", (route) => {
+      assert.deepEqual(route.request().postDataJSON(), { scope: "all", commit: newer.commit, snapshotId: newer.snapshotId });
+      sent += 1;
+      if (sent === 1) return route.fulfill({ status: 409, json: { error: "staging-changed" } });
+      answer.liveJob = { kind: "release", scope: "all", phase: "running", reason: null, by: "nam", at: newer.at, url: "https://github.com/x/y/actions/runs/2" };
+      return route.fulfill({ status: 202, json: {} });
+    });
+    await page.locator(".topbar").getByRole("button", { name: "Phát hành" }).click();
+    await release.getByText("Sửa: Căn hộ gỗ sồi ấm").waitFor();
+    await release.getByText("Kèm code mới của site.").waitFor();
+    assert.equal(await release.getByRole("radio", { name: /^Chỉ nội dung/ }).isDisabled(), true);
+    await shot(page, "28b-phat-hanh");
+    await go.click();
+    await release.getByRole("alert").getByText(/Staging vừa có bản mới/).waitFor();
+    await go.click();
+    await release.getByText(/^Đang phát hành/).waitFor();
+    Object.assign(answer, { live: newer, releases: [newer, older], releaseBlock: { content: "already-released", all: "already-released" } });
+    answer.liveJob.phase = "done";
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    await release.getByText(/^Đã lên site chính lúc /).waitFor();
+    await release.getByRole("button", { name: "Đóng" }).click();
+    await page.locator(".topbar").getByRole("button", { name: "Phát hành" }).and(page.locator("[aria-disabled=true]")).waitFor();
+
+    // Quay về bản trước (cms-editor-ops R3) asks first and stops the automatic build of staging until the owner lets it go on.
+    await page.route("**/api/admin/rollback", (route) => {
+      assert.deepEqual(route.request().postDataJSON(), { versionId: older.versionId, target: "staging" });
+      Object.assign(answer, { paused: true, rollbackRuns: [{ id: 3, status: "in_progress", conclusion: null, html_url: "https://github.com/x/y/actions/runs/3" }] });
+      return route.fulfill({ status: 202, json: { paused: true } });
+    });
+    await page.route("**/api/admin/resume-publish", (route) => { answer.paused = false; return route.fulfill({ json: { paused: false } }); });
+    await state.getByText("Các bản trước của staging").click();
+    await state.getByRole("button", { name: "Quay staging về bản này" }).click(); // the newest one has no button
+    await page.getByRole("alertdialog").getByRole("button", { name: "Quay về bản này" }).click();
+    await state.getByText(/^Tạm dừng/).waitFor();
+
+    // The strip under the top bar (R7) leads to the panel that tells more, and goes when the cause does.
+    answer.contentBuild = "failed";
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    const strip = page.getByRole("list", { name: "Cảnh báo" });
+    await strip.getByText(/^Lần đưa lên staging gần nhất bị lỗi/).waitFor();
+    await shot(page, "28c-tam-dung");
+    await edgeTab(page, "Nhật ký").click();
+    await strip.getByRole("button", { name: "Xem lý do" }).click();
+    answer.contentBuild = "idle";
+    await state.getByRole("button", { name: "Tiếp tục đăng" }).click();
+    await strip.waitFor({ state: "detached" });
+
     await state.getByRole("button", { name: "Dựng lại" }).click();
     await state.getByText("Đang dựng", { exact: true }).waitFor();
 

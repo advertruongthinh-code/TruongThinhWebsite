@@ -35,11 +35,11 @@ export function Menu({ label, items, at, onClose, parent }: { label: string; ite
   useLayoutEffect(() => {
     const menu = node.current!;
     const byKeyboard = document.activeElement?.matches(":focus-visible");
-    menu.showPopover();
+    if (!menu.matches(":popover-open")) menu.showPopover();
     place(menu, at instanceof HTMLElement ? at.getBoundingClientRect() : pointBox(at.x, at.y), parent ? "beside" : "below", at instanceof HTMLElement ? 4 : 0);
     if (parent ? parent.enter : byKeyboard) rows()[0].focus();
     else if (!parent) menu.focus();
-  }, []);
+  }, [at]); // the browser says late that a menu has closed: one asked for before that takes over this node
 
   useEffect(() => {
     if (parent) return;

@@ -9,6 +9,8 @@ source:
   - src/admin/panels/log-words.ts
   - src/admin/panels/Status.tsx
   - src/admin/panels/status-words.ts
+  - src/admin/panels/status-store.ts
+  - src/admin/app/Warnings.tsx
   - .github/workflows/release.yml
   - src/worker/release.ts
   - src/worker/changes.ts
@@ -50,9 +52,9 @@ dựng hỏng (id bản ghi và trường lỗi khi validator chặn), nút "D�
 lại vì media chưa xong (`held`), link "Mở staging". Editor hỏi lại `build-status` mỗi 15 giây khi tab đang mở và
 staging đang chờ hoặc đang dựng, mỗi 60 giây khi không; tab ẩn thì không hỏi.
 
-Đã có code: panel Trạng thái (`src/admin/panels/Status.tsx`), chỉ hỏi khi panel đang hiện. Thanh đáy hoãn theo [bố cục CMS](cms-layout.md)
+Đã có code: panel Trạng thái (`src/admin/panels/Status.tsx`). Cả editor dùng chung một lần hỏi (`src/admin/panels/status-store.ts`); panel hiện ra thì hỏi lại ngay. Thanh đáy hoãn theo [bố cục CMS](cms-layout.md)
 (owner 2026-12-14), nên hai mục Staging và Site chính nằm đầu panel; lý do lỗi chi tiết đọc ở run trên GitHub. CMS chưa bật hẳn thì
-panel ghi nội dung lưu chưa lên hai nơi đó và ẩn nút "Dựng lại". Nút Phát hành (R2), hai danh sách quay về (R3) chưa có code.
+panel ghi nội dung lưu chưa lên hai nơi đó và ẩn nút "Dựng lại". Lần phát hành hay quay về gần nhất đang chạy hoặc lỗi thì dưới dòng Site chính có link sang run và lý do lỗi.
 
 ```gherkin
 Given nhân viên vừa lưu một bài News
@@ -120,6 +122,11 @@ lúc <giờ>" (`done`) kèm link mở site, hoặc "Phát hành lỗi: <lý do>"
 nhật rồi phát hành lại." Lý do `build` ghi là "Dựng hoặc deploy lỗi, thử lại; vẫn lỗi thì báo owner", vì bước lỗi có thể chỉ là mạng. Từ khi CMS bật hẳn, mọi lần phát hành, kể cả phát hành code mới, đi qua lệnh này; `release.yml`
 không còn chạy không kèm input.
 
+Đã có code (`src/admin/ops/Release.tsx`). Owner chọn một trong hai kiểu ngay trong hộp thoại; kiểu đang bị chặn thì mờ kèm lý do,
+kiểu nội dung được chọn sẵn khi bấm được. Nút mờ trên thanh trên nói lý do của kiểu nội dung và code với owner, của kiểu nội dung với
+nhân viên. Danh sách thay đổi không tải được thì hộp thoại nói vậy và vẫn cho phát hành. Đóng hộp thoại giữa chừng thì lần phát hành
+vẫn chạy, tiến độ xem ở panel Trạng thái.
+
 ```gherkin
 Given staging đã lên bản có bài News mới, site chính còn bản cũ
 When nhân viên bấm Phát hành rồi xác nhận
@@ -134,7 +141,7 @@ Then site chính có nội dung mới trên code cũ, code mới ở lại stagi
 
 ### R3. Quay về bản trước
 
-Chỉ owner. Panel Trạng thái có hai danh sách, mỗi danh sách 10 bản gần nhất (giờ, 7 ký tự đầu của commit, 8 ký tự
+Đã có code (`src/admin/ops/Rollback.tsx`): hai danh sách gập lại ở cuối panel. Chỉ owner. Panel Trạng thái có hai danh sách, mỗi danh sách 10 bản gần nhất (giờ, 7 ký tự đầu của commit, 8 ký tự
 đầu của `snapshotId`):
 
 | Danh sách | Nút | Kết quả |
@@ -209,7 +216,8 @@ Then lệnh trả 409, panel ghi "Phải còn ít nhất một owner đang mở"
 ### R7. Cảnh báo vận hành
 
 Owner thấy một dải cảnh báo dưới thanh trên khi `build-status` báo một trong các việc sau; mỗi dòng nêu việc cần làm
-và tự mất khi hết nguyên nhân. Nhân viên chỉ thấy dòng đầu.
+và tự mất khi hết nguyên nhân. Nhân viên chỉ thấy dòng đầu. Thứ chưa đọc được (chưa có file export, GitHub không trả lời, Cron chưa từng
+chạy) thì không cảnh báo. Đã có code (`src/admin/app/Warnings.tsx`).
 
 | Nguyên nhân | Chữ hiện |
 | --- | --- |
@@ -230,14 +238,14 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/ops/accounts.js` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`, `Status.tsx` (R1); dải cảnh báo R7, giao diện R2 và R3 chưa có code | R1 tới R7 |
+| File | `src/admin/ops/accounts.js` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`, `Status.tsx` (R1); `src/admin/ops/Release.tsx` (R2), `Rollback.tsx` (R3); `src/admin/app/Warnings.tsx` (R7) | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id`, `target` | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
 
 ## UI
 
-Theo [editor](cms-editor.md#ui). Nút "Phát hành" là nút chính duy nhất trên thanh trên; nút quay về bản trước và "Xóa
+Theo [editor](cms-editor.md#ui). Nút chính trên thanh trên là Lưu; "Phát hành" là nút thường đứng sau nó và luôn qua hộp thoại; nút quay về bản trước và "Xóa
 hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ mô tả hậu quả.
 
 ## Kiểm tra
@@ -245,9 +253,9 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `tests/admin/editor.e2e.mjs` (panel đổi theo `build-status` giả, Dựng lại), `node --test tests/admin/ops-panels.test.mjs` (từng câu trạng thái) |
-| R7 | cần: cảnh báo theo vai trò |
-| R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; cần: e2e hộp thoại; một lần phát hành thật ở task bật hẳn |
-| R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; cần: e2e hai danh sách; diễn tập rollback site chính ở task bật hẳn |
+| R7 | `node --test tests/admin/ops-panels.test.mjs` (từng nguyên nhân, theo vai trò), `tests/admin/editor.e2e.mjs` (hiện, mở panel, tự mất) |
+| R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (hộp thoại với câu trả lời giả: danh sách, 409, tiến độ, xong); cần: một lần phát hành thật ở task bật hẳn |
+| R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (quay staging về, tiếp tục đăng); cần: diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
 | R4, R5 | `tests/admin/editor.e2e.mjs` (gỡ logo, gỡ ảnh hero cuối bị từ chối; đưa công trình vào thùng rác, khôi phục, xóa hẳn phải gõ đúng tên; nhật ký tải thêm, lọc theo việc, mở bản ghi; nhân viên không có bộ lọc), `node --test tests/admin/ops-panels.test.mjs tests/worker/records.test.mjs tests/worker/read-extras.test.mjs` (tên lệnh, lý do, ngày còn lại; `referencedBy`; tên trong nhật ký) |
 
@@ -256,7 +264,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 - Chưa code: lệnh và panel báo cáo tìm kiếm, theo spec con [Số liệu tìm kiếm trong CMS](cms-insights.md).
 - Chưa code, theo [HUD staging](cms-staging-hud.md): bản staging khác bản site chính thêm ở thẻ nạp HUD và
   `staging-diff.json` (R2 bước 5); hộp thoại Phát
-  hành và panel So sánh dùng chung hàm `changesSince` (`src/worker/changes.ts`, đã có). Nút, hộp thoại và panel làm ở [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
+  hành và panel So sánh dùng chung hàm `changesSince` (`src/worker/changes.ts`, đã có). Panel So sánh làm ở [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
 - Phát hành và rollback site chính chạm Cloudflare: task của phần 2 chạy sau gate owner duyệt như mọi task deploy.
 - [#1858](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1858) muốn GitHub đòi owner duyệt mọi lần deploy site chính. Đặt cho cả lần phát hành từ CMS thì nhân viên bấm xong vẫn phải chờ owner duyệt trên GitHub, trái R2 (owner 2026-12-26); chốt ở card đó trước khi CMS bật hẳn.
 - Tới khi CMS bật hẳn, site chính vẫn phát hành bằng "ok phát hành" theo [phát hành tĩnh](../shared/static-release.md).

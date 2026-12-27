@@ -120,14 +120,23 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .trash, .log, .status { margin: 0; padding: 0; list-style: none; }
 .trash > li, .log > li, .status > li { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .trash .drafts__name { display: block; }
-.trash__does { display: flex; gap: 6px; margin-top: 6px; }
+.trash__does { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .log__filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .log > li, .status > li { overflow-wrap: anywhere; }
 :is(.log, .status) small { display: block; color: var(--muted); font: var(--type-caption); }
 :is(.log, .status) .link { text-align: left; }
+.release__scopes { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; border: 0; }
+.release__scopes legend { padding: 0; }
+.dialog h3 { margin: 0; font: var(--type-title); }
+.release__scopes label { display: flex; gap: 8px; }
+.release__scopes small { display: block; color: var(--muted); font: var(--type-caption); }
+.release__changes { max-height: 240px; margin-bottom: 12px; overflow: auto; }
 .status__sites { display: grid; gap: 8px; margin: 8px 0 12px; }
 .status__sites dt { font: var(--type-title); }
 .status__sites dd { margin: 0; }
+.status__sites small { display: block; color: var(--muted); font: var(--type-caption); }
+.drafts details { margin-top: 12px; }
+.drafts summary { font: var(--type-title); cursor: pointer; }
 .log > .is-refused { color: var(--muted); }
 
 .conflict { max-width: 420px; padding: 20px; }

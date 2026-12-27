@@ -7,6 +7,7 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100%; }
 body { color: var(--ink); background: var(--paper); font: var(--type-body); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -14,7 +15,8 @@ button:disabled { cursor: default; opacity: 0.5; }
 
 /* Top bar (cms-editor R1): the parts of ui/ in one row. The record takes the room that is left and gives it back first, its name before
    its badges. */
-.topbar { display: flex; align-items: center; gap: var(--space-4); height: var(--bar); padding: 0 var(--space-4) 0 var(--space-5); border-bottom: 1px solid var(--line); background: var(--card); container-type: inline-size; }
+.topbar { display: flex; flex: none; align-items: center; gap: var(--space-4); height: var(--bar); padding: 0 var(--space-4) 0 var(--space-5); border-bottom: 1px solid var(--line); background: var(--card); container-type: inline-size; }
+.warnings { flex: none; margin: 0; padding: 4px var(--space-5); border-bottom: 1px solid var(--line); background: var(--danger-soft); list-style: none; }
 .topbar__brand { flex: none; margin: 0; font: var(--type-title); white-space: nowrap; }
 .topbar__actions { display: flex; flex: none; align-items: center; gap: var(--space-1); }
 .topbar__presence { position: relative; flex: none; width: 300px; height: var(--control-l); margin-left: auto; overflow: hidden; }
@@ -41,7 +43,7 @@ button.presence:focus-visible { outline-offset: -2px; }
 /* PC only (owner 2026-11-28): a touch-first device (phone, tablet, iPad with a keyboard) or any window under 600px gets the note.
    A touch laptop keeps its mouse or trackpad as the primary pointer, so it stays allowed, as does a low-resolution PC screen. */
 @media (max-width: 599px), (pointer: coarse) {
-  .dock, .topbar, .gate { display: none; }
+  .dock, .topbar, .warnings, .gate { display: none; }
   .narrow { display: grid; min-height: 100dvh; place-content: center; }
 }
 .toast { position: fixed; right: 16px; bottom: 16px; z-index: 2200; max-width: 420px; margin: 0; padding: 10px 14px; border-radius: var(--radius-pop); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); }
