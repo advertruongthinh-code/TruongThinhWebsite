@@ -1636,6 +1636,56 @@ try {
       await page.mouse.up();
       assert.equal(await pickedSays(), "Điện thoại");
     },
+    // R8
+    "the owner's screen profiles: added, refused past four open, saved, and gone again": async () => {
+      await pageReady();
+      await page.locator(".dock-settings:visible").click();
+      const table = page.locator(".profiles");
+      const names = () => table.locator("tbody th").allTextContents();
+      const save = table.getByRole("button", { name: "Lưu danh sách" });
+      const saved = () => Promise.all([page.waitForResponse("**/api/admin/viewport-profiles-set"), save.click()]);
+      assert.deepEqual(await names(), ["Điện thoại", "Tablet", "Laptop", "Màn hình lớn"]);
+      await table.getByRole("button", { name: "Tên", exact: true }).click();
+      assert.deepEqual(await names(), ["Điện thoại", "Laptop", "Màn hình lớn", "Tablet"]);
+      await table.getByRole("button", { name: "Rộng", exact: true }).click();
+      await table.getByRole("button", { name: "Thêm profile" }).click();
+      await table.getByText("Có profile chưa có tên.").waitFor();
+      await page.keyboard.type("Máy gập");
+      await table.getByRole("spinbutton", { name: "Rộng" }).fill("100");
+      await table.getByText("Rộng và cao từ 240 tới 3840 px.").waitFor();
+      await table.getByRole("spinbutton", { name: "Rộng" }).fill("717");
+      await table.getByLabel("Mở sẵn Màn hình lớn").check();
+      await table.getByRole("row", { name: /Xong/ }).getByRole("checkbox").check();
+      await table.getByText("Tối đa 4 profile mở sẵn", { exact: true }).waitFor();
+      assert.equal(await save.getAttribute("aria-disabled"), "true");
+      await table.getByRole("row", { name: /Xong/ }).getByRole("checkbox").uncheck();
+      await table.getByRole("button", { name: "Xong" }).click();
+      assert.deepEqual(await names(), ["Điện thoại", "Máy gập", "Tablet", "Laptop", "Màn hình lớn"], "a finished row goes to its place");
+      await table.getByRole("button", { name: "Sửa Tablet" }).click();
+      await table.getByRole("spinbutton", { name: "Cao" }).fill("1000");
+      await saved();
+      await table.getByLabel("Tìm profile").fill("may gap");
+      assert.deepEqual(await names(), ["Máy gập"]);
+      await table.getByLabel("Tìm profile").fill("");
+      await table.getByLabel("Lọc theo nhóm").selectOption("tablet");
+      assert.deepEqual(await names(), ["Tablet"]);
+      await table.getByLabel("Lọc theo nhóm").selectOption("");
+      // The open record has the new size at once, and its menu the new profile; a profile taken out leaves its viewport as it is.
+      await tabOf(page, "record:open").click();
+      await viewLabel(page, "Tablet").click();
+      assert.equal(await page.locator(".canvas-bar__size").textContent(), "768 x 1000");
+      await page.locator(".canvas-bar").getByRole("button", { name: "Tablet" }).click();
+      await page.getByRole("menuitem", { name: "Điện thoại" }).click();
+      await page.getByRole("menuitemradio", { name: "Máy gập 717 x 844" }).click();
+      assert.equal(await page.locator(".canvas-bar__size").textContent(), "717 x 844");
+      await page.locator(".dock-settings:visible").click();
+      await table.getByRole("button", { name: "Xóa Máy gập" }).click();
+      await saved();
+      await tabOf(page, "record:open").click();
+      await viewLabel(page, "Tùy chỉnh").waitFor();
+      assert.equal(await page.locator(".canvas-bar__size").textContent(), "717 x 844");
+      assert.equal((await api(page, "whoami")).profiles.length, 4);
+    },
     // R5, R7, cms-keymap R1
     "the keys of the canvas, its limits and the minimap": async () => {
       await pageReady();
@@ -2024,6 +2074,9 @@ try {
   await page.locator(".panel--settings").getByText("Nhân viên", { exact: true }).waitFor();
   await settled(page);
   assert.equal(await page.locator(".panel--settings :is(.acc-add, .acc-row)").count(), 0);
+  // They see the screen profiles and change none (cms-viewports R8).
+  assert.equal(await page.locator(".profiles tbody tr").count(), 4);
+  assert.equal(await page.locator('.profiles :is(tbody button, [type="submit"], [type="checkbox"]:enabled)').count(), 0);
   await page.context().close();
 
   // (E12 carry-over) A group loads its next page when the end of the list scrolls into view.

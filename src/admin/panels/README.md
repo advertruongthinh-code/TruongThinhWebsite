@@ -17,7 +17,7 @@ Các panel dock của editor: Nội dung, Media chọn nhanh, Nháp, Trạng th�
 - `Status.tsx:Status({ open })`, `status-words.ts` (câu trạng thái của staging và site chính): panel Trạng thái. `status-store.ts:useBuildStatus`, `look`: câu trả lời `build-status` chung của cả editor, hỏi lại mỗi 15 hoặc 60 giây.
 - `Record.tsx:Record`: panel Bài: thanh viewport, lời báo khi trang chưa xem trước được, và canvas của bản ghi đang mở ([../canvas](../canvas/README.md)). Tab bị đóng thì bỏ các khung; mở lại thì tải mỗi khung một lần.
 - `Checks.tsx:Checks({ reveal })`: panel Kiểm tra hiển thị (React), chỗ còn thiếu của bài đang mở; bấm một mục thì chọn khối hoặc tới đúng ô. Dữ liệu ở `props/page.ts`.
-- `settings/Settings.tsx:Settings({ user, onTheme })`: panel Cài đặt, phần Cá nhân (email, vai trò, giao diện, bố cục có tên ở `settings/Layouts.tsx`, "Đăng xuất khỏi mọi máy") và phần Tài khoản cho owner ([../ops](../ops/README.md)); theo [cms-account.md](../../../docs/designs/cms/cms-account.md) R4.
+- `settings/Settings.tsx:Settings({ user, onTheme })`: panel Cài đặt, phần Cá nhân (email, vai trò, giao diện, bố cục có tên ở `settings/Layouts.tsx`, "Đăng xuất khỏi mọi máy") và phần Tài khoản cho owner ([../ops](../ops/README.md)); theo [cms-account.md](../../../docs/designs/cms/cms-account.md) R4. Bảng profile màn hình ở `settings/Profiles.tsx`, theo [cms-viewports.md](../../../docs/designs/cms/cms-viewports.md) R8.
 - Thư mục con: [./props/README.md](./props/README.md) - panel Thuộc tính của bài News và dự án.
 
 ## Invariants

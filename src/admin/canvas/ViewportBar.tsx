@@ -1,4 +1,4 @@
-import { GROUP_NAMES, MAX_VIEWPORTS, PROFILES, type DeviceGroup } from "../../cms/viewport-profiles.ts";
+import { GROUP_NAMES, MAX_VIEWPORTS, type DeviceGroup } from "../../cms/viewport-profiles.ts";
 import { CANVAS_KEYS } from "../app/keymap.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -7,7 +7,7 @@ import { ContextGroup } from "./ContextGroup.tsx";
 import { canvasCommands } from "./commands.ts";
 import { rebuild } from "./preview.ts";
 import { change } from "./store.ts";
-import { mayRemove, nameOf, pickedViews, setProfile, type Canvas } from "./views.ts";
+import { mayRemove, nameOf, pickedViews, profiles, setProfile, type Canvas } from "./views.ts";
 
 const LOCALES = [["vi", "Tiếng Việt"], ["en", "English"]] as const;
 const MODES = [[true, "Sửa", "Chế độ sửa: bấm vào trang để chọn chỗ sửa"], [false, "Xem", "Chế độ xem: dùng trang như khách"]] as const;
@@ -17,15 +17,15 @@ export function ViewportBar({ canvas, staging }: { canvas: Canvas; staging: stri
   const picked = pickedViews(canvas);
   const [one] = picked;
   const full = canvas.views.length >= MAX_VIEWPORTS;
-  const profiles = (Object.keys(GROUP_NAMES) as DeviceGroup[]).map((group) => ({
-    label: GROUP_NAMES[group],
-    items: PROFILES.filter((profile) => profile.group === group).map((profile) => ({
+  const groups = (Object.keys(GROUP_NAMES) as DeviceGroup[]).filter((name) => profiles.some(({ group }) => group === name)).map((name) => ({
+    label: GROUP_NAMES[name],
+    items: profiles.filter(({ group }) => group === name).map((profile) => ({
       label: `${profile.name} ${profile.width} x ${profile.height}`, checked: picked.every((view) => view.profile === profile.id), run: () => change((now) => setProfile(now, profile)),
     })),
   }));
   return (
     <div className="canvas-bar" role="toolbar" aria-label="Khung xem trước">
-      <MenuButton size="s" label={picked.length === 1 ? nameOf(one) : picked.length ? `${picked.length} viewport` : "Chưa chọn viewport"} disabled={!picked.length} items={profiles} />
+      <MenuButton size="s" label={picked.length === 1 ? nameOf(one) : picked.length ? `${picked.length} viewport` : "Chưa chọn viewport"} disabled={!picked.length} items={groups} />
       {picked.length === 1 && <span className="canvas-bar__size">{one.width} x {one.height}</span>}
       <Button kind="ghost" size="s" icon="rotate-cw" iconOnly label="Xoay ngang hoặc dọc" keys={CANVAS_KEYS.rotate} disabled={!picked.length} onClick={canvasCommands.rotate} />
       <Button kind="ghost" size="s" icon="trash-2" iconOnly label="Bỏ viewport đang chọn" keys={CANVAS_KEYS.remove} disabled={!mayRemove(canvas)} onClick={canvasCommands.remove} />

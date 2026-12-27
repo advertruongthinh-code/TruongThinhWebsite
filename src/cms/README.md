@@ -15,7 +15,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaRefs`, `mediaIds` (cả ảnh bìa của video), `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `isFrameOf`, `keptPart`, `COVER_FRAMES`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
 - `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt), `blockInput` (ô chữ của lỗi trong một khối).
 - `projection.ts`, `collect-snapshot.ts`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
-- `viewport-profiles.ts`: `PROFILES` (cỡ màn hình của canvas xem thử), `GROUP_NAMES`, `MAX_VIEWPORTS`, `SIDE`.
+- `viewport-profiles.ts`: `PROFILES` (danh sách cỡ màn hình gốc của canvas xem thử), `profilesProblem` (kiểm danh sách owner lưu), `GROUP_NAMES`, `MAX_VIEWPORTS`, `MAX_PROFILES`, `SIDE`.
 - `draft-session.ts`, `preview-data.ts`: `createSession`, `recordKey`, `draftName`; `viewData`, `previewContext`, `renderPreview`, `standardPageOf`, `renderStandardPreview`, `renderCardPreview`, `unsafeFields`, `previewPath`.
 - `slots.generated.ts`: `SLOTS`, file sinh tự động.
 

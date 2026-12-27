@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MAX_VIEWPORTS, PROFILES } from "../../src/cms/viewport-profiles.ts";
-import { add, arranged, cameraOf, firstCanvas, fitPicked, fromSaved, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setProfile, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
+import { add, arranged, cameraOf, firstCanvas, fitPicked, followed, fromSaved, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setProfile, setProfiles, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
 
 // The canvas of a record as data (cms-viewports R1, R4, R6, R7, R9).
 const box = { width: 1000, height: 700 };
@@ -82,4 +82,16 @@ test("a saved value that cannot be read gives the first canvas, and a bad viewpo
   const canvas = fromSaved({ views: [good, { ...good }, { ...good, id: "b", width: 90000 }, { ...good, id: "c", x: "1" }, { ...good, id: "d" }], camera: { zoom: 90, pan: { x: 0, y: 0 } }, tool: "saw" });
   assert.deepEqual([ids(canvas), nameOf(canvas.views[0]), canvas.camera, canvas.tool], [["a", "d"], "Tùy chỉnh", null, "frame"]);
   assert.equal(fromSaved({ views: Array.from({ length: 9 }, (_, index) => ({ ...good, id: `${index}` })) }).views.length, MAX_VIEWPORTS);
+});
+
+test("the owner's profiles: a viewport takes the new size of its profile, and one whose profile is gone keeps its own", (t) => {
+  t.after(() => setProfiles(PROFILES));
+  const before = rotate(pick(firstCanvas(), [phone]));
+  const saved = toSaved(before);
+  setProfiles([{ ...PROFILES[0], width: 400, height: 900 }, { ...PROFILES[2], name: "Máy bàn" }]);
+  for (const canvas of [followed(before), fromSaved(saved)]) {
+    assert.deepEqual(sizes(canvas), ["900x400", "768x1024", "1440x900"]);
+    assert.deepEqual(canvas.views.map(nameOf), ["Điện thoại", "Tùy chỉnh", "Máy bàn"]);
+  }
+  assert.deepEqual(sizes(firstCanvas()), ["400x900", "1440x900"]);
 });

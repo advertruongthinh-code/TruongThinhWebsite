@@ -20,7 +20,7 @@ const call = async (vars, command, init) => {
 
 test("whoami returns the caller, the staging origin and, before any setting or claim, no prefs and a free place", async () => {
   assert.deepEqual(await call({ STAGING_ORIGIN_PUBLIC: "https://staging.example" }, "whoami"),
-    { status: 200, body: { email: "owner@example.com", role: "owner", stagingOrigin: "https://staging.example", accountKey: "c8cd3c6427301eaf", prefs: null, firstUse: true, active: { mine: false, free: true, at: null } } });
+    { status: 200, body: { email: "owner@example.com", role: "owner", stagingOrigin: "https://staging.example", accountKey: "c8cd3c6427301eaf", prefs: null, firstUse: true, profiles: null, active: { mine: false, free: true, at: null } } });
   assert.equal((await call({}, "whoami", { method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN }, body: "{}" })).status, 405);
 });
 

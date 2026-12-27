@@ -153,6 +153,7 @@ API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`
 | `rollback`, `resume-publish` | Quay site về deployment trước; mở lại tự đăng (chỉ owner) | 403 |
 | `rebuild` | Dựng lại từ bản chụp hiện tại sau lần dựng lỗi | 409 khi đang tạm dừng tự đăng |
 | `release` | Đưa nội dung của staging, hoặc cả nội dung và code (chỉ owner), lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 403, 409 kèm mã lý do, 502, 503 |
+| `viewport-profiles-set` | Thay danh sách [profile màn hình](cms-viewports.md#r8-profile-màn-hình) (chỉ owner) | 400 kèm lý do, 403 |
 | `account-signout`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete` | Đá phiên, một nơi sửa, cài đặt và nháp theo [tài khoản CMS](cms-account.md); `presence` còn [báo người khác đang sửa](cms-presence.md) | 400 `client`, 403 `role`, 409 `moved`, 409 `stale` |
 | `reorder`, `retry-variant` | Xếp lại thứ tự bản ghi của một kiểu; gọi lại job biến thể lỗi | 409 danh sách đã đổi; 404 |
 

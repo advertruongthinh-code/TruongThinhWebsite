@@ -139,11 +139,12 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 
 Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code: phần
 Phím tắt, hai mục của từng dòng ở phần Tài khoản, cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
-gồm ba phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
+gồm bốn phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
 [editor vận hành R6](cms-editor-ops.md#r6-tài-khoản), mỗi dòng thêm "Đăng xuất người này khỏi mọi máy" và cảnh báo khi
-`revokePending`. Phím tắt: bảng R6 có ô tìm theo tên lệnh hoặc phím.
+`revokePending`. Phím tắt: bảng R6 có ô tìm theo tên lệnh hoặc phím. Profile màn hình:
+[canvas R8](cms-viewports.md#r8-profile-màn-hình).
 
 `account_prefs` giữ `theme`, `workspace` (bố cục đang dùng) và `layouts` (bố cục có tên); `prefs-set` thay nguyên giá
 trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, ngôn ngữ và zoom từng

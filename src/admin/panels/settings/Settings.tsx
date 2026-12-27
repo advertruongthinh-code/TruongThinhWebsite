@@ -8,8 +8,10 @@ import { Button } from "../../ui/Button.tsx";
 import { Confirm } from "../../ui/Confirm.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { Layouts } from "./Layouts.tsx";
+import { Profiles } from "./Profiles.tsx";
 
-// The settings panel (cms-account R4): the part "Cá nhân" is for everyone, the part "Tài khoản" is for the owner.
+// The settings panel (cms-account R4): the part "Cá nhân" is for everyone, the part "Tài khoản" is for the owner,
+// and only the owner changes "Profile màn hình" (cms-viewports R8).
 export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string) => void }) {
   const [asking, setAsking] = useState(false);
   const waiting = asking ? drafts.unsynced() : 0;
@@ -47,6 +49,7 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
           <div ref={accounts} />
         </section>
       )}
+      <Profiles owner={user.role === "owner"} />
     </>
   );
 }

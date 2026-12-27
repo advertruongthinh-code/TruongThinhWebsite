@@ -3,13 +3,15 @@ title: CMS canvas xem thử và profile màn hình
 status: planned
 source:
   - src/admin/canvas/**
-  - src/worker/commands/viewport-profiles.ts
+  - src/worker/commands/viewport-profiles-set.ts
+  - src/admin/panels/settings/Profiles.tsx
   - src/cms/viewport-profiles.ts
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/preview-parity.test.mjs
   - tests/admin/canvas-geometry.test.mjs
   - tests/admin/canvas-views.test.mjs
+  - tests/worker/viewport-profiles.test.mjs
 updated: 2026-12-27
 ---
 
@@ -213,13 +215,23 @@ dưới dạng bảng dữ liệu: sắp xếp theo cột, tìm theo tên, lọc
 profile mở sẵn. Xóa một profile đang được viewport dùng thì viewport đó giữ bề rộng và bề cao đã lưu, nhãn đổi thành
 "Tùy chỉnh". Bề rộng và bề cao nhận từ 240 tới 3840 px.
 
+Có code: `src/admin/panels/settings/Profiles.tsx`, `viewport-profiles-set.ts`; các luật kiểm ở một hàm mà trình duyệt và server
+dùng chung (`src/cms/viewport-profiles.ts`). Chi tiết (agent đề xuất):
+
+- Chưa ai lưu thì danh sách là bảng gốc trong `src/cms/viewport-profiles.ts`. Danh sách có nhiều nhất 40 profile, tên từ 1
+  tới 40 ký tự, và luôn còn ít nhất một profile mở sẵn để canvas mới có viewport.
+- Sửa trong bảng chưa đổi gì cho tới khi bấm "Lưu danh sách"; nút này gửi cả danh sách. Danh sách sai thì bảng ghi lý do và
+  nút không bấm được. Dòng đang sửa giữ chỗ cho tới khi bấm "Xong".
+- Lưu xong thì mọi canvas đang mở đổi theo ngay: viewport lấy bề rộng và bề cao mới của profile, giữ chiều xoay. Người khác
+  thấy danh sách mới khi mở lại CMS.
+
 ```gherkin
 Given nhân viên mở panel Cài đặt, phần Profile màn hình
 When trang hiện xong
 Then bảng profile không có nút thêm, sửa hay xóa
 Given owner đã đánh dấu 4 profile "Mở sẵn"
 When owner đánh dấu profile thứ năm
-Then server từ chối và bảng ghi "Tối đa 4 profile mở sẵn"
+Then bảng ghi "Tối đa 4 profile mở sẵn", không lưu được, và server cũng từ chối danh sách đó
 ```
 
 ### R9. Bố cục canvas lưu theo người
@@ -286,7 +298,7 @@ Then không viewport nào được chọn, canvas pan và trang bên trong khôn
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | khóa `viewport-profiles` trong bảng `settings` | Mảng `{ id, name, group, width, height, open }` (R8) |
-| Lệnh | `viewport-profiles`, `viewport-profiles-set` | Đọc cho mọi người; ghi chỉ owner, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn (R8) |
+| Lệnh | `viewport-profiles-set`; trường `profiles` của `whoami` | Ghi chỉ owner, thay cả danh sách, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn; đọc cho mọi người, `null` khi chưa ai lưu (R8) |
 | Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profileId, width, height, rotated, x, y }], zoom, pan, tool, nav } }`; `profileId` rỗng khi profile đã bị xóa (R8, R9) |
 | File | `src/admin/canvas/` | Canvas đang chạy; từng file ở [README](../../../src/admin/canvas/README.md) |
 | DOM | canvas, khung viewport, lớp trong suốt, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
@@ -303,14 +315,14 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | R1, R2 | `tests/admin/preview-parity.test.mjs` (HTML); `tests/admin/editor.e2e.mjs`: ba khung mở sẵn tải mỗi khung một lần, gõ chữ thì cả ba đổi mà không tải lại, đổi VI/EN tải lại mỗi khung một lần, khung ra ngoài vùng nhìn rồi trở lại vẫn là trang cũ, viewport thứ năm bị từ chối. Cần: tab bị che thì bỏ khung, kết quả dựng cũ bị bỏ |
 | R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); `tests/admin/canvas-views.test.mjs` (vùng chọn, viewport chính, zoom quanh con trỏ); `tests/admin/editor.e2e.mjs`: kéo có và không giữ Alt, kéo cả vùng chọn, vẽ khung hai chiều, lasso, bấm minimap |
 | R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh và của khối trích dẫn, thanh không xê dịch); cần e2e mở thành panel rồi đóng panel |
-| R8 | chưa có test; cần `tests/worker/viewport-profiles.test.mjs` cho quyền owner, khoảng kích thước, giới hạn mở sẵn |
+| R8 | `tests/worker/viewport-profiles.test.mjs` (quyền owner, khoảng kích thước, giới hạn mở sẵn, danh sách sai dạng), `tests/admin/canvas-views.test.mjs` (viewport theo cỡ mới, profile bị xóa), `tests/admin/editor.e2e.mjs` (thêm, sửa, xóa, xếp, tìm, lọc, lưu; nhân viên chỉ xem) |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia); cần e2e "Chia phải" thì hai tab cùng viewport và thêm viewport thứ năm vẫn bị từ chối, tải lại khi có panel Viewport riêng thì viewport về canvas |
 | R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm viewport khác chọn nó, bấm nền trống thì không khung nào nhận chuột, chuột giữa kéo canvas mà trang không cuộn và không mở link, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
 
 ## Gate còn mở
 
 - Chưa có code, làm ở các bước sau của card [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510): "Mở thành panel" và nhóm Ngữ cảnh
-  của khung video (R7), quản lý profile (R8: nay là bảng cố định trong `src/cms/viewport-profiles.ts`), hai tab của một bản ghi (R9).
+  của khung video (R7), hai tab của một bản ghi (R9).
 - Thử tay trên Chrome thật khi làm canvas: Ctrl+lăn trong khung không làm trình duyệt zoom cả trang. Trình duyệt chạy tự động
   không tạo được zoom thật nên spike B0 không chứng minh được.
 - [Editor R5](cms-editor.md#r5-soạn-chữ) đặt nút định dạng chữ trên toolbar của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước),
