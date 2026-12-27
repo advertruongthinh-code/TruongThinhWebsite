@@ -80,13 +80,14 @@ test("fail-open menu opens and closes without crashing the page", async ({ page 
   }
 });
 
+// A page with a masonry has no veil on a direct load (site-shell R7, first-load-parity.e2e.mjs).
 test("direct loads and reload play the route enter veil, then clear it", async ({ page }) => {
   await page.addInitScript(() => {
     new MutationObserver(() => {
       if (document.documentElement?.classList.contains("route-enter")) window.routeEnterSeen = true;
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
   });
-  for (const load of [() => page.goto("/advertising-products/", { waitUntil: "load" }), () => page.reload({ waitUntil: "load" })]) {
+  for (const load of [() => page.goto("/commercial/", { waitUntil: "load" }), () => page.reload({ waitUntil: "load" })]) {
     await load();
     expect(await page.evaluate(() => window.routeEnterSeen === true), "load skipped the route enter").toBe(true);
     // The veil clears: it is out of sight and the page under it takes the click.
