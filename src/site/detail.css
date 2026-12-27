@@ -4997,6 +4997,20 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   white-space: nowrap;
 }
 
+/* The tap area reaches into the empty room above and below the word, past the 24px minimum of WCAG 2.2 (owner 2026-12-27); the text, the
+   row and the focus ring stay where they are. */
+.detail-index-hero :is(.project-filter, .rail-chip),
+.blk-news-filter__chip {
+  position: relative;
+}
+
+.detail-index-hero :is(.project-filter, .rail-chip)::before,
+.blk-news-filter__chip::after {
+  position: absolute;
+  inset: -0.5rem 0;
+  content: "";
+}
+
 /* The scroll frame clips the chip underline and count: padding gives them room, the negative margin keeps the row where it was. */
 .detail-index-hero .rail-chips {
   padding-block: 0.25rem 0.5rem;

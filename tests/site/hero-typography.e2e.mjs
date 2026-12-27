@@ -277,6 +277,32 @@ try {
       await context.close();
     }
   }
+  // A phone on its side: the two small lines of the three linked portals stay readable and inside the card (page-home R5, owner 2026-12-27).
+  for (const locale of ["vi", "en"]) {
+    for (const [width, height] of [[568, 320], [667, 375], [844, 390], [932, 430]]) {
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${origin}${locale === "en" ? "/en" : ""}/`, { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        const lines = page.locator("#dich-vu .service-portal :is(.portal-title__quiet, .portal-subtitle)");
+        assert.equal(await lines.count(), 6);
+        const outside = await lines.evaluateAll((nodes) => nodes.filter((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const [text, card] = [range.getBoundingClientRect(), node.closest(".service-portal").getBoundingClientRect()];
+          return text.left < card.left + 7.5 || text.right > card.right - 7.5 || text.bottom > card.bottom - 7.5;
+        }).map((node) => node.textContent.trim()));
+        if (outside.length) failures.push(`${locale} / portal text leaves its card @${width}x${height}: ${outside}`);
+        if (SOFT) {
+          const small = await lines.evaluateAll((nodes) => nodes.map((node) => Number.parseFloat(getComputedStyle(node).fontSize)).filter((size) => size < 12.5));
+          if (small.length) failures.push(`${locale} / portal text under 12.5px @${width}x${height}: ${small}`);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  }
   for (const [key, tops] of railTops) {
     if (Math.max(...tops) - Math.min(...tops) > 1) failures.push(`advertising rail top differs with and without chips ${key}: ${tops.map(Math.round)}`);
   }

@@ -217,6 +217,8 @@
     speed: reduceMotion ? 0 : 500,
     grabCursor: true,
     watchOverflow: true,
+    // A slow swipe also moves on (owner 2026-12-27): on a phone a photo is wider than the screen, so Swiper's half a photo is out of reach.
+    longSwipesRatio: 0.2,
     pagination: { el: pagination, clickable: true },
   });
 
