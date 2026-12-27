@@ -3928,6 +3928,8 @@ async function runFailOpenRealBfcacheProbe() {
     );
     await page.locator("[data-menu-open]").click();
     await waitForMenuState(page, true);
+    // Leaving while images still arrive lets Chrome evict the frozen page (IgnoreEventAndEvict, 9 of 92 local runs, main included).
+    await page.waitForLoadState("networkidle");
     await page.goto(pageUrl("/robots.txt"), {
       waitUntil: "load",
       timeout: 20_000,
