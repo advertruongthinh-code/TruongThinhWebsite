@@ -35,13 +35,13 @@ function Tile({ item, open, onOpen }: { item: Item; open: boolean; onOpen: () =>
 
 export function MediaManager() {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<Item>();
   const [seen, setSeen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const { items, next, done, failed, turn, read, put } = useLibrary(query, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
+  const { items, next, done, failed, turn, read, put } = useLibrary(query, filter, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
   const queue = useQueue(() => void read("refresh"));
   useShown("media-manager", () => (seen ? void read("refresh") : setSeen(true)));
   useEffect(() => { // "Làm mới" of its tab
@@ -57,7 +57,6 @@ export function MediaManager() {
     (tile ?? search.current!).focus();
     setOpen(undefined);
   };
-  const shown = items.filter(FILTERS[filter][1]);
   return (
     <div className="library" ref={panel} role="group" aria-label="Media"
       onDragOver={(event) => { if (hasFiles(event)) event.preventDefault(); }}
@@ -65,7 +64,7 @@ export function MediaManager() {
       <div className="library__bar">
         <input ref={search} className="search" type="search" placeholder="Tìm media" aria-label="Tìm media" value={query} onChange={(event) => setQuery(event.target.value)} />
         <select aria-label="Lọc media" value={filter} onChange={(event) => setFilter(event.target.value)}>
-          {Object.entries(FILTERS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}
+          {Object.entries(FILTERS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
         <Button kind="primary" icon="upload" label="Chọn ảnh, video từ máy" onClick={() => picker.current!.click()} />
         <input ref={picker} type="file" multiple hidden accept={TYPES.join()} aria-label="File ảnh, video" onChange={({ target }) => { queue.add(target.files!); target.value = ""; }} />
@@ -80,10 +79,10 @@ export function MediaManager() {
       }} onClose={close} />}
       {failed && <p className="note">Chưa tải được thư viện. <button type="button" className="link" onClick={() => read("start")}>Thử lại</button></p>}
       {!done && !failed && <Loading rows={12} className="library__list" />}
-      {done && !failed && !shown.length && !next && <p className="note">Không có media phù hợp. Kéo ảnh hoặc video từ máy vào đây để tải lên.</p>}
+      {done && !failed && !items.length && !next && <p className="note">Không có media phù hợp. Kéo ảnh hoặc video từ máy vào đây để tải lên.</p>}
       <ul className="library__list">
-        {shown.map((item) => <Tile key={item.id} item={item} open={item.id === open?.id} onOpen={() => (item.id === open?.id ? close() : setOpen(item))} />)}
-        {next && !failed && <More key={`${next} ${filter} ${turn}`} load={() => read("more", next)} />}
+        {items.map((item) => <Tile key={item.id} item={item} open={item.id === open?.id} onOpen={() => (item.id === open?.id ? close() : setOpen(item))} />)}
+        {next && !failed && <More key={`${next} ${turn}`} load={() => read("more", next)} />}
       </ul>
     </div>
   );

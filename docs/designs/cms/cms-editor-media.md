@@ -36,8 +36,8 @@ và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card c
 Panel Media mở từ link "Tải ảnh lên, sửa mô tả" ở Media chọn nhanh, hoặc từ workspace trống.
 
 Panel Media là lưới mọi bản ghi media, đọc bằng lệnh `media-list`, tải thêm khi cuộn tới cuối. Mỗi ô có ảnh nhỏ (video
-hiện poster kèm biểu tượng phát và thời lượng), tên, số chỗ đang dùng và nhãn trạng thái (R8). Ô tìm gửi `q` (tên, alt
-và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi. Bấm một ô mở chi tiết ở đầu panel:
+hiện poster kèm biểu tượng phát và thời lượng), tên, số chỗ đang dùng (đếm từng vị trí: một bài đặt ảnh ở hai chỗ là hai) và nhãn trạng thái (R8). Ô tìm gửi `q` (tên, alt
+và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi, lọc trên cả thư viện. Bấm một ô mở chi tiết ở đầu panel:
 ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, alt VI và EN, tag, danh sách nơi dùng (bấm một dòng mở đúng
 bản ghi và tới đúng ảnh, [editor R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)), nút "Đưa vào thùng rác".
 Ảnh nhỏ trong mọi danh sách là bản 480px (`media-file` có `small`): lưới ảnh gốc 1.500 tới 3.000px làm panel giật khi đổi cỡ.

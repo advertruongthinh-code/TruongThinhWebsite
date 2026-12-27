@@ -2,12 +2,13 @@
 import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs";
 import { SINGLETON_TYPES } from "../cms/contract.ts";
-import { isLegacy, mediaRefs } from "../cms/media-ref.ts";
+import { isLegacy, mediaPlaces, mediaRefs } from "../cms/media-ref.ts";
 import { homeNewsErrors, poolLoss, poolOf } from "../cms/rules.ts";
 import { HttpError } from "./http.ts";
 import type { FullContext, Media, RecordData, RecordType } from "../cms/contract.ts";
 import type { PoolRow } from "../cms/rules.ts";
 import type { Loose, MediaUse } from "../cms/media-ref.ts";
+import type { Place } from "../cms/place.ts";
 import type { Env } from "./env.ts";
 import type { Guard, Target } from "./http.ts";
 import type { RecordRow } from "./rows.ts";
@@ -37,6 +38,25 @@ export async function loadMedia(env: Env, ids: string[]): Promise<Map<string, Me
     .bind(JSON.stringify(ids))
     .all<Pick<RecordRow, "id" | "data">>();
   return new Map(results.map((row) => [row.id, JSON.parse(row.data)]));
+}
+
+export type UsedBy = Pick<RecordRow, "type" | "id" | "name" | "status"> & { page?: string; places: Place[] };
+// Every record that places one of these media, and where in it (cms-editor-media R1): Map mediaId -> uses, by type and id. A video that has
+// it as its poster shows it at no place of a page: one empty place, so the places are what a count of uses counts.
+export async function usedByOf(env: Env, ids: string[]): Promise<Map<string, UsedBy[]>> {
+  const [pairs, records] = await env.DB.batch([
+    env.DB.prepare("SELECT DISTINCT media_id, type, id FROM record_media WHERE media_id IN (SELECT value FROM json_each(?)) ORDER BY type, id").bind(JSON.stringify(ids)),
+    env.DB.prepare("SELECT type, id, name, status, data FROM records WHERE (type, id) IN (SELECT type, id FROM record_media WHERE media_id IN (SELECT value FROM json_each(?)))").bind(JSON.stringify(ids)),
+  ]) as [D1Result<{ media_id: string; type: RecordType; id: string }>, D1Result<Pick<RecordRow, "type" | "id" | "name" | "status" | "data">>];
+  const byKey = new Map(records.results.map(({ data, ...row }) => [`${row.type}/${row.id}`, { row, data: JSON.parse(data) }]));
+  const uses = new Map<string, UsedBy[]>(ids.map((id) => [id, []]));
+  for (const { media_id: mediaId, type, id } of pairs.results) {
+    const { row, data } = byKey.get(`${type}/${id}`) ?? {};
+    if (!row) continue;
+    const places = mediaPlaces(type, data).filter(({ ref }) => ref.mediaId === mediaId).map(({ place }) => place);
+    uses.get(mediaId)!.push({ ...row, ...(type === "hero-slide" && { page: data.page }), places: places.length ? places : [{}] });
+  }
+  return uses;
 }
 
 // The Worker reads no file: sizes were written by materialize from the media record.

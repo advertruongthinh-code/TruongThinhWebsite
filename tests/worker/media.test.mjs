@@ -194,6 +194,7 @@ test("get of a media names the records that place it, and of another record has 
   const { body } = await t.get(`get?type=media&id=${t.id}`);
   assert.deepEqual(body.usedBy.map(({ type, id }) => [type, id]), [["news", t.news], ["project", t.project]]);
   assert.equal(body.usedBy[0].name, t.row("news", t.news).name);
+  assert.deepEqual(body.usedBy.map(({ places }) => places), [[{ field: "cover" }, { block: 0, nth: 0 }], [{ field: "cover" }]]);
   assert.equal("usedBy" in (await t.get(`get?type=news&id=${t.news}`)).body, false);
 });
 
@@ -238,7 +239,11 @@ test("media-list pages media sharing one updated_at without gaps or repeats and 
   for (const id of ids) insert.run(id, id, JSON.stringify({ id, source: "r2", width: 4, height: 3 }));
   t.DB.sqlite.prepare("INSERT INTO variants (key, media_id, crop, status, error, created_at) VALUES (?, 'm-000', '0,0,4,3', 'error', 'size', 't')").run("a".repeat(32));
   t.DB.sqlite.prepare("INSERT INTO variants (key, media_id, crop, status, created_at) VALUES (?, 'm-000', '0,0,2,2', 'ready', 't')").run("b".repeat(32));
-  t.DB.sqlite.prepare("INSERT INTO record_media VALUES ('news', 'n1', 'm-000', ''), ('news', 'n1', 'm-000', 'k'), ('project', 'p1', 'm-000', '')").run();
+  const add = t.DB.sqlite.prepare("INSERT INTO records VALUES (?, ?, 'published', NULL, 1, 1, 0, 0, ?, NULL, NULL, ?, 'w', 't', 'u', 't', 'u', NULL, 0)");
+  add.run("news", "n1", "Bài", JSON.stringify({ cover: { mediaId: "m-000" }, blocks: [{ type: "paragraph" }, { type: "media-row", images: [{ mediaId: "m-001" }, { mediaId: "m-000" }] }] }));
+  add.run("media", "film", "Phim", JSON.stringify({ kind: "video", posterId: "m-000" })); // a poster has no place of its own on a page
+  t.DB.sqlite.exec("UPDATE records SET status = 'trashed' WHERE id = 'film'");
+  t.DB.sqlite.prepare("INSERT INTO record_media VALUES ('news', 'n1', 'm-000', ''), ('news', 'n1', 'm-000', 'k'), ('media', 'film', 'm-000', '')").run();
   const first = await t.get("media-list");
   assert.equal(first.body.items.length, 100);
   assert.ok(first.body.next);
@@ -247,7 +252,10 @@ test("media-list pages media sharing one updated_at without gaps or repeats and 
   assert.deepEqual([...first.body.items, ...second.body.items].map((item) => item.id), ids);
   const [head] = first.body.items;
   assert.deepEqual(head.variant, { key: "a".repeat(32), status: "error", error: "size" });
-  assert.equal(head.usedByCount, 2);
+  assert.deepEqual([head.usedByCount, head.usedBy], [3, [
+    { type: "media", id: "film", name: "Phim", status: "trashed", places: [{}] },
+    { type: "news", id: "n1", name: "Bài", status: "published", places: [{ field: "cover" }, { block: 1, nth: 1 }] },
+  ]]);
   assert.equal(first.body.items[1].variant, null);
   assert.equal((await t.get("media-list?q=m-10")).body.items.length, 3);
   assert.equal((await t.get("media-list?q=M-10")).body.items.length, 3);
@@ -290,6 +298,33 @@ test("media-list looks for the words of the alts, with or without Vietnamese mar
   const find = async (q) => (await t.get(`media-list?q=${encodeURIComponent(q)}`)).body.items.map(({ id }) => id).join();
   assert.deepEqual([await find("phong khach"), await find("PHÒNG KHÁCH"), await find("den hop"), await find("cà phê"), await find("100%")], ["anh-1", "anh-1", "anh-2", "anh-2", "anh-2"]);
   assert.deepEqual([await find("tags"), await find("image"), await find("khong co")], ["", "", ""]);
+});
+
+test("media-list filters the whole library, by what a media is and by the records that show it", async () => {
+  const t = setup();
+  t.DB.sqlite.exec("DELETE FROM record_media; DELETE FROM records");
+  const add = (type, id, data, ...uses) => {
+    t.DB.sqlite.prepare("INSERT INTO records VALUES (?, ?, 'published', NULL, 1, 1, 0, 0, ?, NULL, NULL, ?, 'w', 't', 'u', '2026-11-22T00:00:00.000Z', 'u', NULL, 0)").run(type, id, id, JSON.stringify(data));
+    for (const media of uses) t.DB.sqlite.prepare("INSERT INTO record_media VALUES (?, ?, ?, '')").run(type, id, media);
+  };
+  const alts = { altVi: "a", altEn: "a", width: 4, height: 3 };
+  add("media", "a", { kind: "image", ...alts });
+  add("media", "b", { kind: "image", ...alts, altEn: " " });
+  add("media", "c", { kind: "video", ...alts });
+  add("media", "d", alts);
+  t.DB.sqlite.prepare("INSERT INTO variants (key, media_id, crop, status, error, created_at) VALUES (?, 'd', '0,0,4,3', 'error', 'size', 't'), (?, 'a', '0,0,2,2', 'error', 'size', 't')").run("a".repeat(32), "b".repeat(32));
+  add("page-copy", "home", {}, "a");
+  add("hero-slide", "s1", { page: "home" }, "b");
+  add("hero-slide", "s2", { page: "commercial" }, "c");
+  add("project", "p1", { sector: "residential" }, "c", "a");
+  add("project", "p2", {}, "b");
+  add("advertising-card", "k", { productIds: ["signage/light-boxes"] }, "a");
+  const find = async (query) => (await t.get(`media-list?${query}`)).body.items?.map(({ id }) => id).join("");
+  const asks = { "": "abcd", "filter=image": "abd", "filter=video": "c", "filter=used": "abc", "filter=unused": "d", "filter=alt": "b", "filter=error": "d",
+    "in=page-copy/home": "a", "in=page-copy/home,hero-slide@home": "ab", "in=hero-slide": "bc", "in=project@residential": "ac", "in=project@": "b", "in=advertising-card@signage/light-boxes": "a", "in=news": "",
+    "in=project&filter=image": "ab", "in=project&q=c": "c" };
+  for (const [query, ids] of Object.entries(asks)) assert.equal(await find(query), ids, query);
+  for (const query of ["filter=toString", "in=", "in=project;x", `in=${Array(41).fill("news").join()}`]) assert.equal((await t.get(`media-list?${query}`)).status, 400, query);
 });
 
 test("media-file returns the original with nosniff and sandbox headers, honours Range, redirects repo media", async () => {

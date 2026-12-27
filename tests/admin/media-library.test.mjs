@@ -1,7 +1,7 @@
 // What the upload queue takes and what the Media panel says about a media (cms-editor-media R1, R2, R8).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FILTERS, labelsOf, merged } from "../../src/admin/media/library.ts";
+import { labelsOf, merged, refreshed } from "../../src/admin/media/library.ts";
 import { refusalOf, send, slugBaseOf } from "../../src/admin/media/upload.ts";
 
 test("the queue keeps back what the server would refuse, and says why", () => {
@@ -49,10 +49,17 @@ test("a media says that it is being processed, has failed, or lacks a descriptio
   assert.deepEqual(says({ altEn: " " }, "pending"), ["Đang xử lý", "Thiếu alt"]);
   assert.deepEqual(says({}, "error", "size"), ["Lỗi"]);
   assert.match(labelsOf({ data, variant: { key: "k", status: "error", error: "size" } })[0].why, /không khớp/);
-  assert.equal(FILTERS.alt[1]({ data: { ...data, altEn: " " } }), true);
+  assert.deepEqual(labelsOf({ data: { ...data, altEn: " " }, variant: null }).map(({ text }) => text), ["Thiếu alt"]);
 });
 
 test("a look at the first page again keeps the ones loaded further down, each once", () => {
   const item = (id, version) => ({ id, version });
   assert.deepEqual(merged([item("c", 1), item("a", 2)], [item("a", 1), item("b", 1)]), [item("c", 1), item("a", 2), item("b", 1)]);
+});
+
+test("the first page read again takes away what the server left out of it, and keeps what was scrolled in", () => {
+  const item = (id, updatedAt) => ({ id, updatedAt });
+  const old = [item("a", "5"), item("b", "4"), item("c", "3"), item("d", "2")];
+  assert.deepEqual(refreshed([item("a", "6"), item("c", "3")], true, old), [item("a", "6"), item("c", "3"), item("d", "2")], "b is gone, d is on the next page");
+  assert.deepEqual(refreshed([item("a", "6")], false, old), [item("a", "6")]);
 });
