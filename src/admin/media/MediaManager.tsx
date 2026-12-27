@@ -38,7 +38,7 @@ export function MediaManager() {
   const [seen, setSeen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const { items, next, done, failed, read } = useLibrary(query, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
+  const { items, next, done, failed, turn, read } = useLibrary(query, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
   const queue = useQueue(() => void read("start"));
   useShown(panel, () => (seen ? void read("refresh") : setSeen(true)));
   const close = () => {
@@ -66,7 +66,7 @@ export function MediaManager() {
       {done && !failed && !shown.length && !next && <p className="note">Không có media phù hợp. Kéo ảnh từ máy vào đây để tải lên.</p>}
       <ul className="library__list">
         {shown.map((item) => <Tile key={item.id} item={item} open={item.id === openId} onOpen={() => (item.id === openId ? close() : setOpenId(item.id))} />)}
-        {next && !failed && <More key={`${next} ${filter}`} load={() => read("more", next)} />}
+        {next && !failed && <More key={`${next} ${filter} ${turn}`} load={() => read("more", next)} />}
       </ul>
     </div>
   );

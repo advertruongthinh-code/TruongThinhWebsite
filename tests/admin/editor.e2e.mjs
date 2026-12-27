@@ -2960,6 +2960,15 @@ try {
     await mine.waitFor({ state: "detached" }); // nothing is missing any more
     await library.getByLabel("Lọc media").selectOption({ label: "Chưa dùng" });
     await mine.waitFor();
+    const tags = detail.getByLabel("Tag, cách nhau bằng dấu phẩy");
+    await tags.fill("óc chó, bếp chữ L, óc chó,");
+    await detail.getByRole("button", { name: "Lưu alt" }).click();
+    await detail.getByRole("button", { name: "Lưu alt" }).waitFor({ state: "detached" });
+    assert.equal(await tags.inputValue(), "óc chó, bếp chữ L");
+    await library.getByLabel("Tìm media").fill("bep chu l"); // a tag finds it, with or without the marks
+    await shelf.nth(1).waitFor({ state: "detached" });
+    await mine.waitFor();
+    await library.getByLabel("Tìm media").fill("");
     await detail.getByRole("button", { name: "Đưa vào thùng rác" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Đưa vào thùng rác" }).click();
     await mine.waitFor({ state: "detached" });

@@ -51,7 +51,7 @@ export function Detail({ item, onChange, onClose }: { item: Item; onChange: () =
         <p className="media-detail__name">{id}</p>
         <p className="note">{`${data.width} × ${data.height} px · ${bytes(data.bytes)}`}</p>
         {why && <p className="warn" role="status">{`${why}. `}<button type="button" className="link" onClick={retry}>Thử lại</button></p>}
-        <Alt key={id} media={{ ...data, id }} onSaved={onChange} />
+        <Alt key={id} tagged media={{ ...data, id }} onSaved={onChange} />
         <h3>Đang dùng ở</h3>
         {uses?.length === 0 && <p className="note">Chưa chỗ nào dùng.</p>}
         {!uses && <p className="note">Đang tải</p>}

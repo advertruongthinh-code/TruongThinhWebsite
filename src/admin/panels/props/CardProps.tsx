@@ -166,33 +166,44 @@ const REFUSED: Record<string, string> = {
 const libraryRow = async (id: string): Promise<{ id: string; version: number; usedByCount: number; data: Media } | undefined> =>
   (await call("media-list", { query: { q: id } })).data?.items?.find((row: { id: string }) => row.id === id);
 
+const tagsOf = (text: string) => [...new Set(text.split(",").map((tag) => tag.trim()).filter(Boolean))];
+
 // The alt belongs to the media, not to the draft of the card: saving it changes every place that shows the media (R1).
-export function Alt({ media, onSaved }: { media: Media; onSaved?: () => void }) {
+// `tagged`: its tags too, which only the library shows.
+export function Alt({ media, tagged = false, onSaved }: { media: Media; tagged?: boolean; onSaved?: () => void }) {
   const [typed, setTyped] = useState<Partial<Pick<Media, "altVi" | "altEn">>>({});
+  const [tagText, setTagText] = useState<string>();
   const [uses, setUses] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState("");
   const alts = { altVi: typed.altVi ?? media.altVi, altEn: typed.altEn ?? media.altEn };
-  const changed = alts.altVi !== media.altVi || alts.altEn !== media.altEn;
-  const input = (side: "altVi" | "altEn") => (value: string) => {
+  const tags = tagText === undefined ? undefined : tagsOf(tagText);
+  const changed = alts.altVi !== media.altVi || alts.altEn !== media.altEn || (tags !== undefined && tags.join() !== media.tags.join());
+  const typing = () => {
     if (!changed) libraryRow(media.id).then((row) => setUses(row?.usedByCount));
     setRefused("");
+  };
+  const input = (side: "altVi" | "altEn") => (value: string) => {
+    typing();
     setTyped({ ...typed, [side]: value });
   };
   async function save() {
+    if (tags && (tags.length > 20 || tags.some((tag) => tag.length > 40))) return setRefused("Tối đa 20 tag, mỗi tag 40 ký tự.");
     setBusy(true);
     const row = await libraryRow(media.id); // its version now, also after a refusal
-    const result = row && await call("update-media", { body: { id: media.id, version: row.version, ...alts, tags: row.data.tags } });
+    const result = row && await call("update-media", { body: { id: media.id, version: row.version, ...alts, tags: tags ?? row.data.tags } });
     setBusy(false);
     if (!result || result.error) return setRefused(REFUSED[result?.error ?? ""] ?? "Chưa lưu được. Thử lại sau.");
     setTyped({});
-    session.mediaSaved({ ...media, ...alts });
+    setTagText(undefined);
+    session.mediaSaved({ ...media, ...alts, ...(tags && { tags }) });
     onSaved?.();
   }
   return (
     <>
       <Field label="Mô tả ảnh, alt (VI)" value={alts.altVi} onInput={input("altVi")} />
       <Field label="Mô tả ảnh, alt (EN)" value={alts.altEn} error={refused} alert onInput={input("altEn")} />
+      {tagged && <Field label="Tag, cách nhau bằng dấu phẩy" value={tagText ?? media.tags.join(", ")} onInput={(value) => { typing(); setTagText(value); }} />}
       {changed && <Button size="s" kind="primary" busy={busy} label={uses ? `Lưu alt cho ${uses} chỗ dùng` : "Lưu alt"} onClick={save} />}
     </>
   );
