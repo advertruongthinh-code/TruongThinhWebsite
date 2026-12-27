@@ -333,8 +333,20 @@ export function focusPanel(id: string) {
   }
   const open = inner.getPanel(tabId(id));
   if (open) raise(open);
-  else inner.addPanel({ id: tabId(id), component: id, title: titles.get(id) ?? title, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
+  else addTab(tabId(id), id, titles.get(id) ?? title);
 }
+const addTab = (id: string, component: string, title: string) =>
+  inner.addPanel({ id, component, title, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
+
+/** The panels Viewport riêng (cms-viewports R7), each by the id of its viewport. This dock is what says which viewports are off the canvas. */
+export const viewportTab = (view: string) => `viewport:${view}`;
+export const viewportTitle = (name: string) => `Viewport: ${name}`;
+export const openViewport = (view: string, name: string) => addTab(viewportTab(view), "viewport", viewportTitle(name));
+const viewportPanels = () => inner?.panels.filter(({ api }) => api.component === "viewport") ?? [];
+/** None without the tab of their record. */
+export const viewportsApart = () => (inner?.getPanel(RECORD_TAB) ? viewportPanels().map(({ id }) => id.slice(viewportTab("").length)) : []);
+export const closeViewports = (kept: readonly string[] = []) => viewportPanels().filter(({ id }) => !kept.some((view) => id === viewportTab(view))).forEach(({ api }) => api.close());
+
 /** Shows a tab of the workspace, also from a folded tab group (R9) or from behind a maximized group. */
 function raise(panel: IDockviewPanel) {
   if (inner.hasMaximizedGroup() && !panel.group.api.isVisible) inner.exitMaximizedGroup();
@@ -521,11 +533,11 @@ export function setCanvasLayout(type: string, layout: object) {
 }
 
 /** Loads a layout, whatever it is; the panels it keeps stay the same elements, so nothing in them starts again. */
-function load(value: unknown) {
+function load(value: unknown, starts = false) {
   rest();
   busy = true;
   const box = root.querySelector<HTMLElement>(".dock-outer")!;
-  const readNow = () => readWorkspace(value, { width: box.clientWidth, height: box.clientHeight }, innerWidth);
+  const readNow = () => readWorkspace(value, { width: box.clientWidth, height: box.clientHeight }, innerWidth, !starts);
   edges = readNow().edges;
   show(); // the strip takes its room first
   const next = readNow();
@@ -605,7 +617,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   });
   inner = createDockview(workspace, {
     ...shared,
-    createComponent: ({ name }) => ({ element: panelHost(name), init() {} }),
+    createComponent: ({ id, name }) => ({ element: panelHost(name === "viewport" ? id : name), init() {} }),
     tabGroupColors: Object.keys(TAB_COLORS).map((id) => ({ id, value: `var(--dv-tab-group-color-${id})` })),
     createTabGroupChipComponent: (tabGroup) => {
       const chip = part(() => ({ kind: "chip", tabGroup }), "dock-chip");
@@ -621,7 +633,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   const late = new ResizeObserver(() => requestAnimationFrame(layOutInner));
   late.observe(workspace);
 
-  load(saved);
+  load(saved, true);
   if (firstUse) focusPanel("record"); // only the account's first visit opens a record by itself (R13)
   followRecord();
 

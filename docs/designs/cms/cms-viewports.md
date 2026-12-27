@@ -3,6 +3,7 @@ title: CMS canvas xem thử và profile màn hình
 status: planned
 source:
   - src/admin/canvas/**
+  - src/admin/panels/Viewport.tsx
   - src/worker/commands/viewport-profiles-set.ts
   - src/admin/panels/settings/Profiles.tsx
   - src/cms/viewport-profiles.ts
@@ -198,6 +199,12 @@ viewport còn trên canvas được chọn sau cùng (R4). Viewport trong panel 
 theo `{ bản ghi, id }` (R9); đóng tab cuối của bản ghi thì các panel Viewport riêng của bản ghi đó đóng theo; không còn
 viewport đó thì panel đóng.
 
+- Panel có thanh viewport của riêng nó: nhóm Vùng chọn chỉ tác động lên viewport đó, nút "Đưa về canvas" thay "Mở thành
+  panel" và nút bỏ; không có nhóm Cả canvas. Nhóm Ngữ cảnh hiện ở thanh của viewport có ảnh vừa bấm.
+- Trang nằm trên cùng, giữa panel, thu nhỏ cho vừa panel và không phóng quá 100%; không kéo, zoom, pan ở đây.
+- Viewport về canvas thì được chọn. Chỗ cũ đã có viewport khác thì nó nằm bên phải các viewport đang có.
+- Khung cắt ảnh mở ngay trong panel; thanh nút của khung luôn nằm trọn trong panel.
+
 ```gherkin
 Given viewport "Tablet" 768 x 1024 và "Laptop" đang trong vùng chọn
 When người dùng bấm nút xoay
@@ -314,14 +321,14 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | --- | --- |
 | R1, R2 | `tests/admin/preview-parity.test.mjs` (HTML); `tests/admin/editor.e2e.mjs`: ba khung mở sẵn tải mỗi khung một lần, gõ chữ thì cả ba đổi mà không tải lại, đổi VI/EN tải lại mỗi khung một lần, khung ra ngoài vùng nhìn rồi trở lại vẫn là trang cũ, viewport thứ năm bị từ chối. Cần: tab bị che thì bỏ khung, kết quả dựng cũ bị bỏ |
 | R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); `tests/admin/canvas-views.test.mjs` (vùng chọn, viewport chính, zoom quanh con trỏ); `tests/admin/editor.e2e.mjs`: kéo có và không giữ Alt, kéo cả vùng chọn, vẽ khung hai chiều, lasso, bấm minimap |
-| R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh và của khối trích dẫn, thanh không xê dịch); cần e2e mở thành panel rồi đóng panel |
+| R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport; ra panel rồi về chỗ cũ), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh và của khối trích dẫn, thanh không xê dịch; mở thành panel, đưa về canvas, cắt ảnh trong panel, đóng tab bài thì panel đóng theo) |
 | R8 | `tests/worker/viewport-profiles.test.mjs` (quyền owner, khoảng kích thước, giới hạn mở sẵn, danh sách sai dạng), `tests/admin/canvas-views.test.mjs` (viewport theo cỡ mới, profile bị xóa), `tests/admin/editor.e2e.mjs` (thêm, sửa, xóa, xếp, tìm, lọc, lưu; nhân viên chỉ xem) |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia); cần e2e "Chia phải" thì hai tab cùng viewport và thêm viewport thứ năm vẫn bị từ chối, tải lại khi có panel Viewport riêng thì viewport về canvas |
 | R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm viewport khác chọn nó, bấm nền trống thì không khung nào nhận chuột, chuột giữa kéo canvas mà trang không cuộn và không mở link, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
 
 ## Gate còn mở
 
-- Chưa có code, làm ở các bước sau của card [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510): "Mở thành panel" và nhóm Ngữ cảnh
+- Chưa có code, làm ở các bước sau của card [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510): nhóm Ngữ cảnh
   của khung video (R7), hai tab của một bản ghi (R9).
 - Thử tay trên Chrome thật khi làm canvas: Ctrl+lăn trong khung không làm trình duyệt zoom cả trang. Trình duyệt chạy tự động
   không tạo được zoom thật nên spike B0 không chứng minh được.

@@ -93,13 +93,13 @@ const panelState = (panel: Panel, id = panel.id, saved: Json = {}): GroupviewPan
   ...(panel.kind === "main" && { params: objectOf(saved.params), minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height }),
 });
 
-/** A saved main panel, or null: unknown, a Viewport riêng (its viewport is on the canvas), or an id that is not its own. */
-function readMain(dock: Json, id: string): GroupviewPanelState | null {
+/** A saved main panel, or null: unknown, a Viewport riêng without `apart` (its viewport is on the canvas), or an id that is not its own. */
+function readMain(dock: Json, id: string, apart = false): GroupviewPanelState | null {
   const panels = objectOf(dock.panels);
   if (id === "__proto__" || !Object.hasOwn(panels, id)) return null; // Dockview keeps panels in a plain object
   const saved = objectOf(panels[id]);
   const panel = panelOf(saved.contentComponent);
-  if (panel?.kind !== "main" || panel.id === "viewport" || (panel.single ? id !== panel.id : panelOf(id))) return null;
+  if (panel?.kind !== "main" || (panel.id === "viewport" && !apart) || (panel.single ? id !== panel.id : panelOf(id))) return null;
   return panelState(panel, id, saved);
 }
 
@@ -122,10 +122,10 @@ const dockOf = ({ root, horizontal, width, height }: Grid, panels: GroupviewPane
   panels: Object.fromEntries(panels.map((panel) => [panel.id, panel])),
 });
 
-function readInner(dock: Json, size: Size): SerializedDockview {
+function readInner(dock: Json, size: Size, apart: boolean): SerializedDockview {
   const panels = new Map<string, GroupviewPanelState>();
   const grid = readGrid(dock, (id) => {
-    const state = panels.has(id) ? null : readMain(dock, id);
+    const state = panels.has(id) ? null : readMain(dock, id, apart);
     if (state) panels.set(id, state);
     return state !== null;
   }, size);
@@ -215,14 +215,15 @@ function readEdges(value: unknown, windowWidth: number): Edges {
 
 // ---------- Read and write ----------
 
-/** The workspace to load from a saved value, whatever it is. `dock` is the room of the outer dock. */
-export function readWorkspace(value: unknown, dock: Size, windowWidth: number): Workspace {
+/** The workspace to load from a saved value, whatever it is. `dock` is the room of the outer dock. `apart`: keeps the panels Viewport riêng,
+    which a CMS that starts does not open again. */
+export function readWorkspace(value: unknown, dock: Size, windowWidth: number, apart = false): Workspace {
   const saved = objectOf(value);
   const known = saved.v === VERSION ? saved : {};
   const layout = known.dockview === DOCKVIEW ? objectOf(known.layout) : {};
   const { groups, sizes, strays } = readOuter(objectOf(layout.outer), dock);
   for (const edge of EDGES) sizes[edge] = Math.max(EDGE_MIN[edge], Math.min(EDGE_MAX, sizes[edge]));
-  const inner = readInner(objectOf(layout.inner), dock);
+  const inner = readInner(objectOf(layout.inner), dock, apart);
   for (const id of strays) {
     const state = Object.hasOwn(inner.panels, id) ? null : readMain(objectOf(layout.outer), id);
     if (state) addMain(inner, state);

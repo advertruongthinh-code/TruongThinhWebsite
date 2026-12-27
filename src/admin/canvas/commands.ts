@@ -1,7 +1,8 @@
 // The commands of the preview canvas (cms-viewports R3 to R7) on the open record, for its keys, its bar and its two clusters.
 import type { CanvasCommands } from "../app/keymap.ts";
+import { openViewport } from "../dock/controller.ts";
 import { box, canvasNow, change, zoomBy } from "./store.ts";
-import { add, arranged, fitPicked, pick, pickNext, remove, rotate, type Tool } from "./views.ts";
+import { add, arranged, fitPicked, mainOf, nameOf, pick, pickNext, remove, rotate, type Tool } from "./views.ts";
 
 const STEP = 1.25;
 export const setTool = (tool: Tool) => change((canvas) => ({ ...canvas, tool }));
@@ -18,6 +19,11 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean } = {
   rotate: () => change(rotate),
   add: () => change(add),
   remove: () => change(remove),
+  open: () => {
+    const canvas = canvasNow();
+    const main = canvas.views.find(({ id }) => id === mainOf(canvas));
+    if (main && canvas.views.length > 1) openViewport(main.id, nameOf(main));
+  },
   nav: () => change((canvas) => ({ ...canvas, nav: !canvas.nav })),
   frame: () => setTool("frame"),
   lasso: () => setTool("lasso"),

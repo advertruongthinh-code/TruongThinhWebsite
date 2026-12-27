@@ -11,6 +11,8 @@ export type Tool = "frame" | "lasso" | "hand";
 export interface Camera { zoom: number; pan: Point }
 export interface Canvas {
   views: Viewport[];
+  /** Those in a panel of their own (R7), at their place on the canvas. */
+  apart: Viewport[];
   /** The one picked last at the end: that one is the main viewport. */
   picked: string[];
   /** null: all viewports in sight, whatever the size of the panel. */
@@ -39,13 +41,13 @@ function freshId(views: readonly Viewport[]): string {
   while (views.some(({ id }) => id === `v${number}`)) number += 1;
   return `v${number}`;
 }
-const place = (views: Viewport[], { id: profile, width, height }: Profile): Viewport[] =>
-  [...views, { id: freshId(views), profile, width, height, rotated: false, x: right(views), y: top(views) }];
+const place = (views: Viewport[], { id: profile, width, height }: Profile, taken: readonly Viewport[] = views): Viewport[] =>
+  [...views, { id: freshId(taken), profile, width, height, rotated: false, x: right(taken), y: top(taken) }];
 const starting = (views: Viewport[]): Canvas =>
-  ({ views, picked: views.slice(-1).map(({ id }) => id), camera: null, tool: "frame", nav: true, locale: "vi", editing: true });
+  ({ views, apart: [], picked: views.slice(-1).map(({ id }) => id), camera: null, tool: "frame", nav: true, locale: "vi", editing: true });
 
 /** The profiles marked open, side by side, the last one selected. */
-export const firstCanvas = (): Canvas => starting(profiles.filter(({ open }) => open).reduce(place, []));
+export const firstCanvas = (): Canvas => starting(profiles.filter(({ open }) => open).reduce<Viewport[]>((views, profile) => place(views, profile), []));
 
 /** Selects exactly `ids`, or with `toggle` adds and removes each of them. The last one becomes the main viewport. */
 export function pick(canvas: Canvas, ids: readonly string[], toggle = false): Canvas {
@@ -59,10 +61,13 @@ export function pickNext(canvas: Canvas, step: 1 | -1): Canvas {
   return pick(canvas, [canvas.views[next].id]);
 }
 
-/** A viewport of the first profile that is not on the canvas yet, to the right of all others; the canvas unchanged when it is full. */
+export const viewsOf = ({ views, apart }: Canvas): Viewport[] => [...views, ...apart];
+export const isFull = (canvas: Canvas): boolean => viewsOf(canvas).length >= MAX_VIEWPORTS;
+/** A viewport of the first profile that the record does not show yet, to the right of all others; the canvas unchanged when it is full. */
 export function add(canvas: Canvas): Canvas {
-  if (canvas.views.length >= MAX_VIEWPORTS) return canvas;
-  const views = place(canvas.views, profiles.find(({ id }) => !canvas.views.some((view) => view.profile === id)) ?? profiles[0]);
+  if (isFull(canvas)) return canvas;
+  const all = viewsOf(canvas);
+  const views = place(canvas.views, profiles.find(({ id }) => !all.some((view) => view.profile === id)) ?? profiles[0], all);
   return pick({ ...canvas, views, camera: null }, [views[views.length - 1].id]);
 }
 /** Whether the selection can go: a canvas keeps one viewport (R7). */
@@ -72,17 +77,35 @@ export function remove(canvas: Canvas): Canvas {
   return { ...canvas, views: canvas.views.filter(({ id }) => !canvas.picked.includes(id)), picked: [] };
 }
 
-const forPicked = (canvas: Canvas, change: (view: Viewport) => Viewport): Canvas =>
-  ({ ...canvas, views: canvas.views.map((view) => (canvas.picked.includes(view.id) ? change(view) : view)) });
-export const rotate = (canvas: Canvas): Canvas => forPicked(canvas, (view) => ({ ...view, width: view.height, height: view.width, rotated: !view.rotated }));
+/** Exactly the viewports `ids` in panels of their own (R7): one that comes back is the selected one, one that leaves hands the canvas on to
+    the last of the others. One always stays on the canvas. */
+export function setApart(canvas: Canvas, ids: readonly string[]): Canvas {
+  if (ids.length === canvas.apart.length && canvas.apart.every(({ id }) => ids.includes(id))) return canvas;
+  const apart = viewsOf(canvas).filter(({ id }) => ids.includes(id));
+  const left = canvas.views.filter(({ id }) => !ids.includes(id));
+  const back = canvas.apart.filter(({ id }) => !ids.includes(id));
+  // The others may have moved to its place meanwhile.
+  const views = back.reduce((all, view) => [...all, all.some((other) => overlap(other, view)) ? { ...view, x: right(all), y: top(all) } : view], left);
+  if (!views.length) return setApart(canvas, ids.slice(0, -1));
+  const picked = canvas.picked.filter((id) => !ids.includes(id));
+  return { ...canvas, views, apart, picked: back.length ? back.map(({ id }) => id) : picked.length || !canvas.picked.length ? picked : [views[views.length - 1].id] };
+}
+const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** `ids`: the selection, or the viewport of a panel. */
+function forViews(canvas: Canvas, ids: readonly string[], change: (view: Viewport) => Viewport): Canvas {
+  const changed = (views: Viewport[]) => views.map((view) => (ids.includes(view.id) ? change(view) : view));
+  return { ...canvas, views: changed(canvas.views), apart: changed(canvas.apart) };
+}
+export const rotate = (canvas: Canvas, ids = canvas.picked): Canvas => forViews(canvas, ids, (view) => ({ ...view, width: view.height, height: view.width, rotated: !view.rotated }));
 const ofProfile = (view: Viewport, { id: profile, width, height }: Profile): Viewport =>
   ({ ...view, profile, ...(view.rotated ? { width: height, height: width } : { width, height }) });
-export const setProfile = (canvas: Canvas, profile: Profile): Canvas => forPicked(canvas, (view) => ofProfile(view, profile));
+export const setProfile = (canvas: Canvas, profile: Profile, ids = canvas.picked): Canvas => forViews(canvas, ids, (view) => ofProfile(view, profile));
 /** Each viewport at the size its profile has now; one whose profile is gone keeps its own (R8). */
-export const followed = (canvas: Canvas): Canvas => ({ ...canvas, views: canvas.views.map((view) => {
+export const followed = (canvas: Canvas): Canvas => forViews(canvas, viewsOf(canvas).map(({ id }) => id), (view) => {
   const profile = profileOf(view);
   return profile ? ofProfile(view, profile) : view;
-}) });
+});
 export function arranged(canvas: Canvas, kind: "rows" | "columns"): Canvas {
   const places = arrange(canvas.views.map((view) => ({ ...view, group: profileOf(view)?.group })), kind);
   return { ...canvas, camera: null, views: canvas.views.map((view, index) => ({ ...view, x: places[index].x, y: places[index].y })) };
@@ -108,9 +131,9 @@ export const fitPicked = (canvas: Canvas, box: Size): Canvas => (canvas.picked.l
 // ---------- Saved (R9) ----------
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
-/** What the account keeps for a record type: no selection, no language. */
-export const toSaved = ({ views, camera, tool, nav }: Canvas) => ({
-  views: views.map((view) => ({ ...view, x: Math.round(view.x), y: Math.round(view.y) })),
+/** What the account keeps for a record type: no selection, no language, every viewport on the canvas. */
+export const toSaved = ({ views, apart, camera, tool, nav }: Canvas) => ({
+  views: [...views, ...apart].map((view) => ({ ...view, x: Math.round(view.x), y: Math.round(view.y) })),
   camera: camera && { zoom: round(camera.zoom), pan: { x: Math.round(camera.pan.x), y: Math.round(camera.pan.y) } },
   tool, nav,
 });

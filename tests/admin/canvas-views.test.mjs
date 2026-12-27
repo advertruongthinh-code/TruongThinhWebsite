@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MAX_VIEWPORTS, PROFILES } from "../../src/cms/viewport-profiles.ts";
-import { add, arranged, cameraOf, firstCanvas, fitPicked, followed, fromSaved, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setProfile, setProfiles, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
+import { add, arranged, cameraOf, firstCanvas, fitPicked, followed, fromSaved, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setApart, setProfile, setProfiles, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
 
 // The canvas of a record as data (cms-viewports R1, R4, R6, R7, R9).
 const box = { width: 1000, height: 700 };
@@ -42,11 +42,30 @@ test("a canvas keeps one viewport and takes four at most", () => {
   assert.deepEqual(ids(add(remove(pick(canvas, [phone])))).toSorted(), ids(canvas).toSorted(), "a new viewport takes a free id");
 });
 
+test("a viewport in a panel of its own leaves the canvas, still counts, and comes back to its place", () => {
+  const first = firstCanvas();
+  const out = setApart(first, [laptop]);
+  assert.deepEqual([ids(out), out.apart, out.picked], [[phone, tablet], [first.views[2]], [tablet]]);
+  assert.equal(setApart(out, [laptop]), out);
+  const full = add(out);
+  assert.equal(add(full), full, "four in all");
+  assert.ok(full.views[2].x > first.views[2].x + first.views[2].width, "a new one leaves its place free");
+  assert.deepEqual(toSaved(out).views.map(({ id }) => id), [phone, tablet, laptop], "saved as on the canvas");
+  const back = setApart(out, []);
+  assert.deepEqual([back.views, back.apart, back.picked], [first.views, [], [laptop]]);
+  const moved = setApart({ ...out, views: out.views.map((view) => ({ ...view, x: first.views[2].x })) }, []);
+  assert.ok(moved.views[2].x >= moved.views[0].x + moved.views[1].width, "to the right when another one lies there now");
+  assert.deepEqual(ids(setApart(first, [phone, tablet, laptop])).length, 1, "one stays");
+  assert.deepEqual(setApart(pick(first, []), [laptop]).picked, []);
+});
+
 test("turning and a new profile hold for the whole selection; a turned viewport stays turned", () => {
   const turned = rotate(pick(firstCanvas(), [tablet, laptop]));
   assert.deepEqual(sizes(turned), ["390x844", "1024x768", "900x1440"]);
   assert.deepEqual(sizes(setProfile(turned, PROFILES[0])), ["390x844", "844x390", "844x390"]);
   assert.deepEqual(sizes(rotate(turned)), sizes(firstCanvas()));
+  const out = rotate(setApart(firstCanvas(), [laptop]), [laptop]);
+  assert.deepEqual([out.apart[0].width, sizes(out)], [900, ["390x844", "768x1024"]], "the one of a panel by its id");
 });
 
 test("arrange puts one device group in a row and shows all of it again", () => {

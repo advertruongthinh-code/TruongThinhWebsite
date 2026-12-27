@@ -2,16 +2,16 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { cropOf, movedBy, viewOf, wholeView, withRatio, zoomedAt, zoomOf } from "../../cms/crop.ts";
 import { ratioLabel } from "../../cms/ratios.ts";
 import { Button } from "../ui/Button.tsx";
+import type { Size } from "../dock/rules.ts";
 import type { Point } from "./geometry.ts";
 import { closePhoto, savePhoto, type Photo } from "./photo.ts";
-import { box } from "./store.ts";
 
 const PLAIN = "tt-cms-crop-plain"; // localStorage: only the frame, without the rest of the photo
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
-// The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: the corner of its viewport on screen; `zoom`: of the canvas.
+// The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: the corner of its viewport on screen; `zoom`: of that viewport; `room`: around it.
 // The site may cut the lowest 5% of a photo of a card (R5): the frame dims it.
-export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zoom: number }) {
+export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Point; zoom: number; room: Size }) {
   const { media, ref, ratios, rect, wide } = photo;
   const [view, setView] = useState(() => viewOf(media, ratios, ref.legacySrc ? undefined : ref.crop));
   const [moving, setMoving] = useState(false);
@@ -83,7 +83,7 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
         <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
         {onCard && <i className="crop__edge" />}
       </div>
-      <div className="crop__bar" style={{ left: Math.max(0, Math.min(place.left + place.width / 2, box.width)), top: Math.max(8, Math.min(place.top + place.height + 12, box.height - 60)) }}>
+      <div className="crop__bar" style={{ "--x": `${place.left + place.width / 2}px`, "--y": `${place.top + place.height + 12}px`, "--w": `${room.width}px`, "--h": `${room.height}px` } as React.CSSProperties}>
         {ratios.length > 1 && <div className="segs" role="group" aria-label="Tỷ lệ">
           {ratios.map((ratio) => <button key={ratioLabel(ratio)} type="button" className="seg" aria-pressed={ratioLabel(ratio) === ratioLabel(view.ratio)} onClick={() => setView((old) => withRatio(media, old, ratio))}>{ratioLabel(ratio)}</button>)}
         </div>}

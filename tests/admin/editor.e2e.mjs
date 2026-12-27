@@ -1737,6 +1737,69 @@ try {
       await page.keyboard.press("m");
       assert.equal(await page.locator(".canvas__nav").count(), 0);
     },
+    // R7, R9
+    "a viewport opens as a panel of its own, shows the same page there and comes back to its place": async () => {
+      await pageReady();
+      const tab = page.locator(".dv-tab", { hasText: "Viewport: Laptop" });
+      const own = page.locator(".viewport-stage");
+      const bar = page.locator(".panel--viewport .canvas-bar");
+      const record = page.locator(".dv-tab", { hasText: "Trang chủ" });
+      const before = await boxesNow();
+      await viewport(page, "Laptop").locator("body").evaluate(() => globalThis.TTOverlay.scrollTo(600));
+      await page.getByRole("button", { name: "Mở thành panel" }).click();
+      await tab.waitFor();
+      const site = own.frameLocator("iframe");
+      await site.locator('html:has(link[href="/admin/overlay.css"]) body').waitFor();
+      await page.waitForFunction(() => globalThis.document.querySelector(".viewport-stage iframe").contentWindow.TruongThinhMotion?.getLogicalScroll() > 500);
+      const [frame, room] = [await own.locator(".viewport").boundingBox(), await own.boundingBox()];
+      assert.ok(Math.abs(frame.width / frame.height - 1440 / 900) < 0.01, "it keeps its shape");
+      assert.ok(frame.x >= room.x && frame.y >= room.y && frame.x + frame.width <= room.x + room.width && frame.y + frame.height <= room.y + room.height, "all of it is in sight");
+      await shot(page, "viewport-panel");
+      // Side by side with the canvas: that one has the others, and an edit reaches both.
+      await tab.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
+      await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas .viewport").length === 2);
+      assert.deepEqual([await page.locator(".canvas .viewport__label b").allTextContents(), await mainName()], [["Điện thoại", "Tablet"], "Tablet"]);
+      await shot(page, "viewport-beside");
+      await bar.getByRole("button", { name: "Xoay ngang hoặc dọc" }).click();
+      assert.deepEqual([await bar.locator(".canvas-bar__size").textContent(), await page.locator(".canvas .viewport__label").getByText(/^\d+ x \d+$/).allTextContents()], ["900 x 1440", ["390 x 844", "768 x 1024"]]);
+      await bar.getByRole("button", { name: "Xoay ngang hoặc dọc" }).click();
+      await bar.getByRole("button", { name: "English" }).click();
+      await site.locator('html[lang="en"]').waitFor({ state: "attached" });
+      await viewport(page, "Tablet").locator('html[lang="en"]').waitFor({ state: "attached" });
+      // It counts: four viewports of a record at most.
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("n");
+      await page.getByRole("button", { name: "Tối đa 4 viewport" }).waitFor();
+      await page.keyboard.press("Delete");
+      // Closed, undone, brought back by its button.
+      await tab.getByRole("button", { name: "Đóng Viewport: Laptop" }).click({ force: true });
+      await tab.waitFor({ state: "detached" });
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas .viewport").length === 3);
+      assert.equal(await mainName(), "Laptop");
+      await settled(page); // changes close to each other are one step of the layout (cms-layout R11)
+      await page.keyboard.press("Control+Alt+z");
+      await tab.waitFor();
+      await bar.getByRole("button", { name: "Đưa về canvas" }).click();
+      await tab.waitFor({ state: "detached" });
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("Shift+Digit1");
+      const after = await boxesNow();
+      assert.deepEqual(after.map(({ x }) => Math.round(x - after[0].x)).toSorted((a, b) => a - b), before.map(({ x }) => Math.round(x - before[0].x)), "each at its place");
+      // With the key, and gone with the tab of the record; a canvas keeps one viewport.
+      await page.keyboard.press("Enter");
+      await tab.waitFor();
+      await record.click();
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("Enter");
+      await page.locator(".dv-tab", { hasText: "Viewport: Tablet" }).waitFor();
+      await record.click();
+      assert.equal(await page.getByRole("button", { name: "Mở thành panel" }).isDisabled(), true);
+      await page.locator('.group[data-group="pages"] .row').nth(1).click();
+      await page.locator(".dv-tab", { hasText: "Viewport:" }).first().waitFor({ state: "detached" });
+      assert.equal(await page.locator(".dv-tab", { hasText: "Viewport:" }).count(), 0, "they belong to the record before");
+    },
     // R9
     "a record starts from the last canvas of its type, and keeps its own": async () => {
       const news = page.locator('.group[data-group="news"] .row');
@@ -1834,6 +1897,29 @@ try {
       await frame.waitFor({ state: "detached" });
       await settled(page);
       assert.deepEqual(await cropNow(), [crop, other], "Esc writes nothing");
+    },
+    // cms-viewports R7, R10: a viewport in a panel of its own is a page like the main one.
+    "a photo in a viewport of its own panel is cropped there; that panel closes with the tab of its record": async () => {
+      const { type, name, at } = await pairPage();
+      await page.locator(`.group[data-group="${type === "news" ? type : "projects"}"] .row`, { hasText: name }).first().click();
+      await nameIs(page, name);
+      await pageReady();
+      await page.getByRole("button", { name: "Mở thành panel" }).click();
+      const own = page.locator(".viewport-stage");
+      const photo = own.frameLocator("iframe").locator(`[data-block-index="${at}"] img`).first();
+      await own.frameLocator("iframe").locator('html:has(link[href="/admin/overlay.css"]):not(.route-enter) body').waitFor();
+      await photo.click();
+      await own.locator(".crop__frame").waitFor();
+      const [frame, seen] = [await own.locator(".crop__frame").boundingBox(), await photo.boundingBox()];
+      assert.ok(Math.abs(frame.x - seen.x) < 3 && Math.abs(frame.y - seen.y) < 3, "the frame lies on the photo");
+      const [bar, room] = [await own.locator(".crop__bar").boundingBox(), await own.boundingBox()];
+      assert.ok(bar.x >= room.x && bar.x + bar.width <= room.x + room.width && bar.y + bar.height <= room.y + room.height, "every button of the frame can be reached");
+      await shot(page, "viewport-crop");
+      await page.locator(".panel--viewport .canvas-bar").getByRole("button", { name: "Cắt ảnh" }).waitFor();
+      await page.keyboard.press("Escape");
+      await own.locator(".crop__frame").waitFor({ state: "detached" });
+      await page.locator(".dv-tab", { hasText: name }).getByRole("button", { name: `Đóng ${name}` }).click({ force: true });
+      await own.waitFor({ state: "detached" });
     },
     // cms-viewports R7
     "a photo of the page that is picked can be cropped again, replaced and taken out from the bar; the bar does not move": async () => {
