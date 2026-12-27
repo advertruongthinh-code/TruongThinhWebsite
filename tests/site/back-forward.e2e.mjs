@@ -31,11 +31,12 @@ const scrollTo = async (page, y) => {
   await page.waitForFunction((want) => Math.abs(/** @type {any} */ (window).TruongThinhMotion.getLogicalScroll() - want) <= 1, y);
 };
 const press = (page, delta) => page.evaluate((step) => history.go(step), delta);
+const veilIs = (page, phase, path) => page.waitForFunction(([want, opacity]) => location.pathname === want
+  && /** @type {any} */ (window).gsap.getTweensOf(".route-veil").some((tween) => tween.vars.opacity === opacity && tween.progress() > 0.1),
+[path, phase === "covering" ? 1 : 0], { polling: "raf", timeout: 10_000 });
 // Presses again while the veil covers the old page, or while it opens over the new one.
 const pressWhile = async (page, phase, path, delta) => {
-  await page.waitForFunction(([want, opacity]) => location.pathname === want
-    && /** @type {any} */ (window).gsap.getTweensOf(".route-veil").some((tween) => tween.vars.opacity === opacity && tween.progress() > 0.1),
-  [path, phase === "covering" ? 1 : 0], { polling: "raf", timeout: 10_000 });
+  await veilIs(page, phase, path);
   await press(page, delta);
 };
 
@@ -153,5 +154,47 @@ for (const device of ["phone", "desktop"]) {
     release();
     await idle(page, "/");
     assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("[data-barba='container']")).dataset.barbaNamespace), "home");
+  });
+
+  // On the A05s four Backs 150ms apart left the veil closed for good: the page of the first press was still on its way.
+  on("a second Back while the page is still loading shows the last page", async (page) => {
+    await open(page, "/");
+    await follow(page, "/about/");
+    await follow(page, "/news/");
+    let runMotion;
+    const motionHeld = new Promise((resolve) => { runMotion = resolve; });
+    await page.route("**/motion.js", async (route) => { await motionHeld; await route.continue(); }, { times: 1 });
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(() => document.querySelector("[data-barba='container']"));
+    await press(page, -1);
+    await page.waitForFunction(() => location.pathname === "/about/");
+    let sendAbout;
+    const aboutHeld = new Promise((resolve) => { sendAbout = resolve; });
+    // The second press may cancel this load: then there is nothing to continue.
+    await page.route("**/about/", async (route) => { await aboutHeld; await route.continue().catch(() => {}); }, { times: 1 });
+    // Pressed from inside the page: evaluate() waits for a load on its way.
+    await page.evaluate(() => /** @type {any} */ (window).navigation.addEventListener("navigate", () => setTimeout(() => history.back(), 100), { once: true }));
+    const pressed = page.waitForEvent("framenavigated", (frame) => new URL(frame.url()).pathname === "/");
+    runMotion();
+    await pressed;
+    sendAbout();
+    await idle(page, "/");
+    assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("[data-barba='container']")).dataset.barbaNamespace), "home");
+  });
+
+  // On the A05s four Backs 250ms apart left the home page with dead links: the grid page rebuilt on the way finished its mount late.
+  on("Back while a rebuilt grid page is still mounting ends the route, so links work", async (page) => {
+    await open(page, "/");
+    await follow(page, "/projects/");
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route("**/masonry/runtime.mjs", async (route) => { await held; await route.continue(); }, { times: 1 });
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(() => /** @type {any} */ (window).barba?.history?.current);
+    await press(page, -1);
+    await veilIs(page, "opening", "/");
+    release();
+    await idle(page, "/");
+    await follow(page, "/news/");
   });
 }
