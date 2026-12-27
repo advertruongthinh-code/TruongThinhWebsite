@@ -174,6 +174,8 @@ function assertPersistentNavigationContracts() {
     "The canonical Trường Thịnh lockup must keep four mark paths and an outlined title and vi/en subtitle",
   );
 
+  const { groups } = JSON.parse(fs.readFileSync(path.join(process.env.TT_CONTENT_DIR || path.join(SITE_ROOT, "content"), "menu.json"), "utf8"));
+  const menuItems = groups.reduce((sum, { items }) => sum + items.length, 0);
   PUBLIC_HTML.forEach(([relativePath, namespace]) => {
     const source = readPageSource(relativePath);
     assert(
@@ -272,7 +274,7 @@ function assertPersistentNavigationContracts() {
       `${relativePath} does not use the minimal capture-error handshake`,
     );
     // The navbar list and menu are rendered by the build, so these checks read the output, not the source page with its markers.
-    const built = fs.readFileSync(path.join(SITE_ROOT, "..", "..", ".site-output", relativePath), "utf8");
+    const built = fs.readFileSync(path.join(process.env.TT_SITE_OUT || path.join(SITE_ROOT, "..", "..", ".site-output"), relativePath), "utf8");
     const headerSource = built.match(/<header\b[\s\S]*?<\/header>/)?.[0];
     const menuSource = built.match(
       /<dialog\b(?=[^>]*\bid="site-menu")[\s\S]*?<\/dialog>/,
@@ -285,19 +287,21 @@ function assertPersistentNavigationContracts() {
         (menuSource.match(/class="menu-group"/g) || []).length === 6 &&
         (menuSource.match(/class="menu-group__title"/g) || []).length === 6 &&
         (menuSource.match(/class="menu-group__links"/g) || []).length === 6 &&
-        // Six groups (site-shell R4); the project count and featured advertising groups follow menu.json, so only a lower bound is checked.
-        (menuSource.match(/class="menu-option"/g) || []).length >= 20 &&
+        // Six groups (site-shell R4); the items are the author's (cms-content R7), and the build adds the newest posts to the News group.
+        (menuSource.match(/class="menu-option"/g) || []).length >= menuItems &&
         !/<a\b[^>]*href="[^"]*#|data-menu-projects|data-social-placeholder/.test(menuSource) &&
         // Zalo's own icon on the Zalo button (owner 2026-11-29).
         /class="menu-appointment"[\s\S]*?<svg class="zalo-icon"[^>]*>\s*<mask id="menu-zalo-mask"/.test(menuSource) &&
         !/class="menu-foot"/.test(menuSource),
       `${relativePath} must own locale, appointment, and six groups inside the full menu only`,
     );
+    // The header keeps the full label; the full menu splits small/large titles, so the full label lives in aria-label.
+    const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+    const navbar = [...headerSource.matchAll(/<li[^>]*>\s*(<a\b[^>]*>)/g)].map(([, tag]) => tag);
+    const titles = menuSource.match(/<a\b[^>]*class="menu-group__title"[^>]*>/g).slice(0, navbar.length);
     assert(
-      // The header keeps the full label; the full menu splits small/large titles, so the full label lives in aria-label.
-      (built.match(/(?:data-vi|\saria-label)="Sản phẩm Quảng cáo"/g) || []).length >=
-        2 &&
-        (built.match(/data-en(?:-aria-label)?="Advertising products"/g) || []).length >= 2,
+      navbar.every((link) => [["data-vi", "aria-label"], ["data-en", "data-en-aria-label"]].every((names) =>
+        names.some((name) => menuSource.includes(` ${name}="${attribute(link, names[0])}"`)))),
       `${relativePath} has inconsistent project/product labels in the header or full menu`,
     );
     assert(
@@ -309,7 +313,7 @@ function assertPersistentNavigationContracts() {
           headerSource,
         ) &&
         (headerSource.match(/<li(?:\s[^>]*)?>\s*<a\b/g) || []).length === 4 &&
-        headerSource.includes('<a href="/projects/"') &&
+        navbar.every((link, index) => attribute(link, "href") === (attribute(titles[index], "href") ?? "#")) &&
         /<button\b(?=[^>]*\bid="header-menu-toggle")(?=[^>]*\bclass="[^"]*\bmenu-button\b)/.test(
           headerSource,
         ) &&

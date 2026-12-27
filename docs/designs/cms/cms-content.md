@@ -6,7 +6,7 @@ source:
   - scripts/site/**
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Nội dung CMS
@@ -284,7 +284,7 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 | R3 | `node --test tests/worker/media.test.mjs` (loại, cỡ, byte đầu, poster, video, `media-file`), `tests/cms/svg.test.mjs` (`isSafeSvg`), `tests/cms/ratios.test.mjs` (crop), `tests/cms/rules.test.mjs` (alt trùng); cần thêm: orphan |
 | R4 | `tests/cms/card-ref.test.mjs` (card dưới 2 media, media ngoài trang), `tests/cms/advertising-card.test.mjs` |
 | R6 | `tests/site/slots.test.mjs` (slot trống hiện chữ mẫu theo khung); `tests/admin/preview-parity.test.mjs` (xem thử bốn trang chuẩn khớp bản dựng) |
-| R7 | `tests/site/contact-menu.test.mjs`, `tests/cms/links.test.mjs` |
+| R7 | `tests/site/contact-menu.test.mjs`, `tests/cms/links.test.mjs`; `tests/cms/actions-build.test.mjs` (menu ngắn nhất, đổi tên, đổi thứ tự vẫn qua `pnpm qa:static`) |
 | R8 | `tests/cms/inline-marks.test.mjs` (dấu, bộ kiểm chữ) |
 | R9 | test thuộc [tìm kiếm Advertising](../site/advertising-search.md); CMS cần: lưu không gọi Workers AI, bản ghi `draft` không vào chỉ mục |
 
