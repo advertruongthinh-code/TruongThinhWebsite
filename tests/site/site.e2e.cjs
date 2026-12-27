@@ -12862,8 +12862,8 @@ async function runP13NavbarChecks() {
     async (page) => {
       const diagnostics = monitorPage(page);
       await gotoRoute(page, "/advertising-products/?category=kiosk-posm");
+      const historyIndex = await page.evaluate(() => navigation.currentEntry.index);
       await openMenu(page);
-      const historyLength = await page.evaluate(() => history.length);
       // The menu points straight to the cluster page (taxonomy R4).
       // The groups in the menu are the 5 groups with the most products per menu.json (#703), not a fixed mobile-retail.
       const link = page.locator(
@@ -12879,11 +12879,11 @@ async function runP13NavbarChecks() {
         activeFilter: document
           .querySelector('[data-masonry-filter="printing-decals"]')
           ?.getAttribute("aria-current"),
-        historyLength: history.length,
+        historyIndex: navigation.currentEntry.index,
         url: location.href,
       }));
       assert(
-        state.activeFilter === "true" && state.historyLength === historyLength + 1,
+        state.activeFilter === "true" && state.historyIndex === historyIndex + 1,
         `Advertising menu category did not navigate: ${JSON.stringify(state)}`,
       );
       assertDiagnostics(diagnostics);
