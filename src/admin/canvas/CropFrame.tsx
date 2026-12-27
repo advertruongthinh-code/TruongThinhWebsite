@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { cropOf, movedBy, viewOf, wholeView, withRatio, zoomedAt, zoomOf } from "../../cms/crop.ts";
+import { ratioLabel } from "../../cms/ratios.ts";
+import { Button } from "../ui/Button.tsx";
+import type { Point } from "./geometry.ts";
+import { closePhoto, savePhoto, type Photo } from "./photo.ts";
+import { box } from "./store.ts";
+
+const PLAIN = "tt-cms-crop-plain"; // localStorage: only the frame, without the rest of the photo
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+// The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: the corner of its viewport on screen; `zoom`: of the canvas.
+export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zoom: number }) {
+  const { media, ref, ratios, rect, wide } = photo;
+  const [view, setView] = useState(() => viewOf(media, ratios, ref.legacySrc ? undefined : ref.crop));
+  const [moving, setMoving] = useState(false);
+  const [plain, setPlain] = useState(() => localStorage.getItem(PLAIN) === "1");
+  const last = useRef({ x: 0, y: 0 });
+  const frame = useRef<HTMLDivElement>(null);
+  const crop = cropOf(view);
+  // The column holds the width of a photo, the carousel its height.
+  const height = wide?.side === 3 ? rect.height : rect.width / (crop[2] / crop[3]);
+  const place = { left: page.x + rect.x * zoom, top: page.y + rect.y * zoom, width: height * (crop[2] / crop[3]) * zoom, height: height * zoom };
+  const scale = place.width / crop[2]; // px on screen for one px of the original
+  const now = useRef({ crop, scale });
+  now.current = { crop, scale };
+
+  useEffect(() => {
+    const node = frame.current!;
+    node.focus({ preventScroll: true });
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation(); // the canvas would pan
+      const { left, top } = node.getBoundingClientRect();
+      const { crop: [x, y], scale: per } = now.current;
+      setView((old) => zoomedAt(media, old, Math.exp(-Math.max(-50, Math.min(50, event.deltaY)) * 0.004), { x: x + (event.clientX - left) / per, y: y + (event.clientY - top) / per }));
+    };
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => node.removeEventListener("wheel", wheel);
+  }, [media]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const arrow = ARROWS[event.key];
+    const step = event.shiftKey ? 0.1 : 0.01;
+    if (event.key === "Escape") closePhoto();
+    else if (event.target !== frame.current) return;
+    else if (event.key === "Enter") savePhoto(view);
+    else if (arrow) setView((old) => movedBy(media, old, arrow[0] * step * crop[2], arrow[1] * step * crop[3]));
+    else if ("+=-".includes(event.key)) setView((old) => zoomedAt(media, old, event.key === "-" ? 1 / 1.1 : 1.1));
+    else return;
+    event.preventDefault();
+    event.stopPropagation(); // the keys of the canvas and of the editor
+  };
+  const onDown = (event: PointerEvent) => {
+    if (event.button) return;
+    last.current = { x: event.clientX, y: event.clientY };
+    frame.current!.setPointerCapture(event.pointerId);
+    setMoving(true);
+  };
+  const onMove = (event: PointerEvent) => {
+    if (!moving) return;
+    const [dx, dy] = [event.clientX - last.current.x, event.clientY - last.current.y];
+    last.current = { x: event.clientX, y: event.clientY };
+    setView((old) => movedBy(media, old, -dx / scale, -dy / scale));
+  };
+  const image = { src: `/api/admin/media-file?id=${encodeURIComponent(media.id)}`, alt: "", draggable: false };
+  const size = { width: media.width * scale, height: media.height * scale };
+  const small = wide && crop[wide.side] < wide.px;
+
+  return (
+    <div className="crop" role="group" aria-label="Cắt ảnh" onKeyDown={onKeyDown} onPointerDown={(event) => event.button !== 1 && event.stopPropagation()}>
+      <div className="crop__shade" data-plain={plain || undefined} />
+      {plain ? <div className="crop__ground" style={{ left: place.left, top: place.top, width: rect.width * zoom, height: rect.height * zoom }} />
+        : <img {...image} className="crop__rest" style={{ ...size, left: place.left - crop[0] * scale, top: place.top - crop[1] * scale }} />}
+      <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh để dời, lăn chuột để phóng" data-moving={moving || undefined} style={place}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => setMoving(false)} onPointerCancel={() => setMoving(false)}>
+        <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
+      </div>
+      <div className="crop__bar" style={{ left: Math.max(0, Math.min(place.left + place.width / 2, box.width)), top: Math.max(8, Math.min(place.top + place.height + 12, box.height - 60)) }}>
+        <div className="segs" role="group" aria-label="Tỷ lệ">
+          {ratios.map((ratio) => <button key={ratioLabel(ratio)} type="button" className="seg" aria-pressed={ratioLabel(ratio) === ratioLabel(view.ratio)} onClick={() => setView((old) => withRatio(media, old, ratio))}>{ratioLabel(ratio)}</button>)}
+        </div>
+        <input type="range" aria-label="Phóng ảnh" min={1} max={8} step={0.01} value={zoomOf(media, view)} onChange={({ target }) => setView((old) => zoomedAt(media, old, Number(target.value) / zoomOf(media, old)))} />
+        <Button kind="ghost" size="s" label="Chỉ ô ảnh" aria-pressed={plain} onClick={() => {
+          localStorage.setItem(PLAIN, plain ? "0" : "1");
+          setPlain(!plain);
+        }} />
+        <Button kind="ghost" size="s" label="Đặt lại" onClick={() => setView((old) => wholeView(media, old.ratio))} />
+        <Button kind="ghost" size="s" label="Bỏ" onClick={closePhoto} />
+        <Button kind="primary" size="s" label="Xong" onClick={() => savePhoto(view)} />
+        {small && <p className="crop__note" role="status">{`Ảnh có thể mờ trên màn hình rộng: vùng cắt ${crop[wide.side]} px, khung ${wide.px} px`}</p>}
+      </div>
+    </div>
+  );
+}

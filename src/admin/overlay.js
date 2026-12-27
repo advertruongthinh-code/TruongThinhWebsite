@@ -25,11 +25,21 @@
       event.stopPropagation();
       const block = blockOf(event);
       parent.select(block ? idOf(block) : null);
+      if (block?.dataset.blockIndex !== undefined) photo(block, event);
     } else if (link && !link.getAttribute("href").startsWith("#")) {
       event.preventDefault();
       parent.blocked(link.getAttribute("href"));
     }
   }, true);
+
+  // The photos of a block in reading order. A carousel repeats its slides: a source counts once.
+  const photo = (block, { clientX, clientY }) => {
+    const img = document.elementsFromPoint(clientX, clientY).find((node) => node instanceof HTMLImageElement && block.contains(node));
+    if (!img) return;
+    const sources = [...new Set([...block.querySelectorAll("img")].map(({ src }) => src))];
+    const { x, y, width, height } = img.getBoundingClientRect();
+    parent.photo(window, idOf(block), sources.indexOf(img.src), sources.length, { x, y, width, height });
+  };
 
   // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt go to its key table, and
   // one that the table takes does nothing here.

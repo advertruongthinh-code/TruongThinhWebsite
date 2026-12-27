@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { groupOf, inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
 import { NavCluster } from "./NavCluster.tsx";
+import { CropFrame } from "./CropFrame.tsx";
+import { usePhoto } from "./photo.ts";
 import { box, change, zoomBy } from "./store.ts";
 import { ToolCluster } from "./ToolCluster.tsx";
 import { ViewportFrame } from "./ViewportFrame.tsx";
@@ -18,8 +20,8 @@ const isCrossing = (points: Point[], lasso: boolean) => (lasso
 
 type Gesture = { kind: "pan" | "move" | "draw"; from: Point; last: Point; moved: boolean; id?: string; base?: Map<string, Viewport>; points: Point[] };
 
-// The plane with the viewports of one record (cms-viewports R1, R3, R4, R10). The main viewport takes the mouse like a page; a clear layer
-// over the others, and over all of them during a gesture, keeps the pointer on the canvas.
+// The plane with the viewports of one record (cms-viewports R1, R3, R4, R10). The main viewport takes the mouse like a page, but for its middle
+// button; a clear layer over the others, and over all of them during a gesture, keeps the pointer on the canvas.
 export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolean; narrow: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture>(null);
@@ -30,6 +32,8 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
   const camera = cameraOf(canvas, box);
   const { zoom, pan } = camera;
   const main = mainOf(canvas);
+  const photo = usePhoto();
+  const home = photo && canvas.views.find(({ id }) => id === photo.view);
   const lasso = canvas.tool === "lasso";
   const hand = space || canvas.tool === "hand";
   const onScreen = ({ x, y }: Point): Point => ({ x: x * zoom + pan.x, y: y * zoom + pan.y });
@@ -64,11 +68,15 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       const scale = width / win.innerWidth;
       return place({ clientX: left + event.clientX * scale, clientY: top + event.clientY * scale });
     };
+    // Where the middle button pans the canvas from. The press belongs to the frame until its release, and the frame moves under the
+    // pointer: only screen coordinates stay the same.
+    let from: Point | null = null;
     win.addEventListener("wheel", (event) => {
-      if (!event.ctrlKey && !event.metaKey) return; // the page scrolls
+      const zooms = event.ctrlKey || event.metaKey;
+      if (!zooms && !from) return; // the page scrolls
       event.preventDefault();
       event.stopImmediatePropagation(); // the site's smooth scroll
-      zoomBy(wheelFactor(event), at(event));
+      if (zooms) zoomBy(wheelFactor(event), at(event));
     }, { passive: false, capture: true });
     win.addEventListener("keydown", (event) => {
       if (typing(event.target)) return;
@@ -76,14 +84,16 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       if (event.key === "Escape") root.current?.focus();
     }, true);
     win.addEventListener("keyup", (event) => onSpace(event, setSpace), true);
-    // The press belongs to the frame until its release, and the frame moves under the pointer: only screen coordinates stay the same.
-    let from: Point | null = null;
-    win.addEventListener("mousedown", (event) => {
+    // The page never gets the middle button: the browser would scroll it, a drag of the site would start, and a release over a link, which
+    // came along under the pointer, would open a tab.
+    for (const type of ["pointerdown", "mousedown", "auxclick"] as const) win.addEventListener(type, (event) => {
       if (event.button !== 1) return;
-      event.preventDefault(); // the browser's own scroll with the middle button
-      from = { x: event.screenX, y: event.screenY };
+      event.stopImmediatePropagation();
+      if (type !== "pointerdown") event.preventDefault();
+      if (type === "mousedown") from = { x: event.screenX, y: event.screenY };
     }, true);
     win.addEventListener("pointermove", (event) => {
+      if (!(event.buttons & 4)) from = null; // released where no page could see it
       if (!from) return;
       const [dx, dy] = [event.screenX - from.x, event.screenY - from.y];
       from = { x: event.screenX, y: event.screenY };
@@ -97,7 +107,6 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
     if (event.button === 1) event.preventDefault();
     const id = (event.target as Element).closest<HTMLElement>("[data-view]")?.dataset.view;
     const from = place(event);
-    root.current!.focus({ preventScroll: true });
     root.current!.setPointerCapture(event.pointerId);
     const kind = hand || event.button === 1 ? "pan" : id ? "move" : "draw";
     const moving = id && (canvas.picked.includes(id) ? canvas.picked : [id]);
@@ -182,8 +191,8 @@ export function Canvas({ canvas, empty, narrow }: { canvas: State; empty: boolea
       {guides.x !== null && <i className="canvas__guide" style={{ left: guide.x, top: 0, width: 1, height: "100%" }} />}
       {guides.y !== null && <i className="canvas__guide" style={{ left: 0, top: guide.y, width: "100%", height: 1 }} />}
       {drawn.length > 1 && <svg className="canvas__drawn" data-crossing={crossing || undefined} aria-hidden="true"><polygon points={shape.map(({ x, y }) => `${x},${y}`).join(" ")} /></svg>}
-      <ToolCluster canvas={canvas} />
-      {canvas.nav && !narrow && <NavCluster canvas={canvas} />}
+      {home ? <CropFrame key={`${photo.block} ${photo.nth}`} photo={photo} zoom={zoom} page={onScreen(home)} />
+        : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} />}</>}
     </div>
   );
 }

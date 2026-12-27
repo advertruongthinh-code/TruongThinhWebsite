@@ -103,6 +103,17 @@ export function cropTo(media: Pick<Media, "width" | "height">, ratio: number): C
   return media.width / media.height > ratio ? [Math.round((media.width - width) / 2), 0, width, media.height] : [0, Math.round((media.height - height) / 2), media.width, height];
 }
 
+const imagesOf = (block?: Block): MediaRef[] => (block?.image ? [block.image] : block?.images ?? []);
+/** The photo at a place of the page: its block and its number there. */
+export const photoAt = (page: Pick<PageData, "blocks">, block: number, nth: number): MediaRef | undefined => imagesOf(page.blocks?.[block])[nth];
+/** Writes the crop of a photo; the media list keeps its own copy for the next layout. Mutates both. */
+export function setCrop({ data, media }: { data: Pick<PageData, "blocks">; media: PageMedia[] | null }, block: number, nth: number, crop: Crop) {
+  const ref = photoAt(data, block, nth)!;
+  const listed = media?.[pageMedia(data).findIndex(({ image }) => image === ref)]?.image;
+  ref.crop = crop;
+  if (listed?.mediaId === ref.mediaId) listed!.crop = crop;
+}
+
 // Placements the page just got (no crop that fits their frame) get the largest centred crop at the allowed ratio nearest to the
 // media's own (E16 lets the owner move it). A seeded placement and the whole frame of a repo media are exempt like ratioErrors.
 // Mutates `data`; mediaById holds the media records. The two images of an equal pair share one ratio.

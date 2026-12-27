@@ -3,13 +3,17 @@ title: CMS editor, media và khung crop
 status: planned
 source:
   - src/admin/media/**
+  - src/admin/canvas/CropFrame.tsx
+  - src/admin/canvas/photo.ts
   - src/admin/panels/props/CardProps.tsx
   - src/admin/panels/props/CardTab.tsx
   - src/cms/card-model.ts
+  - src/cms/crop.ts
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/cms/card-model.test.mjs
-updated: 2026-12-26
+  - tests/cms/crop.test.mjs
+updated: 2026-12-27
 ---
 
 # CMS editor: media và khung crop
@@ -20,7 +24,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7), trừ khung crop; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7), trừ khung crop; khung crop (R4) cho ảnh trong khối của bài News và công trình; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
 
 ## Hành vi
 
@@ -94,7 +98,12 @@ Then thư viện có một ảnh poster dọc cùng tỷ lệ và một video tr
 ### R4. Khung crop
 
 Bấm một khung media trên preview mở khung crop phủ lên đúng vị trí khung đó. Khung giữ tỷ lệ đang chọn; ảnh luôn phủ
-kín khung, không méo, không vùng trống.
+kín khung, không méo, không vùng trống. Khung hẹp hơn 360 px trên màn hình thì canvas zoom lại gần, đóng khung thì canvas
+về chỗ cũ. Phóng tối đa 8 lần. Cắt một ảnh có trước CMS lần đầu thì các viewport tải lại một lần, vì ảnh đổi sang bản gốc.
+
+Đã có code cho ảnh trong khối có tỷ lệ của bài News và công trình (`src/cms/crop.ts`, `src/admin/canvas/CropFrame.tsx`),
+kèm cảnh báo mờ của R5. Chưa có: ảnh của card quảng cáo và card công trình, điểm giữ của khối phủ, nhãn "Ảnh cắt cũ", vùng
+tô mờ của R5.
 
 | Thao tác | Kết quả |
 | --- | --- |
@@ -103,6 +112,7 @@ kín khung, không méo, không vùng trống.
 | Phím mũi tên | Dời 1% mỗi lần bấm, giữ Shift là 10% |
 | Chip tỷ lệ | Chỉ các tỷ lệ chỗ đó cho phép theo layout-library R7; đổi tỷ lệ giữ tâm vùng crop |
 | "Đặt lại" | Về vùng lớn nhất ở giữa ảnh với tỷ lệ đang chọn |
+| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn. Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
 | "Xong", Enter | Ghi `crop` vào nháp; Esc bỏ thay đổi |
 
 `crop` lưu là bốn số nguyên `[x, y, w, h]` tính bằng pixel của bản gốc. Luật riêng: `media-pair` bằng nhau đổi tỷ lệ
@@ -195,15 +205,15 @@ Then nhãn thành "Sẵn sàng" mà không cần tải lại trang, preview bỏ
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/media/` (chưa tạo: thư viện, hàng chờ upload, khung crop) | R1 tới R8 |
+| File | `src/admin/media/` (chưa tạo: thư viện, hàng chờ upload) | R1 tới R8 |
 | Lệnh | `media-list`, `upload-media`, `update-media`, `media-file`, `trash`, `retry-variant` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Data | Chỗ đặt `{ mediaId, crop }`; `legacySrc` | [Dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể) |
 | API trình duyệt | `createImageBitmap`, `HTMLVideoElement`, canvas `toBlob` | Đọc kích thước, chụp poster (R2, R3) |
 
 ## UI
 
-Theo [editor](cms-editor.md#ui). Khung crop: nền tối 60% quanh khung, viền khung màu nhấn, lưới ba phần mờ khi đang
-kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có phím tương đương (R4).
+Theo [editor](cms-editor.md#ui). Khung crop: nền tối 60% quanh khung (không có khi bật "Chỉ ô ảnh"), viền khung màu nhấn, lưới ba phần
+mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có phím tương đương (R4).
 
 ## Kiểm tra
 
@@ -211,7 +221,8 @@ kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có 
 | --- | --- |
 | R1, R8 | cần: e2e lọc, sửa alt nhiều chỗ dùng, 409 khi xóa media đang dùng, đổi nhãn khi biến thể xong |
 | R2, R3 | cần: e2e hàng chờ với file sai loại, quá cỡ, 429; chụp poster cùng tỷ lệ video |
-| R4, R5 | cần: đơn vị phép tính crop (phủ kín, đổi tỷ lệ giữ tâm, số nguyên trong ảnh); e2e vùng mờ từng mốc |
+| R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại |
+| R5 | cần: e2e vùng mờ từng mốc |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, lưu, sửa alt; cần: e2e upload, khung crop |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
 

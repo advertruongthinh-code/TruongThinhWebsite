@@ -21,6 +21,15 @@ export const RATIOS = {
 // Frame width at the 1920 breakpoint, for the blur warning of the crop editor (E16).
 export const FRAME_WIDTH_1920 = { "media-single": { wide: 1500, "left-2-3": 1128, "right-2-3": 1128 }, "media-text": 488, "media-pair": { equal: 733, large: 733, small: 440 }, "media-carousel": 960 };
 
+/** What the wide frame of a placement asks of its crop: px along the side the layout holds, the height for a carousel. */
+export function wideFrame(block: Raw<Block>, index: number): { side: 2 | 3; px: number } | null {
+  const row = FRAME_WIDTH_1920;
+  const px = block.type === "media-single" ? row["media-single"][block.position as keyof (typeof row)["media-single"]]
+    : block.type === "media-pair" ? row["media-pair"][block.layout === "equal" ? "equal" : index === (block.layout === "left-large" ? 0 : 1) ? "large" : "small"]
+      : block.type === "media-text" || block.type === "media-carousel" ? row[block.type] : undefined;
+  return px ? { side: block.type === "media-carousel" ? 3 : 2, px } : null;
+}
+
 export const ratioOf = (crop: readonly number[]) => crop[2] / crop[3];
 export const matchesRatio = (crop: readonly number[], [w, h]: Ratio) => Math.abs(ratioOf(crop) / (w / h) - 1) <= RATIO_TOLERANCE;
 export const ratioLabel = ([w, h]: Ratio) => `${w}:${h}`;
