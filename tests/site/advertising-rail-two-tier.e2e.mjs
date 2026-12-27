@@ -213,6 +213,8 @@ try {
   if (SOFT) assert.ok(edge.overflow && Math.abs(edge.chip - edge.grid) <= 1, `long chip row starts at the grid edge: ${JSON.stringify(edge)}`);
   assert.deepEqual(edge.fade, [false, true], "only the end fades before scrolling");
   const box = await longRow.boundingBox();
+  // Cards mount under the page-load veil: until it lifts the wheel lands on the veil and moves nothing (row 0, page 0).
+  await narrow.waitForFunction(([x, y]) => document.elementFromPoint(x, y)?.closest(".rail-chips"), [box.x + box.width / 2, box.y + box.height / 2]);
   await narrow.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const pageBefore = await narrow.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
   await narrow.mouse.wheel(0, 200);
