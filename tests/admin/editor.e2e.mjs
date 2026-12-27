@@ -3155,11 +3155,11 @@ try {
     await site.locator('[data-block-index="0"] h1').click();
     const kept = panel.locator(".block-fields .focal");
     await kept.scrollIntoViewIfNeeded();
-    const area = await kept.boundingBox();
-    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(area.x + area.width / 4, area.y + area.height * 0.75, { steps: 4 });
-    await page.mouse.up();
+    const { width, height } = await kept.boundingBox();
+    // By places in the photo, not of the window: the panel above it may still be growing.
+    await kept.dragTo(kept, { sourcePosition: { x: width / 2, y: height / 2 }, targetPosition: { x: width / 4, y: height * 0.75 } });
+    await panel.locator(".block-fields").getByLabel("Ngang: 25%").waitFor();
+    await panel.locator(".block-fields").getByLabel("Dọc: 75%").waitFor();
     await site.locator('.hero-photo img[style*="object-position: 25% 75%"]').waitFor();
     await shot(page, "23-diem-giu");
     // R5: what a screen of that width cuts off is dimmed.
