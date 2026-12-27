@@ -2272,6 +2272,7 @@ try {
     // A's related cards and suggestion pages all stay in its group now (taxonomy R5); B is in the group through its product page and
     // its related list leaves the group (mobile-retail cards), so B is the photo opened from the grid here.
     await openFromGroup(B);
+    await quiet(page);
     const originB = await page.evaluate(() => window.TruongThinhMasonry.getBrowseState().grid.anchorOffset);
     const relatedIds = await page.$$eval("[data-masonry-related-card]", (nodes) => nodes.map((node) => node.dataset.masonryRelatedCard));
     const outside = relatedIds.find((id) => !matchesFilter(ADVERTISING_CARDS.find((card) => card.id === id), group));

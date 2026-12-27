@@ -49,7 +49,8 @@ phân tích của Vercel, nguồn thứ cấp; Googlebot thì có chạy). Nên 
 mọi media theo thứ tự hiển thị (ảnh là `<img>` có `src`, `alt`, `width`, `height`; video là `<video>` có `poster` và
 `<img>` poster), link tới trang cụm, trang sản phẩm của card. Runtime dựng detail tương tác trên cùng nội dung này;
 không ẩn chữ chỉ để bot đọc. Khi có JavaScript, CSS (`.media-gate .masonry-card-static`) ẩn khối tĩnh ở mọi cách vào trang, cả route mềm và Back/Forward;
-không dùng script inline vì route mềm không chạy nó, khối thô từng hiện sau khi Back (card #1875).
+không dùng script inline để ẩn vì route mềm không chạy nó, khối thô từng hiện sau khi Back (card #1875). Mở trực tiếp thì khung sản phẩm hiện ngay từ lần vẽ đầu với chữ của khối tĩnh
+([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)); breadcrumb và dòng hỏi giá của khung do build viết sẵn trong HTML.
 
 ```gherkin
 Given trang R1 của một card có năm media

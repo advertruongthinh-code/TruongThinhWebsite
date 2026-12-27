@@ -1861,8 +1861,9 @@
     if (!container || activePage?.container === container) return activePage?.catalogReady;
     unmount();
 
+    // data-content-first: the hero has been on screen since the first paint (site-shell R7), playing it now would hide it again.
     const advertisingHeroSettled = isCatalogNamespace(container.dataset.barbaNamespace)
-      && advertisingHeroPlayed.has(container);
+      && (advertisingHeroPlayed.has(container) || document.documentElement.hasAttribute("data-content-first"));
 
     const reduceMotion = window.TruongThinhEnv.reducedMotion.matches;
     const gsap = window.gsap;

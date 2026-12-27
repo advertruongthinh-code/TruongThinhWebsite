@@ -49,15 +49,25 @@ async function videoOf(file: File, at: number) {
     video.addEventListener(event, resolve, { once: true });
     video.addEventListener("error", reject, { once: true });
   });
+  // `seeked` may come before the new frame is there to draw: on a busy PC the poster was then the first frame. No callback comes
+  // in a hidden tab or for the frame already shown, hence the half second.
+  const shown = () => {
+    const frame = new Promise((resolve) => { video.requestVideoFrameCallback(resolve); });
+    return () => Promise.race([frame, new Promise((resolve) => setTimeout(resolve, 500))]);
+  };
   const url = URL.createObjectURL(file);
   try {
+    const first = shown();
     video.muted = true;
     video.preload = "auto";
     video.src = url;
     await on("loadeddata");
+    await first();
     const { videoWidth: width, videoHeight: height, duration } = video;
+    const next = shown();
     video.currentTime = Math.min(at, duration);
     await on("seeked");
+    await next();
     const canvas = Object.assign(document.createElement("canvas"), { width, height });
     canvas.getContext("2d")!.drawImage(video, 0, 0);
     const frame = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));

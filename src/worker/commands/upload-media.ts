@@ -75,8 +75,9 @@ export default {
         env.DB.prepare(`INSERT INTO records (type, id, status, version, live_version, pending, position, name, slug_vi, slug_en, data, write_id, created_at, created_by, updated_at, updated_by) SELECT 'media', ?, ?, 1, 1, 0, 0, ?, NULL, NULL, ?, ?, ?, ?, ?, ?${video ? " WHERE EXISTS (SELECT 1 FROM records WHERE type = 'media' AND id = ? AND status != 'trashed')" : ""}`)
           .bind(id, status, id, text, writeId, now, actor.email, now, actor.email, ...(video ? [posterId] : [])),
         env.DB.prepare(`INSERT INTO versions (type, id, version, status, data, saved_at, saved_by) SELECT 'media', ?, 1, ?, ?, ?, ? WHERE ${G.sql}`).bind(id, status, text, now, actor.email, ...G.args),
-        // Identical bytes under another id share the key: that row stays as it is (see Deviations).
-        env.DB.prepare(`INSERT INTO variants (key, media_id, crop, status, created_at) SELECT ?, ?, ?, ?, ? WHERE ${G.sql} ON CONFLICT (key) DO NOTHING`).bind(variant, id, `0,0,${width},${height}`, made, now, ...G.args),
+        // Identical bytes under another id share the key: that row stays as it is (see Deviations), unless it failed. Then this upload
+        // tries again under its own id: the first media may be purged, and a job is only sent for a media that exists.
+        env.DB.prepare(`INSERT INTO variants (key, media_id, crop, status, created_at) SELECT ?, ?, ?, ?, ? WHERE ${G.sql} ON CONFLICT (key) DO UPDATE SET media_id = excluded.media_id, status = excluded.status, error = NULL, created_at = excluded.created_at WHERE variants.status = 'error'`).bind(variant, id, `0,0,${width},${height}`, made, now, ...G.args),
         // The poster stays in use while the video exists, so trash of the poster is 409 in-use.
         ...(video ? [env.DB.prepare(`INSERT INTO record_media (type, id, media_id, variant_key) SELECT 'media', ?, ?, '' WHERE ${G.sql}`).bind(id, posterId, ...G.args)] : []),
         contentRevStatement(env, G),

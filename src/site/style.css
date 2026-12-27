@@ -3988,7 +3988,7 @@ html.motion-fallback .site-header .menu-button line {
   stroke: currentColor !important;
 }
 
-html.motion-fallback body[data-detail-hero-profile="words-06"] .site-header {
+html:is(.motion-fallback, [data-content-first]) body[data-detail-hero-profile="words-06"] .site-header {
   color: var(--ink-soft);
 }
 

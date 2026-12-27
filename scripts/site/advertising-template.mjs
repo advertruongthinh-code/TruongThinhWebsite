@@ -2,6 +2,7 @@
 // Build side: it reads the catalog. The admin build writes it for the editor preview (cms-editor R3).
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { buildSync } from "esbuild";
 import { ADVERTISING_CATEGORIES, ADVERTISING_PRODUCT_CHIPS } from "../../src/site/advertising-products/catalog.mjs";
 import { escapeHtml, localized, replaceCounted, siteRoot } from "./lib.mjs";
 
@@ -20,7 +21,12 @@ export function renderAdvertisingTemplate(source) {
   const modules = ["/masonry/runtime.mjs", "/advertising-products/catalog-artifact.mjs",
     ...new Set([...runtime.matchAll(/from "(\.{1,2}\/[\w/-]+\.mjs)"/g)].map(([, specifier]) => path.posix.join("/masonry", specifier)))];
   const preloads = modules.map((href) => `<link rel="modulepreload" href="${href}">`).join("");
+  // Runs before any script file arrives, on a direct load only: a soft route copies the page container without running its scripts.
+  const { outputFiles: [firstPaint] } = buildSync({
+    entryPoints: [path.join(siteRoot, "masonry/first-paint.mjs")], bundle: true, minify: true, format: "iife", target: "esnext", write: false,
+  });
   const template = [
+    ["</main>", (anchor) => `<script>${firstPaint.text.trim()}</script>${anchor}`, "first paint"],
     ["</head>", (anchor) => `<script>document.head.insertAdjacentHTML("beforeend",'${preloads}')</script>${anchor}`, "module preloads"],
     ["<!-- advertising-cluster-filters -->", ADVERTISING_CATEGORIES.map(({ slug, slugVi, slugEn, titleVi, titleEn }) =>
       localized("a", { vi: titleVi, en: titleEn }, ` class="project-filter" href="/advertising-products/${slugVi}/" data-en-href="/en/advertising-products/${slugEn}/" data-masonry-filter="${slug}"`)).join("\n            "), "cluster filters"],

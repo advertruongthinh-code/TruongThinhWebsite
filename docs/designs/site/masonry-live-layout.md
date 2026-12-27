@@ -15,7 +15,7 @@ tests:
   - tests/site/advertising-layout-pending.e2e.mjs
   - tests/site/masonry-hosts.e2e.mjs
   - tests/site/advertising-offer-cta.e2e.mjs
-updated: 2026-12-20
+updated: 2026-12-27
 ---
 
 # Masonry xếp trực tiếp
@@ -108,6 +108,10 @@ Given trang /advertising-products/ ở 1440px, Worker xếp chậm
 When người xem bấm chip Biển hiệu
 Then lưới cũ giữ nguyên, chip mang aria-busy="true", khi Worker trả card đặt một lần và aria-busy mất
 ```
+
+Trong lúc chờ lượt xếp đầu, chữ của trang mở trực tiếp đã hiện ([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)); lưới vào sau mà không
+dời chỗ người đọc đã cuộn tới. Khách Back đi trong lúc chờ thì lưới không ghi trạng thái duyệt vào entry của trang khác (test `advertising-products-history.test.mjs`, `back-forward.e2e.mjs`).
+Điện thoại xoay ngang rồi xoay lại dùng bố cục từ cache; card chờ hiện vẫn lấy cỡ của bố cục đang dùng.
 
 ### R5. Cỡ pool
 

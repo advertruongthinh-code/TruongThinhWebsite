@@ -24,8 +24,8 @@ const openCard = async (browser, viewport, path, copy = "ok") => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: mode === "missing" ? undefined : { writeText } });
   }, copy);
   await page.goto(`${BASE_URL}${path}`, { waitUntil: "load" });
-  await page.waitForFunction(() => document.querySelector("[data-ask-sample]")?.textContent, null, { timeout: 20000 });
-  await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"), null, { timeout: 20000 });
+  // The line is in the HTML (site-shell R7); the button copies once the runtime has the page.
+  await page.waitForSelector('[data-masonry-detail-ready="true"]', { timeout: 20000 });
   return { context, page, errors };
 };
 const line = (page) => page.locator("[data-ask-sample]").textContent();
