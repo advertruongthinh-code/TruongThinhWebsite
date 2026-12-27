@@ -243,3 +243,15 @@ test("Projects page: artifact JSON cannot close its script; empty type chips hid
     assert.match(html(slug), /<p id="page-title" class="hero-title"/);
   }
 });
+
+test("a menu without the link of the frame page, or with a link twice, still builds pages with one current mark per list", async () => {
+  const { newsListPages, renderNewsListPage } = await import("../../scripts/site/block-pages.mjs");
+  const marks = (html) => [...html.matchAll(/<a[^>]*href="([^"]+)"[^>]* aria-current="page"/g)].map(([, href]) => href);
+  const project = projects.find(({ sector }) => sector === "commercial");
+  // The owner sends the big entry "Kinh doanh" to the list of projects: no link to /commercial/ is left, /projects/ is there twice.
+  const frame = templateOf("commercial").replaceAll(' aria-current="page"', "").replaceAll('<li class="selected">', "<li>").replaceAll('href="/commercial/"', 'href="/projects/"')
+    .replace('href="/projects/" data-language-option="vi"', 'href="/commercial/" data-language-option="vi"');
+  assert.deepEqual(marks(renderProjectPage(frame, project, ctx)), ["/projects/", "/projects/"]);
+  const about = readPageSource("about/index.html").replaceAll('href="/news/"', 'href="/about/"');
+  assert.deepEqual(marks(renderNewsListPage(about, newsListPages(news)[0])).filter((href) => href !== "/news/"), []);
+});

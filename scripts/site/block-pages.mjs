@@ -74,23 +74,15 @@ export const renderBlockPage = (kind, template, page, ctx) => {
     ...languageLinks(`/${frame}/`, pageHref(kind, "vi", page), pageHref(kind, "en", page)),
     // A project page belongs to Projects, not to its sector frame: move the navbar mark and the menu mark to Projects;
     // like an advertising card detail, the underline stays hidden until hover (owner 2026-11-13, detail.css `is-project-detail`).
-    ...(kind === "projects" ? [
-      [' aria-current="page"', "", "frame current page", 2],
-      ['<li class="selected">', "<li>", "nav selected"],
-      ['<li><a href="/projects/"', '<li class="selected"><a href="/projects/" aria-current="page"', "nav projects"],
-      ['class="menu-group__title" href="/projects/"', 'class="menu-group__title" href="/projects/" aria-current="page"', "menu projects"],
-      ['class="detail-page"', 'class="detail-page is-project-detail"', "body project detail"],
-    ] : []),
+    ...(kind === "projects" ? [['class="detail-page"', 'class="detail-page is-project-detail"', "body project detail"]] : []),
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${kind === "news" ? articleHead(page) : ""}${renderBlocks(page, ctx)}\n      </main>`, "main"],
-    ...(kind === "news" ? NEWS_MENU_MARK : []),
-  ].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), template);
+  ].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), moveMenuMark(template, kind));
 };
-// A News page is built from the About page: the menu mark moves to News.
-const NEWS_MENU_MARK = [
-  [' aria-current="page"', "", "menu current page"],
-  // The first News link: the group title, or the item in a CMS copy of the menu from before 2026-12-26.
-  [/(class="menu-nav"[\s\S]*?href="\/news\/")/, '$1 aria-current="page"', "menu news"],
-];
+// A page built from the frame of another section takes the current mark of the navbar and the menu to its own section ("projects",
+// "news"). The menu is CMS content, so no count: a link that is not there, or is there twice, must not stop the build.
+export const moveMenuMark = (html, section) => html.replaceAll(' aria-current="page"', "").replaceAll('<li class="selected">', "<li>")
+  .replace(`<li><a href="/${section}/"`, `<li class="selected"><a href="/${section}/" aria-current="page"`)
+  .replace(new RegExp(`class="menu-(?:group__title|option)" href="/${section}/"`), '$& aria-current="page"');
 export const renderProjectPage = (template, project, ctx) => renderBlockPage("projects", template, project, ctx);
 
 // News list page (news R2): newest first, 12 posts per page. The filter row is "Tất cả" plus each group that has posts (owner
@@ -189,10 +181,8 @@ const renderListFrame = (template, { paths, title, kicker, h1, description, name
     descriptionPatch(description),
     ['data-barba-namespace="about"', `data-barba-namespace="${namespace}"`, "namespace"],
     ...languageLinks("/about/", paths.vi, `/en${paths.en}`),
-    // Before inserting the page body, because the pagination bar also uses aria-current="page".
-    ...NEWS_MENU_MARK,
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${main}\n      </main>`, "main"],
-  ].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), template);
+  ].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), moveMenuMark(template, "news"));
 };
 
 // Espacio layout: the first post is a large card in the left column, the next 4 posts form a 2x2 grid in the right column, the rest are horizontal cards below that grid.
