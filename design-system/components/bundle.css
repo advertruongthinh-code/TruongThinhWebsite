@@ -5667,6 +5667,11 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
 
+  /* detail.js: phones and tablets, from the first scroll inside the track until an end is near or the menu opens. */
+  .about-journey.is-pinned .about-journey__list.is-fixed {
+    position: fixed;
+  }
+
   /* Every milestone fills the stage, so each title sits at the same height (owner 2026-12-13). */
   .about-journey.is-pinned .about-journey__item {
     grid-area: 1 / 1;

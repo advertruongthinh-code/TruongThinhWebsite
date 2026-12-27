@@ -462,6 +462,56 @@
     return { full: await draw(false), lines: await draw(true) };
   };
 
+  // Each drawing's lines as paths, with their pens. Reading them styles hundreds of paths at once (165ms on a Galaxy A05s, in the
+  // middle of the first swipe), so it happens once, at idle: they do not change with the box.
+  /** @type {WeakMap<Element, { pen: number, seamInk: string, shapes: { path: Path2D, length: number, at: number, box: { x: number, y: number,
+   *   width: number, height: number }, closed: boolean, pen: number, ink: string }[] }>} */
+  const shapesRead = new WeakMap();
+  const journeyShapes = (thumb) => {
+    const read = shapesRead.get(thumb);
+    if (read) return read;
+    const svg = thumb.querySelector("svg");
+    const source = svg.querySelector("use")?.href.baseVal;
+    const drawing = source ? document.getElementById(source.slice(1)) : svg;
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
+    const seam = drawing.querySelector(".about-journey__ln--fk.about-journey__ln--w0");
+    const seamInk = seam ? getComputedStyle(seam).fill : "";
+    // The eraser follows each line's own pen (owner 2026-12-14: no halftone dots along the lines while they draw), a
+    // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
+    const seen = new Map();
+    const shapes = [];
+    const base = drawing.getCTM();
+    for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
+      const d = node.getAttribute("d");
+      if (!d) continue;
+      const look = getComputedStyle(node);
+      // Chrome reports a calc() pen as "calc(1.29px)": read the number inside.
+      const stroke = look.stroke === "none" ? 0 : Number(/[\d.]+/.exec(look.strokeWidth)?.[0]) || 0;
+      const known = seen.get(d);
+      if (known) {
+        known.pen = Math.max(known.pen, stroke);
+        continue;
+      }
+      // A moving group (the 2006 stamp rests lifted) draws its paths away from their d: follow its offset.
+      const nodeCtm = node.getCTM();
+      const offset = base && nodeCtm ? base.inverse().multiply(nodeCtm) : new DOMMatrix();
+      const path = new Path2D();
+      path.addPath(new Path2D(d), offset);
+      // Place along the light, top left to bottom right: both phases sweep the same way.
+      const own = node.getBBox();
+      const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
+      const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
+      const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
+      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke, ink: look.stroke };
+      seen.set(d, shape);
+      shapes.push(shape);
+    }
+    const all = { pen, seamInk, shapes };
+    shapesRead.set(thumb, all);
+    return all;
+  };
+
   // Draw the layers two screens ahead of the section and again when a box changes size (rotation, resize). Keep the SVG as a fallback
   // and as the geometry source for the moving mask.
   const prepareJourneyPrints = (journey, state) => {
@@ -504,6 +554,7 @@
     const run = async () => {
       if (running) return;
       running = true;
+      const unread = [...queue];
       while (queue.length) {
         await idle();
         await letGo();
@@ -511,6 +562,13 @@
         const thumb = /** @type {Element} */ (queue.shift());
         await refresh(thumb);
         resized.observe(thumb);
+        // After the drawing the page comes in on, every one's lines: a swipe that comes before the layers draws from them.
+        for (const next of unread.splice(0)) {
+          await idle();
+          await letGo();
+          if (state.abort.signal.aborted) return;
+          journeyShapes(next);
+        }
       }
       running = false;
     };
@@ -547,6 +605,7 @@
     const ctx = canvas.getContext("2d");
     if (!ctx || !drawing) return;
     const { x, y, width, height } = svg.viewBox.baseVal;
+    const { pen, shapes, seamInk } = journeyShapes(thumb);
     // Only the temporary mask is resolution-limited. The ink stays at full resolution.
     const density = Math.min(devicePixelRatio, 2, 768 / Math.max(box.width, box.height));
     canvas.width = Math.round(box.width * density);
@@ -555,7 +614,6 @@
     const view = new DOMMatrix().translate((canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2)
       .scale(scale, scale).translate(-x, -y);
     ctx.lineJoin = ctx.lineCap = "round";
-    const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
     // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
     // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
     // pops. LINES ends after HALFTONE starts.
@@ -563,36 +621,6 @@
     const HALFTONE = [0.5, 0.94];
     const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
     const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
-    // The eraser follows each line's own pen (owner 2026-12-14: no halftone dots along the lines while they draw), a
-    // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
-    const seen = new Map();
-    const shapes = [];
-    const base = drawing.getCTM();
-    for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
-      const d = node.getAttribute("d");
-      if (!d) continue;
-      const look = getComputedStyle(node);
-      // Chrome reports a calc() pen as "calc(1.29px)": read the number inside.
-      const stroke = look.stroke === "none" ? 0 : Number(/[\d.]+/.exec(look.strokeWidth)?.[0]) || 0;
-      const known = seen.get(d);
-      if (known) {
-        known.pen = Math.max(known.pen, stroke);
-        continue;
-      }
-      // A moving group (the 2006 stamp rests lifted) draws its paths away from their d: follow its offset.
-      const nodeCtm = node.getCTM();
-      const offset = base && nodeCtm ? base.inverse().multiply(nodeCtm) : new DOMMatrix();
-      const path = new Path2D();
-      path.addPath(new Path2D(d), offset);
-      // Place along the light, top left to bottom right: both phases sweep the same way.
-      const own = node.getBBox();
-      const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
-      const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
-      const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
-      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke, ink: look.stroke };
-      seen.set(d, shape);
-      shapes.push(shape);
-    }
     // Each block prints in through an ordered screen (owner 2026-12-14 picked it from four options): level n of 16 opens
     // n cells of a 4x4 Bayer matrix.
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -638,7 +666,6 @@
       // (owner 2026-12-14), so no line shows a piece of it early.
       const seam = drawing.querySelector(".about-journey__ln--fk.about-journey__ln--w0");
       const dashes = (seam?.getAttribute("d")?.match(/M[^M]+/g) ?? []).map((part) => new Path2D(part));
-      const seamInk = seam ? getComputedStyle(seam).fill : "";
       ink.lineJoin = ink.lineCap = "round";
       // The 2020 sheet is drawn 2.52x larger than the 1000-unit drawings.
       ink.lineWidth = 6 * pen * (source ? 1 : 2.52);
@@ -1093,6 +1120,20 @@
       items.forEach((item, index) => item.classList.toggle("is-current", index === Math.max(target, 0)));
       nodes.forEach((node, index) => node.classList.toggle("is-on", index <= target));
     };
+    // A sticky stage moves back against every scroll, and where a CSS pixel is not a whole number of screen pixels the two round
+    // apart: under a finger the text and drawing shook by a pixel (owner 2026-12-27). While the page moves inside the track the stage
+    // is fixed instead. It turns sticky again before the track's ends, so it leaves with the page, and under a transformed parent
+    // (the open menu shrinks the page), which would carry it off.
+    let lastY = 0;
+    let lastMove = 0;
+    const fix = (on) => {
+      if (on === list.classList.contains("is-fixed")) return;
+      const { left, width } = list.getBoundingClientRect();
+      const margin = parseFloat(getComputedStyle(list).marginLeft);
+      list.style.width = on ? `${width}px` : "";
+      list.style.left = on ? `${left - margin}px` : "";
+      list.classList.toggle("is-fixed", on);
+    };
     const update = () => {
       if (!prints.length) return;
       const box = journey.getBoundingClientRect();
@@ -1105,6 +1146,17 @@
         const at = (y - start) / (unit * STEP) - SETTLE;
         const end = prints.length - 1;
         within = at > 0 && at < end;
+        const by = y - lastY;
+        const now = performance.now();
+        if (!within || !finger.matches || smooth() || journey.closest('[style*="transform"]')) fix(false);
+        else if (by && now - lastMove > 48) {
+          // How long to the end ahead at this speed, read over a few frames: 250ms also cover a stalled main thread, and going back to
+          // fixed takes more, so an uneven speed does not flip the stage.
+          const left = (by > 0 ? box.bottom - height : -box.top) * (now - lastMove) / Math.abs(by);
+          if (left <= 250) fix(false);
+          else if (left > 400) fix(true);
+          [lastY, lastMove] = [y, now];
+        }
         // Before the first and after the last settled point the end milestone holds, whole.
         const place = Math.max(0, Math.min(end, at));
         const i = Math.min(end - 1, Math.floor(place));
@@ -1204,6 +1256,7 @@
       STEP = finger.matches ? 0.5 : 1;
       drag = null;
       dropCoast();
+      fix(false);
       // Phones keep the header on screen: everything sticky in the timeline starts under it.
       const stripTop = !desktop.matches ? Math.ceil(journeyWindow.TruongThinhMotion?.headerBottom() ?? 0) : 0;
       // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
