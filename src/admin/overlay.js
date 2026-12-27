@@ -80,10 +80,10 @@
     window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
   };
 
-  // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt go to its key table, and
+  // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt, and F6, go to its key table, and
   // one that the table takes does nothing here.
   document.addEventListener("keydown", (event) => {
-    if (!event.ctrlKey && !event.metaKey && !event.altKey) return;
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key !== "F6") return;
     if (!window.parent.document.dispatchEvent(new window.parent.KeyboardEvent("keydown", event))) event.preventDefault();
   });
 

@@ -625,7 +625,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 - Chưa thử cùng nhau: hoàn tác bố cục trên cả hai dock khi có cửa sổ rời đang mở. Thử ở bước dựng khung bố cục.
 - Chưa có code: ba mục menu "Làm mới", "Chia phải", "Chia dưới" (R10), cửa sổ rời (R12) cùng mục "Mở thành cửa sổ riêng", nhiều
   tab Bài (R2). Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
-- Watermark (R13) mới có năm dòng Nội dung, Nháp, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh; dòng khác thêm cùng thứ nó mở. Cài đặt (R2) chưa có phần Phím tắt.
+- Watermark (R13) mới có các dòng Nội dung, Media, Nháp, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh, Bảng phím tắt; dòng khác thêm cùng thứ nó mở.
 
 ## Chú thích thuật ngữ
 

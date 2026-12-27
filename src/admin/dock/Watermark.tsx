@@ -4,10 +4,11 @@ import { state } from "../state.js";
 import { focusPanel } from "./controller.ts";
 import { panelOf } from "./panels.ts";
 
-// Rows of the empty workspace (cms-layout R13). Bảng phím tắt joins with the thing it opens.
+// Rows of the empty workspace (cms-layout R13).
 const panel = (id: string, keys?: string) => ({ title: panelOf(id)!.title, keys, run: () => focusPanel(id) });
 const ROWS = [panel("content"), panel("media-manager"), panel("drafts"), panel("settings", DOCK_KEYS.settings), { title: "Tạo bài mới", keys: undefined, run: () => state.dispatchEvent(new Event("create")) },
-  { title: "Chuyển tab nhanh", keys: DOCK_KEYS.tabs, run: () => store.set({ finding: true }) }];
+  { title: "Chuyển tab nhanh", keys: DOCK_KEYS.tabs, run: () => store.set({ finding: true }) },
+  { title: "Bảng phím tắt", keys: DOCK_KEYS.shortcuts, run: () => store.set({ shortcuts: true }) }];
 
 export const Watermark = () => (
   <div className="dock-watermark__body">

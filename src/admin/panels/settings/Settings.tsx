@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { signOutEverywhere } from "../../app/account.ts";
 import { drafts, session } from "../../drafts.js";
 import type { User } from "../../app/store.ts";
@@ -12,7 +12,7 @@ import { Profiles } from "./Profiles.tsx";
 
 // The settings panel (cms-account R4): the part "Cá nhân" is for everyone, the part "Tài khoản" is for the owner,
 // and only the owner changes "Profile màn hình" (cms-viewports R8).
-export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string) => void }) {
+export function Settings({ user, onTheme, keys }: { user: User; onTheme: (pref: string) => void; keys: ReactNode }) {
   const [asking, setAsking] = useState(false);
   const waiting = asking ? drafts.unsynced() : 0;
   const ask = [
@@ -48,6 +48,10 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
         </section>
       )}
       <Profiles owner={user.role === "owner"} />
+      <section aria-label="Phím tắt">
+        <h2>Phím tắt</h2>
+        {keys}
+      </section>
     </>
   );
 }

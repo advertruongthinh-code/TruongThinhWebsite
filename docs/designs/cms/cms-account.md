@@ -137,8 +137,8 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 
 ### R4. Cài đặt và bố cục
 
-Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code: phần
-Phím tắt, cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
+Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code:
+cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
 gồm bốn phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
@@ -199,8 +199,7 @@ Then hộp thoại hỏi "Giữ bản trên máy này" hoặc "Lấy bản trên
 
 ### R6. Phím tắt
 
-Chưa chạy bảng phím chung (PR 3). Admin hiện chỉ có phím rời: Ctrl+S lưu, Ctrl+Z hoàn tác nội dung, Ctrl+Alt+Z,
-Ctrl+Alt+Y và Ctrl+Shift+Enter cho bố cục, gom ở `src/admin/app/keymap.ts` (khung xem trước chuyển phím kèm Ctrl hoặc Alt lên bảng này, ở `src/admin/overlay.js`). Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
+Bảng đang chạy là [bảng phím](cms-keymap.md#r2-bảng-phím), gom ở `src/admin/app/keymap.ts` (khung xem trước chuyển phím kèm Ctrl hoặc Alt, và F6, lên bảng này, ở `src/admin/overlay.js`); phần Phím tắt của Cài đặt là `src/admin/app/Shortcuts.tsx`. Bảng dưới đây là bản đầu. Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
 label, when }`; nút ghi `title` "Tên (phím)", phần Phím tắt của Cài đặt đọc bảng, một bộ nghe phím gắn ở trang chính và
 mỗi cửa sổ tách. Owner 2026-11-29 thay quyết định "Không thêm phím tắt cho mép" (cms-dock, 2026-11-28). Menu Bảng bị bỏ
 (task I2); hoàn tác, làm lại bố cục chỉ qua phím.
@@ -291,4 +290,4 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 - Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
   R4 theo
   [bố cục R12](cms-layout.md#r12-cửa-sổ-rời) cho cửa sổ rời, `workspace` thêm
-  bố cục canvas ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); R6 thay bằng [bảng phím](cms-keymap.md#r2-bảng-phím).
+  bố cục canvas ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)).

@@ -153,6 +153,16 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .profiles .profiles__open { text-align: center; }
 .data-table .data-table__do { text-align: right; white-space: nowrap; }
 .data-table__do .ui-btn { vertical-align: middle; }
+/* Phím tắt (cms-keymap R3): in Cài đặt, and as the box of the quick search (cms-ui-system R8). */
+.keys__tools { display: flex; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.keys__tools .search { flex: 1; width: auto; }
+.keys th:first-child, .keys td:first-child { width: 96px; color: var(--muted); font: var(--type-caption); }
+.keys :is(th, td):last-child { width: 210px; }
+.keys kbd + kbd { margin-left: var(--space-2); }
+.keys-dialog { width: min(672px, calc(100vw - 32px)); max-width: none; padding: 0; border-radius: 20px; }
+.keys-dialog .keys { display: flex; flex-direction: column; max-height: 70vh; }
+.keys-dialog .keys__tools { margin: 0; padding: var(--space-4) var(--space-4) var(--space-4) 20px; border-bottom: 1px solid var(--line-soft); }
+.keys-dialog .keys__list { overflow: hidden auto; padding: 0 var(--space-4) var(--space-4); }
 .accounts { margin-bottom: var(--space-5); }
 .accounts__add { display: flex; align-items: start; gap: var(--space-2); }
 .accounts__add .field { flex: 0 1 320px; }

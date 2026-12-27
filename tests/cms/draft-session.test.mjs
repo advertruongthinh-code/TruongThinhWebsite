@@ -65,6 +65,27 @@ test("typing in one field is one undo step and one change; another field is anot
   assert.equal(session.canUndo(), false);
 });
 
+test("redo takes back an undo, each step of it, until something else is edited", async () => {
+  const { session } = await open(fake({ current: record(page()) }));
+  const title = (vi) => session.mutate((s) => { s.data.title.vi = vi; });
+  const now = () => [session.state.data.title.vi, session.state.changes];
+  title("a");
+  title("b");
+  assert.equal(session.redo(), false);
+  session.undo();
+  session.undo();
+  assert.deepEqual(now(), ["Bài", 0]);
+  session.redo();
+  assert.deepEqual(now(), ["a", 1]);
+  session.redo();
+  assert.deepEqual(now(), ["b", 2]);
+  session.undo();
+  title("c");
+  assert.equal(session.redo(), false, "the steps after an undo go with the next edit");
+  session.undo();
+  assert.deepEqual(now(), ["a", 1]);
+});
+
 test("a change is a draft on this machine, shown again on reopen, and gone after Bỏ nháp", async () => {
   const api = fake({ current: record(page()) });
   const { session, storage } = await open(api);

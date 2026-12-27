@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CANVAS_KEYS, chordOf, handleKey, keymap } from "../../src/admin/app/keymap.ts";
+import { CANVAS_KEYS, chordOf, handleKey, keymap, ZONES } from "../../src/admin/app/keymap.ts";
 
 // The one shortcut table of the editor (cms-keymap R1, cms-editor R1): first enabled entry wins, IME input runs nothing.
 const press = (key, more = {}) => {
@@ -12,10 +12,11 @@ function setup(open = {}) {
   const closable = (name) => ({ isOpen: () => Boolean(open[name]), close: () => { open[name] = false; ran.push(`close ${name}`); } });
   const table = keymap({
     dialogOpen: () => Boolean(open.dialog), peek: closable("peek"), maximized: closable("maximized"),
-    save: () => ran.push("save"), undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
+    save: () => ran.push("save"), undo: () => ran.push("undo"), redo: () => ran.push("redo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
     maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), openSettings: () => ran.push("settings"),
-    findTab: () => ran.push("tabs"), moveTab: (target, step) => ran.push(`tab ${step}`),
+    findTab: () => ran.push("tabs"), closeTab: () => ran.push("close tab"), showKeys: () => ran.push("keys"), findRecord: () => ran.push("search"), stepArea: (step) => ran.push(`area ${step}`), moveTab: (target, step) => ran.push(`tab ${step}`),
     canvas: { ...Object.fromEntries(Object.keys(CANVAS_KEYS).map((name) => [name, () => ran.push(name)])), picked: () => Boolean(open.picked) },
+    rowStep: (target) => (["row", "fixed row"].includes(target) ? (step) => ran.push(`go ${step}`) : undefined),
     rowMove: (target) => (target === "row" ? (step) => ran.push(`move ${step}`) : undefined),
   });
   return { ran, table, open };
@@ -30,7 +31,43 @@ test("a keydown without a key, as autofill sends it, runs nothing", () => {
 test("each id is unique and every entry has a Vietnamese label", () => {
   const { table } = setup();
   assert.equal(new Set(table.map((entry) => entry.id)).size, table.length);
-  assert.ok(table.every((entry) => entry.label && entry.keys.length));
+  assert.ok(table.every((entry) => entry.label && (entry.shown ?? entry.keys).length));
+});
+
+test("the first zone wins between two rows of one key, and a key without Ctrl or Alt stays out of what is typed (R1)", () => {
+  const { table } = setup();
+  for (const [index, { id, keys, when }] of table.entries()) {
+    assert.ok(ZONES.includes(when), id);
+    for (const later of table.slice(index + 1).filter((other) => other.keys.some((key) => keys.includes(key)))) {
+      assert.ok(ZONES.indexOf(when) <= ZONES.indexOf(later.when), `${id} before ${later.id}`);
+    }
+    const plain = keys.filter((key) => !/^(Ctrl|Alt)\+/.test(key) && !["Esc", "F6", "Shift+F6"].includes(key));
+    assert.ok(!plain.length || ["canvas", "tab", "list"].includes(when), id);
+  }
+});
+
+test("redo, close tab, search, table of shortcuts and the areas (R2); a field keeps its own redo", () => {
+  const { ran, table, open } = setup();
+  const keys = () => [press("Z", { ctrlKey: true, shiftKey: true }), press("y", { ctrlKey: true }), press("w", { ctrlKey: true, altKey: true }), press("E", { ctrlKey: true, shiftKey: true }),
+    press("/", { ctrlKey: true }), press("F6"), press("F6", { shiftKey: true })];
+  keys().forEach((event) => handleKey(table, event));
+  assert.deepEqual(ran, ["redo", "redo", "close tab", "search", "keys", "area 1", "area -1"]);
+  const inField = press("y", { ctrlKey: true, target: { matches: () => true } });
+  handleKey(table, inField);
+  assert.equal(inField.prevented, false);
+  ran.length = 0;
+  open.dialog = true;
+  keys().slice(2).forEach((event) => handleKey(table, event));
+  assert.deepEqual(ran, ["keys"], "behind a dialog only the table of shortcuts, which closes itself");
+});
+
+test("the arrows go from row to row, and nowhere outside a list (R1)", () => {
+  const { ran, table } = setup();
+  handleKey(table, press("ArrowDown", { target: "row" }));
+  handleKey(table, press("ArrowUp", { target: "fixed row" }));
+  const elsewhere = press("ArrowDown", { target: { matches: () => false } });
+  handleKey(table, elsewhere);
+  assert.deepEqual([ran, elsewhere.prevented], [["go 1", "go -1"], false]);
 });
 
 test("Esc closes one thing at a time: dialog, maximized group", () => {
