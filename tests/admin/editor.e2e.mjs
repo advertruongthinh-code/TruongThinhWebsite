@@ -3874,6 +3874,7 @@ try {
     // R4: the kept point of the photo that fills the screen, dragged on the photo; of the cover, by its slider.
     await site.locator('[data-block-index="0"] .hero-title').click();
     const kept = panel.locator(".block-fields .focal");
+    await kept.locator("img").evaluate((image) => image.decode()); // it has no height before
     await kept.scrollIntoViewIfNeeded();
     const { width, height } = await kept.boundingBox();
     // By places in the photo, not of the window: the panel above it may still be growing.
