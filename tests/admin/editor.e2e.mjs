@@ -1802,7 +1802,8 @@ try {
       await tool("Đổi media").click();
       await page.getByText(/^Chọn ảnh thay cho/).waitFor();
       await page.locator(".picker .search:focus").waitFor();
-      const tile = page.locator(".picker__tile").first();
+      // Not the two photos uploaded above: a post has one of them by now, and a photo is for one page.
+      const tile = page.locator(".picker__tile").filter({ hasNotText: "anh-thu" }).first();
       await tile.waitFor();
       await shot(page, "bar-swap");
       await tile.click();
@@ -2094,7 +2095,10 @@ try {
   const at = (name) => page.getByRole("radio", { name }).evaluate((node) => node === globalThis.document.activeElement);
   await page.locator('.group[data-group="news"] .row').first().click();
   await page.locator('[data-field="title"] input').first().fill("Có thứ để hoàn tác"); // Lưu is a stop only while there is something to save
+  const releaseButton = page.locator(".topbar").getByRole("button", { name: "Phát hành" }); // a stop also while it says why it cannot be pressed
   await page.locator("#save").focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await releaseButton.evaluate((node) => node === globalThis.document.activeElement), true, "Phát hành comes after Lưu");
   await page.keyboard.press("Tab");
   assert.equal(await at("Theo hệ thống"), true, "Tab goes to the chosen theme");
   await page.keyboard.press("ArrowRight");
@@ -2102,7 +2106,7 @@ try {
   await page.keyboard.press("ArrowRight");
   assert.deepEqual([await at("Giao diện tối"), (await scheme()).pref, (await scheme()).pressed], [true, "dark", ["dark"]]);
   await page.keyboard.press("Shift+Tab");
-  assert.equal(await page.locator("#save").evaluate((node) => node === globalThis.document.activeElement), true, "Shift+Tab leaves the group");
+  assert.equal(await releaseButton.evaluate((node) => node === globalThis.document.activeElement), true, "Shift+Tab leaves the group");
   await page.context().close();
 
   // (g) The React frame (R1, R8). One News post open; `loads` counts the preview iframe loads, which may not rise.
