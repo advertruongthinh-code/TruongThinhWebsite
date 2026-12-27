@@ -26,6 +26,7 @@ Portal có link: ba tầng, canh giữa card, chữ trắng hoa, bóng D ([READM
 - Kicker `portal-kicker` `min(1.125rem, 4.2cqw)` 700 (17.22px ở card 410px).
 - Title `portal-title` `min(4rem, 12cqw)` 600, line-height 1.08, một dòng (49.2px ở card 410px).
 - Tagline `portal-tagline` `min(1rem, 3.8cqw)` 700, một dòng.
+- Trang chủ trên điện thoại ngang (card 160 tới 260px): kicker và tagline 12.5px, tagline được xuống dòng (owner 2026-12-27).
 - Copy dài thì rút gọn, không thu cỡ chữ.
 
 Ảnh phủ `portal-shade` màu `media-label-overlay` (0.3, như Espacio). Hover và reveal ở [Motion](../../motion.md#hover).

@@ -3197,6 +3197,8 @@
   // entry; the veil stays until its own page loads (site-shell R8).
   if (!isAddressBarUrl(env.loadedUrl)) {
     window.__ttMotionBoot?.claim?.();
+    // Another press during that load: nothing else in this document listens, and the veil would stay for good.
+    window.addEventListener("popstate", () => hardNavigate(window.location.href, "popstate"));
     hardNavigate(directUrl.href, "popstate");
     return;
   }
@@ -3292,6 +3294,8 @@
     clearPendingAdvertisingFilter();
     console.error("[advertising-products] direct dependency readiness failed", error);
     if (pageState?.container === directContainer) unmountPage();
+    // The visitor has left for another page: neither load this one again nor touch that route's veil.
+    if (directCover !== routeCoverCount) return;
     if (directContainer?.dataset.barbaNamespace !== "advertising-products") {
       hardNavigate(directUrl.href);
       return;
@@ -3313,7 +3317,8 @@
         if (mounted) replayPendingAdvertisingFilter();
         else clearPendingAdvertisingFilter();
         if (mounted) return playRouteEnter(directCover);
-        clearRouteEntry();
+        // A Back pressed during the mount: the veil belongs to that route, whose leave() and enter() await its tweens (card 1875).
+        if (directCover === routeCoverCount) clearRouteEntry();
       },
       handleDirectMountFailure,
     );

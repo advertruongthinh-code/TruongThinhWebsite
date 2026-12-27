@@ -4058,6 +4058,20 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* At a third of the screen cqw would take these two lines down to 6-9px: they stop at the site's 12.5px text floor and the tagline
+     wraps (owner 2026-12-27). px: at 200% root text a rem size no longer fits the card. */
+  [data-barba-namespace="home"] #dich-vu {
+    --portal-kicker-size: 12.5px;
+    --portal-subtitle-size: 12.5px;
+  }
+
+  [data-barba-namespace="home"] #dich-vu .portal-subtitle {
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+  }
+
   [data-barba-namespace="home"] .service-portals--four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -9085,6 +9099,20 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   max-width: none;
   margin-inline: 0;
   white-space: nowrap;
+}
+
+/* The tap area reaches into the empty room above and below the word, past the 24px minimum of WCAG 2.2 (owner 2026-12-27); the text, the
+   row and the focus ring stay where they are. */
+.detail-index-hero :is(.project-filter, .rail-chip),
+.blk-news-filter__chip {
+  position: relative;
+}
+
+.detail-index-hero :is(.project-filter, .rail-chip)::before,
+.blk-news-filter__chip::after {
+  position: absolute;
+  inset: -0.5rem 0;
+  content: "";
 }
 
 /* The scroll frame clips the chip underline and count: padding gives them room, the negative margin keeps the row where it was. */

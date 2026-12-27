@@ -299,6 +299,25 @@ try {
     await headMatchesUrl(sharing, `${prefix}/projects/ filter`);
     await sharing.close();
   }
+
+  // Owner 2026-12-27 (card #1883): every filter takes a tap over the 24px height of WCAG 2.2, though its word is lower than that.
+  const finger = await browser.newPage({ viewport: { width: 384, height: 724 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  for (const [path, target] of [
+    ["/advertising-products/bien-van-phong/", "[data-masonry-filter]"],
+    ["/advertising-products/bien-van-phong/", ".rail-chips:not([hidden]) .rail-chip"],
+    ["/projects/", "[data-masonry-filter]"],
+    ["/news/", "a.blk-news-filter__chip"],
+  ]) {
+    await finger.goto(`${baseUrl}${path}`, { waitUntil: "networkidle" });
+    await finger.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
+    const missed = await finger.evaluate((selector) => [...document.querySelectorAll(selector)].filter((item) => item.getClientRects().length).filter((item) => {
+      item.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+      const { left, top, width, height } = item.getBoundingClientRect();
+      return [-11.5, 11.5].some((dy) => document.elementFromPoint(left + width / 2, top + height / 2 + dy)?.closest(selector) !== item);
+    }).map((item) => item.textContent.trim()), target);
+    assert.deepEqual(missed, [], `${path} ${target}: a tap at the edge of 24px misses`);
+  }
+  await finger.close();
   console.log("advertising rail two-tier: ok");
 } finally {
   await browser.close();

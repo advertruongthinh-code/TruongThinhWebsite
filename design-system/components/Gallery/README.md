@@ -12,7 +12,7 @@ balance within the spaces" của Espacio interior-design. Markup
   (64px ở 1440px), weight 400, line-height 1.1, chữ thường kiểu câu; phần cuối
   nghiêng trong `<i>`. Không nút prev/next.
 - Swiper 14 cùng tham số gallery Espacio: `slidesPerView: "auto"`, speed
-  500ms, khe 20px (dưới 600px 10px), grab cursor, thả tay hút về ảnh, wheel
+  500ms, khe 20px (dưới 600px 10px), grab cursor, thả tay hút về ảnh (đi quá 20% bề ngang ảnh là sang ảnh kế), wheel
   ngang; track thụt `gutter`, ảnh tràn ra mép.
 - Trong track, dưới caption 18px, hàng chấm canh giữa (cả track nhận kéo nên kéo từ đây không bôi đen caption): chấm 8px cách 8px, chấm
   thường đen 20%, chấm active `ink`, bấm để tới ảnh; dưới 600px chấm động.

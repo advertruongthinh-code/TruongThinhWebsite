@@ -107,6 +107,9 @@ chỗ rail cũ; trang có thanh tìm kiếm đặt thanh ở chỗ rail và lùi
 tĩnh cụm, sản phẩm hiện sẵn hàng chip. Đang lọc trên masonry mà bấm "Sản phẩm
 quảng cáo" trên navbar hoặc menu thì về "Tất cả" ở đầu trang; từ photo thì vẫn về chỗ cũ trên masonry nguồn.
 
+Vùng chạm của mỗi cụm và chip rộng hơn chữ 0.5rem ở trên và dưới (chip chỉ còn chỗ 0.25rem ở trên), nên luôn quá 24px của WCAG 2.2; chữ, hàng và
+viền focus đứng yên (owner 2026-12-27). Hàng lọc trang Công trình và Tin tức cũng vậy.
+
 ```gherkin
 Given /advertising-products/ ở 1440px, runtime sẵn sàng
 When bấm cụm "Bảng hiệu, chữ nổi & hộp đèn" rồi bấm chip "Chữ nổi"
@@ -265,7 +268,7 @@ Không đổi typography hay layout ngoài rail.
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2 | `advertising-products-media.test.mjs` (validator, map sản phẩm cũ, ngưỡng R5, lọc cụm theo mọi sản phẩm, hạng trong filter và lọc sản phẩm) |
-| R3 | `advertising-random-browse.e2e.mjs` (rail sáu cụm, lọc cụm); `advertising-pages.test.mjs` (filter ghi path, link sản phẩm tĩnh); `advertising-rail-two-tier.e2e.mjs` (gherkin ở 1440px, chip trên điện thoại; soft: gạch chân và cao gạch, số lượt vào của chip, hàng chip đứng yên, mép hàng chip) |
+| R3 | `advertising-random-browse.e2e.mjs` (rail sáu cụm, lọc cụm); `advertising-pages.test.mjs` (filter ghi path, link sản phẩm tĩnh); `advertising-rail-two-tier.e2e.mjs` (gherkin ở 1440px, chip trên điện thoại, vùng chạm 24px ở cả ba trang có hàng lọc; soft: gạch chân và cao gạch, số lượt vào của chip, hàng chip đứng yên, mép hàng chip) |
 | R4 | `advertising-pages.test.mjs` (trang tĩnh, canonical, hreflang, noscript, filter theo path), `advertising-products-detail-routes.test.mjs` (URL cũ tới trang cụm), `advertising-random-browse.e2e.mjs` (`?category=` slug cũ, slug cụm) |
 | R5 | `advertising-pages.test.mjs` (chip và trang từ 5 card, ba card thay placeholder có 3 media, 404 cụm); `advertising-rail-two-tier.e2e.mjs` (bấm chip sang trang sản phẩm) |
 | R6 | chưa có test (đọc file vector, cảnh báo sha256 lệch) |
