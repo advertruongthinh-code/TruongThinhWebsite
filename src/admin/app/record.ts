@@ -4,6 +4,7 @@ import { recordKey } from "../../cms/draft-session.ts";
 import { call, MESSAGES } from "../api.js";
 import { drafts, session as draftSession } from "../drafts.js";
 import { refreshContext } from "../site-context.js";
+import { nameOf } from "../panels/content-records.ts";
 import { selectBlock, setOpen, state } from "../state.js";
 import { pageProps } from "./panel-hosts.ts";
 import { recordName, store, syncRecord, toast, type Session } from "./store.ts";
@@ -72,31 +73,54 @@ export async function resolveDraft(choice: "take" | "keep") {
   sync();
 }
 
-// Why the server keeps a record (cms-editor-ops R4), as what has to happen first.
-const KEPT: Record<string, string> = { "last-slide": "Trang phải còn ít nhất một ảnh hero. Thêm ảnh khác trước.", forbidden: MESSAGES.forbidden };
-/** Puts the open record in the trash, its draft included, and opens the page that showed it. */
-export async function trashRecord(page: string) {
-  const { type, id } = session.state.record!;
-  const result = await call("trash", { body: { type, id } });
-  if (result.error) return toast(KEPT[result.error] ?? "Chưa gỡ được. Thử lại sau.");
-  session.discard();
-  void drafts.flush();
+// Why the server refuses (cms-editor-ops R4), as what has to happen first.
+const KEPT: Record<string, string> = {
+  "last-slide": "Trang phải còn ít nhất một ảnh hero. Thêm ảnh khác trước.",
+  "home-projects-min": "Dải công trình trang chủ phải còn ít nhất 3 công trình. Thêm công trình khác vào dải trước.",
+  "pool-min": "Thiếu card này thì trang Advertising không còn đủ khung ảnh ngang, dọc, vuông của nhóm. Đăng một card cùng loại khung trước.",
+  "in-use": "Media này đang được dùng. Gỡ nó khỏi các bài đó trước.",
+  "live-on-production": "Site chính còn dùng media này. Phát hành bản không còn nó trước.",
+  slug: "Link của bài này đã có bài khác dùng, đổi link bài kia trước.",
+  "not-found": "Mục này vừa đổi ở nơi khác. Tải lại danh sách.",
+  forbidden: MESSAGES.forbidden,
+};
+/** What a change of the trash leaves behind: Nội dung and Thùng rác list again on `trashed`. */
+async function changeTrash(command: string, body: { type: string; id: string; confirm?: string }, failed: string) {
+  const { error, data } = await call(command, { body });
+  if (error) toast(KEPT[error] ?? failed);
+  if (error && error !== "not-found") return null;
   refreshContext();
-  state.dispatchEvent(new CustomEvent("trashed", { detail: type })); // the Nội dung panel lists again
-  toast("Đã gỡ. Bản này nằm trong thùng rác 30 ngày.");
-  await openRecord("page-copy", page);
+  state.dispatchEvent(new CustomEvent("trashed", { detail: body.type }));
+  return error ? null : data;
+}
+/** Drops the user's draft of a record; true when that record is the open one. */
+function dropDraft(type: string, id: string) {
+  const { record } = session.state;
+  const isOpen = record?.type === type && record.id === id;
+  if (isOpen) session.discard();
+  else if (drafts.sync(recordKey(type, id))) drafts.write(recordKey(type, id), null);
+  void drafts.flush();
+  return isOpen;
+}
+/** Puts a record in the trash, the user's draft of it included. When it is the open one, the page that showed it opens. */
+export async function trashRecord({ type, id, page }: { type: string; id: string; page?: string | null }) {
+  const data = await changeTrash("trash", { type, id }, "Chưa đưa được vào thùng rác. Thử lại sau.");
+  if (!data) return;
+  const places = data.referencedBy.map((place: string) => nameOf(place, { id: "main" })).join(", ");
+  toast(places ? `Đã đưa vào thùng rác. ${type === "news" ? "Bài" : "Công trình"} này đang có trong: ${places}.` : "Đã đưa vào thùng rác, giữ 30 ngày.");
+  if (dropDraft(type, id)) await openRecord("page-copy", page ?? "home");
+  else state.dispatchEvent(new Event("draft"));
+}
+export async function restoreRecord(type: string, id: string) {
+  if (await changeTrash("restore", { type, id }, "Chưa khôi phục được. Thử lại sau.")) toast("Đã khôi phục.");
+}
+/** Owner only, for good. `confirm`: the record's name as the owner typed it. */
+export async function purgeRecord(type: string, id: string, confirm: string) {
+  if (await changeTrash("purge", { type, id, confirm }, "Chưa xóa được. Thử lại sau.")) toast("Đã xóa hẳn.");
 }
 
 /** "Bỏ nháp" of the Nháp panel; the open record shows its saved text again. The server hears it at once: a drop is not kept for a reload. */
 export async function discardDraft(type: string, id: string) {
-  const { record } = session.state;
-  if (record?.type === type && record.id === id) {
-    session.discard();
-    void drafts.flush();
-    await openRecord(type, id);
-  } else {
-    drafts.write(recordKey(type, id), null);
-    void drafts.flush();
-    state.dispatchEvent(new Event("draft"));
-  }
+  if (dropDraft(type, id)) await openRecord(type, id);
+  else state.dispatchEvent(new Event("draft"));
 }

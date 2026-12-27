@@ -10,11 +10,12 @@ import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
-import { Menu, openAtPointer } from "../ui/Menu.tsx";
+import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
 import { Help } from "../ui/Tooltip.tsx";
 import { NOTHING, useLists } from "./content-lists.ts";
-import { CREATE_TITLE, FILTERS, fold, GROUPS, inOrder, nameOf, stagingUrl, type Creatable, type Group, type Item } from "./content-records.ts";
+import { CREATE_TITLE, FILTERS, fold, GROUPS, inOrder, isFixed, nameOf, stagingUrl, type Creatable, type Group, type Item } from "./content-records.ts";
 import { CreateDialog, CreateSlide } from "./ContentCreate.tsx";
+import { TrashConfirm } from "./TrashConfirm.tsx";
 
 type Open = (type: string, id: string) => void;
 const isOpenRecord = (type: string, id: string) => state.open?.type === type && state.open.id === id;
@@ -37,7 +38,8 @@ export const Content = memo(function Content({ open }: { open: Open }) {
   const [expanded, setExpanded] = useState(() => new Set(GROUPS.filter((group) => !group.closed).map((group) => group.key)));
   const [products, setProducts] = useState(() => new Set<string>());
   const [creating, setCreating] = useState<Creatable | null>(null);
-  const [menu, setMenu] = useState<{ name: string; url: string; at: { x: number; y: number } } | null>(null);
+  const [menu, setMenu] = useState<{ name: string; items: MenuEntry[]; at: { x: number; y: number } } | null>(null);
+  const [trashing, setTrashing] = useState<{ type: string; item: Item } | null>(null);
 
   // Another record opened, or a "Chưa lưu" label came or went: rows read both while they draw.
   const [, redraw] = useReducer((turn: number) => turn + 1, 0);
@@ -49,6 +51,16 @@ export const Content = memo(function Content({ open }: { open: Open }) {
     state.addEventListener("trashed", (event) => load((event as CustomEvent<string>).detail, { whole: true, reset: true }), { signal: gone.signal });
     return () => gone.abort();
   }, []);
+
+  // The row that had the focus went to the trash: the heading of its group has it next.
+  const leaving = useRef<typeof trashing>(null);
+  useEffect(() => {
+    const row = leaving.current;
+    if (!row || lists[row.type].items.some(({ id }) => id === row.item.id)) return;
+    leaving.current = null;
+    if (document.activeElement === document.body) groups.current!.querySelector<HTMLElement>(`[data-group="${GROUPS.find(({ types }) => types.includes(row.type))!.key}"] .group__toggle`)!.focus();
+  }, [lists]);
+  const groups = useRef<HTMLDivElement>(null);
 
   const loadGroup = ({ types, whole }: Group) => types.forEach((type) => load(type, { whole }));
   useEffect(() => GROUPS.filter((group) => expanded.has(group.key)).forEach(loadGroup), []);
@@ -71,7 +83,11 @@ export const Content = memo(function Content({ open }: { open: Open }) {
       <Rows type={type} items={matched} order={filtering ? undefined : order} open={open} more={more}
         onMenu={(event, item) => {
           const url = stagingUrl(type, item, state.user?.stagingOrigin);
-          if (url) openAtPointer(event, (at) => setMenu({ name: nameOf(type, item), url, at }));
+          const items = [
+            ...(url ? [{ label: "Mở trên staging", run: () => void window.open(url, "_blank", "noopener") }] : []),
+            ...(isFixed(type) ? [] : [{ label: "Đưa vào thùng rác", run: () => setTrashing({ type, item }) }]),
+          ];
+          if (items.length) openAtPointer(event, (at) => setMenu({ name: nameOf(type, item), items, at }));
           else event.preventDefault(); // no entry applies, so there is no menu
         }} />
     );
@@ -154,7 +170,7 @@ export const Content = memo(function Content({ open }: { open: Open }) {
           {FILTERS.map((one) => <button key={one.id} type="button" className="seg" aria-pressed={one === filter} onClick={() => setFilter(one)}>{one.label}</button>)}
         </div>
       </div>
-      <div className="content__groups">
+      <div className="content__groups" ref={groups}>
         {GROUPS.map((group) => {
           const { key, title, create, whole } = group;
           const { count, body } = key === "cards" ? cards(group) : plain(group);
@@ -173,7 +189,8 @@ export const Content = memo(function Content({ open }: { open: Open }) {
           );
         })}
       </div>
-      {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={[{ label: "Mở trên staging", run: () => window.open(menu.url, "_blank", "noopener") }]} />}
+      {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={menu.items} />}
+      {trashing && <TrashConfirm record={{ ...trashing.item, type: trashing.type }} name={nameOf(trashing.type, trashing.item)} onClose={() => { leaving.current = trashing; setTrashing(null); }} />}
       {creating === "hero-slide" && <CreateSlide onClose={() => setCreating(null)} onCreated={(id) => created(creating, id)} />}
       {creating && creating !== "hero-slide" && <CreateDialog type={creating} onClose={() => setCreating(null)} onCreated={(id, product) => created(creating, id, product)} />}
     </>
@@ -254,7 +271,7 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
 }
 
 // The end of a list that has more pages: the next one loads when this comes into sight.
-function More({ load }: { load: () => void }) {
+export function More({ load }: { load: () => void }) {
   const node = useRef<HTMLLIElement>(null);
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) load(); });

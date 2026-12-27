@@ -196,7 +196,7 @@ try {
   assert.ok(await page.locator(".sub--product .row").count() > 0);
   await shot(page, "4-card");
 
-  // Context menu: "Mở trên staging" opens the published record on staging; a draft has no entry, so no menu.
+  // Context menu: "Mở trên staging" opens the published record on staging; a draft has no page there, and a fixed record has no trash.
   const project = page.locator('.group[data-group="projects"] .row', { hasText: "Căn hộ gỗ sồi ấm" });
   await page.context().route("https://staging.truongthinhads.vn/**", (route) => route.fulfill({ contentType: "text/html", body: "staging" }));
   await project.click({ button: "right" });
@@ -207,8 +207,16 @@ try {
   await staging.close();
   await page.locator('.group[data-group="news"] .row', { hasText: "Chọn màu gỗ" }).focus();
   await page.keyboard.press("Shift+F10");
-  await settled(page);
-  assert.equal(await page.getByRole("menu").count(), 0);
+  await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
+  assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Đưa vào thùng rác"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("menu").waitFor({ state: "detached" });
+  await page.locator('.group[data-group="pages"] .row').first().focus();
+  await page.keyboard.press("Shift+F10");
+  await onStaging.waitFor();
+  assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Mở trên staging"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("menu").waitFor({ state: "detached" });
 
   // (E12 carry-over) A new Advertising card opens as Nháp; it needs a product, which the dialog preselects.
   await page.locator('.group[data-group="cards"] .group__head .ui-btn').click();
@@ -1829,7 +1837,7 @@ try {
   const byName = (name) => page.locator(".dock-inner .dv-tab", { hasText: name });
   // What the workspace row shows, a chip as "[name]".
   const shownTabs = () => page.locator(".dock-inner :is(.dv-tab, [data-tab-group])").evaluateAll((all) => all.filter((node) => node.checkVisibility()).map((node) => (node.dataset.tabGroup ? `[${node.textContent}]` : node.ariaLabel)));
-  const listed = () => page.getByRole("option").allTextContents();
+  const listed = () => page.locator('[role="option"]').allTextContents(); // by its attribute: getByRole also takes the options of a <select> in a hidden panel
   const more = () => page.locator(".dock-inner").getByRole("button", { name: "Các tab của nhóm này" });
   const menuOf = async (locator, ...path) => {
     await locator.click({ button: "right" });
@@ -1855,7 +1863,7 @@ try {
       await page.getByText("Không có tab nào khớp").waitFor();
       await press("Enter");
       await press("Escape");
-      assert.equal(await page.getByRole("option").count(), 0);
+      assert.equal(await page.locator('[role="option"]').count(), 0);
       assert.equal(await more().evaluate((node) => node === globalThis.document.activeElement), true);
     }],
     "a row with room for its tabs has no arrow, and closing the others takes it away (R7, R10)": [seeded(NAMES, { pinned: [1] }), async () => {
@@ -1881,7 +1889,7 @@ try {
       assert.deepEqual((await listed()).slice(0, 2), ["Kiểm tra hiển thị", "Trang chủ"]);
       assert.equal((await listed()).length, FIVE.length + 8, "every tab of every group");
       await press("Escape");
-      assert.deepEqual([await page.getByRole("option").count(), await focusAt()], [0, "checks"]);
+      assert.deepEqual([await page.locator('[role="option"]').count(), await focusAt()], [0, "checks"]);
     }],
     "a tab group: made and named from the menu, folded by its chip, opened by going to one of its tabs, undone (R9, R11)": [seeded(FIVE), async () => {
       await menuOf(byName("Bảng hiệu A"));
@@ -1971,6 +1979,10 @@ try {
   page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null, active: FREE, prefs: null, firstUse: true } }) } });
   await page.locator(".group .row").first().waitFor();
   assert.deepEqual((await edgesOf(page)).flatMap((line) => line.split(": ")[1].split(",")), [LEFT, RIGHT].flatMap((names) => names.split(",")));
+  // Nor the filters of Nhật ký: staff have only their own rows (cms-editor-ops R5).
+  await edgeTab(page, "Nhật ký").click();
+  await page.locator(".log > li").first().waitFor();
+  assert.equal(await page.locator(".panel--log select").count(), 0);
   await page.locator(".dock-settings:visible").click();
   await page.locator(".panel--settings").getByText("staff@example.com").waitFor();
   await page.locator(".panel--settings").getByText("Nhân viên", { exact: true }).waitFor();
@@ -2705,6 +2717,60 @@ try {
     assert.ok(card.media[0].crop[0] > 0 && card.media[0].crop[1] > 0, "the first media was zoomed in");
     await panel.getByRole("tab", { name: "Media của bài" }).click();
     while (!await panel.getByText("Card đang dùng media này").count()) await panel.getByRole("button", { name: "Gỡ khỏi bài" }).first().click();
+
+    // Thùng rác (cms-editor-ops R4): the open project goes there with its draft, says where it was, and comes back.
+    const project = listed("projects").locator(".row", { hasText: "Căn hộ gỗ sồi ấm" });
+    const question = page.getByRole("alertdialog");
+    const trash = async (row) => {
+      await row.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).click();
+      await question.getByText("Khôi phục được trong 30 ngày.").waitFor();
+      await question.getByRole("button", { name: "Đưa vào thùng rác" }).click();
+      await row.waitFor({ state: "detached" });
+    };
+    await trash(project);
+    await page.getByText(/Công trình này đang có trong: .*Menu/).waitFor();
+    await nameIs(page, "Trang chủ");
+    await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
+    await page.locator("dialog.dialog").getByLabel("Tên tiếng Việt").fill("Bài bỏ đi");
+    await page.locator("dialog.dialog").getByLabel("Nhóm").selectOption("nha-o");
+    await page.locator("dialog.dialog").getByRole("button", { name: "Tạo" }).click();
+    await nameIs(page, "Bài bỏ đi");
+    await trash(listed("news").locator(".row", { hasText: "Bài bỏ đi" }));
+
+    await edgeTab(page, "Thùng rác").click();
+    const inTrash = (name) => page.locator(".panel--trash li", { hasText: name });
+    await inTrash("Căn hộ gỗ sồi ấm").getByText(/^Còn 30 ngày/).waitFor();
+    await shot(page, "25-thung-rac");
+    await inTrash("Căn hộ gỗ sồi ấm").getByRole("button", { name: "Khôi phục" }).click();
+    await inTrash("Căn hộ gỗ sồi ấm").waitFor({ state: "detached" });
+    assert.equal((await api(page, "get?type=project&id=can-ho-go-soi")).status, "published");
+    // For good only after the exact name.
+    await inTrash("Bài bỏ đi").getByRole("button", { name: "Xóa hẳn" }).click();
+    const purge = question.getByRole("button", { name: "Xóa hẳn" });
+    await question.getByRole("textbox").fill("Bài bỏ");
+    assert.equal(await purge.isDisabled(), true);
+    await question.getByRole("textbox").fill("Bài bỏ đi");
+    await shot(page, "26-xoa-han");
+    await purge.click();
+    await inTrash("Bài bỏ đi").waitFor({ state: "detached" });
+
+    // Nhật ký (cms-editor-ops R5): the newest first, by command, older rows on scroll, a name opens its record.
+    // The server sends 100 rows a page; here the first page ends after three.
+    await page.route(/\/audit-log$/, async (route) => {
+      const { items } = await (await route.fetch()).json();
+      await route.fulfill({ json: { items: items.slice(0, 3), next: String(items[2].seq) } });
+    });
+    await edgeTab(page, "Nhật ký").click();
+    const rows = page.locator(".log > li:not(.rows__more)");
+    await rows.first().getByText("Xóa hẳn").waitFor();
+    await rows.nth(1).getByText("Khôi phục: Căn hộ gỗ sồi ấm").waitFor();
+    await rows.nth(3).waitFor();
+    await shot(page, "27-nhat-ky");
+    await page.locator(".panel--log").getByLabel("Việc").selectOption({ label: "Khôi phục" });
+    await rows.first().getByText("Khôi phục: ").waitFor();
+    await rows.first().getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).click();
+    await nameIs(page, "Căn hộ gỗ sồi ấm");
     await page.context().close();
   }
 

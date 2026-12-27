@@ -35,7 +35,11 @@ export const FILTERS = [
 ];
 export const CREATE_TITLE: Record<Creatable, string> = { news: "Tạo bài News", project: "Tạo công trình", "advertising-card": "Tạo card Advertising", "hero-slide": "Thêm ảnh hero" };
 
+/** These records are always there: no trash (cms.md R4). */
+export const isFixed = (type: string) => type in FIXED;
 export const pageName = (id: string) => FIXED["page-copy"][id]?.[0] ?? id;
+/** The kind of a record, as its group in Nội dung is called. */
+export const kindOf = (type: string) => GROUPS.find(({ types }) => types.includes(type))?.title ?? (type === "media" ? "Media" : type);
 /** A hero slide has no name of its own: its page, and what its id says after that. */
 export const nameOf = (type: string, { id, name, page }: { id: string; name?: string | null; page?: string | null }) => (page
   ? `${pageName(page)} · ${id.replace(new RegExp(`^${page}-(hero-)?`), "")}` : FIXED[type]?.[id]?.[0] ?? name ?? id);

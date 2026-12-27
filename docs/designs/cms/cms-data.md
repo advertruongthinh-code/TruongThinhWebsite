@@ -219,7 +219,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | --- | --- | --- |
 | `create` | `{ type, id, data }` | 201, bản ghi `draft` version 1 |
 | `save` | `{ type, id, version, data, draft? }` | 200 `{ version, status, missing, pending }` |
-| `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy` |
+| `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy`: `menu`, `home-projects` có công trình hay bài News đó |
 | `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi |
 | `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` | 201, media và biến thể `pending` |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
@@ -247,7 +247,7 @@ lệnh thành công nằm trong cùng `batch` với câu ghi dữ liệu; lệnh
 vai trò hoặc lỗi 4xx cũng có một dòng; ngoại lệ: lệnh có cờ `quiet` (`prefs-set`, `presence`, `draft-put`, `draft-delete`) không có dòng khi thành công hay bị 429, còn 409 `stale` và 401 `signed-out` không bao giờ có dòng. Mọi lệnh trả 401 `signed-out` khi JWT cấp trước mốc đá phiên, và lệnh POST trả 409 `moved` khi nơi khác của cùng tài khoản đang giữ ([tài khoản CMS](cms-account.md)). `upload-media` có thêm hạn mức 20 lần mỗi 60 giây. Lệnh xóa giữ luật cả bộ:
 `home-projects` còn từ 3 công trình, mỗi trang còn ít nhất một slide hero `published`. Khóa tài khoản ghi D1 trước rồi
 mới gỡ khỏi chính sách Access. `list` nhận `status=trashed` và trả `variantError`, `slugVi` khi có, `published` (ngày đăng của News) và `product` (sản phẩm chính của card Advertising) cho panel Nội dung của editor, và với bản ghi trong thùng rác thì `trashedBy`, `trashedAt` (`trash` ghi `updated_by`,
-`trashed_at`, nên không cần đọc nhật ký); `audit-log` lọc theo `email`, `command`. `reorder` ghi mọi `position` bằng một câu
+`trashed_at`, nên không cần đọc nhật ký); `audit-log` lọc theo `email`, `command`, mỗi dòng kèm `name`, `status` hiện nay của bản ghi (và `page` của ảnh hero), `null` khi đã xóa hẳn. `reorder` ghi mọi `position` bằng một câu
 `UPDATE` (nguyên tử, không giới hạn số câu của D1; câu đó kiểm lại tập id nên tập đổi giữa lúc đọc và ghi thì 409, không ghi
 gì), không tăng `version`; khi tập có bản ghi `published` thì đặt `build_wanted` và ghi `settings.last_save_at` để
 `build-status` tính `lastSaveAt`; card Advertising giữ đúng các `position` mà card của sản phẩm đó đang chiếm. `build-status` giữ phần đọc GitHub 30 giây trong Cache API. `trash` một card Advertising làm cụm thiếu loại khung thì 409
