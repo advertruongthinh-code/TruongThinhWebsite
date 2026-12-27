@@ -60,6 +60,24 @@ test("a card added to the file gets its page and counts in its product chip", { 
   assert.ok(existsSync(path.join(out, "en/advertising-products/p/cms-card-1/index.html")));
 });
 
+// The CMS writes only hlsSrc on a video: the loader gives it its files, or a published card with a video stops every build.
+test("a video of the CMS in a card gets its files from its manifest when the cards load", { timeout: 60_000 }, (t) => {
+  const clip = "b8".repeat(16);
+  const { dir } = contentWithNewCard((card) => {
+    const { src, width, height, altVi, altEn } = card.media;
+    const video = { id: "cms-clip-1", kind: "video", hlsSrc: `${ORIGIN}/v/${clip}/master.m3u8`, width, height, altVi: "Video thử CMS", altEn: "CMS test clip", posterSrc: src, posterWidth: width, posterHeight: height, durationSeconds: 2 };
+    return { ...card, media: { src, width, height, altVi, altEn }, coverMediaId: video.id, mediaItems: [video] };
+  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "variants.json");
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), [clip]: { kind: "video", rungs: [240, 480, 960], hasAudio: true } }));
+  const script = 'const { ADVERTISING_CARDS } = await import("./src/site/advertising-products/catalog.mjs"); console.log(JSON.stringify(ADVERTISING_CARDS.find(({ id }) => id === "cms-card-1").mediaItems));';
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { cwd: projectRoot, env: env(dir, ""), encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const [video] = JSON.parse(result.stdout);
+  assert.deepEqual([video.src, video.cardSrc, video.hasAudio], [`${ORIGIN}/v/${clip}/960.mp4`, `${ORIGIN}/v/${clip}/480.mp4`, true]);
+});
+
 test("a card without titleVi stops the build naming the card", { timeout: 120_000 }, (t) => {
   const { dir } = contentWithNewCard(({ titleVi: _, ...card }) => card);
   t.after(() => rmSync(dir, { recursive: true, force: true }));
