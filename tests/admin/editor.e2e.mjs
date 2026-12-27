@@ -221,6 +221,12 @@ try {
   await page.keyboard.press("Shift+F10");
   await onStaging.waitFor();
   assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Mở trên staging"]);
+  // Another one before the browser has said that this one is closed.
+  await page.locator('.group[data-group="projects"] .row').first().evaluate((row) => {
+    globalThis.document.querySelector("[role=menu]").hidePopover();
+    row.dispatchEvent(new globalThis.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  });
+  await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
   await page.keyboard.press("Escape");
   await page.getByRole("menu").waitFor({ state: "detached" });
 
