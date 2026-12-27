@@ -210,7 +210,7 @@ riêng từng trang (trang chủ để trống nên theo chữ); đổi kênh kh
 `{ groups }` với đúng 6 nhóm `{ title, aria?, link, items: [{ label, link }] }`, tối đa 12 mục con mỗi nhóm; navbar
 PC đọc bốn nhóm đầu. Nhóm có link `page:news` được build nối thêm 3 bài mới nhất sau mục con đã nhập (owner 2026-12-26). Link có một cú pháp cho menu, chữ và CTA: `page:<trang>` hoặc `page:<loại>/<id>` (trang cố định,
 `project-type`, `about`, `advertising`, `project`, `news`; `page:project-type/<loại>` luôn ghi khóa VI, đích bản EN là slug chữ Anh trong `GROUP_SLUG_EN`), `contact:<kênh>`, hoặc `https://…`. Link trỏ đích không còn
-thì mục menu bị bỏ, chữ có link thành chữ thường, nút CTA hiện dạng tắt, và lần lưu báo thiếu `link-target`.
+thì mục menu bị bỏ, mục lớn trỏ thẳng vào nó chuyển sang trang danh sách (Công trình hoặc News), chữ có link thành chữ thường, nút CTA hiện dạng tắt, và lần lưu báo thiếu `link-target`.
 
 Menu, cách liên hệ, nút CTA và logo khách hàng được `fillPageSource` (`scripts/site/page-source.mjs`) điền vào khuôn trang; xem thử
 của CMS gọi cùng hàm này.

@@ -1,5 +1,6 @@
 // Commands on records (cms-editor R1, R8): open, save, drop a draft, and the answers of the two dialogs.
 import type { RecordType } from "../../cms/contract.ts";
+import { explain } from "../../cms/errors-vi.ts";
 import { recordKey } from "../../cms/draft-session.ts";
 import { call, MESSAGES } from "../api.js";
 import { drafts, session as draftSession } from "../drafts.js";
@@ -77,6 +78,7 @@ export async function resolveDraft(choice: "take" | "keep") {
 const KEPT: Record<string, string> = {
   "last-slide": "Trang phải còn ít nhất một ảnh hero. Thêm ảnh khác trước.",
   "home-projects-min": "Dải công trình trang chủ phải còn ít nhất 3 công trình. Thêm công trình khác vào dải trước.",
+  "home-news-min": "Khối News trang chủ phải còn ít nhất 3 bài. Bật \"Hiện ở trang chủ\" cho một bài khác trước.",
   "pool-min": "Thiếu card này thì trang Advertising không còn đủ khung ảnh ngang, dọc, vuông của nhóm. Đăng một card cùng loại khung trước.",
   "in-use": "Media này đang được dùng. Gỡ nó khỏi các bài đó trước.",
   "live-on-production": "Site chính còn dùng media này. Phát hành bản không còn nó trước.",
@@ -112,7 +114,8 @@ export async function trashRecord({ type, id, page }: { type: string; id: string
   else state.dispatchEvent(new Event("draft"));
 }
 export async function restoreRecord(type: string, id: string) {
-  if (await changeTrash("restore", { type, id }, "Chưa khôi phục được. Thử lại sau.")) toast("Đã khôi phục.");
+  const data = await changeTrash("restore", { type, id }, "Chưa khôi phục được. Thử lại sau.");
+  if (data) toast(data.missing ? `Đã khôi phục thành bản nháp, chưa lên web. ${explain(data.missing[0]).text}` : "Đã khôi phục.");
 }
 /** Owner only, for good. `confirm`: the record's name as the owner typed it. */
 export async function purgeRecord(type: string, id: string, confirm: string) {

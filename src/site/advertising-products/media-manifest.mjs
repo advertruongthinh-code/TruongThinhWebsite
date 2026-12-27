@@ -29,7 +29,8 @@ if (process.env.TT_TEST_CARDS === "1") {
   }
 }
 export const ADVERTISING_MEDIA_MANIFEST = deepFreeze(cards);
-export const MERGED_CARD_REDIRECTS = deepFreeze(readJson(contentFile("advertising-merged.json")));
+// A cover card in the CMS trash takes its old URLs along: they fall to the static 404 like its own page.
+export const MERGED_CARD_REDIRECTS = deepFreeze(Object.fromEntries(Object.entries(readJson(contentFile("advertising-merged.json"))).filter(([, coverId]) => cards.some(({ id }) => id === coverId))));
 
 // A card media on the media origin is checked against its variants.json manifest (K4).
 const variants = loadVariants(siteRoot);

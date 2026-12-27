@@ -15,7 +15,7 @@ export const COMMANDS: Record<string, string> = {
 const REASONS: Record<string, string> = {
   "not-found": "không tìm thấy mục này", version: "bản trên server mới hơn", stale: "trang đang xem bản cũ", changed: "mục vừa đổi ở nơi khác", moved: "CMS đang mở ở nơi khác",
   slug: "link đã có bài khác dùng", exists: "tên đã có", trashed: "mục đang ở thùng rác", "in-use": "đang được dùng", confirm: "tên gõ lại không khớp",
-  "home-projects-min": "dải trang chủ cần ít nhất 3 công trình", "pool-min": "nhóm Advertising thiếu khung ảnh", "last-slide": "ảnh hero cuối cùng của trang", "live-on-production": "site chính còn dùng",
+  "home-projects-min": "dải trang chủ cần ít nhất 3 công trình", "home-news-min": "khối News trang chủ cần ít nhất 3 bài", "pool-min": "nhóm Advertising thiếu khung ảnh", "last-slide": "ảnh hero cuối cùng của trang", "live-on-production": "site chính còn dùng",
   "release-running": "đang phát hành", role: "tài khoản không có quyền", access: "Cloudflare chưa đổi được", "last-owner": "owner cuối cùng", "too-large": "dữ liệu quá lớn", shape: "dữ liệu sai dạng", 429: "thao tác quá nhanh",
 };
 /** Why the server refused; "" when it did not. */

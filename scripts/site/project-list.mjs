@@ -2,7 +2,7 @@
 // (masonry/runtime.mjs) with the project card set, no detail view. Each filter has its own crawlable page; the artifact
 // is embedded in the page so the runtime changes the filter in place.
 import { MASONRY_LAYOUT_VERSION, fnv1a32, scheduleRank } from "../../src/site/masonry/layout.mjs";
-import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
+import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, moveMenuMark, pageHref } from "./block-pages.mjs";
 import { srcsetOf } from "./media-src.mjs";
 import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, collectionLd, descriptionPatch, escapeHtml, groupSlug, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, pageNameHeading, phonePacksScript, replaceCounted, titleTag } from "./lib.mjs";
 import { hrefAttrs } from "../../src/cms/links.ts";
@@ -175,14 +175,9 @@ export const renderProjectListPage = (template, listPage, artifact) => {
     descriptionPatch(description),
     [/<script>\s*\/\/ Direct entry into detail[\s\S]*?<\/script>\s*/, "", "advertising photo script"],
     ['data-barba-namespace="advertising-products"', 'data-barba-namespace="projects"', "namespace"],
-    // Advertising products shell: switch the current navbar and menu item to Projects.
-    [' aria-current="page"', "", "menu current page", 2],
-    ['<li class="selected">', "<li>", "nav selected"],
-    ['<li><a href="/projects/"', '<li class="selected"><a href="/projects/" aria-current="page"', "nav projects"],
-    ['class="menu-group__title" href="/projects/"', 'class="menu-group__title" href="/projects/" aria-current="page"', "menu projects"],
     ...languageLinks("/advertising-products/", listPath, `/en${paths.en}`),
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => main(listPage, artifact, template), "main"],
-  ].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), template);
+  ].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), moveMenuMark(template, "projects"));
 };
 
 // Old filter path: noindex page that sends the visitor to the renamed filter page.

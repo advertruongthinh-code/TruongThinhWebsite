@@ -353,3 +353,46 @@ test("save prepares main + 1 statements for a news and main + 2 for a card", asy
     assert.equal(count, expected, type);
   }
 });
+
+// Found by using the CMS (card 1901): each of these left a published set the content build refuses.
+const liveIds = (DB, type, where = "1") => DB.sqlite.prepare(`SELECT id FROM records WHERE type = ? AND status = 'published' AND ${where} ORDER BY position`).all(type).map(({ id }) => id);
+
+test("trash counts only published projects of the home page strip", async () => {
+  const { call, DB } = setup();
+  const ids = JSON.parse(DB.sqlite.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects'").get().ids);
+  const replies = [];
+  for (const id of ids) replies.push((await call("trash", { type: "project", id })).body.error ?? "ok");
+  assert.deepEqual(replies, ids.map((_, index) => (index < ids.length - 3 ? "ok" : "home-projects-min")));
+});
+
+test("the home page News set stays at 3 to 9 posts through trash and save", async () => {
+  const { call, DB, row } = setup();
+  const set = liveIds(DB, "news", "json_extract(data, '$.homeNews') = 1");
+  for (const id of set.slice(3)) assert.equal((await call("trash", { type: "news", id })).status, 200);
+  assert.equal((await call("trash", { type: "news", id: set[0] })).body.error, "home-news-min");
+  const { version, data } = row("news", set[0]);
+  const unticked = await call("save", { type: "news", id: set[0], version, data: { ...JSON.parse(data), homeNews: false } });
+  assert.deepEqual([unticked.status, codesOf(unticked.body)], [400, ["home-news-min"]]);
+});
+
+test("restore: a card whose photo moved to another card comes back as a draft", async () => {
+  const { call, DB, row } = setup();
+  const [id, other] = liveIds(DB, "advertising-card", "json_array_length(data, '$.mediaItems') = 1");
+  assert.equal((await call("trash", { type: "advertising-card", id })).status, 200);
+  DB.sqlite.prepare("UPDATE records SET data = json_set(data, '$.media', json(?), '$.mediaItems', json(?)) WHERE type = 'advertising-card' AND id = ?")
+    .run(...["media", "mediaItems"].map((key) => JSON.stringify(JSON.parse(row("advertising-card", id).data)[key])), other);
+  const restored = await call("restore", { type: "advertising-card", id });
+  assert.equal(restored.body.status, "draft");
+  assert.ok(codesOf(restored.body).includes("pool-dup"));
+  assert.equal(row("advertising-card", id).status, "draft");
+});
+
+test("a draft that borrows the photo of a published post does not block that post", async () => {
+  const { call, DB, row } = setup();
+  const id = firstOf(DB, "news");
+  const { version, data } = row("news", id);
+  const post = JSON.parse(data);
+  assert.equal((await call("create", { type: "news", id: "nhap-moi", data: { ...post, id: "nhap-moi", slugVi: "nhap-moi", slugEn: "new-draft" } })).status, 201);
+  const saved = await call("save", { type: "news", id, version, data: post });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+});

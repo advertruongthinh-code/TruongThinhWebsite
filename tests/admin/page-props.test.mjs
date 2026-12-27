@@ -79,6 +79,18 @@ test("a missing English text is told at the English input and as a chip; every p
   assert.equal(root().querySelector(".chip").textContent, "EN: Tên");
 });
 
+test("a News post is put on the home page by a tick, and a refusal is told at it", async () => {
+  const tick = field("homeNews").querySelector("input");
+  assert.equal(tick.checked, false);
+  tick.checked = true;
+  tick.dispatchEvent(new globalThis.window.Event("click", { bubbles: true }));
+  await settle();
+  assert.equal(session.state.data.homeNews, true);
+  ui.api.showErrors([{ level: "missing", code: "home-news-max", message: "bai.homeNews: the home page already shows 9 posts" }]);
+  await settle();
+  assert.equal(field("homeNews").querySelector(".field__error").textContent, "Khối News trang chủ đã đủ 9 bài. Bỏ một bài khác ra trước.");
+});
+
 test("show opens a tab and its panel", async () => {
   ui.api.show("checks");
   ui.api.show("media");

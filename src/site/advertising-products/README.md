@@ -15,7 +15,7 @@ Spec sở hữu (theo glob `source:`):
 
 - `taxonomy.mjs`: `ADVERTISING_PRODUCT_THRESHOLD`, `ADVERTISING_CLUSTERS`, `ADVERTISING_PRODUCTS`, `ADVERTISING_RETIRED_PRODUCTS`. Dữ liệu đóng băng; thứ tự mảng là thứ tự rail.
 - `photo-tags.mjs`: `ADVERTISING_TAG_REGISTRY` (nhóm tag `variant`, `use`, `service`, `framing`).
-- `media-manifest.mjs`: `ADVERTISING_MEDIA_MANIFEST`, `MERGED_CARD_REDIRECTS`, nạp từ `advertising-cards.json` và `advertising-merged.json`.
+- `media-manifest.mjs`: `ADVERTISING_MEDIA_MANIFEST`, `MERGED_CARD_REDIRECTS`, nạp từ `advertising-cards.json` và `advertising-merged.json` (bỏ dòng có card bìa không còn trong dữ liệu).
 - `media-contract.mjs`: `ADVERTISING_MEDIA_CATEGORY_COUNTS`, `validateAdvertisingCardMedia`, `validateAdvertisingMediaPool`.
 - `catalog.mjs`: `ADVERTISING_DATASET_VERSION`, `ADVERTISING_LEGACY_CATEGORIES`, `ADVERTISING_CATEGORIES`, `ADVERTISING_CARDS`, `ADVERTISING_ROOT_PAGE`, `ADVERTISING_PAGES`, `ADVERTISING_PRODUCT_REDIRECTS`, `ADVERTISING_PRODUCT_CHIPS`, `buildAdvertisingArtifact`.
 

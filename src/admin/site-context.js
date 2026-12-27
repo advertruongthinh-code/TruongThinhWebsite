@@ -33,6 +33,6 @@ export const loadRepoFiles = () => once("files", async () => new Set(await (awai
 export async function validationContext(record, mediaById) {
   const context = await loadContext();
   const byId = (rows) => new Map(rows.map((entry) => [entry.id, entry]));
-  return { id: record.id, mediaById, projects: byId(context.projects), news: byId(context.news), usage: new Map(),
+  return { id: record.id, mediaById, projects: byId(context.projects), news: byId(context.news), homeNews: context.news.filter(({ homeNews }) => homeNews).map(({ id }) => id), usage: new Map(),
     checkImage: async (image, where) => imageFieldErrors(image, where, (src) => IMAGE_SRC.test(src) || VARIANT_SRC.test(src)) };
 }

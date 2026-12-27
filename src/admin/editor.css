@@ -66,6 +66,7 @@ button.presence:focus-visible { outline-offset: -2px; }
 .field input, .field select, .field textarea, .acc-row select, .search { width: 100%; min-width: 0; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
 .field textarea { height: auto; padding: 6px 10px; resize: vertical; }
 .field > .field__error { color: var(--danger); }
+.switch + .field__error { color: var(--danger); font: var(--type-caption); }
 .field--error :is(input, select, textarea) { border-color: var(--danger); }
 ::placeholder { color: var(--muted); opacity: 1; }
 
