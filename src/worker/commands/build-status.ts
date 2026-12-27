@@ -94,6 +94,8 @@ export default {
       dispatchError: settings[dispatchErrorKey("ci.yml")] ?? settings[dispatchErrorKey("cms-variants.yml")] ?? null,
       lastSaveAt,
       stagingBehind: isStagingBehind(settings, state, github.buildRun),
+      contentBuild: state.contentBuild,
+      buildRun: github.buildRun,
       held: held.results,
       cronAt: cronAt ?? null,
       cronStale: stale,

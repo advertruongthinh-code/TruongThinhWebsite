@@ -2,7 +2,7 @@
 
 ## Overview
 
-Các panel dock của editor: Nội dung, Nháp, Nhật ký, Thùng rác, Kiểm tra hiển thị và Bài (React). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
+Các panel dock của editor: Nội dung, Nháp, Trạng thái, Nhật ký, Thùng rác, Kiểm tra hiển thị và Bài (React). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
 
 ## Interface
 
@@ -13,6 +13,7 @@ Các panel dock của editor: Nội dung, Nháp, Nhật ký, Thùng rác, Kiểm
 - `Drafts.tsx:Drafts({ open })`: panel Nháp, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ nháp".
 - `Trash.tsx:Trash`, `trash-list.ts` (`loadTrash`, `useTrash`, `useTrashRows` cho thẻ nổi của dải, `daysLeft`): panel Thùng rác. `TrashConfirm.tsx`: hộp hỏi trước khi đưa một bản ghi vào thùng rác, dùng chung cho Nội dung và Thuộc tính.
 - `Log.tsx:Log({ open, openTrash })`, `log-words.ts` (tên lệnh, lý do từ chối bằng tiếng Việt): panel Nhật ký. `shown.ts:useShown`: chạy mỗi lần panel hiện ra.
+- `Status.tsx:Status({ open })`, `status-words.ts` (câu trạng thái của staging và site chính): panel Trạng thái, hỏi `build-status` khi đang hiện.
 - `Record.tsx:Record`: panel Bài: thanh viewport, lời báo khi trang chưa xem trước được, và canvas của bản ghi đang mở ([../canvas](../canvas/README.md)). Tab bị đóng thì bỏ các khung; mở lại thì tải mỗi khung một lần.
 - `Checks.tsx:Checks({ reveal })`: panel Kiểm tra hiển thị (React), chỗ còn thiếu của bài đang mở; bấm một mục thì chọn khối hoặc tới đúng ô. Dữ liệu ở `props/page.ts`.
 - `settings/Settings.tsx:Settings({ user, onTheme })`: panel Cài đặt, phần Cá nhân (email, vai trò, giao diện, bố cục có tên ở `settings/Layouts.tsx`, "Đăng xuất khỏi mọi máy") và phần Tài khoản cho owner ([../ops](../ops/README.md)); theo [cms-account.md](../../../docs/designs/cms/cms-account.md) R4.

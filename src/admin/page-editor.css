@@ -112,14 +112,17 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .drafts__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drafts__name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font: var(--type-caption); }
 
-.trash, .log { margin: 0; padding: 0; list-style: none; }
-.trash > li, .log > li { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.trash, .log, .status { margin: 0; padding: 0; list-style: none; }
+.trash > li, .log > li, .status > li { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .trash .drafts__name { display: block; }
 .trash__does { display: flex; gap: 6px; margin-top: 6px; }
 .log__filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.log > li { overflow-wrap: anywhere; }
-.log small { display: block; color: var(--muted); font: var(--type-caption); }
-.log .link { text-align: left; }
+.log > li, .status > li { overflow-wrap: anywhere; }
+:is(.log, .status) small { display: block; color: var(--muted); font: var(--type-caption); }
+:is(.log, .status) .link { text-align: left; }
+.status__sites { display: grid; gap: 8px; margin: 8px 0 12px; }
+.status__sites dt { font: var(--type-title); }
+.status__sites dd { margin: 0; }
 .log > .is-refused { color: var(--muted); }
 
 .conflict { max-width: 420px; padding: 20px; }

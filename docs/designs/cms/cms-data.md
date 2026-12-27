@@ -250,7 +250,7 @@ mới gỡ khỏi chính sách Access. `list` nhận `status=trashed` và trả 
 `trashed_at`, nên không cần đọc nhật ký); `audit-log` lọc theo `email`, `command`, mỗi dòng kèm `name`, `status` hiện nay của bản ghi (và `page` của ảnh hero), `null` khi đã xóa hẳn. `reorder` ghi mọi `position` bằng một câu
 `UPDATE` (nguyên tử, không giới hạn số câu của D1; câu đó kiểm lại tập id nên tập đổi giữa lúc đọc và ghi thì 409, không ghi
 gì), không tăng `version`; khi tập có bản ghi `published` thì đặt `build_wanted` và ghi `settings.last_save_at` để
-`build-status` tính `lastSaveAt`; card Advertising giữ đúng các `position` mà card của sản phẩm đó đang chiếm. `build-status` giữ phần đọc GitHub 30 giây trong Cache API. `trash` một card Advertising làm cụm thiếu loại khung thì 409
+`build-status` tính `lastSaveAt`, và `contentBuild` (`pending`, `failed`, `idle`) kèm `buildRun` của lần dựng nội dung gần nhất; card Advertising giữ đúng các `position` mà card của sản phẩm đó đang chiếm. `build-status` giữ phần đọc GitHub 30 giây trong Cache API. `trash` một card Advertising làm cụm thiếu loại khung thì 409
 `pool-min` kèm `missing` (các cụm mất loại khung); `purge` media mà site chính còn dùng thì 409 `live-on-production`.
 
 **Phát hành.** Worker đọc `/build-info.json` của staging và site chính qua hai service binding `SITE_STAGING`, `SITE_LIVE` (không qua

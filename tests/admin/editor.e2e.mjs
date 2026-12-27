@@ -2771,6 +2771,28 @@ try {
     await rows.first().getByText("Khôi phục: ").waitFor();
     await rows.first().getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).click();
     await nameIs(page, "Căn hộ gỗ sồi ấm");
+
+    // Trạng thái (cms-editor-ops R1): what runs where, a record that waits for its media, and a rebuild that shows at once.
+    const buildOf = (snapshotId, at) => ({ commit: "a".repeat(40), snapshotId: snapshotId.repeat(64), at });
+    const [older, newer] = [buildOf("1", "2026-12-26T02:00:00.000Z"), buildOf("2", "2026-12-27T02:00:00.000Z")];
+    const answer = {
+      cmsLive: true, paused: false, dispatchError: null, stagingBehind: false, contentBuild: "idle", buildRun: null, staging: newer, live: older, deployments: [newer, older], releases: [older], liveJob: null,
+      held: [{ type: "project", id: "can-ho-go-soi", name: "Căn hộ gỗ sồi ấm", pending: 1 }],
+      runs: [["CMS content build", "success"], ["feat(site): đổi ảnh đầu trang", "failure"]].map(([display_title, conclusion], id) => ({ id, status: "completed", conclusion, display_title, created_at: newer.at, html_url: "https://github.com/x/y/actions/runs/1" })),
+    };
+    await page.route("**/api/admin/build-status", (route) => route.fulfill({ json: answer }));
+    await page.route("**/api/admin/rebuild", (route) => {
+      Object.assign(answer, { contentBuild: "pending", buildRun: { status: "in_progress" } });
+      return route.fulfill({ status: 202, json: {} });
+    });
+    await edgeTab(page, "Trạng thái").click();
+    const state = page.locator(".panel--status");
+    await state.getByText(/^Đã lên lúc /).waitFor();
+    await state.getByText(/staging có thay đổi chưa phát hành$/).waitFor();
+    await state.getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).waitFor();
+    await shot(page, "28-trang-thai");
+    await state.getByRole("button", { name: "Dựng lại" }).click();
+    await state.getByText("Đang dựng", { exact: true }).waitFor();
     await page.context().close();
   }
 
