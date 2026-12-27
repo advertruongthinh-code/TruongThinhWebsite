@@ -64,6 +64,15 @@ test("crop outside the image, unknown media, bad id and unknown block are shape 
   assert.deepEqual(await shapeErrors("news", { id: "draft-post", layout: "news-2-5" }), [], "a draft may lack optional fields");
 });
 
+test("a page with a kept point outside its photo is not published", async () => {
+  const { ctx, find } = seed();
+  const page = find("project", "can-ho-go-soi");
+  for (const [focal, bad] of [[{ x: 100, y: 0 }, 0], [{ x: 120, y: 50 }, 2], [{ x: '1" onload="x', y: 50 }, 2]]) {
+    page.cover.focal = page.blocks[0].image.focal = focal;
+    assert.equal((await fullErrors("project", page, ctx)).filter(({ message }) => message.includes("focal")).length, bad, JSON.stringify(focal));
+  }
+});
+
 test("legacySrc cannot carry a client src; a placement needs mediaId or legacySrc", async () => {
   const { ctx, find } = seed();
   const page = find("project", "can-ho-go-soi");

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LAYOUTS, layoutErrors } from "../../src/cms/layouts.ts";
 import { ratioErrors } from "../../src/cms/ratios.ts";
-import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, listedAt, pageMedia, relayout, swapPhoto } from "../../src/cms/page-model.ts";
+import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, listedAt, pageMedia, relayout, setPhoto, swapPhoto } from "../../src/cms/page-model.ts";
 
 const item = (n) => ({ image: { mediaId: `m${n}`, crop: [0, 0, 1200, 800] } });
 const media = (count) => Array.from({ length: count }, (_, n) => item(n));
@@ -67,6 +67,14 @@ test("fitCrops gives a new placement a centred crop at the nearest allowed ratio
   assert.deepEqual(one.crop, [0, 0, 3000, 2000]);
   assert.equal(two.crop[2] / two.crop[3] > 1.4, true, "the second image follows the pair's 3:2");
   assert.deepEqual(ratioErrors("news", data, mediaById, "p"), []);
+});
+
+test("setPhoto writes the kept point of a photo to the page and to its list, beside the crop", () => {
+  const photo = { mediaId: "a", crop: [0, 0, 3, 2] };
+  const data = { blocks: [{ type: "hero-project", image: photo }] };
+  const media = [{ image: { ...photo } }];
+  setPhoto({ data, media }, 0, 0, { focal: { x: 20, y: 70 } });
+  assert.deepEqual([data.blocks[0].image, media[0].image], [{ ...photo, focal: { x: 20, y: 70 } }, { ...photo, focal: { x: 20, y: 70 } }]);
 });
 
 test("swapPhoto puts another media at one place of the page and of its list; blocks that do not follow the list have no such place", () => {

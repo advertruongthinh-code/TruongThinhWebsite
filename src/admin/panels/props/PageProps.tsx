@@ -1,14 +1,17 @@
+import { useState } from "react";
 import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
 import type { ProjectData } from "../../../cms/contract.ts";
-import { blockTexts, fitCrops, pageMedia } from "../../../cms/page-model.ts";
+import { blockTexts, fitCrops, pageMedia, setPhoto } from "../../../cms/page-model.ts";
 import { textName } from "../../../cms/errors-vi.ts";
 import { Badge } from "../../ui/Badge.tsx";
+import { Button } from "../../ui/Button.tsx";
 import { Field, type FieldProps } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { walk } from "../../ui/walk.ts";
 import { LayoutTab } from "./LayoutTab.tsx";
 import { MediaTab, nameOfImage, thumbOf } from "./MediaTab.tsx";
+import { FocalPoint } from "./FocalPoint.tsx";
 import { CardProps } from "./CardProps.tsx";
 import { CardTab } from "./CardTab.tsx";
 import { ContactProps, HomeProjectsProps, MenuProps } from "./SiteProps.tsx";
@@ -99,6 +102,7 @@ const changeSector = (sector: string) => session.mutate((draft) => {
 });
 
 function Cover({ page: { data, mediaById, problems } }: { page: Page }) {
+  const [open, setOpen] = useState(false);
   const images = pageMedia(data).flatMap(({ image }) => image ?? []);
   const { cover } = data;
   const current = images.findIndex((image) => cover && (image.mediaId ?? image.src) === (cover.mediaId ?? cover.src));
@@ -111,6 +115,10 @@ function Cover({ page: { data, mediaById, problems } }: { page: Page }) {
       {cover ? <img className="media-row__thumb" src={thumbOf(cover)} alt="" /> : <span className="media-row__thumb" />}
       <Field label="Ảnh bìa" name="cover" help="Chọn trong media của bài." value={current < 0 ? "" : String(current)} error={problems.find(({ field }) => field === "cover")?.text} onInput={choose}
         options={[...(current < 0 ? [["", "Ảnh bìa riêng (chưa nằm trong media của bài)"] as [string, string]] : []), ...images.map((image, index): [string, string] => [String(index), `${index + 1}. ${nameOfImage(image, mediaById)}`])]} />
+      {cover && <div className="props__focal">
+        <Button size="s" kind="ghost" label="Điểm giữ của ảnh bìa" aria-expanded={open} onClick={() => setOpen(!open)} />
+        {open && <FocalPoint image={cover} point={cover.focal} onPoint={(focal) => session.mutate((draft) => { draft.data.cover!.focal = focal; }, { group: "cover.focal" })} />}
+      </div>}
     </div>
   );
 }
@@ -128,6 +136,10 @@ function BlockTexts({ page }: { page: Page }) {
       <h3>{`Khối ${index + 1}: ${BLOCK_NAMES[block.type] ?? block.type}`}{help}</h3>
       {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={textName(path)} path={["blocks", index, ...path]} rows={3} />)}
       {!texts.length && <p className="note">Khối này không có chữ để sửa.</p>}
+      {block.type === "hero-project" && block.image && <>
+        <h4>Điểm giữ của ảnh<Help about="điểm giữ của ảnh">Ảnh này phủ kín màn hình. Bấm hoặc kéo tới chỗ quan trọng nhất: màn hình cắt bớt ảnh thì site giữ chỗ đó trong khung.</Help></h4>
+        <FocalPoint image={block.image} point={block.image.focal} onPoint={(focal) => session.mutate((draft) => setPhoto(draft, index, 0, { focal }), { group: `focal.${index}` })} />
+      </>}
     </section>
   );
 }

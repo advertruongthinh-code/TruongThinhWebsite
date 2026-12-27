@@ -161,6 +161,8 @@ test("the save body keeps only mediaId and crop of a placement, and seeded ones 
   assert.deepEqual(wire.blocks[0].image, { mediaId: "m1", crop: [0, 0, 3, 2] });
   assert.equal(wire.blocks[1].image.legacySrc, "/assets/content/x.webp");
   assert.deepEqual(wire.cover, { mediaId: "m0", crop: [0, 0, 10, 10] });
+  data.cover.focal = { x: 30, y: 50 };
+  assert.deepEqual(wireData("news", data).cover, { mediaId: "m0", crop: [0, 0, 10, 10], focal: { x: 30, y: 50 } }, "and the point the site keeps in the frame");
 });
 
 test("a media list the layout cannot hold blocks the save instead of losing media", async () => {

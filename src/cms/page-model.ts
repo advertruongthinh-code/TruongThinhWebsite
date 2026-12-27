@@ -106,11 +106,11 @@ export function cropTo(media: Pick<Media, "width" | "height">, ratio: number): C
 const imagesOf = (block?: Block): MediaRef[] => (block?.image ? [block.image] : block?.images ?? []);
 /** The photo at a place of the page: its block and its number there. */
 export const photoAt = (page: Pick<PageData, "blocks">, block: number, nth: number): MediaRef | undefined => imagesOf(page.blocks?.[block])[nth];
-/** Writes the crop of a photo; the media list keeps its own copy for the next layout. Mutates both. */
-export function setCrop({ data, media }: { data: Pick<PageData, "blocks">; media: PageMedia[] | null }, block: number, nth: number, crop: Crop) {
-  photoAt(data, block, nth)!.crop = crop;
+/** Writes the crop or the kept point of a photo; the media list keeps its own copy for the next layout. Mutates both. */
+export function setPhoto({ data, media }: Listed, block: number, nth: number, change: Pick<MediaRef, "crop" | "focal">) {
+  Object.assign(photoAt(data, block, nth)!, change);
   const listed = media?.[listedAt({ data, media }, block, nth)]?.image;
-  if (listed) listed.crop = crop;
+  if (listed) Object.assign(listed, change);
 }
 type Listed = { data: Pick<PageData, "blocks">; media: PageMedia[] | null };
 /** Where the photo of that place is in the media list; -1 while the blocks do not follow the list. */

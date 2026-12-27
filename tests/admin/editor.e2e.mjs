@@ -2671,6 +2671,20 @@ try {
 
     // The Card tab of a project (cms-editor-media R7): media of its own page, in one frame, the first one is the cover.
     await listed("projects").locator(".row", { hasText: "Căn hộ gỗ sồi ấm" }).click();
+    // R4: the kept point of the photo that fills the screen, dragged on the photo; of the cover, by its slider.
+    await site.locator('[data-block-index="0"] h1').click();
+    const kept = panel.locator(".block-fields .focal");
+    await kept.scrollIntoViewIfNeeded();
+    const area = await kept.boundingBox();
+    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width / 4, area.y + area.height * 0.75, { steps: 4 });
+    await page.mouse.up();
+    await site.locator('.hero-photo img[style*="object-position: 25% 75%"]').waitFor();
+    await shot(page, "23-diem-giu");
+    await panel.getByRole("button", { name: "Điểm giữ của ảnh bìa" }).click();
+    await panel.locator(".props__focal").getByLabel(/^Ngang/).fill("30");
+    await shot(page, "24-diem-giu-anh-bia");
     await panel.getByRole("tab", { name: "Card" }).click();
     await panel.getByText("Card còn ảnh cắt sẵn cho khung 16:9.").waitFor();
     await panel.getByRole("button", { name: "3:2", exact: true }).click();
@@ -2685,7 +2699,8 @@ try {
     await cropCard(inCard.first(), "crop-card-project");
     const chosen = await inCard.locator(".media-row__name").allTextContents();
     await save();
-    const { card } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
+    const { card, blocks, cover } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
+    assert.deepEqual([blocks[0].image.focal, cover.focal], [{ x: 25, y: 75 }, { x: 30, y: 50 }]);
     assert.deepEqual([card.media.map(({ altVi }) => altVi), card.width / card.height, card.media.map(({ width, height }) => width / height)], [chosen, 1.5, [1.5, 1.5]]);
     assert.ok(card.media[0].crop[0] > 0 && card.media[0].crop[1] > 0, "the first media was zoomed in");
     await panel.getByRole("tab", { name: "Media của bài" }).click();

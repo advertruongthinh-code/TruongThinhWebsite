@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { Block, Media, RecordType } from "../../cms/contract.ts";
 import { cropOf, viewOf, withRatio, type CropView } from "../../cms/crop.ts";
 import type { Crop, MediaRef } from "../../cms/media-ref.ts";
-import { photoAt, setCrop, type PageMedia } from "../../cms/page-model.ts";
+import { photoAt, setPhoto, type PageMedia } from "../../cms/page-model.ts";
 import { allowedRatios, wideFrame, type Ratio } from "../../cms/ratios.ts";
 import { session } from "../drafts.js";
 import { fit, type Rect } from "./geometry.ts";
@@ -79,12 +79,12 @@ export function savePhoto(view: CropView) {
 function writePhoto(block: number, nth: number, view: CropView) {
   session.mutate((now) => {
     const draft = now as unknown as Open;
-    setCrop(draft, block, nth, cropOf(view));
+    setPhoto(draft, block, nth, { crop: cropOf(view) });
     const { type, layout, images = [] } = draft.data.blocks[block];
     if (type !== "media-pair" || layout !== "equal") return;
     const media = draft.mediaById.get(images[1 - nth].mediaId);
     if (!media) return;
     const other = viewOf(media, allowedRatios(draft.record!.type, draft.data.blocks[block], 1 - nth)!, images[1 - nth].crop as Crop | undefined);
-    setCrop(draft, block, 1 - nth, cropOf(withRatio(media, other, view.ratio)));
+    setPhoto(draft, block, 1 - nth, { crop: cropOf(withRatio(media, other, view.ratio)) });
   });
 }

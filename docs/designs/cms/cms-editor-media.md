@@ -103,8 +103,10 @@ về chỗ cũ. Phóng tối đa 8 lần. Cắt một ảnh có trước CMS l�
 
 Đã có code cho ảnh trong khối có tỷ lệ của bài News và công trình (`src/cms/crop.ts`, `src/admin/canvas/CropFrame.tsx`),
 kèm cảnh báo mờ của R5, và cho ảnh của card quảng cáo, card công trình: nút "Cắt ảnh" dưới mỗi ảnh ở panel Thuộc tính mở
-khung giữa canvas, vì ảnh đó không có chỗ cố định trên trang đang xem; đóng khung thì focus về nút. Chưa có: điểm giữ của khối
-phủ, nhãn "Ảnh cắt cũ", vùng tô mờ theo mốc của khối phủ (R5).
+khung giữa canvas, vì ảnh đó không có chỗ cố định trên trang đang xem; đóng khung thì focus về nút. Điểm giữ của khối phủ đặt
+ở panel Thuộc tính trên ảnh nguyên khung (bấm, kéo, hoặc hai thanh trượt), và các viewport cập nhật theo: ảnh của khối
+`hero-project` khi chọn khối đó, ảnh bìa ở nút "Điểm giữ của ảnh bìa" (dùng cho thẻ công trình và tin), ảnh hero ở bản
+ghi của nó. Chưa có: vùng tô mờ theo mốc của khối phủ (R5); hiện xem phần bị cắt ngay trên các viewport.
 
 | Thao tác | Kết quả |
 | --- | --- |
@@ -119,7 +121,7 @@ phủ, nhãn "Ảnh cắt cũ", vùng tô mờ theo mốc của khối phủ (R5
 `crop` lưu là bốn số nguyên `[x, y, w, h]` tính bằng pixel của bản gốc. Luật riêng: `media-pair` bằng nhau đổi tỷ lệ
 một ảnh thì ảnh kia đổi theo; mỗi ảnh của `media-carousel` chọn tỷ lệ riêng; khối phủ (`hero-project`, ảnh hero, thẻ
 `project-slider`, ảnh bìa) không có khung tỷ lệ mà chỉ có một điểm giữ kéo được trên ảnh. Chỗ đặt còn `legacySrc`
-(ảnh cắt sẵn từ trước CMS) hiện nhãn "Ảnh cắt cũ"; mở khung crop và bấm "Xong" là đổi sang media gốc với vùng crop mới.
+(ảnh cắt sẵn từ trước CMS) thì khung crop hiện nhãn "Ảnh cắt cũ"; mở khung crop và bấm "Xong" là đổi sang media gốc với vùng crop mới.
 
 ```gherkin
 Given một ảnh 1200 × 1200 đặt trong media-text, chip 3:4 đang chọn
@@ -222,7 +224,7 @@ mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao t�
 | --- | --- |
 | R1, R8 | cần: e2e lọc, sửa alt nhiều chỗ dùng, 409 khi xóa media đang dùng, đổi nhãn khi biến thể xong |
 | R2, R3 | cần: e2e hàng chờ với file sai loại, quá cỡ, 429; chụp poster cùng tỷ lệ video |
-| R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại |
+| R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại, kéo điểm giữ của ảnh đầu bài và ảnh bìa rồi lưu; `tests/cms/page-model.test.mjs` (`setPhoto`), `tests/cms/contract.test.mjs` (điểm giữ ngoài ảnh không đăng được) |
 | R5 | cần: e2e vùng mờ từng mốc của khối phủ |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt; cần: e2e upload |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, cắt ảnh, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |

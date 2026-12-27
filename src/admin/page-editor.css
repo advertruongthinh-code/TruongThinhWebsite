@@ -5,10 +5,11 @@
 .props__pair > .field { align-content: start; }
 .props__cover { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
 .props__cover > .media-row__thumb { margin-top: 20px; }
+.props__focal { grid-column: 1 / -1; }
 .props__line { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin: 0 0 8px; color: var(--muted); font: var(--type-caption); }
 .props__none { display: flex; align-items: center; gap: 4px; }
 .block-fields { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
-.block-fields > h3 { display: flex; align-items: center; gap: 4px; }
+.block-fields > :is(h3, h4) { display: flex; align-items: center; gap: 4px; }
 
 .media-list, .problems, .drafts > ul { margin: 0 0 12px; padding: 0; list-style: none; }
 .media-row { display: grid; grid-template-columns: 20px 44px minmax(0, 1fr) repeat(3, 28px); align-items: center; column-gap: 4px; padding: 4px; border-radius: var(--radius); }
@@ -39,7 +40,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .slots__label { margin: 0; color: var(--muted); font: var(--type-caption); }
 .media-row--slot { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 4px 0; }
 /* A hero slide and a client logo (cms-editor R7). The photo shows the point it keeps, and where a pan ends. */
-.focal { position: relative; margin-bottom: 12px; border-radius: var(--radius-s); overflow: clip; cursor: crosshair; }
+.focal { position: relative; margin-bottom: 12px; border-radius: var(--radius-s); overflow: clip; cursor: crosshair; touch-action: none; }
 .focal > img { display: block; width: 100%; height: auto; }
 .focal__point { position: absolute; width: 18px; height: 18px; margin: -9px; border: 2px solid Canvas; border-radius: 50%; background: var(--resize); box-shadow: 0 0 0 1px CanvasText; color-scheme: light; pointer-events: none; }
 .focal__point--end { background: none; }
