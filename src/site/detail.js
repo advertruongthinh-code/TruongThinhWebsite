@@ -1688,7 +1688,7 @@
     // begun in the text's own scroll box goes on from the text's end to the timeline (even at that end a part of a pixel left keeps
     // the browser in the box), and one sideways on a screen lying down counts half the screen's width as one milestone. Its first
     // pixels decide; `at` is how far the drag has gone.
-    /** @type {{ x: number, y: number, target: Element, live?: boolean, far?: number, sideways?: boolean, copy?: HTMLElement, text?: number,
+    /** @type {{ x: number, y: number, t: number, target: Element, live?: boolean, far?: number, sideways?: boolean, copy?: HTMLElement, text?: number,
      *   room?: number, page?: number, at?: number, moves?: { t: number, at: number }[] } | null} */
     let drag = null;
     const pull = (d, at) => {
@@ -1702,7 +1702,7 @@
     };
     list.addEventListener("touchstart", (event) => {
       const [{ clientX: x, clientY: y }] = event.touches;
-      drag = pinned && event.touches.length === 1 && !onRail(event.target) ? { x, y, target: /** @type {Element} */ (event.target) } : null;
+      drag = pinned && event.touches.length === 1 && !onRail(event.target) ? { x, y, t: event.timeStamp, target: /** @type {Element} */ (event.target) } : null;
     }, { passive: true, signal });
     list.addEventListener("touchmove", (event) => {
       if (!drag) return;
@@ -1726,7 +1726,7 @@
         // As in the browser's own drags the first 15px at most only tell a drag from a tap, so nothing jumps.
         const slop = Math.min(1, 15 / far);
         Object.assign(drag, { x: drag.x - dx * slop, y: drag.y - dy * slop, live: true, far: 0, copy, text: copy?.scrollTop ?? 0,
-          room: copy ? copy.scrollHeight - copy.clientHeight : 0, page: pageY(), at: 0, moves: [] });
+          room: copy ? copy.scrollHeight - copy.clientHeight : 0, page: pageY(), at: 0, moves: [{ t: drag.t, at: 0 }] });
       }
       // A finger lands slanted: over its first 48px the axis may still change.
       if (drag.far < 48) Object.assign(drag, { sideways, far });
@@ -1743,8 +1743,10 @@
       drag = null;
       if (!d?.live) return;
       const from = d.at;
-      const recent = d.moves.find((move) => event.timeStamp - move.t < 100);
-      const speed = recent ? (from - recent.at) / Math.max(16, event.timeStamp - recent.t) : 0;
+      // Over its last 40ms or a little more: a busy phone hands over a whole flick in one or two moves. Held still, it has none.
+      const last = d.moves.at(-1);
+      const recent = d.moves.findLast((move) => last.t - move.t >= 40) ?? d.moves[0];
+      const speed = event.timeStamp - last.t > 100 ? 0 : (from - recent.at) / Math.max(16, last.t - recent.t);
       let to = from + speed * COAST_MS;
       const over = d.text + to - Math.max(0, Math.min(d.room, d.text + to));
       const place = (d.page + over - start) / (unit * STEP) - SETTLE;

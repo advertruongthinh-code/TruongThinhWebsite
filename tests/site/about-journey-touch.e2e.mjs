@@ -197,7 +197,7 @@ test("384x730: one drag goes out past the last or the first milestone, and the p
   await drag(ART, [0, -0.45]);
   await letGo();
   await quietFor(page, 1800);
-  assert(await place() > 9.5, `out below: ${await place()}`);
+  assert(await place() > 9.3, `out below: ${await place()}`);
   // From there the browser scrolls the page on.
   await drag(ART, [0, -0.3]);
   await letGo();
