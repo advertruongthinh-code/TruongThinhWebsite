@@ -196,17 +196,21 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
   chế độ làm đúng như editor R3.
 - Canvas luôn giữ ít nhất một viewport: lệnh bỏ không chạy nếu sau đó canvas trống.
 
-"Mở thành panel" đưa viewport chính ra khỏi canvas thành một panel "Viewport riêng" của
-[bố cục CMS R2](cms-layout.md#r2-panel-chính); lệnh mờ khi đó là viewport cuối trên canvas. Viewport chính khi đó là
-viewport còn trên canvas được chọn sau cùng (R4). Viewport trong panel vẫn thuộc bản ghi và vẫn tính vào giới hạn 4 (R1).
-Đóng panel đó thì viewport về lại chỗ cũ trên canvas. Panel gắn với bản ghi, không gắn với tab: panel trỏ tới viewport
+"Mở thành panel" đưa trang của viewport chính sang một panel "Viewport riêng" của
+[bố cục CMS R2](cms-layout.md#r2-panel-chính); viewport cuối cùng trên canvas cũng mở được. Trên canvas viewport đó còn khung
+giữ chỗ (owner 2026-12-27): cùng vị trí, cỡ và nhãn, viền đứt, chữ "Đang mở ở panel riêng" và nút "Đưa về đây"; khung quá nhỏ thì
+chỉ còn icon. Khung giữ chỗ vẫn tính vào giới hạn 4 (R1), vẫn chọn, dời, xoay, đổi profile, tự xếp được và panel đổi theo; bỏ nó thì
+panel đóng theo. Bấm đúp nó, hoặc "Mở thành panel" lần nữa, thì tới panel. Bấm nút hoặc đóng panel thì trang hiện lại ở chỗ của khung. Panel gắn với bản ghi, không gắn với tab: panel trỏ tới viewport
 theo `{ bản ghi, id }` (R9); đóng tab cuối của bản ghi thì các panel Viewport riêng của bản ghi đó đóng theo; không còn
 viewport đó thì panel đóng.
 
 - Panel có thanh viewport của riêng nó: nhóm Vùng chọn chỉ tác động lên viewport đó, nút "Đưa về canvas" thay "Mở thành
   panel" và nút bỏ; không có nhóm Cả canvas. Nhóm Ngữ cảnh hiện ở thanh của viewport có ảnh vừa bấm.
-- Trang nằm trên cùng, giữa panel, thu nhỏ cho vừa panel và không phóng quá 100%; không kéo, zoom, pan ở đây.
-- Viewport về canvas thì được chọn. Chỗ cũ đã có viewport khác thì nó nằm bên phải các viewport đang có.
+- Panel zoom và pan được như canvas (owner 2026-12-27): Ctrl+lăn zoom quanh con trỏ, chuột giữa hoặc giữ Space rồi kéo để dời; lăn
+  thường trên trang thì trang cuộn. Góc dưới phải có hàng nút của R5 (zoom ra, mức zoom, zoom vào, vừa khung), không có minimap.
+- Mở ra ở "Vừa khung", không quá 100%, và đổi cỡ panel thì vẫn vừa. Tự zoom hoặc dời thì panel giữ đúng chỗ đó tới khi bấm "Vừa khung";
+  mức zoom của panel không lưu và không đổi theo canvas.
+- Viewport về canvas thì được chọn.
 - Khung cắt ảnh mở ngay trong panel; thanh nút của khung luôn nằm trọn trong panel.
 
 ```gherkin
@@ -214,7 +218,17 @@ Given viewport "Tablet" 768 x 1024 và "Laptop" đang trong vùng chọn
 When người dùng bấm nút xoay
 Then cả hai viewport đổi chỗ rộng và cao
 When người dùng bấm nhãn "Laptop" rồi bấm "Mở thành panel"
-Then canvas không còn viewport Laptop và workspace có thêm tab "Viewport: Laptop"
+Then workspace có thêm tab "Viewport: Laptop", ở chỗ của Laptop trên canvas có khung ghi "Đang mở ở panel riêng"
+When người dùng dời khung đó rồi bấm "Đưa về đây"
+Then panel đóng và trang của Laptop hiện ở chỗ mới dời
+```
+
+```gherkin
+Given panel "Viewport: Laptop" đang ở "Vừa khung"
+When người dùng giữ Ctrl và lăn chuột trên trang
+Then trang lớn lên quanh con trỏ, canvas không đổi
+When người dùng kéo bằng chuột giữa rồi bấm "Vừa khung"
+Then trang dời theo con trỏ, rồi hiện lại trọn trong panel
 ```
 
 ### R8. Profile màn hình
@@ -285,7 +299,7 @@ Mọi viewport nhận chuột như một trang thật (owner 2026-12-27).
   kéo, trang không cuộn, không kéo thứ gì của nó và không mở link (owner 2026-12-27).
 - Đang kéo viewport, pan, vẽ vùng chọn hoặc kéo tab của Dockview, hoặc đang ở công cụ kéo canvas, thì không khung nào nhận chuột,
   để con trỏ không rơi vào trang bên trong.
-- Viewport trong panel Viewport riêng (R7) nhận chuột và phím như viewport chính.
+- Viewport trong panel Viewport riêng (R7) nhận chuột và phím như viewport chính; chuột giữa, Space và Ctrl+lăn ở đó là của panel.
 - Giữ Space trong khung khi focus không ở chỗ gõ chữ thì vẫn là kéo canvas (R3), không cuộn trang.
 - Phím khi focus ở trong khung đi vào trang; phím kèm Ctrl hoặc Alt chỉ chuyển lên CMS khi khớp một dòng của bảng phím
   ([bảng phím R1](cms-keymap.md#r1-luật-chung)). Phím một chữ của canvas chỉ chạy khi chính canvas có focus.
@@ -326,7 +340,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | --- | --- |
 | R1, R2 | `tests/admin/preview-parity.test.mjs` (HTML); `tests/admin/editor.e2e.mjs`: ba khung mở sẵn tải mỗi khung một lần, gõ chữ thì cả ba đổi mà không tải lại, đổi VI/EN tải lại mỗi khung một lần, khung ra ngoài vùng nhìn rồi trở lại vẫn là trang cũ, viewport thứ năm bị từ chối, tab bị che thì bỏ khung. Cần: kết quả dựng cũ bị bỏ |
 | R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); `tests/admin/canvas-views.test.mjs` (vùng chọn, viewport chính, zoom quanh con trỏ); `tests/admin/editor.e2e.mjs`: kéo có và không giữ Alt, kéo cả vùng chọn, vẽ khung hai chiều, lasso, bấm minimap |
-| R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport; ra panel rồi về chỗ cũ), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh, của video và của khối trích dẫn, thanh không xê dịch; mở thành panel, đưa về canvas, cắt ảnh trong panel, đóng tab bài thì panel đóng theo) |
+| R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport; ra panel vẫn giữ chỗ), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh, của video và của khối trích dẫn, thanh không xê dịch; mở thành panel, dời khung giữ chỗ rồi đưa về, mở cả viewport cuối, zoom và dời trong panel, cắt ảnh trong panel, đóng tab bài thì panel đóng theo) |
 | R8 | `tests/worker/viewport-profiles.test.mjs` (quyền owner, khoảng kích thước, giới hạn mở sẵn, danh sách sai dạng), `tests/admin/canvas-views.test.mjs` (viewport theo cỡ mới, profile bị xóa), `tests/admin/editor.e2e.mjs` (thêm, sửa, xóa, xếp, tìm, lọc, lưu; nhân viên chỉ xem) |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia; "Chia phải" thì hai tab cùng viewport, cùng vùng chọn, zoom riêng); cần e2e tải lại khi có panel Viewport riêng thì viewport về canvas |
 | R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm trong viewport khác chọn nó và mở khung cắt của ảnh vừa bấm, kéo trong khung không dời viewport, bấm nền trống thì bỏ chọn và lăn trên khung nào cũng là pan, chuột giữa kéo canvas mà trang không cuộn và không mở link, cũng khi trình duyệt zoom 80%, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
@@ -343,6 +357,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 
 - **Canvas**: mặt phẳng rộng chứa các viewport, kéo, zoom và pan được.
 - **Viewport**: khung xem thử trang ở một cỡ màn hình.
+- **Khung giữ chỗ**: chỗ trên canvas của một viewport đang mở ở panel riêng.
 - **Viewport chính**: viewport bấm hoặc thêm vào vùng chọn sau cùng; thanh viewport tác động lên nó và lăn chuột trên nó thì trang cuộn.
 - **Vùng chọn**: tập các viewport đang được chọn.
 - **Đơn vị canvas**: 1 px CSS của viewport ở zoom 100%.

@@ -425,10 +425,14 @@ export function focusPanel(id: string) {
 const addTab = (id: string, component: string, title: string, params?: object, position?: { referencePanel: string; direction: "right" | "below" }) =>
   inner.addPanel({ id, component, title, params, position, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
 
-/** The panels Viewport riêng (cms-viewports R7), each by its viewport and record. This dock is what says which viewports are off the canvas. */
+/** The panels Viewport riêng (cms-viewports R7), each by its viewport and record. This dock is what says which viewports have one. */
 export const viewportTab = (at: string, view: string) => `viewport:${view}@${at}`;
 export const viewportTitle = (name: string) => `Viewport: ${name}`;
-export const openViewport = (at: string, view: string, name: string) => addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view });
+export function openViewport(at: string, view: string, name: string) {
+  const open = mainPanel(viewportTab(at, view));
+  if (open) raise(open);
+  else addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view });
+}
 const viewportPanels = (at: string) => mainPanels().filter((panel) => panel.api.component === "viewport" && recordOf(panel) === at);
 /** None without the tab of their record. */
 export const viewportsApart = (at: string): string[] => (tabOf(at) ? viewportPanels(at).map(({ params }) => params!.view) : []);

@@ -1799,12 +1799,14 @@ try {
       assert.equal(await page.locator(".canvas__nav").count(), 0);
     },
     // R7, R9
-    "a viewport opens as a panel of its own, shows the same page there and comes back to its place": async () => {
+    "a viewport opens as a panel of its own; its place on the canvas stays, moves the same and takes it back": async () => {
       await pageReady();
       const tab = page.locator(".dv-tab", { hasText: "Viewport: Laptop" });
       const own = page.locator(".viewport-stage");
       const bar = page.locator(".panel--viewport .canvas-bar");
       const record = page.locator(".dv-tab", { hasText: "Trang chủ" });
+      const place = page.locator(".canvas .viewport", { hasText: "Đang mở ở panel riêng" });
+      const pages = (count) => page.waitForFunction((want) => globalThis.document.querySelectorAll(".canvas .viewport iframe").length === want, count);
       const before = await boxesNow();
       await viewport(page, "Laptop").locator("body").evaluate(() => globalThis.TTOverlay.scrollTo(600));
       await page.getByRole("button", { name: "Mở thành panel" }).click();
@@ -1816,15 +1818,15 @@ try {
       assert.ok(Math.abs(frame.width / frame.height - 1440 / 900) < 0.01, "it keeps its shape");
       assert.ok(frame.x >= room.x && frame.y >= room.y && frame.x + frame.width <= room.x + room.width && frame.y + frame.height <= room.y + room.height, "all of it is in sight");
       await shot(page, "viewport-panel");
-      // Side by side with the canvas: that one has the others, and an edit reaches both.
+      // Side by side with the canvas, which keeps the place of it; an edit reaches both.
       await tab.click({ button: "right" });
       await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
       await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
-      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas .viewport").length === 2);
-      assert.deepEqual([await page.locator(".canvas .viewport__label b").allTextContents(), await mainName()], [["Điện thoại", "Tablet"], "Tablet"]);
+      await pages(2);
+      assert.deepEqual([await page.locator(".canvas .viewport__label b").allTextContents(), await place.count()], [["Điện thoại", "Tablet", "Laptop"], 1]);
       await shot(page, "viewport-beside");
       await bar.getByRole("button", { name: "Xoay ngang hoặc dọc" }).click();
-      assert.deepEqual([await bar.locator(".canvas-bar__size").textContent(), await page.locator(".canvas .viewport__label").getByText(/^\d+ x \d+$/).allTextContents()], ["900 x 1440", ["390 x 844", "768 x 1024"]]);
+      assert.deepEqual([await bar.locator(".canvas-bar__size").textContent(), await page.locator(".canvas .viewport__label").getByText(/^\d+ x \d+$/).allTextContents()], ["900 x 1440", ["390 x 844", "768 x 1024", "900 x 1440"]], "the place turns with it");
       await bar.getByRole("button", { name: "Xoay ngang hoặc dọc" }).click();
       await bar.getByRole("button", { name: "English" }).click();
       await site.locator('html[lang="en"]').waitFor({ state: "attached" });
@@ -1837,7 +1839,7 @@ try {
       // Closed, undone, brought back by its button.
       await tab.getByRole("button", { name: "Đóng Viewport: Laptop" }).click({ force: true });
       await tab.waitFor({ state: "detached" });
-      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas .viewport").length === 3);
+      await pages(3);
       assert.equal(await mainName(), "Laptop");
       await settled(page); // changes close to each other are one step of the layout (cms-layout R11)
       await page.keyboard.press("Control+Alt+z");
@@ -1849,18 +1851,79 @@ try {
       await page.keyboard.press("Shift+Digit1");
       const after = await boxesNow();
       assert.deepEqual(after.map(({ x }) => Math.round(x - after[0].x)).toSorted((a, b) => a - b), before.map(({ x }) => Math.round(x - before[0].x)), "each at its place");
-      // With the key, and gone with the tab of the record; a canvas keeps one viewport.
+      // With the key. Its place leads to the panel, can be dragged, and takes the viewport back there.
       await page.keyboard.press("Enter");
       await tab.waitFor();
       await record.click();
-      await page.locator(".canvas").focus();
-      await page.keyboard.press("Enter");
-      await page.locator(".dv-tab", { hasText: "Viewport: Tablet" }).waitFor();
+      await place.dblclick({ position: { x: 8, y: 8 } });
+      await own.waitFor();
       await record.click();
-      assert.equal(await page.getByRole("button", { name: "Mở thành panel" }).isDisabled(), true);
+      const from = await place.boundingBox();
+      await dragTo({ x: from.x + 8, y: from.y + 8 }, { x: from.x + 8, y: from.y + 68 });
+      const to = await place.boundingBox();
+      assert.ok(to.y > from.y + 30, "dragged");
+      await place.getByRole("button", { name: "Đưa về đây" }).click();
+      await tab.waitFor({ state: "detached" });
+      level((await page.locator(".viewport[data-main]").boundingBox()).y, to.y, "back where its place was dragged to");
+      // The last one too; all of them go with the tab of the record.
+      for (const [index, name] of ["Điện thoại", "Tablet", "Laptop"].entries()) {
+        await viewLabel(page, name).click();
+        await page.getByRole("button", { name: "Mở thành panel" }).click();
+        await page.locator(".dv-tab", { hasText: `Viewport: ${name}` }).waitFor();
+        await record.click();
+        assert.equal(await place.count(), index + 1);
+      }
+      await shot(page, "viewport-places");
       await page.locator('.group[data-group="pages"] .row').nth(1).click();
       await page.locator(".dv-tab", { hasText: "Viewport:" }).first().waitFor({ state: "detached" });
       assert.equal(await page.locator(".dv-tab", { hasText: "Viewport:" }).count(), 0, "they belong to the record before");
+    },
+    // R7, R10
+    "the panel of a viewport zooms around the pointer and moves on its own; Vừa khung shows all of it again": async () => {
+      await pageReady();
+      await page.getByRole("button", { name: "Mở thành panel" }).click();
+      const own = page.locator(".viewport-stage");
+      const frame = () => own.locator(".viewport").boundingBox();
+      await own.frameLocator("iframe").locator('html:has(link[href="/admin/overlay.css"]):not(.route-enter) body').waitFor();
+      const fitted = await frame();
+      const at = { x: fitted.x + fitted.width / 4, y: fitted.y + fitted.height / 4 };
+      await page.mouse.move(at.x, at.y);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -100);
+      await page.keyboard.up("Control");
+      await page.waitForFunction((width) => globalThis.document.querySelector(".viewport-stage .viewport").getBoundingClientRect().width > width + 50, fitted.width);
+      const near = await frame();
+      level((at.x - near.x) / near.width * 100, 25, "what was under the pointer stays there, across");
+      level((at.y - near.y) / near.height * 100, 25, "and down");
+      await page.mouse.wheel(0, 400);
+      await page.waitForFunction(() => globalThis.document.querySelector(".viewport-stage iframe").contentWindow.TruongThinhMotion.getLogicalScroll() > 10);
+      assert.deepEqual(await frame(), near, "a plain wheel scrolls the page");
+      const drag = async (button, dx, dy) => {
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down({ button });
+        await page.mouse.move(at.x + dx, at.y + dy, { steps: 6 });
+        await page.mouse.up({ button });
+      };
+      await drag("middle", 60, 40);
+      await own.focus();
+      await page.keyboard.down("Space");
+      await drag("left", 30, 20);
+      await page.keyboard.up("Space");
+      const moved = await frame();
+      level(moved.x, near.x + 90, "both drags move it to the side");
+      level(moved.y, near.y + 60, "and down");
+      await own.getByRole("button", { name: "Phóng to" }).click();
+      assert.ok((await frame()).width > near.width);
+      await own.getByRole("button", { name: "Vừa khung" }).click();
+      assert.deepEqual(await frame(), fitted);
+      // The canvas has a view of its own.
+      await page.locator(".dv-tab", { hasText: "Trang chủ" }).click();
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("Shift+Digit0");
+      assert.equal(await zoomNow(), 100);
+      await page.locator(".dv-tab", { hasText: "Viewport: Laptop" }).click();
+      await own.waitFor();
+      assert.deepEqual(await frame(), fitted);
     },
     // R9
     "a record starts from the last canvas of its type, and keeps its own": async () => {
@@ -2014,12 +2077,17 @@ try {
       await pageReady();
       await page.getByRole("button", { name: "Mở thành panel" }).click();
       const own = page.locator(".viewport-stage");
+      await page.locator(".dv-tab", { hasText: "Viewport: Laptop" }).click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
+      await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
+      await page.locator(".canvas .viewport", { hasText: "Đang mở ở panel riêng" }).waitFor();
       const photo = own.frameLocator("iframe").locator(`[data-block-index="${at}"] img`).first();
       await own.frameLocator("iframe").locator('html:has(link[href="/admin/overlay.css"]):not(.route-enter) body').waitFor();
       await photo.click();
       await own.locator(".crop__frame").waitFor();
       const [frame, seen] = [await own.locator(".crop__frame").boundingBox(), await photo.boundingBox()];
       assert.ok(Math.abs(frame.x - seen.x) < 3 && Math.abs(frame.y - seen.y) < 3, "the frame lies on the photo");
+      assert.equal(await page.locator(".crop__frame").count(), 1, "not on its place on the canvas too");
       const [bar, room] = [await own.locator(".crop__bar").boundingBox(), await own.boundingBox()];
       assert.ok(bar.x >= room.x && bar.x + bar.width <= room.x + room.width && bar.y + bar.height <= room.y + room.height, "every button of the frame can be reached");
       await shot(page, "viewport-crop");
@@ -2307,7 +2375,7 @@ try {
       win = await pop(apart);
       await win.frameLocator(".viewport iframe").locator('html:has(link[href="/admin/overlay.css"]) body').waitFor();
       await Promise.all([win.waitForEvent("close"), win.getByRole("button", { name: "Đưa về canvas" }).click()]);
-      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas .viewport").length === 3);
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas .viewport iframe").length === 3);
       assert.deepEqual(await names(), both);
       // Media keeps what is typed in it, both ways.
       await edgeTab(page, "Media chọn nhanh").click();

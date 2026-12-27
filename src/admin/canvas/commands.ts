@@ -1,12 +1,17 @@
 // The commands of the preview canvas (cms-viewports R3 to R7) on the record in hand, for its keys, its bar and its two clusters.
 import type { CanvasCommands } from "../app/keymap.ts";
-import { openViewport } from "../dock/controller.ts";
+import { closeViewports, focusPanel, openViewport } from "../dock/controller.ts";
 import { store } from "../app/store.ts";
-import { boxOf, canvasNow, change, zoomBy } from "./store.ts";
+import { boxOf, canvasNow, canvasOf, change, zoomBy } from "./store.ts";
 import { add, arranged, fitPicked, mainOf, nameOf, pick, pickNext, remove, rotate, type Tool } from "./views.ts";
 
-const STEP = 1.25;
+export const STEP = 1.25;
 export const setTool = (tool: Tool) => change((canvas) => ({ ...canvas, tool }));
+/** Closes the panel of a viewport, which is back on the canvas then (cms-viewports R7). */
+export function takeBack(at: string, view: string) {
+  closeViewports(at, canvasOf(at).apart.filter((id) => id !== view));
+  focusPanel("record");
+}
 export const canvasCommands: CanvasCommands & { picked: () => boolean } = {
   zoomIn: () => zoomBy(STEP),
   zoomOut: () => zoomBy(1 / STEP),
@@ -23,7 +28,7 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean } = {
   open: () => {
     const canvas = canvasNow();
     const main = canvas.views.find(({ id }) => id === mainOf(canvas));
-    if (main && canvas.views.length > 1) openViewport(store.get().at, main.id, nameOf(main));
+    if (main) openViewport(store.get().at, main.id, nameOf(main));
   },
   nav: () => change((canvas) => ({ ...canvas, nav: !canvas.nav })),
   frame: () => setTool("frame"),

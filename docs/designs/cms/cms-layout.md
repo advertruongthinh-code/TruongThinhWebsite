@@ -85,7 +85,7 @@ dòng `kind: 'main'` của nó. Cột Số bản là trường `single`, cột R
 | Panel | id | Nội dung | Số bản | Ra cửa sổ rời | Làm mới |
 | --- | --- | --- | --- | --- | --- |
 | Bài | `record` | Một bản ghi (bài, card, trang chuẩn, dữ liệu chung) với canvas các viewport ([canvas xem thử](cms-viewports.md)) | Một tab mỗi bản ghi, trừ khi chia (R10) | Có | Tải lại các khung xem thử; nháp giữ nguyên |
-| Viewport riêng | `viewport` | Một viewport tách khỏi canvas của bản ghi ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)) | Nhiều | Như Bài | Tải lại khung xem thử |
+| Viewport riêng | `viewport` | Một viewport của canvas mở ra riêng ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)) | Nhiều | Như Bài | Tải lại khung xem thử |
 | Media | `media-manager` | Lưới toàn bộ media, upload, chi tiết ([media](cms-editor-media.md)) | Một | Có | Tải lại danh sách media |
 | So sánh | `compare` | Bảng thay đổi chờ phát hành, nút Phát hành, quay về bản trước ([editor vận hành R2, R3](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | Một | Không | Tải lại danh sách thay đổi |
 | Cài đặt | `settings` | Cá nhân, Tài khoản, Phím tắt, Profile màn hình ([tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Một | Không | Không |
