@@ -149,3 +149,14 @@ test("an unsaved card change is on its page and in the catalog; a new card goes 
   const moved = await cardPreview({ ...card, productIds: ["mobile-retail/carts"] }, { finish });
   assert.equal(orderOf(moved.catalog(artifact), card.id).at(-1), card.id);
 });
+
+test("a new post previews before it has a cover, a description, a date or blocks", () => {
+  const content = loadBlockContent(siteRoot);
+  const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
+  for (const [type, kind, fields] of [["news", "news", { group: "nha-o" }], ["project", "projects", { sector: "residential", type: "can-ho" }]]) {
+    const page = { id: "bai-moi", slugVi: "bai-moi", title: { vi: "TênVừaGõ", en: "" }, ...fields };
+    const html = renderPreview(type, readFrameSource(KINDS[kind].frame(page)), page, previewContext(content, contact, type, page, { editor: true }), { finish });
+    assert.ok(html.includes("TênVừaGõ"), type);
+    assert.doesNotMatch(html, /undefined\/|NaN/, type);
+  }
+});

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mediaRefs } from "../../src/cms/media-ref.ts";
 import { COMMANDS } from "../../src/worker/router.ts";
+import { fullErrors } from "../../src/cms/contract.ts";
 import { seededEnv } from "./worker-env.mjs";
 
 const key = (char) => char.repeat(32);
@@ -116,6 +117,37 @@ test("context returns the data of published news and projects as the build reads
   assert.deepEqual(reply.body.projects[0], JSON.parse(t.one("SELECT data FROM records WHERE type = 'project' AND status = 'published' ORDER BY position, id LIMIT 1").data));
   assert.deepEqual(Object.entries(reply.body.shared).map(([type, rows]) => [type, rows.length]),
     ["page-copy", "hero-slide", "home-projects", "menu", "contact", "client-logo"].map((type) => [type, count(type)]));
+});
+
+test("context says which published record uses a photo and what the Advertising pool holds", async () => {
+  const t = seededEnv();
+  const { body } = await t.call("context");
+  const [{ media_id: media, id }] = t.all("SELECT media_id, id FROM record_media WHERE type = 'news' ORDER BY id LIMIT 1");
+  assert.ok(body.uses.some((use) => use.join() === [media, "news", id].join()));
+  assert.equal(new Set(body.uses.map((use) => use.join())).size, body.uses.length);
+  const [first] = body.pool;
+  assert.equal(body.pool.length, t.one("SELECT COUNT(*) AS n FROM records WHERE type = 'advertising-card' AND status = 'published'").n);
+  assert.ok(JSON.parse(first.products).length && first.width > 0 && first.height > 0 && JSON.parse(first.keys).length);
+  t.DB.sqlite.prepare("UPDATE records SET status = 'draft' WHERE type = 'news' AND id = ?").run(id);
+  assert.ok(!(await t.call("context")).body.uses.some(([, type, user]) => type === "news" && user === id), "a draft holds no photo");
+});
+
+test("the panel in the browser finds the reused photo and the lost frame that the save refuses", async (test_) => {
+  const t = seededEnv();
+  const { validationContext } = await import("../../src/admin/site-context.js");
+  test_.mock.method(globalThis, "fetch", async () => Response.json((await t.call("context")).body, { headers: { "Content-Type": "application/json" } }));
+  const both = async (type, id, data) => {
+    const media = new Map(t.all("SELECT id, data FROM records WHERE type = 'media'").map((row) => [row.id, JSON.parse(row.data)]));
+    const codes = (errors) => errors.map(({ code, message }) => code ?? message).sort();
+    const saved = await t.call("save", { type, id, version: t.one("SELECT version FROM records WHERE type = ? AND id = ?", type, id).version, data });
+    return [codes(await fullErrors(type, data, await validationContext({ type, id }, media))), codes(saved.body.missing ?? [])];
+  };
+  const [first, second] = t.all("SELECT id, data FROM records WHERE type = 'news' ORDER BY position LIMIT 2").map(({ data }) => JSON.parse(data));
+  const [here, server] = await both("news", first.id, { ...first, cover: second.cover });
+  assert.deepEqual([here, here.includes("media-reuse")], [server, true]);
+  const [one, two] = t.all("SELECT data FROM records WHERE type = 'advertising-card' AND json_array_length(data, '$.mediaItems') = 1 ORDER BY position LIMIT 2").map(({ data }) => JSON.parse(data));
+  const [cardHere, cardServer] = await both("advertising-card", one.id, { ...one, media: two.media, mediaItems: two.mediaItems, coverMediaId: two.coverMediaId });
+  assert.deepEqual([cardHere, cardHere.includes("pool-dup")], [cardServer, true]);
 });
 
 test("build-status lists held records and the time of the last save or reorder", async () => {

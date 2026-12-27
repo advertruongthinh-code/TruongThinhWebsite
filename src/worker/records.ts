@@ -3,9 +3,10 @@ import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs";
 import { SINGLETON_TYPES } from "../cms/contract.ts";
 import { isLegacy, mediaRefs } from "../cms/media-ref.ts";
-import { homeNewsErrors, poolEntry, poolLoss } from "../cms/rules.ts";
+import { homeNewsErrors, poolLoss, poolOf } from "../cms/rules.ts";
 import { HttpError } from "./http.ts";
 import type { FullContext, Media, RecordData, RecordType } from "../cms/contract.ts";
+import type { PoolRow } from "../cms/rules.ts";
 import type { Loose, MediaUse } from "../cms/media-ref.ts";
 import type { Env } from "./env.ts";
 import type { Guard, Target } from "./http.ts";
@@ -53,8 +54,7 @@ export async function loadUsage(env: Env, ids: string[], type: RecordType, id: s
 }
 
 // Published Advertising cards as pool entries (K10 pool-dup, pool-min): only the fields the rules read, no full JSON.parse.
-export async function loadPool(env: Env) {
-  const { results } = await env.DB.prepare(`SELECT id, json_extract(data, '$.productIds') AS products,
+export const POOL_SQL = `SELECT id, json_extract(data, '$.productIds') AS products,
       coalesce(json_extract(data, '$.media.width'), json_extract(data, '$.mediaItems[0].width')) AS width,
       coalesce(json_extract(data, '$.media.height'), json_extract(data, '$.mediaItems[0].height')) AS height,
       -- One 2-term compound (media + each mediaItem) x 3 fields: D1 caps compound SELECT terms, see tests/worker/d1-fake.mjs.
@@ -63,11 +63,10 @@ export async function loadPool(env: Env) {
         FROM (SELECT json_extract(data, '$.media') AS value WHERE json_type(data, '$.media') = 'object'
           UNION ALL SELECT i.value FROM json_each(data, '$.mediaItems') i WHERE i.type = 'object') o,
           json_each('["src","sourceId","mediaId"]') f) k WHERE k.value IS NOT NULL) AS keys
-    FROM records WHERE type = 'advertising-card' AND status = 'published'`).all<{ id: string; products: string | null; width: number; height: number; keys: string }>();
-  return results.map((row) => ({
-    ...poolEntry({ id: row.id, productIds: JSON.parse(row.products ?? "[]"), media: { width: row.width, height: row.height } }),
-    keys: new Set<string>(JSON.parse(row.keys)),
-  }));
+    FROM records WHERE type = 'advertising-card' AND status = 'published'`;
+export async function loadPool(env: Env) {
+  const { results } = await env.DB.prepare(POOL_SQL).all<PoolRow>();
+  return results.map(poolOf);
 }
 
 export async function validationContext(env: Env, type: RecordType, data: Loose, id: string) {

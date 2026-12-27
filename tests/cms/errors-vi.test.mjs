@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explain, textName } from "../../src/cms/errors-vi.ts";
+import { blockInput, explain, textName } from "../../src/cms/errors-vi.ts";
 
 test("explain words an error and says where it is", () => {
   assert.deepEqual(explain({ message: "chon: blocks[3].text: missing VI text", level: "missing" }), { text: "Chưa có chữ tiếng Việt.", block: 3, field: null, chip: "VI: Khối 4, chữ" });
@@ -35,4 +35,13 @@ test("explain names the media and the record of a reused photo", () => {
 
 test("textName names a text of a block for its input", () => {
   assert.deepEqual([["text"], ["tagline", "1"], ["items", "0", "label"]].map(textName), ["Chữ", "Dòng 2", "Mục 1, nhãn"]);
+});
+
+test("a missing cover, a taken path and the input of a text of a block", () => {
+  assert.equal(explain({ message: "chon.cover: src must be /assets/content/<kebab-case>.webp" }).text, "Chưa chọn ảnh bìa.");
+  assert.equal(explain({ message: "chon: id hoặc slug page trùng đường dẫn nhóm, năm hoặc phân trang" }).text, "Link này trùng link của một trang danh sách. Đặt link khác.");
+  assert.equal(blockInput("chon.blocks[0].text: missing VI text"), "blocks.0.text");
+  assert.equal(blockInput("chon.blocks[2].items[1].title: missing EN text"), "blocks.2.items.1.title.en");
+  assert.equal(blockInput("chon.blocks[3].images[1]: missing altEn"), null);
+  assert.equal(blockInput("chon.title: missing EN text"), null);
 });

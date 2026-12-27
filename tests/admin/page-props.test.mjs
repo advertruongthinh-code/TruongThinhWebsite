@@ -130,6 +130,20 @@ test("the chosen block shows its texts in both languages; a problem in a block c
   assert.equal(session.state.data.blocks[0].text.en, "New text");
 });
 
+test("a chip of a block text goes to that input, and the input says what it misses", async () => {
+  ui.setView({ tab: "media" });
+  ui.api.showErrors([{ level: "missing", message: "bai.blocks[0].text: missing EN text" }]);
+  await settle();
+  let focused;
+  const { focus } = globalThis.window.HTMLElement.prototype;
+  globalThis.window.HTMLElement.prototype.focus = function () { focused = this; };
+  root().querySelector(".chip").click();
+  globalThis.window.HTMLElement.prototype.focus = focus;
+  await settle();
+  assert.equal(focused?.closest(".field").dataset.field, "blocks.0.text.en");
+  assert.equal(field("blocks.0.text.en").querySelector(".field__error").textContent, "Chưa có chữ tiếng Anh.");
+});
+
 test("the quote switch is there only for a layout that takes a quote", async () => {
   ui.setView({ tab: "layout" });
   await settle();

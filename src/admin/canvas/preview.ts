@@ -51,6 +51,9 @@ export const usePreview = () => useSyncExternalStore((listener) => {
 /** The page of the record on staging, for a published one. */
 export const pathOf = (type: string, data: unknown, locale: string): string => previewPath(type as RecordType, data as PageData, locale);
 
+// The frames still show the page of another record: a page that does not build must not leave it there under the name of this one.
+const other = (at: string) => page?.at !== at;
+
 async function build() {
   const mine = ++turn;
   const { record, data, mediaById } = session.state as { record: { type: RecordType; id: string } | null; data: RecordData; mediaById: Parameters<typeof viewData>[2] };
@@ -66,7 +69,7 @@ async function build() {
     const now = await viewData(type, data, mediaById);
     // A draft with a shape error or markup in a bare field is not rendered: the frames are same-origin, the old page stays.
     if (unsafeFields(now).length || (await shapeErrors(type, now, await validationContext(record, mediaById))).length) {
-      if (mine === turn) say("Xem trước giữ bản cũ vì bài có chỗ chưa hợp lệ. Xem panel Kiểm tra hiển thị.");
+      if (mine === turn) say(`${other(at) ? "Chưa xem trước được" : "Xem trước giữ bản cũ"} vì bài có chỗ chưa hợp lệ. Xem panel Kiểm tra hiển thị.`, other(at));
       return;
     }
     const options = { locale, finish: { hasFile: (url: string) => files.has(url), mediaOrigin: "", headInline } };
@@ -86,7 +89,7 @@ async function build() {
   } catch (error) {
     if (mine !== turn) return;
     state.previewError = String((error as Error)?.message ?? error);
-    say("Chưa dựng được xem trước. Sửa các mục ở panel Kiểm tra hiển thị rồi thử lại.");
+    say("Chưa dựng được xem trước. Sửa các mục ở panel Kiểm tra hiển thị rồi thử lại.", other(at));
   }
 }
 export function rebuild(delay = 0) {

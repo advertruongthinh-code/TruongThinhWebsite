@@ -11,7 +11,7 @@ import { scheduleRank } from "../site/masonry/layout.mjs";
 import { deriveCard } from "./contract.ts";
 import { materialize, mediaRefs } from "./media-ref.ts";
 import { snapshotToFiles } from "./projection.ts";
-import type { CardData, ContactData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
+import type { CardData, ContactData, NewsData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
 import type { MediaById } from "./media-ref.ts";
 
 const VARIANT_SRC = /^\/v\/([0-9a-f]{32})\//;
@@ -48,6 +48,14 @@ export function previewSrcs<T extends RecordData>(type: RecordType, data: T, { m
   return data;
 }
 
+// A new post has a name and a group only: what it still misses shows empty, and a News post carries today's date (cms-editor R3).
+const withBlanks = (type: RecordType, page: PageData): PageData => {
+  const both = { vi: "", en: "" };
+  const slugVi = page.slugVi || page.id;
+  return { title: both, description: both, cover: { src: "", altVi: "", altEn: "" }, blocks: [], ...page, slugVi, slugEn: page.slugEn || slugVi,
+    ...(type === "news" && !(page as NewsData).published && { published: new Date().toISOString().slice(0, 10) }) } as PageData;
+};
+
 // The context renderBlockPage reads (blockContext of the build): published News and projects from the `context` command, the open
 // page added or replaced by its draft, the lists the links resolve against, and the contact record.
 export function previewContext({ news, projects }: { news: PageData[]; projects: PageData[] }, contact: ContactData | null | undefined, type: RecordType, page: PageData, { editor = false, srcs }: { editor?: boolean; srcs?: PreviewSrcOptions } = {}) {
@@ -56,7 +64,7 @@ export function previewContext({ news, projects }: { news: PageData[]; projects:
     return [copy.id, copy];
   };
   const maps = { news: new Map(news.map(prepare("news"))), projects: new Map(projects.map(prepare("project"))) };
-  const [id, entry] = prepare(type)(page);
+  const [id, entry] = prepare(type)(withBlanks(type, page));
   maps[type === "project" ? "projects" : "news"].set(id, entry);
   return { ...linkContext({ news: [], projects: [] }, contact), ...maps, editor };
 }

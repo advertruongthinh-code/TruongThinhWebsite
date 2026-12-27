@@ -1,6 +1,7 @@
 // What the preview and the Kiểm tra hiển thị panel read once per session (cms-editor R3): published News, projects and shared records
 // (`context`), the frame pages, the files the repo build has and the shared scripts. Cached; `refreshContext` after a save.
 import { call } from "./api.js";
+import { poolOf } from "../cms/rules.ts";
 import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 
 const VARIANT_SRC = /^\/v\/[0-9a-f]{32}\/[a-z0-9-]+\.webp$/;
@@ -29,10 +30,16 @@ export const loadHeroOrder = () => once("hero-order", async () => (await text("/
 export const loadHeadInline = () => once("head", async () => `<script>\n${await (await text("/admin/head-inline.js")).text()}</script>`);
 export const loadRepoFiles = () => once("files", async () => new Set(await (await text("/admin/repo-files.json")).json()));
 
+const usageOf = (uses) => {
+  const usage = new Map();
+  for (const [media, type, id] of uses) usage.set(media, [...(usage.get(media) ?? []), { type, id }]);
+  return usage;
+};
+
 // ctx of shapeErrors and fullErrors for the open record (the Kiểm tra hiển thị panel and the preview gate read the same one).
 export async function validationContext(record, mediaById) {
   const context = await loadContext();
   const byId = (rows) => new Map(rows.map((entry) => [entry.id, entry]));
-  return { id: record.id, mediaById, projects: byId(context.projects), news: byId(context.news), homeNews: context.news.filter(({ homeNews }) => homeNews).map(({ id }) => id), usage: new Map(),
+  return { id: record.id, mediaById, projects: byId(context.projects), news: byId(context.news), homeNews: context.news.filter(({ homeNews }) => homeNews).map(({ id }) => id), usage: usageOf(context.uses), pool: context.pool.map(poolOf),
     checkImage: async (image, where) => imageFieldErrors(image, where, (src) => IMAGE_SRC.test(src) || VARIANT_SRC.test(src)) };
 }

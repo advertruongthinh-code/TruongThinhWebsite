@@ -2,7 +2,7 @@
 // Every edit goes through the draft session (undo, draft in storage); the panels only read this copy of it.
 import { useSyncExternalStore } from "react";
 import { fullErrors, shapeErrors, type PageData, type RecordDataMap, type RecordError, type RecordType } from "../../../cms/contract.ts";
-import { explain } from "../../../cms/errors-vi.ts";
+import { blockInput, explain } from "../../../cms/errors-vi.ts";
 import type { Loose } from "../../../cms/media-ref.ts";
 import { expandLayout, LAYOUTS } from "../../../cms/layouts.ts";
 import { kindOf, relayout, type PageMedia } from "../../../cms/page-model.ts";
@@ -14,7 +14,7 @@ import { state } from "../../state.js";
 
 export const session: Session = draftSession;
 export type Tab = "info" | "media" | "layout" | "card";
-export type Problem = ReturnType<typeof explain> & Pick<RecordError, "level">;
+export type Problem = ReturnType<typeof explain> & Pick<RecordError, "level"> & { input?: string | null };
 
 // The session edits its data in place, so React sees a change as a new `view`, never by comparing data.
 const copy = () => {
@@ -61,7 +61,7 @@ export const setQuote = (on: boolean) => session.mutate((draft) => {
 });
 
 // The input a problem belongs to, as its data-field: the English half of a text is "<field>.en".
-export const inputOf = ({ field, chip }: Problem) => (chip?.startsWith("EN") && ["title", "description", "seoTitle"].includes(field!) ? `${field}.en` : field);
+export const inputOf = ({ field, chip, input }: Problem) => input ?? (chip?.startsWith("EN") && ["title", "description", "seoTitle"].includes(field!) ? `${field}.en` : field);
 
 // shapeErrors and fullErrors in the browser after each change (R4); server answers (400) go through showErrors.
 let validating = 0;
@@ -79,7 +79,7 @@ async function validate() {
   }
 }
 function showErrors(errors: unknown[]) {
-  const problems = (errors as RecordError[]).map((error) => ({ ...explain(error), level: error.level }));
+  const problems = (errors as RecordError[]).map((error) => ({ ...explain(error), level: error.level, input: blockInput(error.message) }));
   setView({ problems: [...new Map(problems.map((problem) => [JSON.stringify(problem), problem])).values()] });
 }
 

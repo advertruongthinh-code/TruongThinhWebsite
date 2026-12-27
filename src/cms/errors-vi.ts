@@ -54,12 +54,14 @@ const BY_TEXT: [RegExp, string][] = [
   [/card\.media must have at least one image/, "Card công trình cần ít nhất 2 media."],
   [/khác tỷ lệ khung thẻ/, "Các media chưa cùng khung card. Chọn lại một khung ở tab Card."],
   [/card\.media\[\d+\] is missing src, altVi or altEn/, "Media của card thiếu ảnh hoặc mô tả (alt)."],
+  [/\.cover: src must be/, "Chưa chọn ảnh bìa."],
+  [/id hoặc slug \S+ trùng đường dẫn/, "Link này trùng link của một trang danh sách. Đặt link khác."],
   [/missing slugVi/, "Chưa có link tiếng Việt."],
   [/missing slugEn/, "Chưa có link tiếng Anh."],
   [/missing link/, "Chưa có link."],
   [/slugVi must be/, "Link tiếng Việt phải là chữ thường không dấu, nối bằng gạch ngang."],
   [/slugEn must be/, "Link tiếng Anh phải là chữ thường không dấu, nối bằng gạch ngang."],
-  [/published phải là/, "Ngày đăng phải là một ngày có thật, dạng năm-tháng-ngày."],
+  [/published phải là/, "Chọn một ngày đăng có thật."],
   [/group phải là/, "Chưa chọn nhóm."],
   [/sector phải là/, "Chưa chọn mảng."],
   [/type phải là/, "Loại công trình không thuộc mảng này."],
@@ -121,6 +123,12 @@ function chipOf(message: string) {
   const place = [`Khối ${Number(block) + 1}`, item !== undefined && `mục ${Number(item) + 1}`].filter(Boolean).join(" ");
   return `${lang}: ${place}, ${BLOCK_FIELDS[name] ?? name}${line !== undefined ? ` ${Number(line) + 1}` : ""}`;
 }
+
+/** The input of a text of a block, from the message of its error: "blocks.0.items.1.title.en". Null for an alt or a photo, which has none. */
+export const blockInput = (message: string) => {
+  const [, path, lang] = /\.(blocks\[\d+\][\w.[\]]*): missing (VI|EN) text/.exec(message) ?? [];
+  return path ? path.replace(/\[(\d+)\]/g, ".$1") + (lang === "EN" ? ".en" : "") : null;
+};
 
 export function explain(error: RecordError): { text: string; block: number | null; field: string | null; chip: string | null } {
   const message = String(error?.message ?? "");

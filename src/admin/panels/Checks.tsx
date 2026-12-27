@@ -7,12 +7,9 @@ import { inputOf, nounOf, setView, useView, type Problem } from "./props/page.ts
 
 type Reveal = (id: string) => void;
 function jump(problem: Problem, reveal: Reveal) {
-  if (problem.block !== null) {
-    reveal("props");
-    return selectBlock(problem.block);
-  }
   // The input has to be there to take the focus.
-  if (state.open?.type === "page-copy") flushSync(() => selectBlock(problem.field?.replace(/\.en$/, "") ?? null));
+  if (problem.block !== null) flushSync(() => selectBlock(problem.block));
+  else if (state.open?.type === "page-copy") flushSync(() => selectBlock(problem.field?.replace(/\.en$/, "") ?? null));
   flushSync(() => setView({ tab: problem.field === "card" ? "card" : "info" }));
   reveal("props");
   panelHost("props").querySelector<HTMLElement>(`[data-field="${CSS.escape(inputOf(problem) ?? "")}"] :is(input, select, textarea, button)`)?.focus();
