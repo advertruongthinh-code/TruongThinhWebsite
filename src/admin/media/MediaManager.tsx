@@ -1,6 +1,6 @@
 // Media panel (cms-editor-media R1, R2, R3, R8): the whole library, one media of it, and the files on their way in.
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { fileOf } from "../panels/props/MediaTab.tsx";
+import { smallOf } from "../panels/props/MediaTab.tsx";
 import { useShown } from "../panels/shown.ts";
 import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
@@ -24,7 +24,7 @@ function Tile({ item, open, onOpen }: { item: Item; open: boolean; onOpen: () =>
     <li>
       <button type="button" className="picker__tile" title={data.altVi || id} aria-pressed={open} onClick={onOpen}
         draggable={photo} onDragStart={() => drag({ ...data, id })} onDragEnd={() => drag(null)}>
-        {face ? <img src={fileOf(face)} alt="" loading="lazy" draggable={false} /> : <span className="library__blank">Video</span>}
+        {face ? <img src={smallOf(face)} alt="" loading="lazy" draggable={false} /> : <span className="library__blank">Video</span>}
         <span>{data.altVi || id}</span>
         <small>{[video && `Video${data.duration ? ` ${Math.round(data.duration)} giây` : ""}`, usedByCount ? `${usedByCount} chỗ dùng` : "Chưa dùng"].filter(Boolean).join(" · ")}</small>
         {labelsOf(item).map(({ text, tone }) => <Badge key={text} tone={tone}>{text}</Badge>)}

@@ -40,6 +40,7 @@ hiện poster kèm biểu tượng phát và thời lượng), tên, số chỗ 
 và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi. Bấm một ô mở chi tiết ở đầu panel:
 ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, alt VI và EN, tag, danh sách nơi dùng (bấm một dòng mở đúng
 bản ghi và chọn đúng chỗ), nút "Đưa vào thùng rác".
+Ảnh nhỏ trong mọi danh sách là bản 480px (`media-file` có `small`): lưới ảnh gốc 1.500 tới 3.000px làm panel giật khi đổi cỡ.
 Chi tiết đang mở ở lại khi ô tìm, bộ lọc hay ảnh vừa tải lên làm danh sách đổi, vì chữ đang gõ trong đó chưa lưu.
 
 Ô tag nhận nhiều tag cách nhau bằng dấu phẩy, tối đa 20 tag, mỗi tag 40 ký tự. Sửa alt hay tag rồi bấm "Lưu alt" gọi `update-media`; vì alt mới được ghi vào mọi bản ghi đang dùng media, nút ghi rõ

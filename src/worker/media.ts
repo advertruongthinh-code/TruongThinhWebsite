@@ -50,12 +50,14 @@ export const readId = (url: URL) => {
   return id;
 };
 
-// Serves the private original of an `r2` media (honours Range); `onRepo(data)` answers a `repo` media. Only `originals/` keys are read.
-export async function originalResponse(request: Request, env: Env, id: string, extraHeaders: Record<string, string>, onRepo: (data: Media) => Response) {
+// Serves the private original of an `r2` media (honours Range), unless `instead(data)` answers; it has to for a `repo` media. Only `originals/`
+// keys are read.
+export async function originalResponse(request: Request, env: Env, id: string, extraHeaders: Record<string, string>, instead: (data: Media) => Promise<Response | null> | null) {
   const row = await env.DB.prepare("SELECT data FROM records WHERE type = 'media' AND id = ?").bind(id).first<{ data: string }>();
   if (!row) throw new HttpError(404, { error: "not-found" });
   const data: Media = JSON.parse(row.data);
-  if (data.source !== "r2") return onRepo(data);
+  const other = await instead(data);
+  if (other) return other;
   if (typeof data.originalKey !== "string" || !data.originalKey.startsWith("originals/")) throw new HttpError(404, { error: "not-found" });
   const head = await env.MEDIA_ORIGINALS.head(data.originalKey);
   if (!head) throw new HttpError(404, { error: "not-found" });

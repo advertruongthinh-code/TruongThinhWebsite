@@ -29,7 +29,7 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 ## Side Effects
 
 - Đọc và ghi D1 (`records`, `versions`, `variants`, `record_media`, `slug_history`, `settings`, `accounts`, `account_session`, `account_prefs`, `drafts`, `audit_log`).
-- `upload-media` ghi vào bucket R2 `MEDIA_ORIGINALS`, logo SVG ghi thêm bản public vào `MEDIA_PUBLIC`; `media-file`, `media-original` đọc từ đó.
+- `upload-media` ghi vào bucket R2 `MEDIA_ORIGINALS`, logo SVG ghi thêm bản public vào `MEDIA_PUBLIC`; `media-file`, `media-original` đọc từ đó; `media-file` có `small` đọc bản 480px trong `MEDIA_PUBLIC`.
 - `account-*` gọi API Cloudflare Access; `rebuild`, `resume-publish`, `rollback`, `release`, `retry-variant` kích hoạt workflow GitHub Actions; `build-status` đọc dấu từ bucket `MEDIA_PUBLIC` (tiền tố `deploys/`, `releases/`) và các lần chạy từ GitHub; `build-status`, `release`, `release-changes` đọc `build-info.json` của hai Worker site.
 
 ## Verification

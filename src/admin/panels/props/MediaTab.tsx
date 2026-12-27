@@ -15,7 +15,9 @@ import { toast } from "../../app/store.ts";
 import { session, setView, swapNow, type Page } from "./page.ts";
 
 export const fileOf = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
-export const thumbOf = (image: MediaRef) => (image.mediaId && !image.legacySrc ? fileOf(image.mediaId) : image.src);
+/** For a photo in a list: many originals of 3000px at once make every change of a panel's size stutter. */
+export const smallOf = (id: string) => `${fileOf(id)}&small`;
+export const thumbOf = (image: MediaRef) => (image.mediaId && !image.legacySrc ? smallOf(image.mediaId) : image.src);
 export const nameOfImage = (image: MediaRef, mediaById: Page["mediaById"]) => image.altVi || mediaById.get(image.mediaId)?.altVi || image.mediaId || "Ảnh có sẵn";
 
 // What the page holds now: its blocks follow the media list only once a layout takes it.
@@ -162,7 +164,7 @@ export const Tiles = ({ records, used, onPick, more }: { records: Listed[]; used
   <ul className="picker__list">
     {records.map((record) => {
       const name = record.altVi || record.id;
-      const face = <><img src={fileOf(record.posterId ?? record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span>{Boolean(record.posterId || record.usedByCount) && <small>{[record.posterId && "Video", record.usedByCount && "Đang dùng"].filter(Boolean).join(" · ")}</small>}</>;
+      const face = <><img src={smallOf(record.posterId ?? record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span>{Boolean(record.posterId || record.usedByCount) && <small>{[record.posterId && "Video", record.usedByCount && "Đang dùng"].filter(Boolean).join(" · ")}</small>}</>;
       return (
         <li key={record.id}>
           {onPick ? <button type="button" className="picker__tile" title={name} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>
