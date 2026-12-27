@@ -8973,6 +8973,9 @@ async function runMotionAbortFailOpenChecks() {
         boot.claimed === true && boot.fallback === false && !boot.fallbackClass,
         `Slow motion fell back instead of claiming: ${JSON.stringify(boot)}`,
       );
+      // The page reports its own layouts up to half a second after the mount, no veil covers them any more: count only the filter's.
+      const { quietFor } = await import("./harness.mjs");
+      await quietFor(page, 1_500);
       await page.evaluate(() => {
         window.__ttLateFilterLayoutEvents = 0;
         window.addEventListener("site:layout", () => {
