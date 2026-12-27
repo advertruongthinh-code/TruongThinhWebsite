@@ -3,6 +3,9 @@ import type { DragEvent } from "react";
 import type { Media, RecordType, SlotValue } from "../../cms/contract.ts";
 import { cropTo, fitCrops, listedAt, photoAt, swapPhoto, type PageMedia } from "../../cms/page-model.ts";
 import { SLOTS } from "../../cms/slots.generated.ts";
+import { sessionOf } from "../app/open-records.ts";
+import { recordAt } from "../canvas/preview.ts";
+import { workIn } from "../dock/controller.ts";
 import { session } from "../drafts.js";
 import { selectBlock } from "../state.js";
 
@@ -26,7 +29,7 @@ export const takesPhoto = (onPick: (record: Media) => void, used?: Set<string | 
   },
 });
 
-/** Another photo at a place of the open page; its crop is the largest one of the frame there. Needs `listedAt` >= 0. */
+/** Another photo at a place of the page in hand; its crop is the largest one of the frame there. Needs `listedAt` >= 0. */
 export function replacePhoto(block: number, nth: number, record: Media) {
   session.addMediaRecord(record);
   session.mutate((draft) => {
@@ -37,8 +40,8 @@ export function replacePhoto(block: number, nth: number, record: Media) {
 
 type Open = { record: { type: RecordType; id: string } | null; data: { blocks: never[]; slots: Record<string, SlotValue> }; media: PageMedia[] | null };
 /** What a drop does at a slot, or at photo `nth` of the `count` that the page shows in a block; undefined where the photo cannot go. */
-function dropAt(at: string | number, nth: number, count: number) {
-  const { record, data, media } = session.state as unknown as Open;
+function dropAt(win: Window, at: string | number, nth: number, count: number) {
+  const { record, data, media } = sessionOf(recordAt(win))!.state as unknown as Open;
   const photo = dragged;
   if (!photo || !record) return;
   if (typeof at === "number") return listedAt({ data, media }, at, nth) >= 0 && !photoAt(data, at, count) && photoAt(data, at, count - 1) ? () => replacePhoto(at, nth, photo) : undefined;
@@ -51,9 +54,10 @@ function dropAt(at: string | number, nth: number, count: number) {
 }
 // overlay.js asks from inside the page.
 Object.assign(window, { TTDrop: {
-  takes: (at: string | number, nth: number, count: number) => Boolean(dropAt(at, nth, count)),
-  drop(at: string | number, nth: number, count: number) {
-    dropAt(at, nth, count)?.();
+  takes: (win: Window, at: string | number, nth: number, count: number) => Boolean(dropAt(win, at, nth, count)),
+  drop(win: Window, at: string | number, nth: number, count: number) {
+    workIn(win.frameElement!); // now its record is the one in hand
+    dropAt(win, at, nth, count)?.();
     selectBlock(at);
   },
 } });

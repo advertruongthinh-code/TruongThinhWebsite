@@ -1,8 +1,7 @@
 import { GROUP_NAMES, MAX_VIEWPORTS, type DeviceGroup } from "../../cms/viewport-profiles.ts";
 import { CANVAS_KEYS } from "../app/keymap.ts";
-import { useApp } from "../app/store.ts";
+import { sessionOf, useRecord } from "../app/open-records.ts";
 import { closeViewports, focusPanel } from "../dock/controller.ts";
-import { session } from "../drafts.js";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { MenuButton } from "../ui/Menu.tsx";
@@ -18,9 +17,9 @@ const MODES = [[true, "Sửa", "Chế độ sửa: bấm vào trang để chọn
 
 // The bar over the canvas (cms-viewports R7): the selection, the canvas, what is picked on the page, and on the right what holds for the whole
 // record. `apart`: over a viewport in a panel of its own, for that one.
-export function ViewportBar({ canvas, apart }: { canvas: Canvas; apart?: Viewport }) {
-  const { status } = useApp();
-  const { record, data } = session.state as unknown as { record: { type: string } | null; data: unknown };
+export function ViewportBar({ at, canvas, apart }: { at: string; canvas: Canvas; apart?: Viewport }) {
+  const { status } = useRecord(at);
+  const { record, data } = (sessionOf(at)?.state ?? {}) as { record?: { type: string }; data?: unknown };
   const staging = record && status === "published" ? `${STAGING}${pathOf(record.type, data, canvas.locale)}` : null;
   const picked = apart ? [apart] : pickedViews(canvas);
   const ids = picked.map(({ id }) => id);
@@ -38,7 +37,7 @@ export function ViewportBar({ canvas, apart }: { canvas: Canvas; apart?: Viewpor
       {picked.length === 1 && <span className="canvas-bar__size">{one.width} x {one.height}</span>}
       <Button kind="ghost" size="s" icon="rotate-cw" iconOnly label="Xoay ngang hoặc dọc" keys={apart ? undefined : CANVAS_KEYS.rotate} disabled={!picked.length} onClick={() => change((now) => rotate(now, ids))} />
       {apart ? <Button kind="ghost" size="s" label="Đưa về canvas" onClick={() => {
-        closeViewports(canvas.apart.filter(({ id }) => id !== apart.id).map(({ id }) => id));
+        closeViewports(at, canvas.apart.filter(({ id }) => id !== apart.id).map(({ id }) => id));
         focusPanel("record");
       }} /> : <>
         <Button kind="ghost" size="s" icon="monitor" iconOnly label="Mở thành panel" keys={CANVAS_KEYS.open} disabled={!picked.length || canvas.views.length < 2} onClick={canvasCommands.open} />
@@ -50,10 +49,10 @@ export function ViewportBar({ canvas, apart }: { canvas: Canvas; apart?: Viewpor
           { label: "Xếp dọc theo nhóm thiết bị", keys: CANVAS_KEYS.columns, run: canvasCommands.columns },
         ]} />
       </>}
-      <ContextGroup apart={apart?.id} />
+      <ContextGroup of={at} apart={apart?.id} />
       <div className="canvas-bar__record">
         <div className="segs" role="group" aria-label="Ngôn ngữ xem trước">
-          {LOCALES.map(([id, name]) => <button key={id} type="button" className="seg" aria-pressed={canvas.locale === id} onClick={() => { change((now) => ({ ...now, locale: id })); rebuild(); }}>{name}</button>)}
+          {LOCALES.map(([id, name]) => <button key={id} type="button" className="seg" aria-pressed={canvas.locale === id} onClick={() => { change((now) => ({ ...now, locale: id })); rebuild(at); }}>{name}</button>)}
         </div>
         <div className="segs" role="group" aria-label="Chế độ">
           {MODES.map(([editing, name, tip]) => <button key={name} type="button" className="seg" aria-label={`Chế độ ${name.toLowerCase()}`} data-tip={tip} aria-pressed={canvas.editing === editing} onClick={() => change((now) => ({ ...now, editing }))}>{name}</button>)}

@@ -1,9 +1,11 @@
 // The right-click menus of a tab or strip icon, and of the chip of a tab group (cms-layout R10): what does not apply to the place is left
-// out, never greyed. Reload, the splits with the same record and its own window come with their steps.
+// out, never greyed. Its own window comes with its step.
 import type { DockviewGroupPanel, IDockviewPanel, ITabGroup } from "dockview";
 import { DOCK_KEYS } from "../app/keymap.ts";
 import type { MenuEntry } from "../ui/Menu.tsx";
-import { addToTabGroup, closeTab, dissolve, edgeGroups, isPinned, leaveTabGroup, maximize, maximized, mayClose, nameTabGroup, pinTab, tabGroupOf, tabGroupsOf, tabsIn, tabStep, workspaceGroups } from "./controller.ts";
+import { reloadFrames } from "../canvas/preview.ts";
+import { state } from "../state.js";
+import { addToTabGroup, canvasKey, closeTab, dissolve, edgeGroups, isPinned, leaveTabGroup, maximize, maximized, mayClose, nameTabGroup, pinTab, recordOf, splitTab, tabGroupOf, tabGroupsOf, tabsIn, tabStep, workspaceGroups } from "./controller.ts";
 import { panelOf } from "./panels.ts";
 import { canSplit, TAB_COLORS } from "./rules.ts";
 
@@ -11,11 +13,19 @@ const HALVES = [["Trái", "left"], ["Phải", "right"], ["Trên", "top"], ["Dư�
 /** Clusters of entries with a separator between them. */
 const clusters = (...all: MenuEntry[][]): MenuEntry[] => all.filter(({ length }) => length).flatMap((entries, index) => (index ? [null, ...entries] : entries));
 
+/** "Làm mới" (cms-layout R2): a tab of a record loads its frames again, the library its list. */
+const reload = (panel: IDockviewPanel) => {
+  const at = recordOf(panel);
+  if (at) reloadFrames(at, panel.api.component === "viewport" ? panel.id : canvasKey(panel));
+  else state.dispatchEvent(new Event("library"));
+};
+
 export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
   const spec = panelOf(panel.api.component)!;
   const { group } = panel;
   const placesAmong = (groups: readonly DockviewGroupPanel[]): MenuEntry[] => [
     ...(group.size > 1 ? HALVES.filter(([, half]) => canSplit(spec, spec.edge, half, group.api, groups.length)) : []).map(([label, position]) => ({ label, run: () => panel.api.moveTo({ group, position }) })),
+    ...(spec.id === "record" && recordOf(panel) ? [{ label: "Chia phải", run: () => splitTab(panel, "right") }, { label: "Chia dưới", run: () => splitTab(panel, "below") }] : []),
     ...groups.filter((other) => other !== group).map((other) => ({ label: `Nhóm của ${other.activePanel?.title}`, run: () => panel.api.moveTo({ group: other, position: "center" }) })),
   ];
   const places = placesAmong(spec.edge ? edgeGroups(spec.edge) : workspaceGroups());
@@ -32,6 +42,7 @@ export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
       ...(mayClose(panel) ? [{ label: "Đóng tab", run: () => closeTab(panel) }] : []),
       ...(others.length ? [{ label: "Đóng các tab khác", run: () => others.forEach(closeTab) }, { label: "Đóng tất cả", run: () => closable.forEach(closeTab) }] : []),
     ],
+    spec.reload ? [{ label: "Làm mới", keys: "L", run: () => reload(panel) }] : [],
     [
       { label: isPinned(panel) ? "Bỏ ghim tab" : "Ghim tab", keys: DOCK_KEYS.pin, run: () => pinTab(panel) },
       ...(workspaceGroups().length > 1 ? [{ label: maximized.isOpen() ? "Hiện lại bố cục" : "Phóng to group", keys: DOCK_KEYS.maximize, run: () => maximize(panel) }] : []),

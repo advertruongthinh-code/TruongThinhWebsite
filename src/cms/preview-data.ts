@@ -126,7 +126,7 @@ export interface Catalog { cards: CatalogCard[]; categories: { slug: string }[] 
 
 // The page of an open Advertising card, and the catalog its scripts read: the one of the repo build with the open card in it. The page asks
 // for `catalog` through window.parent.TTPreview (CATALOG_SCRIPT). Null for a card without media: the site has no page for it.
-const CATALOG_SCRIPT = '<script>window.__TT_ADVERTISING_ARTIFACT__=import("/advertising-products/catalog-artifact.mjs").then(({default:catalog})=>window.parent.TTPreview.catalog(catalog))</script>';
+const CATALOG_SCRIPT = '<script>window.__TT_ADVERTISING_ARTIFACT__=import("/advertising-products/catalog-artifact.mjs").then(({default:catalog})=>window.parent.TTPreview.catalog(catalog,window))</script>';
 export function renderCardPreview(view: CardData, { template, pages }: AdvertisingSource, context: PublishedContext, { locale = "vi", finish, srcs }: Omit<StandardOptions, "orderScript">) {
   const { files, fill } = pageFiles("advertising-card", view, context, srcs);
   const [record] = files["advertising-cards.json"] as CardData[];

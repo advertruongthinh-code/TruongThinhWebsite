@@ -86,6 +86,7 @@
 .dock-tab__icon > i[data-status="published"] { border-color: var(--ok-text); background: var(--ok-text); }
 .dock-tab__icon > i[data-status="trashed"] { border-color: var(--danger); background: var(--danger); }
 .dock-tab__name { max-width: 160px; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, var(--primary) 144px, transparent 160px); }
+.dock-tab[data-temporary] .dock-tab__name { font-style: italic; }
 .dock-tab[data-pinned] { justify-content: center; width: 34px; padding: 0; }
 .dock-tab:has(> .dock-tab__end) { padding-right: 30px; } /* the button has its own room: it covers no name */
 .dock-tab__end { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-chip); }

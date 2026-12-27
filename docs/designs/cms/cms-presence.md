@@ -9,7 +9,7 @@ tests:
   - tests/worker/presence.test.mjs
   - tests/admin/presence.test.mjs
   - tests/admin/presence.e2e.mjs
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # CMS báo người khác đang sửa
@@ -46,8 +46,8 @@ Tài khoản B **đang sửa** bản ghi X khi cả hai điều sau cùng đúng
 
 Không có mức "đang mở": owner chỉ yêu cầu báo khi tài nguyên đang bị sửa.
 
-Có code: server ở `src/worker/commands/presence.ts`, trang ở `presence.ts` và `PresenceSlot.tsx`. Editor hiện mở một bản ghi một lúc, nên `watch` có
-nhiều nhất một mục; khi có nhiều tab bản ghi thì `watch` gồm mọi bản ghi đang mở.
+Có code: server ở `src/worker/commands/presence.ts`, trang ở `presence.ts` và `PresenceSlot.tsx`. `watch` gồm mọi bản ghi đang mở mà trang đã tải,
+bài đang làm đứng đầu; dấu hiện ở tab của từng bài, ô báo trên thanh trên nói về bài đang làm.
 
 Lệnh `presence` nhận thêm trường `watch`: danh sách `{ type, id }` của các bản ghi trang này đang mở. `watch` sai dạng
 thì trả 400 `shape`, có một dòng nhật ký và không ghi `active_at`. `watch` dài hơn 20 mục thì server chỉ xét 20 mục đầu; lời gọi vẫn thành công. Trang gửi bản ghi dùng gần
@@ -181,8 +181,8 @@ theo dòng "Menu, popover"; luật không nhảy bố cục ở
 
 ## Gate còn mở
 
-- Nhiều tab bản ghi ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)) chưa có: khi có, `watch` gồm mọi bản ghi đang mở, gần nhất
-  trước, popover liệt kê theo từng bản ghi, và mỗi tab có dấu của bản ghi của nó.
+- Popover liệt kê mọi bản ghi đang mở: chưa có. Popover nói về bài đang làm; tab của bài khác có dấu và câu của nó
+  ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)).
 
 ## Chú thích thuật ngữ
 

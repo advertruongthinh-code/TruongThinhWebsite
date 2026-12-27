@@ -1,7 +1,8 @@
-// The commands of the preview canvas (cms-viewports R3 to R7) on the open record, for its keys, its bar and its two clusters.
+// The commands of the preview canvas (cms-viewports R3 to R7) on the record in hand, for its keys, its bar and its two clusters.
 import type { CanvasCommands } from "../app/keymap.ts";
 import { openViewport } from "../dock/controller.ts";
-import { box, canvasNow, change, zoomBy } from "./store.ts";
+import { store } from "../app/store.ts";
+import { boxOf, canvasNow, change, zoomBy } from "./store.ts";
 import { add, arranged, fitPicked, mainOf, nameOf, pick, pickNext, remove, rotate, type Tool } from "./views.ts";
 
 const STEP = 1.25;
@@ -11,7 +12,7 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean } = {
   zoomOut: () => zoomBy(1 / STEP),
   full: () => zoomBy(null),
   fit: () => change((canvas) => ({ ...canvas, camera: null })),
-  fitPicked: () => change((canvas) => fitPicked(canvas, box)),
+  fitPicked: () => change((canvas) => fitPicked(canvas, boxOf())),
   rows: () => change((canvas) => arranged(canvas, "rows")),
   columns: () => change((canvas) => arranged(canvas, "columns")),
   next: () => change((canvas) => pickNext(canvas, 1)),
@@ -22,7 +23,7 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean } = {
   open: () => {
     const canvas = canvasNow();
     const main = canvas.views.find(({ id }) => id === mainOf(canvas));
-    if (main && canvas.views.length > 1) openViewport(main.id, nameOf(main));
+    if (main && canvas.views.length > 1) openViewport(store.get().at, main.id, nameOf(main));
   },
   nav: () => change((canvas) => ({ ...canvas, nav: !canvas.nav })),
   frame: () => setTool("frame"),

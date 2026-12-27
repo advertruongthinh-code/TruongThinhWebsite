@@ -12,7 +12,7 @@
 
   const mark = (node, name, on) => node?.classList.toggle(name, on);
   document.addEventListener("pointerover", (event) => {
-    if (!parent.editMode()) return;
+    if (!parent.editMode(window)) return;
     mark(hovered, "tt-hover", false);
     hovered = blockOf(event);
     mark(hovered, "tt-hover", true);
@@ -20,7 +20,7 @@
   // Capture phase: in edit mode a click selects and never navigates; in view mode only links that leave the page are stopped.
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[href]");
-    if (parent.editMode()) {
+    if (parent.editMode(window)) {
       event.preventDefault();
       event.stopPropagation();
       const block = blockOf(event);
@@ -28,7 +28,7 @@
       if (block?.dataset.blockIndex !== undefined) photo(block, event);
     } else if (link && !link.getAttribute("href").startsWith("#")) {
       event.preventDefault();
-      parent.blocked(link.getAttribute("href"));
+      parent.blocked(link.getAttribute("href"), window);
     }
   }, true);
 
@@ -51,12 +51,12 @@
   const hasFiles = ({ dataTransfer }) => dataTransfer?.types.includes("Files"); // a file dropped here would open in place of the page
   const over = (event) => {
     // The words of a card lie on its photo: the first place under the pointer that takes a photo counts.
-    const under = parent.editMode() ? [blockOf(event), ...document.elementsFromPoint(event.clientX, event.clientY).filter((node) => node.matches("[data-slot]"))] : [];
+    const under = parent.editMode(window) ? [blockOf(event), ...document.elementsFromPoint(event.clientX, event.clientY).filter((node) => node.matches("[data-slot]"))] : [];
     aim(under.map((block) => {
       const node = block && (block.dataset.slot === undefined ? imageAt(block, event) : block);
       const sources = node ? sourcesOf(block) : [];
       const place = node && [idOf(block), Math.max(0, sources.indexOf(node.src)), sources.length];
-      return place && library.takes(...place) ? { node, place } : null;
+      return place && library.takes(window, ...place) ? { node, place } : null;
     }).find(Boolean) ?? null);
     if (target || hasFiles(event)) event.preventDefault();
   };
@@ -68,7 +68,7 @@
     if (!target) return;
     const { place } = target;
     aim(null);
-    library.drop(...place);
+    library.drop(window, ...place);
   });
   const tell = (block, img) => {
     const sources = sourcesOf(block);

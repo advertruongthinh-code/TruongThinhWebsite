@@ -3,14 +3,15 @@ import { CANVAS_KEYS } from "../app/keymap.ts";
 import { Button } from "../ui/Button.tsx";
 import { canvasCommands } from "./commands.ts";
 import { minimap, type Rect } from "./geometry.ts";
-import { box, change } from "./store.ts";
+import { change } from "./store.ts";
+import type { Size } from "../dock/rules.ts";
 import { cameraOf, mainOf, type Canvas } from "./views.ts";
 
 const MAP = { width: 168, height: 108 };
 const boxOf = ({ x, y, width, height }: Rect) => ({ left: x, top: y, width, height });
 
 // Camera buttons over a minimap (cms-viewports R5).
-export function NavCluster({ canvas }: { canvas: Canvas }) {
+export function NavCluster({ canvas, box }: { canvas: Canvas; box: Size }) {
   const { zoom, pan } = cameraOf(canvas, box);
   const map = minimap(canvas.views, { x: -pan.x / zoom, y: -pan.y / zoom, width: box.width / zoom, height: box.height / zoom }, MAP);
   const go = (event: PointerEvent) => {

@@ -1,34 +1,61 @@
 import { useEffect, useRef, useState } from "react";
-import { useApp } from "../app/store.ts";
+import { keepRecords, useRecord } from "../app/open-records.ts";
+import { Panel } from "../app/Panel.tsx";
+import { fillTab } from "../app/record.ts";
 import { Canvas } from "../canvas/Canvas.tsx";
 import { startPreview, usePreview } from "../canvas/preview.ts";
-import { box, useCanvas } from "../canvas/store.ts";
+import { boxOf, useCanvas } from "../canvas/store.ts";
 import { ViewportBar } from "../canvas/ViewportBar.tsx";
+import { keepTab, recordsShown, setPanelTitle, useDock, useOnScreen } from "../dock/controller.ts";
+import { Viewports } from "./Viewport.tsx";
 
 const NARROW = 560; // px: under it the minimap would cover the tools
 
-// The tab of a record (cms-editor R3): its page on the canvas. A tab that is not on screen holds no frame (cms-viewports R1).
-export function Record() {
-  const { at } = useApp();
-  const { note, empty } = usePreview();
-  const canvas = useCanvas(at);
+/** A panel for each tab "Bài", and the viewports of its record that have a panel of their own. */
+export function Records() {
+  const tabs = useDock()?.records ?? [];
+  useEffect(() => keepRecords(recordsShown));
+  return (
+    <>
+      {tabs.map(({ id, at, canvas }) => at && <Panel key={id} id={id}><Record id={id} at={at} tab={canvas} /></Panel>)}
+      {[...new Set(recordsShown())].map((at) => <Open key={at} at={at} />)}
+    </>
+  );
+}
+
+// What a record with a tab has once, also with two tabs.
+function Open({ at }: { at: string }) {
+  const { loaded, name, changes } = useRecord(at);
+  useEffect(() => (loaded ? startPreview(at) : undefined), [at, loaded]);
+  useEffect(() => { if (name) setPanelTitle(at, name); }, [at, name]);
+  useEffect(() => { if (changes) keepTab(at); }, [at, changes]);
+  return <Viewports at={at} />;
+}
+
+// The tab of a record (cms-editor R3): its page on the canvas. A tab that is not on screen holds no frame (cms-viewports R1), and one that
+// was not on screen yet has not asked for its record.
+function Record({ id, at, tab }: { id: string; at: string; tab: string }) {
+  const { loaded } = useRecord(at);
+  const { note, empty } = usePreview(at);
+  const canvas = useCanvas(tab);
   const stage = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(startPreview, []);
+  const onScreen = useOnScreen(id) && size.width > 0;
+  useEffect(() => { if (onScreen && !loaded) void fillTab(at); }, [at, onScreen, loaded]);
   useEffect(() => {
     const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
-      Object.assign(box, { width, height });
+      if (width) Object.assign(boxOf(tab), { width, height });
       setSize({ width, height });
     });
     observer.observe(stage.current!);
     return () => observer.disconnect();
-  }, []);
+  }, [tab]);
   return (
     <>
-      <ViewportBar canvas={canvas} />
+      <ViewportBar at={at} canvas={canvas} />
       <div ref={stage} className="canvas-stage">
         <p className="preview__note" role="status" hidden={!note}>{note}</p>
-        {size.width > 0 && at && <Canvas canvas={canvas} empty={empty} narrow={size.width < NARROW} />}
+        {onScreen && <Canvas at={at} tab={tab} canvas={canvas} empty={empty} narrow={size.width < NARROW} />}
       </div>
     </>
   );

@@ -102,7 +102,13 @@ async function sash(page, edge, to) {
 const hiding = (page) => page.locator(".dock-pill.is-hiding").count();
 // The open record's tab has its name, and in its description the status and "Chưa lưu n thay đổi" (cms-dock R5).
 const NAME = '.dv-tab[data-tab-panel-id="record:open"] .dock-tab__name';
-const nameIs = (page, name) => page.waitForFunction(([selector, text]) => globalThis.document.querySelector(selector)?.textContent === text, [NAME, name]);
+const nameIs = (page, name) => page.waitForFunction((text) => [...globalThis.document.querySelectorAll('.dock-inner .dv-tab[aria-selected="true"] .dock-tab__name')].some((node) => node.textContent === text), name); // a record that was edited keeps its tab, and the next one gets its own
+// A record that was edited keeps its tab, so the next one would get a second tab.
+const closeRecord = async (page) => {
+  await tabOf(page, "record:open").focus();
+  await page.keyboard.press("Delete");
+  await tabOf(page, "record:open").waitFor({ state: "detached" });
+};
 const recordSays = (page) => tabOf(page, "record:open").getAttribute("aria-description");
 const unsaved = (page, text = "Chưa lưu") => page.locator(`.dv-tab[data-tab-panel-id="record:open"][aria-description*="${text}"]`);
 // Drags with the mouse from a locator to a point; `look` runs there, before the release.
@@ -401,6 +407,7 @@ try {
   await edgeTab(page, "Nội dung").click();
 
   // A project opens the same tabs with its own fields (sector, type, SEO title) and its sector's frame.
+  await closeRecord(page);
   await page.locator('.group[data-group="projects"] .row', { hasText: "Căn hộ gỗ sồi ấm" }).click();
   await nameIs(page, "Căn hộ gỗ sồi ấm");
   await edgeTab(page, "Thuộc tính").click();
@@ -1505,7 +1512,7 @@ try {
     // R8
     "a save that is back after another record was opened leaves that one alone": async () => {
       const [saved, other] = [0, 1].map((nth) => page.locator('.group[data-group="news"] .row').nth(nth));
-      const tab = tabOf(page, "record:open");
+      const tab = page.locator(".dock-inner .dv-tab:has(.dock-tab[data-tip])"); // each of the two keeps its own
       const title = page.locator('[data-field="title"] input').first();
       let answer;
       await page.route("**/api/admin/save", (route) => { answer = () => route.fulfill({ json: { version: 99, status: "published", missing: [], pending: 0 } }); });
@@ -2029,6 +2036,113 @@ try {
       await page.locator(".media-row").nth(count - 1).waitFor({ state: "detached" });
       assert.equal(await page.locator(".media-row").count(), count - 1);
     },
+    // cms-dock R5
+    "several records open at once: a temporary tab, kept ones, and two records side by side": async () => {
+      const rows = page.locator('.group[data-group="projects"] .row');
+      const tabs = page.locator('.dock-inner .dv-tab:has(.dock-tab[data-tip])');
+      const tabNames = () => tabs.locator(".dock-tab__name").allTextContents();
+      const [one, two] = await Promise.all([0, 1].map((index) => rows.nth(index).locator(".row__name").textContent()));
+      const temporary = (name) => page.locator('.dock-inner [data-temporary] .dock-tab__name', { hasText: name });
+      // One click after another goes through one tab; a double click keeps it.
+      await rows.nth(0).click();
+      await temporary(one).waitFor();
+      assert.deepEqual(await tabNames(), [one]);
+      await rows.nth(0).dblclick();
+      await temporary(one).waitFor({ state: "detached" });
+      await rows.nth(1).click();
+      await temporary(two).waitFor();
+      assert.deepEqual(await tabNames(), [one, two]);
+      // The first change keeps the tab too, and stays with its record.
+      const title = page.locator('[data-field="title"] input').first();
+      const says = (name, text) => page.locator(`.dv-tab[aria-description*="${text}"]`, { hasText: name }).waitFor();
+      await title.fill(`${two} sửa`);
+      await says(`${two} sửa`, "Chưa lưu 1 thay đổi");
+      await temporary(two).waitFor({ state: "detached" });
+      // A row of a record with a tab goes to that tab, and its undo steps are still there after a while on another one.
+      await rows.nth(0).click();
+      await page.waitForFunction((text) => globalThis.document.querySelector("[data-field='title'] input")?.value === text, one);
+      assert.equal(await page.locator("#undo").isDisabled(), true);
+      await tabs.nth(1).click();
+      await page.click("#undo");
+      await says(two, "Đã đăng");
+      assert.equal(await title.inputValue(), two);
+      assert.equal(await page.locator(".panel--record iframe").count(), 3, "a tab behind another one holds no page (cms-viewports R1)");
+      await title.fill(`${two} sửa`);
+      // Side by side both pages live, and a press in one hands it the right edge.
+      await tabs.nth(1).click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Chuyển tới" }).hover();
+      await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
+      await settled(page);
+      await says(`${two} sửa`, "Chưa lưu 1 thay đổi"); // also on the element that the move made
+      const pages = page.locator(".panel--record:visible");
+      assert.equal(await pages.count(), 2);
+      await page.waitForFunction((names) => {
+        const heads = [...globalThis.document.querySelectorAll(".panel--record .viewport[data-main] iframe")]
+          .map(({ contentDocument }) => contentDocument?.querySelector("h1")?.textContent.replace(/\s/g, " ") ?? "");
+        return names.every((name) => heads.some((head) => head.includes(name)));
+      }, [one, `${two} sửa`]);
+      await shot(page, "two-records");
+      await page.locator(".panel--record:visible .viewport[data-main] iframe").first().contentFrame().locator("h1").click();
+      await page.waitForFunction((text) => globalThis.document.querySelector("[data-field='title'] input")?.value === text, one);
+      // A reload brings both back, the draft with its record; a closed tab asks nothing and its draft stays.
+      await settled(page);
+      await page.reload();
+      await says(`${two} sửa`, "Chưa lưu");
+      assert.deepEqual((await tabNames()).sort(), [one, `${two} sửa`].sort());
+      await page.locator(".dv-tab", { hasText: `${two} sửa` }).getByRole("button", { name: /^Đóng / }).click({ force: true });
+      await rows.nth(1).click();
+      await says(`${two} sửa`, "Chưa lưu");
+      // "Bỏ nháp" of a record behind the one in hand takes its text away too, not only its row.
+      await rows.nth(0).click();
+      await page.waitForFunction((text) => globalThis.document.querySelector("[data-field='title'] input")?.value === text, one);
+      await edgeTab(page, "Nháp").click();
+      await page.locator(".drafts__row", { hasText: two }).getByRole("button", { name: "Bỏ nháp" }).click();
+      await says(two, "Đã đăng");
+      assert.equal(await title.inputValue(), one);
+      await tabs.filter({ hasText: two }).click();
+      await page.waitForFunction((text) => globalThis.document.querySelector("[data-field='title'] input")?.value === text, two);
+    },
+    // cms-layout R10, cms-viewports R9
+    "Chia phải shows one record twice: the same draft and viewports, a camera of its own; Làm mới loads the pages of its tab": async () => {
+      const tabs = page.locator(".dock-inner .dv-tab:has(.dock-tab[data-tip])");
+      const menu = async (nth, ...names) => {
+        await tabs.nth(nth).click({ button: "right" });
+        for (const name of names) await page.getByRole("menuitem", { name, exact: true }).click();
+      };
+      const canvases = page.locator(".canvas:visible");
+      const zooms = () => canvases.locator(".canvas__world").evaluateAll((all) => all.map((world) => new globalThis.DOMMatrix(world.style.transform).a));
+      const pages = canvases.locator(".viewport[data-main] iframe");
+      await page.locator('.group[data-group="projects"] .row').first().click();
+      await page.locator('[data-field="title"] input').first().waitFor();
+      await menu(0, "Chuyển tới", "Chia phải");
+      await page.waitForFunction(() => [...globalThis.document.querySelectorAll(".canvas .viewport[data-main] iframe")].filter(({ contentWindow }) => contentWindow.TTOverlay).length === 2);
+      await settled(page);
+      assert.equal(await tabs.count(), 2);
+      const before = await zooms();
+      await canvases.nth(1).hover({ position: { x: 20, y: 300 } });
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -200);
+      await page.keyboard.up("Control");
+      await page.waitForFunction((zoom) => new globalThis.DOMMatrix([...globalThis.document.querySelectorAll(".canvas__world")].at(-1).style.transform).a > zoom, before[1]);
+      assert.equal((await zooms())[0], before[0]);
+      // What is picked in one is picked in the other, and a text goes to both.
+      await canvases.nth(0).locator(".viewport__label b").first().click();
+      await page.waitForFunction(() => [...globalThis.document.querySelectorAll(".canvas")].every((canvas) => canvas.querySelector(".viewport").matches("[data-main]")));
+      await page.locator('[data-field="title"] input').first().fill("Bài hai tab");
+      await page.waitForFunction(() => [...globalThis.document.querySelectorAll(".canvas .viewport[data-main] iframe")].every(({ contentDocument }) => /Bài\shai\stab/.test(contentDocument?.querySelector("h1")?.textContent)));
+      await shot(page, "split");
+      const mark = (nth) => pages.nth(nth).evaluate((frame) => { frame.contentWindow.mark = true; });
+      const marked = (nth) => pages.nth(nth).evaluate((frame) => frame.contentWindow.mark === true);
+      await mark(0);
+      await mark(1);
+      await menu(1, "Làm mới");
+      await page.waitForFunction(() => { const { contentWindow } = [...globalThis.document.querySelectorAll(".canvas .viewport[data-main] iframe")].at(-1); return !contentWindow.mark && contentWindow.TTOverlay; });
+      assert.equal(await marked(0), true);
+      // Either of the two may close; the record stays with the other.
+      await menu(0, "Đóng tab");
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas").length === 1);
+      assert.equal(await page.locator('[data-field="title"] input').first().inputValue(), "Bài hai tab");
+    },
   };
   for (const [name, run] of Object.entries(cropCases)) {
     await ready();
@@ -2384,6 +2498,7 @@ try {
   await news.click();
   await preview.locator("h1", { hasText: "0123456789" }).waitFor();
   await overlay();
+  assert.equal(await page.locator("#undo").isDisabled(), true, "a record that opens again has its draft, not its undo steps");
   assert.equal(loads, 3, `showing the record again loads each viewport once, not ${loads} pages for three`);
 
   // Lưu waits while a save is out, also when the author keeps typing.
@@ -3133,6 +3248,14 @@ try {
     await quick.getByText("Đang dùng", { exact: true }).first().waitFor();
     await shot(page, "34-keo-vao-xem-truoc");
 
+    // A file dropped beside the panel does not open in place of the CMS or of the preview.
+    const dropFile = (node) => {
+      const dataTransfer = new globalThis.DataTransfer();
+      dataTransfer.items.add(new globalThis.File(["x"], "bep.png", { type: "image/png" }));
+      return ["dragover", "drop"].map((name) => !node.dispatchEvent(new globalThis.DragEvent(name, { bubbles: true, cancelable: true, dataTransfer })));
+    };
+    assert.deepEqual(await page.frameLocator(MAIN).locator("body").evaluate(dropFile), [true, true]);
+
     // Media (cms-editor-media R1, R2, R8): a file that cannot go says why, a photo goes in and gets its other description, where one is
     // used leads to that record, and one that nothing uses goes to the trash.
     await page.unroute(whole);
@@ -3203,14 +3326,7 @@ try {
     await mine.waitFor({ state: "detached" });
     assert.equal(await library.getByLabel("Tìm media").evaluate((input) => input === input.ownerDocument.activeElement), true);
 
-    // A file dropped beside the panel does not open in place of the CMS or of the preview.
-    const dropFile = (node) => {
-      const dataTransfer = new globalThis.DataTransfer();
-      dataTransfer.items.add(new globalThis.File(["x"], "bep.png", { type: "image/png" }));
-      return ["dragover", "drop"].map((name) => !node.dispatchEvent(new globalThis.DragEvent(name, { bubbles: true, cancelable: true, dataTransfer })));
-    };
     assert.deepEqual(await page.getByRole("button", { name: "Hoàn tác" }).evaluate(dropFile), [true, true]);
-    assert.deepEqual(await page.frameLocator(MAIN).locator("body").evaluate(dropFile), [true, true]);
 
     // A video (cms-editor-media R3): the frame the user picks goes first and is its poster. clip.mp4 is red for a second, then blue.
     await library.getByLabel("File ảnh, video").setInputFiles([

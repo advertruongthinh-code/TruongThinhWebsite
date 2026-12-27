@@ -25,9 +25,12 @@ async function open(role, fake) {
     const [status, json] = fake(command, route.request().postDataJSON());
     return route.fulfill({ status, json });
   });
+  // The page of a first visit answers when the case says so.
+  const loaded = Promise.withResolvers();
+  if (role !== "owner") await page.route("**/api/admin/get?*", async (route) => { await loaded.promise; await route.continue(); });
   await page.goto(`${baseUrl}/`);
   await page.waitForSelector(".dock-tabs [role=tab]:visible");
-  return { page, errors };
+  return { page, errors, load: loaded.resolve };
 }
 
 const accounts = [
@@ -146,6 +149,10 @@ try {
   await settings.getByText("Nhân viên", { exact: true }).waitFor();
   await settings.getByRole("heading", { name: "Profile màn hình" }).waitFor();
   assert.equal(await settings.getByRole("region", { name: "Tài khoản" }).count(), 0);
+  // Trang chủ that is there late fills its tab behind Cài đặt, not in front of it (cms-layout R13).
+  staffView.load();
+  await staffView.page.locator(".dock-inner .dv-tab", { hasText: "Trang chủ" }).waitFor();
+  assert.equal(await settings.getByText("Nhân viên", { exact: true }).isVisible(), true);
   console.log("accounts e2e ok");
 } finally {
   localWorker.stop();

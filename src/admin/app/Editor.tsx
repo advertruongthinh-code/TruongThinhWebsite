@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { canvasCommands } from "../canvas/commands.ts";
 import { session } from "../drafts.js";
-import { closeTab, focusPanel, maximize, maximized, moveTabAt, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, stepArea, switchEdge, undoLayout, workspaceTab } from "../dock/controller.ts";
+import { closeTab, focusPanel, hasEmptyTab, maximize, maximized, moveTabAt, pinTab, recordInHand, redoLayout, setDockTheme, setPanelTitle, startDock, stepArea, switchEdge, undoLayout, workspaceTab } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
 import { Checks } from "../panels/Checks.tsx";
@@ -11,8 +11,7 @@ import { Log } from "../panels/Log.tsx";
 import { MediaManager } from "../media/MediaManager.tsx";
 import { MediaPicker } from "../panels/MediaPicker.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
-import { Record } from "../panels/Record.tsx";
-import { Viewports } from "../panels/Viewport.tsx";
+import { Records } from "../panels/Record.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
 import { Status } from "../panels/Status.tsx";
 import { useTrashRows } from "../panels/trash-list.ts";
@@ -28,15 +27,14 @@ import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
-import { openRecord, saveRecord } from "./record.ts";
+import { openRecord, saveRecord, startRecord, turnToRecord } from "./record.ts";
 import { followSession, store, useApp } from "./store.ts";
 import { Shortcuts, ShortcutsDialog } from "./Shortcuts.tsx";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
 import { Warnings } from "./Warnings.tsx";
 
-// A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
-const open = (type: string, id: string) => void openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
+const open = (type: string, id: string) => void openRecord(type, id);
 
 const showTrash = () => focusPanel("trash");
 
@@ -81,7 +79,7 @@ const KEYS = keymap({
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
-  const { user, gate, conflict, clash, losing, name, shortcuts } = useApp();
+  const { user, gate, conflict, clash, losing, shortcuts } = useApp();
   const root = useRef<HTMLElement>(null);
   const theme = useRef<ReturnType<typeof initTheme>>(null);
   const setTheme = (pref: string) => theme.current?.set(pref);
@@ -97,6 +95,7 @@ export function Editor() {
         workspace: user.prefs?.workspace ?? null,
         firstUse: user.firstUse,
         onLayout: (workspace) => prefs.set("workspace", workspace),
+        onRecord: turnToRecord,
       }),
       listenKeys(KEYS),
     ];
@@ -114,13 +113,12 @@ export function Editor() {
     });
     if (user.prefs) theme.current.set(user.prefs.theme); // the account's choice wins over the one this browser kept for the first paint
     const { type, id } = lastOpen();
-    openRecord(type, id);
+    if (hasEmptyTab() || !recordInHand()) void startRecord(type, id);
     return () => {
       theme.current!.stop();
       stops.forEach((stop) => stop());
     };
   }, [user]);
-  useEffect(() => setPanelTitle("record", name), [name]);
 
   return (
     <>
@@ -142,8 +140,7 @@ export function Editor() {
           onGo={() => place.leave(false)} onClose={() => store.set({ losing: 0 })} />
       )}
       {user && <>
-        <Panel id="record"><Record /></Panel>
-        <Viewports />
+        <Records />
         <Panel id="content"><Content open={open} /></Panel>
         <Panel id="props"><PageProps /></Panel>
         <Panel id="drafts"><Drafts open={open} /></Panel>

@@ -1,53 +1,64 @@
-// The canvas of each record opened since the CMS started, and what the account keeps of it for the record's type (cms-viewports R9).
+// The canvas of each record opened since the CMS started, and what the account keeps of it for the record's type (cms-viewports R9). Two tabs of
+// one record have a canvas each that differ in their camera only; the key of the second is the recordKey, a space and the id of its tab.
 import { useSyncExternalStore } from "react";
 import type { Profile } from "../../cms/viewport-profiles.ts";
 import { store } from "../app/store.ts";
-import { canvasLayout, setCanvasLayout } from "../dock/controller.ts";
+import { canvasInUse, canvasLayout, setCanvasLayout } from "../dock/controller.ts";
 import type { Size } from "../dock/rules.ts";
 import type { Point } from "./geometry.ts";
 import { cameraOf, followed, fromSaved, setProfiles, toSaved, zoomed, type Canvas } from "./views.ts";
 
-const canvases = new Map<string, Canvas>(); // by recordKey
+const canvases = new Map<string, Canvas>();
 const listeners = new Set<() => void>();
 const typeOf = (at: string) => at.slice(0, at.indexOf(":"));
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** The canvas of a record; one opened for the first time starts from the layout of its type. */
-export function canvasOf(at: string): Canvas {
-  let canvas = canvases.get(at);
-  if (!canvas) canvases.set(at, canvas = fromSaved(canvasLayout(typeOf(at))));
+const recordIn = (key: string) => key.split(" ")[0];
+
+/** One opened for the first time starts from the layout of its type, a second one of a record with all viewports in sight. */
+export function canvasOf(key: string): Canvas {
+  let canvas = canvases.get(key);
+  if (!canvas) canvases.set(key, canvas = key === recordIn(key) ? fromSaved(canvasLayout(typeOf(key))) : { ...canvasOf(recordIn(key)), camera: null });
   return canvas;
 }
-/** The canvas of the open record. */
-export const canvasNow = (): Canvas => canvasOf(store.get().at);
+/** The one of the record in hand, in the tab that was used last. */
+export const keyNow = (): string => canvasInUse(store.get().at);
+export const canvasNow = (): Canvas => canvasOf(keyNow());
 
-export function change(command: (canvas: Canvas) => Canvas) {
-  const { at } = store.get();
-  const before = canvasOf(at);
+export function change(command: (canvas: Canvas) => Canvas, key = keyNow()) {
+  const before = canvasOf(key);
   const next = command(before);
   if (next === before) return;
-  canvases.set(at, next);
+  for (const [other, { camera }] of canvases) if (other !== key && recordIn(other) === recordIn(key)) canvases.set(other, { ...next, camera });
+  canvases.set(key, next);
   listeners.forEach((listener) => listener());
   clearTimeout(timer);
-  timer = setTimeout(() => setCanvasLayout(typeOf(at), toSaved(next)), 250); // a wheel or a drag is many changes
+  timer = setTimeout(() => setCanvasLayout(typeOf(key), toSaved(next)), 250); // a wheel or a drag is many changes
 }
 
 /** The owner saved another list of profiles: every open canvas shows it at once (cms-viewports R8). */
 export function changeProfiles(list: readonly Profile[]) {
   setProfiles(list);
-  for (const [at, canvas] of canvases) canvases.set(at, followed(canvas));
+  for (const [key, canvas] of canvases) canvases.set(key, followed(canvas));
   listeners.forEach((listener) => listener());
 }
 
-export const useCanvas = (at: string): Canvas => useSyncExternalStore((listener) => {
+export const useCanvas = (key: string): Canvas => useSyncExternalStore((listener) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
-}, () => canvasOf(at));
+}, () => canvasOf(key));
 
 // ---------- Room on screen ----------
 
-/** Size of the canvas on screen, which every camera command needs. */
-export const box: Size = { width: 0, height: 0 };
+const boxes = new Map<string, Size>();
+/** Size of a canvas on screen, which every camera command needs; always the same object. */
+export function boxOf(key = keyNow()): Size {
+  let box = boxes.get(key);
+  if (!box) boxes.set(key, box = { width: 0, height: 0 });
+  return box;
+}
 /** Zooms by `factor`, or to 100% without one, around a point of the canvas on screen or its middle. */
-export const zoomBy = (factor: number | null, at: Point = { x: box.width / 2, y: box.height / 2 }) =>
-  change((canvas) => zoomed(canvas, box, factor === null ? 1 : cameraOf(canvas, box).zoom * factor, at));
+export function zoomBy(factor: number | null, point?: Point, key?: string) {
+  const box = boxOf(key);
+  change((canvas) => zoomed(canvas, box, factor === null ? 1 : cameraOf(canvas, box).zoom * factor, point ?? { x: box.width / 2, y: box.height / 2 }), key);
+}
