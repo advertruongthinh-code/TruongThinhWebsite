@@ -5,6 +5,8 @@ import type { IconName } from "./icons.ts";
 export type ButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label"> & {
   /** The name for screen readers, the text on the button, and its tooltip while that text is hidden. */
   label: string;
+  /** The text on the button, where it is shorter than the name; the name holds it. */
+  short?: string;
   kind?: "primary" | "secondary" | "ghost" | "danger";
   size?: "s" | "m" | "l";
   /** The command's shortcut as keymap.ts writes it ("Ctrl+S"); shown in the tooltip. */
@@ -18,7 +20,7 @@ export type ButtonProps = Omit<ComponentProps<"button">, "children" | "aria-labe
 export const ariaKeys = (keys?: string) => keys?.replace("Ctrl", "Control");
 
 // The three forms, three sizes and four kinds of R6. The text of an icon-and-text button hides itself in a container under 96px (ui.css).
-export function Button({ label, kind = "secondary", size = "m", keys, busy = false, caret = false, icon, iconOnly = false, className = "", onClick, ...rest }: ButtonProps) {
+export function Button({ label, short = label, kind = "secondary", size = "m", keys, busy = false, caret = false, icon, iconOnly = false, className = "", onClick, ...rest }: ButtonProps) {
   const form = iconOnly ? "icon" : icon ? "both" : "text";
   return (
     <button
@@ -35,7 +37,7 @@ export function Button({ label, kind = "secondary", size = "m", keys, busy = fal
       onClick={busy ? (event) => event.preventDefault() : onClick}
     >
       {busy ? <Icon name="loader-circle" className="ui-spin" /> : icon && <Icon name={icon} />}
-      {!iconOnly && <span className="ui-btn__label">{label}</span>}
+      {!iconOnly && <span className="ui-btn__label">{short}</span>}
       {caret && !iconOnly && <Icon name="chevron-down" />}
     </button>
   );

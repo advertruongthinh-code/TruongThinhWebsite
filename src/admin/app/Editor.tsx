@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { canvasCommands } from "../canvas/commands.ts";
 import { session } from "../drafts.js";
-import { closeTab, focusPanel, hasEmptyTab, maximize, maximized, moveTabAt, pinTab, recordInHand, redoLayout, setDockTheme, setPanelTitle, startDock, stepArea, switchEdge, undoLayout, workspaceTab } from "../dock/controller.ts";
+import { closeTab, focusPanel, hasEmptyTab, maximize, maximized, moveTabAt, pinTab, recordInHand, redoLayout, setDockTheme, setPanelTitle, startDock, stepArea, switchEdge, switchEdges, undoLayout, workspaceTab } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
 import { Compare } from "../ops/Compare.tsx";
@@ -54,6 +54,7 @@ const KEYS = keymap({
   maximized,
   maximize: () => maximize(),
   switchEdge,
+  switchEdges,
   openSettings: () => focusPanel("settings"),
   save: saveRecord,
   undo: () => session.undo(),

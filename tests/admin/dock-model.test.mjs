@@ -5,7 +5,7 @@ import test from "node:test";
 import { createHistory } from "../../src/admin/dock/history.ts";
 import { defaultWorkspace, DOCKVIEW, framed, frameOf, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
 import { panelOf, PANELS } from "../../src/admin/dock/panels.ts";
-import { canClose, canDrop, canSplit, closeEdge, dropAt, fade, isHiding, nextTabGroup, pinnedFirst, slideState, slotAt, stepAt, TAB_COLORS, toggleEdge } from "../../src/admin/dock/rules.ts";
+import { canClose, canDrop, canSplit, closeEdge, dropAt, fade, isHiding, nextTabGroup, pinnedFirst, slideState, slotAt, stepAt, TAB_COLORS, toggleBoth, toggleEdge } from "../../src/admin/dock/rules.ts";
 
 const DOCK = { width: 1388, height: 850 };
 const EDGE_IDS = PANELS.filter((panel) => panel.kind === "edge").map((panel) => panel.id);
@@ -108,15 +108,15 @@ test("one step left or right: inside a tab group, out of it, past another one as
   assert.deepEqual(steps("d"), [{ index: 2 }, undefined]);
 });
 
-test("default layout: panels at home, both edges open, closed under 1024px, the right one only on screen with a record (R5, R14)", () => {
+test("default layout: panels at home, the left edge on its strip, the right one open, closed under 1024px, only on screen with a record (R5, R14)", () => {
   const value = defaultWorkspace(DOCK, 1440);
   assert.deepEqual(edgesOf(value), DEFAULT_EDGES);
   assert.deepEqual(innerOf(value), []);
   const [left, middle, right] = value.layout.outer.grid.root.data;
-  assert.deepEqual([left.size, middle.size, right.size, left.data.activeView, right.data.activeView, right.visible], [280, 1108, 320, "content", "props", false]);
-  assert.deepEqual(value.edges, { left: { state: "open", closed: "strip" }, right: { state: "open", closed: "off" } });
+  assert.deepEqual([left.size, middle.size, right.size, left.data.activeView, right.data.activeView, right.visible], [280, 1388, 320, "content", "props", false]);
+  assert.deepEqual(value.edges, { left: { state: "strip", closed: "strip" }, right: { state: "open", closed: "off" } });
   const states = (width) => Object.values(defaultWorkspace(DOCK, width).edges).map(({ state }) => state);
-  assert.deepEqual([states(1024), states(1023)], [["open", "open"], ["strip", "off"]]);
+  assert.deepEqual([states(1024), states(1023)], [["strip", "open"], ["strip", "off"]]);
 });
 
 const outerWith = (left, right) => dock(branch(left, leaf(["workspace"]), right));
@@ -183,6 +183,18 @@ test("read moves a panel off a place it may not be in: forbidden edge, workspace
 test("read merges the groups an edge may not have into the ones before them (R15)", () => {
   const outer = outerWith(branch(...["content", "drafts", "trash", "log", "status", "media-picker"].map((id) => leaf([id]))), branch(leaf(["props"]), leaf(["trash"]), leaf(["checks"])));
   assert.deepEqual(edgesOf(read(saved({ outer }))), { left: [["content", "drafts", "trash", "log", "status", "media-picker"]], right: [["props"], ["checks"]] });
+});
+
+test("one key hides both edges, then gives each back what it was, also from a saved layout (R5)", () => {
+  const edges = { left: closeEdge("strip"), right: { state: "open", closed: "off" } };
+  const hidden = toggleBoth(edges, true);
+  assert.deepEqual([hidden.left.state, hidden.right.state], ["off", "off"]);
+  assert.deepEqual(toggleBoth(hidden, false), edges);
+  assert.deepEqual(toggleBoth(read(saved({}, { edges: hidden })).edges, false), edges);
+  assert.equal(toggleEdge(hidden.left).before, undefined, "opened by itself, an edge forgets it");
+  const off = closeEdge("off");
+  assert.deepEqual(toggleBoth(toggleBoth({ left: off, right: edges.right }, true), false), { left: off, right: edges.right }, "one that was closed stays closed");
+  assert.equal(toggleBoth({ left: off, right: off }, false).left.state, "open");
 });
 
 test("only the left edge has a strip: a layout saved with the right one on its strip has it off (R5)", () => {

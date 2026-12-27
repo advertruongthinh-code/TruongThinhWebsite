@@ -52,6 +52,7 @@ try {
     }));
 
   await page.goto(`${localWorker.baseUrl}/`);
+  await page.locator('.dock-strip [role="tab"][aria-label="Nội dung"]').click(); // the left edge starts on its strip
   const row = page.locator('.group[data-group="news"] .row').nth(2);
   await row.click();
   await page.locator('.group[data-group="news"] .row[aria-current="true"]').and(row).waitFor();

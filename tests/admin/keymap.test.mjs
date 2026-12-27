@@ -13,7 +13,7 @@ function setup(open = {}) {
   const table = keymap({
     dialogOpen: () => Boolean(open.dialog), peek: closable("peek"), maximized: closable("maximized"),
     save: () => ran.push("save"), undo: () => ran.push("undo"), redo: () => ran.push("redo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
-    maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), openSettings: () => ran.push("settings"),
+    maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), switchEdges: () => ran.push("both edges"), openSettings: () => ran.push("settings"),
     findTab: () => ran.push("tabs"), closeTab: () => ran.push("close tab"), showKeys: () => ran.push("keys"), findRecord: () => ran.push("search"), stepArea: (step) => ran.push(`area ${step}`), moveTab: (target, step) => ran.push(`tab ${step}`),
     canvas: { ...Object.fromEntries(Object.keys(CANVAS_KEYS).map((name) => [name, () => ran.push(name)])), picked: () => Boolean(open.picked) },
     rowStep: (target) => (["row", "fixed row"].includes(target) ? (step) => ran.push(`go ${step}`) : undefined),
@@ -104,11 +104,11 @@ test("undo, layout and pin keys, with Ctrl or Cmd and any letter case", () => {
   assert.equal(ran.length, 6);
 });
 
-test("dock keys: the two edges, Cài đặt, maximize; Esc in a field stays there while a group is maximized", () => {
+test("dock keys: the two edges, each and both, Cài đặt, maximize; Esc in a field stays there while a group is maximized", () => {
   const { ran, table, open } = setup({ maximized: true });
-  for (const event of [press("b", { ctrlKey: true }), press("b", { ctrlKey: true, altKey: true }), press(",", { ctrlKey: true }), press("m", { ctrlKey: true, altKey: true }),
+  for (const event of [press("b", { ctrlKey: true }), press("b", { ctrlKey: true, altKey: true }), press("\\", { ctrlKey: true }), press("\\", { metaKey: true }), press(",", { ctrlKey: true }), press("m", { ctrlKey: true, altKey: true }),
     press("Escape", { target: { matches: () => true } })]) handleKey(table, event);
-  assert.deepEqual([ran, open.maximized], [["left", "right", "settings", "maximize"], true]);
+  assert.deepEqual([ran, open.maximized], [["left", "right", "both edges", "both edges", "settings", "maximize"], true]);
 });
 
 test("Ctrl+S saves, also from a field; behind a dialog it only keeps the browser's Save page away", () => {

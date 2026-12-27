@@ -97,6 +97,7 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Soạn | Đổi thứ tự dòng đang chọn, ở danh sách sắp lại được | Alt+Shift+Mũi tên lên, Alt+Shift+Mũi tên xuống | danh sách |
 | Bố cục | Thu hoặc mở mép trái | Ctrl+B | mọi lúc |
 | Bố cục | Thu hoặc mở mép phải | Ctrl+Alt+B | mọi lúc |
+| Bố cục | Ẩn cả hai mép, trả hai mép về như trước | Ctrl+\ | mọi lúc |
 | Bố cục | Đóng tab đang có focus, trừ tab của mép và tab ghim (mới) | Delete, Backspace | tab |
 | Bố cục | Dời tab sang trái, sang phải (mới) | Ctrl+Shift+Mũi tên trái, Ctrl+Shift+Mũi tên phải | tab |
 | Bố cục | Đóng tab đang chọn | Ctrl+Alt+W | workspace |
@@ -128,7 +129,7 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Canvas | Tắt bắt dính khi kéo | Giữ Alt (chỉ để hiện) | canvas |
 
 Hai phím thu hoặc mở mép làm theo [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép): đổi giữa Mở và trạng thái thu
-chọn lần cuối của mép đó. Ctrl+J là của Chrome (owner 2026-12-26 bỏ mép dưới). Lệnh ở vùng bản ghi tác động bài đang làm ([bố cục CMS
+chọn lần cuối của mép đó; Ctrl+\ ẩn hẳn cả hai rồi trả từng mép về như trước (owner 2026-12-27). Ctrl+J là của Chrome (owner 2026-12-26 bỏ mép dưới). Lệnh ở vùng bản ghi tác động bài đang làm ([bố cục CMS
 R5](cms-layout.md#r5-ba-trạng-thái-của-mép)).
 
 [CẦN LÀM RÕ: trên macOS, Cmd+Option+M thu nhỏ mọi cửa sổ; phím phóng to group trên macOS cần thử trên máy thật.]

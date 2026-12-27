@@ -57,11 +57,11 @@ nhóm thu về dải. Kiểu trượt đè lên lưới và nút "Tự ẩn" c�
 | --- | --- |
 | Mép trái, phải kéo hẹp dưới ngưỡng thì tự thu về dải | 170px |
 | Mở lại nhóm đã tự thu | Về cỡ trước lần kéo hẹp |
-| Cửa sổ hẹp hơn mốc này thì mép trái, phải mở đầu ở dạng thu (lần đầu và Bố cục mặc định) | 1024px |
+| Cửa sổ hẹp hơn mốc này thì mép phải mở đầu ở dạng thu (lần đầu và Bố cục mặc định); mép trái luôn bắt đầu ở dải icon ([bố cục R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu)) | 1024px |
 | Mở một mép mà nhóm con hẹp nhất của workspace sẽ dưới 320px | Mép bên kia tự thu |
 
 ```gherkin
-Given bố cục mặc định ở cửa sổ 1440px, mép trái đang mở 280px
+Given cửa sổ 1440px, mép trái đang mở 280px
 When kéo đường chia của mép trái còn 150px
 Then mép trái thu về dải icon, workspace rộng ra
 When bấm icon Nội dung

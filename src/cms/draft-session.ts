@@ -186,6 +186,8 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
       persist();
       emit("change");
     },
+    /** What is typed from here on is a step of its own, however soon it comes. */
+    endStep() { lastGroup = null; },
     undo: () => travel(undoStack, redoStack),
     redo: () => travel(redoStack, undoStack),
     canUndo: () => undoStack.length > 0,

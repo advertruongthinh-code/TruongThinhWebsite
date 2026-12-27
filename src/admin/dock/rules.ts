@@ -43,11 +43,16 @@ export type Closed = "strip" | "off";
 /** How an edge folds. Only the left one has a strip of icons; the right one goes away and leaves its button in the top bar. */
 export const FOLDED: Record<Edge, Closed> = { left: "strip", right: "off" };
 /** What the user chose; the right edge also goes away by itself, which changes nothing here. `closed` is the closed state the user chose last: the edge's key goes back to it. */
-export interface EdgeState { state: "open" | Closed; closed: Closed }
+export interface EdgeState { state: "open" | Closed; closed: Closed; /** What it was when one key hid both edges. */ before?: "open" | Closed }
 
 /** The user closes an edge this way. An edge closed to make room for the other one keeps its own `closed` instead. */
 export const closeEdge = (how: Closed): EdgeState => ({ state: how, closed: how });
 export const toggleEdge = ({ state, closed }: EdgeState): EdgeState => ({ state: state === "open" ? closed : "open", closed });
+/** One key for both edges: with either on screen both go away whole, else each is again what it was then; one that was closed by itself opens. */
+export const toggleBoth = (edges: Record<Edge, EdgeState>, seen: boolean): Record<Edge, EdgeState> => {
+  const next = ({ state, closed, before = "open" }: EdgeState): EdgeState => (seen ? { state: "off", closed, before: state } : { state: before, closed });
+  return { left: next(edges.left), right: next(edges.right) };
+};
 /** What the left edge shows while its sash is dragged to `x`, counted from the window's side (measured on claude.ai's sidebar). */
 export const slideState = (x: number): EdgeState["state"] => (x <= 20 ? "off" : x < 100 ? "strip" : "open");
 

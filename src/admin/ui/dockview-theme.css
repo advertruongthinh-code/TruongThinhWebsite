@@ -107,7 +107,8 @@
 .dock-chip:is(:hover, [data-menu]) > button { background: color-mix(in srgb, var(--tone) 22%, var(--dv-tabs-and-actions-container-background-color)); }
 .dock-chip > input { field-sizing: content; min-width: 48px; user-select: text; }
 .dock-more > button { margin-left: 4px; }
-.dock-more > button[aria-expanded="true"] { background: var(--selected); }
+.dock-ends { display: flex; align-items: center; }
+:is(.dock-more, .dock-ends) > button[aria-expanded="true"] { background: var(--selected); }
 
 /* The tabs of a group under that button, and the quick switch in the middle of the window (cms-ui-system R10). */
 .dock-list { width: 320px; }

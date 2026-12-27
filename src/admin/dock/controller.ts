@@ -7,7 +7,7 @@ import { createHistory } from "./history.ts";
 import { DOCKVIEW, EDGE_SIZE, framed, frameOf, putBack, readWorkspace, savedSizes, takeBack, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Popout, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, showsRecord, type Edge } from "./panels.ts";
 import { closeWindow, closeWindows, keepWindow, nameWindow, openWindow, showWindow, themeWindows } from "./popout.ts";
-import { canClose, canDrop, canSplit, closeEdge, dropAt, EDGE_MAX, EDGE_MIN, FOLDED, GROUP_MIN, nextTabGroup, pinnedFirst, slideState, stepAt, TAB_COLORS, toggleEdge, WORKSPACE_MIN, type At, type Beside, type EdgeState, type Half } from "./rules.ts";
+import { canClose, canDrop, canSplit, closeEdge, dropAt, EDGE_MAX, EDGE_MIN, FOLDED, GROUP_MIN, nextTabGroup, pinnedFirst, slideState, stepAt, TAB_COLORS, toggleBoth, toggleEdge, WORKSPACE_MIN, type At, type Beside, type EdgeState, type Half } from "./rules.ts";
 import { dragToHide, followPointer } from "./sash.ts";
 import { dragTab, type Area, type Box, type Row } from "./tab-drag.ts";
 
@@ -272,7 +272,15 @@ export function switchEdge(edge: Edge) {
   if (edge === "left" || rightOpen) setEdge(edge, toggleEdge(edges[edge]));
   else if (recordOnScreen()) openEdge(edge);
 }
-export const openEdge = (edge: Edge) => setEdge(edge, { ...edges[edge], state: "open" });
+export const openEdge = (edge: Edge) => setEdge(edge, { state: "open", closed: edges[edge].closed });
+/** The key of both edges. The right one comes back only with a record on screen and with room for it. */
+export function switchEdges() {
+  rest();
+  const next = toggleBoth(edges, edges.left.state !== "off" || rightOpen);
+  place("right", next.right, false);
+  place("left", next.left);
+  followRecord();
+}
 
 /** The left edge under the pointer (R5): as wide as the pointer is far, then its smallest size, its strip, nothing. It jumps between
     them during the drag, and what shows at the release stays. `down` is on its sash, or on the zone that stands for it. */
@@ -491,6 +499,14 @@ export function pinTab(panel = inner.activePanel) {
 export function maximize(panel = inner.activePanel) {
   if (inner.hasMaximizedGroup()) inner.exitMaximizedGroup();
   else if (panel && inner.groups.length > 1) inner.maximizeGroup(panel);
+}
+/** The groups behind the maximized one, and the way to have one of them there instead. */
+export const hiddenGroups = () => (inner.hasMaximizedGroup() ? inner.groups.filter(({ api }) => !api.isVisible) : []);
+export function maximizeInstead({ activePanel }: DockviewGroupPanel) {
+  if (!activePanel) return;
+  inner.maximizeGroup(activePanel);
+  activePanel.api.setActive();
+  focusTab(activePanel.id);
 }
 export const maximized = { isOpen: () => inner.hasMaximizedGroup(), close: () => inner.exitMaximizedGroup() };
 export const workspaceTab = () => inner.activePanel;
@@ -822,7 +838,7 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
       chip.element.dataset.tabGroup = tabGroup.id;
       return chip;
     },
-    createRightHeaderActionComponent: (group) => part(() => ({ kind: "maximize", group })),
+    createRightHeaderActionComponent: (group) => part(() => ({ kind: "maximize", group }), "dock-ends"),
     createWatermarkComponent: () => part(() => ({ kind: "watermark" }), "dock-watermark"),
   });
   end.init(null);

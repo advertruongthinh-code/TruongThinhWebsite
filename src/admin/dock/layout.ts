@@ -13,7 +13,7 @@ export const WORKSPACE = "workspace";
 /** What `prefs-set` takes, in characters. */
 export const MAX_CHARS = 48_000;
 export const EDGE_SIZE: Record<Edge, number> = { left: 280, right: 320 };
-const NARROW = 1024; // cms-dock R3: the side edges start closed in a window under this width
+const NARROW = 1024; // cms-dock R3: the right edge starts closed in a window under this width
 const MAX_DEPTH = 20; // no screen has room for a deeper split at the smallest group size
 
 export type Edges = Record<Edge, EdgeState>;
@@ -206,9 +206,11 @@ function fitEdges(edges: Edges, sizes: Record<Edge, number>, width: number, reco
 function readEdges(value: unknown, windowWidth: number): Edges {
   const saved = objectOf(value);
   const read = (edge: Edge): EdgeState => {
-    const { state, closed } = objectOf(saved[edge]);
-    const first = windowWidth < NARROW ? FOLDED[edge] : "open";
-    return { state: state === "open" || state === "off" ? state : state === "strip" ? FOLDED[edge] : first, closed: closed === "off" ? "off" : FOLDED[edge] };
+    const { state, closed, before } = objectOf(saved[edge]);
+    const known = (value: unknown) => (value === "open" || value === "off" ? value : value === "strip" ? FOLDED[edge] : undefined);
+    const first = edge === "left" || windowWidth < NARROW ? FOLDED[edge] : "open"; // the workspace has the most room at first (R5)
+    const was = known(before);
+    return { state: known(state) ?? first, closed: closed === "off" ? "off" : FOLDED[edge], ...(was && { before: was }) };
   };
   return { left: read("left"), right: read("right") };
 }
