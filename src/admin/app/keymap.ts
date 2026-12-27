@@ -105,6 +105,8 @@ export function keymap(on: {
     { id: "row.menu", group: "Soạn", when: "list", keys: ["ContextMenu", "Shift+F10"], label: "Mở menu của dòng", enabled: always, run: null }, // the browser sends `contextmenu` to the row
     { id: "row.next", group: "Soạn", when: "list", keys: ["ArrowDown"], label: "Dòng kế tiếp", enabled: onRow, run: ({ target }) => on.rowStep(target)!(1) },
     { id: "row.previous", group: "Soạn", when: "list", keys: ["ArrowUp"], label: "Dòng trước", enabled: onRow, run: ({ target }) => on.rowStep(target)!(-1) },
+    { id: "row.first", group: "Soạn", when: "list", keys: ["Home"], label: "Dòng đầu", enabled: onRow, run: ({ target }) => on.rowStep(target)!(-Infinity) },
+    { id: "row.last", group: "Soạn", when: "list", keys: ["End"], label: "Dòng cuối", enabled: onRow, run: ({ target }) => on.rowStep(target)!(Infinity) },
     { id: "row.into", group: "Soạn", when: "list", keys: ["ArrowRight"], label: "Mở nhánh, rồi vào dòng con", enabled: ({ target }) => Boolean(on.rowTurn(target)), run: ({ target }) => on.rowTurn(target)!(true) },
     { id: "row.out", group: "Soạn", when: "list", keys: ["ArrowLeft"], label: "Đóng nhánh, hoặc về dòng cha", enabled: ({ target }) => Boolean(on.rowTurn(target)), run: ({ target }) => on.rowTurn(target)!(false) },
     { id: "row.up", group: "Soạn", when: "list", keys: ["Alt+ArrowUp", "Alt+Shift+ArrowUp"], label: "Đưa dòng lên", enabled: movable, run: ({ target }) => on.rowMove(target)!(-1) },

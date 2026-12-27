@@ -299,4 +299,14 @@ test("a menu entry and an item inside it move only within their own list", async
   assert.equal(order(), "A312 B123 C123", "an item goes no further than the end of its list");
   await dragTo(row("C ·"), row("A ·"));
   assert.equal(order(), "C123 A312 B123", "an entry goes past an open one as a whole");
+  // Pressed again where the focus is, the button takes the same entry further.
+  let focused = row("C ·").querySelector(".media-row__down");
+  const { focus } = globalThis.window.HTMLElement.prototype;
+  globalThis.window.HTMLElement.prototype.focus = function () { focused = this; };
+  for (let turn = 0; turn < 2; turn += 1) {
+    focused.click();
+    await settle();
+  }
+  globalThis.window.HTMLElement.prototype.focus = focus;
+  assert.equal(order(), "A312 B123 C123");
 });

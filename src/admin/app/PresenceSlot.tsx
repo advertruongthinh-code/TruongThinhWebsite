@@ -11,7 +11,7 @@ export function PresenceSlot() {
   const body = <><Icon name="triangle-alert" /><span className="presence__text">{text}</span></>;
   return (
     <div className="topbar__presence" id="presence" ref={slot} tabIndex={-1}>
-      <span className="presence__spoken" role="status">{spoken}</span>
+      <span className="spoken" role="status">{spoken}</span>
       {lines.length > 0 ? <Others slot={slot} text={text} lines={lines}>{body}</Others> : text && <span className="presence" data-tip={text}>{body}</span>}
     </div>
   );

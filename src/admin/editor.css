@@ -26,7 +26,7 @@ button.presence:hover { background: var(--hover); }
 button.presence:active { background: var(--selected); }
 button.presence:focus-visible { outline-offset: -2px; }
 .presence__text { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.presence__spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .presence__list { top: calc(var(--bar) + var(--space-1)); list-style: none; }
 .presence__list > li { padding: var(--space-1) 10px; overflow-wrap: anywhere; }
 @container (width < 1100px) { .topbar .ui-btn--both { --pad: 0; --label: none; } .topbar__presence { width: 200px; } }
@@ -100,17 +100,17 @@ button.presence:focus-visible { outline-offset: -2px; }
 .rows__more { padding: 6px 8px; color: var(--muted); font: var(--type-caption); }
 /* The tree: a row is indented by its level, with one line under each of its parents. */
 .tree { --step: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 0; padding: 0 8px; list-style: none; }
-.tree > li { --level: 0; padding-left: calc(var(--level) * var(--step) + 4px); background: repeating-linear-gradient(to right, transparent 0 11px, var(--line) 11px 12px, transparent 12px var(--step)) 0 0 / calc(var(--level) * var(--step)) 100% no-repeat; }
+.tree > li { --level: 0; padding-left: calc(var(--level) * var(--step)); background: repeating-linear-gradient(to right, transparent 0 11px, var(--line) 11px 12px, transparent 12px var(--step)) 0 0 / calc(var(--level) * var(--step)) 100% no-repeat; }
 .tree > .rows__more { padding-block: 6px; text-indent: 24px; }
 .row { position: relative; display: flex; align-items: center; height: var(--control); padding-right: 8px; border-radius: var(--radius); cursor: default; }
-.row__arrow { display: grid; flex: none; align-self: stretch; place-items: center; width: 20px; color: var(--muted); }
+.row__arrow { display: grid; flex: none; align-self: stretch; place-items: center; width: 24px; color: var(--muted); }
 .row[aria-expanded="true"] > .row__arrow > .ui-icon { transform: rotate(90deg); }
 .row__body { position: relative; display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
 .row__body > .ui-icon { flex: none; color: var(--muted); }
 /* + stands over the count; it is there for the pointer and the keyboard only when the row is. */
 .row > .ui-btn { position: absolute; right: 2px; opacity: 0; }
 .row:is(:hover, :focus-within) > .ui-btn { opacity: 1; }
-.row:is(:hover, :focus-within):has(> .ui-btn) .count { visibility: hidden; }
+.row:is(:hover, :focus-within):has(> .ui-btn) .count { opacity: 0; } /* still read out */
 .row:hover { background-color: var(--hover); }
 .row[aria-current="true"] { background-color: var(--selected); }
 /* The handle takes the place of the day at the end of the line. */
@@ -118,6 +118,7 @@ button.presence:focus-visible { outline-offset: -2px; }
 .row:is(:hover, :focus-visible, [data-lifted]) > .drag-handle { display: grid; }
 .row:is(:hover, :focus-visible, [data-lifted]):has(> .drag-handle) .row__when { display: none; }
 .row__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row--note { color: var(--muted); font: var(--type-caption); }
 .row__mark { display: grid; flex: none; width: 16px; } /* the open row always has its place, so the mark moves nothing */
 .row__when { flex: none; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
 .row__draft { flex: none; width: 8px; height: 8px; border: 2px solid var(--warn-text); border-radius: 50%; }
@@ -199,5 +200,5 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 @media (forced-colors: active) {
   :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .dock-peek [aria-current], .layout.is-current, .props__tabs [aria-selected="true"], .dock-tabs [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
-  :is(.row[aria-current="true"], .layout.is-current) :is(.row__when, .ui-badge, small) { background: none; color: inherit; }
+  :is(.row[aria-current="true"], .layout.is-current) :is(.row__arrow, .row__when, .ui-icon, .ui-badge, .ui-btn, .drag-handle, small) { background: none; color: inherit; }
 }

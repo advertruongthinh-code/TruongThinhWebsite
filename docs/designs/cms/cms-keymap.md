@@ -93,6 +93,7 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Soạn | Làm lại nội dung | Ctrl+Shift+Z, Ctrl+Y | bản ghi |
 | Soạn | Tìm trong panel Nội dung | Ctrl+Shift+E | mọi lúc |
 | Soạn | Dòng kế tiếp, dòng trước (mới) | Mũi tên xuống, Mũi tên lên | danh sách |
+| Soạn | Dòng đầu, dòng cuối | Home, End | danh sách |
 | Soạn | Ở cây Nội dung: mở nhánh, rồi vào dòng con; đóng nhánh, hoặc về dòng cha | Mũi tên phải; Mũi tên trái | danh sách |
 | Soạn | Đổi tên dòng đang chọn, ở danh sách có dòng đổi tên được (mới) | F2 | danh sách |
 | Soạn | Đổi thứ tự dòng đang chọn, ở danh sách sắp lại được | Alt+Shift+Mũi tên lên, Alt+Shift+Mũi tên xuống | danh sách |
