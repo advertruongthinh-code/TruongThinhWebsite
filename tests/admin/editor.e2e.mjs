@@ -3178,9 +3178,10 @@ try {
     const clip = shelf.filter({ hasText: "Quay thử tủ bếp" });
     await clip.getByText("Video 2 giây").waitFor();
     const [red, , blue] = await clip.locator("img").evaluate(async (img) => {
-      await img.decode();
+      const file = await fetch(img.src); // not img.decode(): it says the same words for a dropped request as for a broken file
+      if (!file.ok) throw new Error(`the poster answers ${file.status}`);
       const canvas = new globalThis.OffscreenCanvas(1, 1).getContext("2d");
-      canvas.drawImage(img, 0, 0, 1, 1);
+      canvas.drawImage(await globalThis.createImageBitmap(await file.blob()), 0, 0, 1, 1);
       return [...canvas.getImageData(0, 0, 1, 1).data];
     });
     assert.ok(blue > red, "the poster is the frame at 1.5 s");
