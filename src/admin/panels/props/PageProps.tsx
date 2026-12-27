@@ -4,6 +4,7 @@ import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-page
 import type { NewsData, ProjectData } from "../../../cms/contract.ts";
 import { blockTexts, fitCrops, pageMedia, setPhoto } from "../../../cms/page-model.ts";
 import { textName } from "../../../cms/errors-vi.ts";
+import { COVER_FRAMES } from "../../../cms/ratios.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field, type FieldProps } from "../../ui/Field.tsx";
@@ -150,7 +151,7 @@ function BlockTexts({ page }: { page: Page }) {
       {!texts.length && <p className="note">Khối này không có chữ để sửa.</p>}
       {block.type === "hero-project" && block.image && <>
         <h4>Điểm giữ của ảnh<Help about="điểm giữ của ảnh">Ảnh này phủ kín màn hình. Bấm hoặc kéo tới chỗ quan trọng nhất: màn hình cắt bớt ảnh thì site giữ chỗ đó trong khung.</Help></h4>
-        <FocalPoint image={block.image} point={block.image.focal} onPoint={(focal) => session.mutate((draft) => setPhoto(draft, index, 0, { focal }), { group: `focal.${index}` })} />
+        <FocalPoint frames={COVER_FRAMES[block.type]} image={block.image} point={block.image.focal} onPoint={(focal) => session.mutate((draft) => setPhoto(draft, index, 0, { focal }), { group: `focal.${index}` })} />
       </>}
     </section>
   );

@@ -42,6 +42,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 /* A hero slide and a client logo (cms-editor R7). The photo shows the point it keeps, and where a pan ends. */
 .focal { position: relative; margin-bottom: 12px; border-radius: var(--radius-s); overflow: clip; cursor: crosshair; touch-action: none; }
 .focal > img { display: block; width: 100%; height: auto; }
+.focal__kept { position: absolute; box-shadow: 0 0 0 100vmax var(--crop-shade); pointer-events: none; }
 .focal__point { position: absolute; width: 18px; height: 18px; margin: -9px; border: 2px solid Canvas; border-radius: 50%; background: var(--resize); box-shadow: 0 0 0 1px CanvasText; color-scheme: light; pointer-events: none; }
 .focal__point--end { background: none; }
 .slide__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

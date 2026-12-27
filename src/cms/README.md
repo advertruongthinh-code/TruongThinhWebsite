@@ -12,7 +12,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `card-model.ts`: `setCardMedia`, `addCardMedia`, `setCardFrame`, `setCardCrop`, `setCardProducts`, `frameOf`, `videoFrame`, `centredCrop` (sửa card quảng cáo), `projectFrame`, `addProjectMedia`, `setProjectFrame`, `setProjectCrop` (sửa card công trình).
 - `site-model.ts`: `setPair`, `setPhone`, `namesItself` (sửa Menu và Liên hệ), `motionOf`, `setMotion` (điểm giữ và chuyển động của ảnh hero), `CHANNEL_NAMES`, `CTA_NAMES`, `slotName` (tên kênh, nút và slot trong CMS).
 - `crop.ts`: `viewOf`, `cropOf`, `movedBy`, `zoomedAt`, `withRatio`, `wholeView`, `zoomOf` (vùng cắt đang kéo; luôn đúng tỷ lệ, là số nguyên và nằm trong ảnh); `page-model.ts:photoAt`, `listedAt` tìm một ảnh của trang, `setPhoto`, `swapPhoto` ghi vào nháp.
-- `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaRefs`, `mediaIds` (cả ảnh bìa của video), `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `isFrameOf`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
+- `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaRefs`, `mediaIds` (cả ảnh bìa của video), `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `isFrameOf`, `keptPart`, `COVER_FRAMES`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
 - `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt), `blockInput` (ô chữ của lỗi trong một khối).
 - `projection.ts`, `collect-snapshot.ts`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
 - `viewport-profiles.ts`: `PROFILES` (cỡ màn hình của canvas xem thử), `GROUP_NAMES`, `MAX_VIEWPORTS`, `SIDE`.

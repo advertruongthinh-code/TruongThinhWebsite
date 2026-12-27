@@ -152,6 +152,9 @@ Khung crop tô mờ phần có thể bị cắt trên site (owner 2026-11-15): k
 mờ 5% đáy khung. Khi bề rộng vùng crop nhỏ hơn bề rộng khung ở mốc 1920 của chỗ đó (bảng layout-library R7), khung ghi
 "Ảnh có thể mờ trên màn hình rộng" kèm hai con số; đây là cảnh báo, vẫn lưu được.
 
+Khối phủ có số đo ở layout-library R7 là `hero-project`: sáu nút nằm dưới ảnh của ô Điểm giữ trong panel Thuộc tính, nút "Mọi màn hình" về phần chung;
+vùng rõ đi theo điểm giữ. Ảnh bìa và ảnh hero trang chuẩn chưa có số đo khung nên chưa tô.
+
 ```gherkin
 Given đang crop ảnh hero-project, mốc mặc định
 When bấm mốc 384
@@ -244,7 +247,7 @@ mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao t�
 | R2 | `tests/admin/media-library.test.mjs`: file sai loại, quá cỡ, 429; `tests/admin/editor.e2e.mjs`: hàng chờ, tải lên |
 | R3 | `node --test tests/admin/media-library.test.mjs` (loại, cỡ); `tests/admin/editor.e2e.mjs` (chọn khung làm poster, file hỏng, đặt vào bài và phát ở preview); `tests/cms/video-ref.test.mjs` (từ media tới bản dựng, khung sai bị từ chối) |
 | R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại, kéo điểm giữ của ảnh đầu bài và ảnh bìa rồi lưu; `tests/cms/page-model.test.mjs` (`setPhoto`), `tests/cms/contract.test.mjs` (điểm giữ ngoài ảnh không đăng được) |
-| R5 | cần: e2e vùng mờ từng mốc của khối phủ |
+| R5 | `tests/cms/ratios.test.mjs` (`keptPart`: phần còn thấy theo mốc và điểm giữ); `tests/admin/editor.e2e.mjs` (bấm mốc 384) |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/cms/video-ref.test.mjs`: video trong card; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt, card có video |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, cắt ảnh, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
 

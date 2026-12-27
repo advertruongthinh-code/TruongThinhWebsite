@@ -21,6 +21,20 @@ export const RATIOS = {
 // Frame width at the 1920 breakpoint, for the blur warning of the crop editor (E16).
 export const FRAME_WIDTH_1920 = { "media-single": { wide: 1500, "left-2-3": 1128, "right-2-3": 1128 }, "media-text": 488, "media-pair": { equal: 733, large: 733, small: 440 }, "media-carousel": 960 };
 
+// Frames of a block that covers the screen, by the six widths of layout-library R7. Its photo is not cropped: it keeps a focal point.
+export const COVER_FRAMES: Record<string, Record<number, Ratio>> = {
+  "hero-project": { 384: R(461, 1013), 768: R(922, 1013), 1024: R(1229, 1080), 1280: R(1536, 1080), 1440: R(1728, 1080), 1920: R(2304, 1080) },
+};
+/** What every one of the frames shows of a photo around its focal point, in percent of the photo from each side. */
+export function keptPart(size: { width: number; height: number }, frames: readonly Ratio[], { x, y }: { x: number; y: number }) {
+  const cuts = frames.map(([w, h]) => {
+    const wide = (w / h) / (size.width / size.height); // under 1: the sides are cut, over 1: top and bottom
+    return [100 - Math.min(1, wide) * 100, 100 - Math.min(1, 1 / wide) * 100];
+  });
+  const most = (axis: 0 | 1, share: number) => Math.max(...cuts.map((cut) => (cut[axis] * share) / 100));
+  return { left: most(0, x), right: most(0, 100 - x), top: most(1, y), bottom: most(1, 100 - y) };
+}
+
 /** What the wide frame of a placement asks of its crop: px along the side the layout holds, the height for a carousel. */
 export function wideFrame(block: Raw<Block>, index: number): { side: 2 | 3; px: number } | null {
   const row = FRAME_WIDTH_1920;

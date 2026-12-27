@@ -2730,6 +2730,10 @@ try {
     await page.mouse.up();
     await site.locator('.hero-photo img[style*="object-position: 25% 75%"]').waitFor();
     await shot(page, "23-diem-giu");
+    // R5: what a screen of that width cuts off is dimmed.
+    await panel.getByRole("button", { name: "384", exact: true }).click();
+    await panel.getByText("Màn hình rộng 384 px cắt phần tô mờ.").waitFor();
+    await shot(page, "23b-vung-an-toan");
     await panel.getByRole("button", { name: "Điểm giữ của ảnh bìa" }).click();
     await panel.locator(".props__focal").getByLabel(/^Ngang/).fill("30");
     await shot(page, "24-diem-giu-anh-bia");
