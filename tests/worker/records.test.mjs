@@ -182,7 +182,7 @@ test("trash, restore, purge round trip; staff cannot purge; purge needs the exac
   assert.equal(row("news", id).status, "trashed");
   assert.equal((await call("save", { type: "news", id, version: row("news", id).version, data: JSON.parse(row("news", id).data) })).body.error, "trashed");
   const restored = await call("restore", { type: "news", id });
-  assert.deepEqual(restored.body, { status: "published", missing: [] });
+  assert.deepEqual(restored.body, { status: "published" });
   await call("trash", { type: "news", id });
   assert.equal((await call("purge", { type: "news", id, confirm: "sai" })).status, 400);
   assert.equal((await call("purge", { type: "news", id, confirm: name })).status, 200);

@@ -115,7 +115,7 @@ export async function trashRecord({ type, id, page }: { type: string; id: string
 }
 export async function restoreRecord(type: string, id: string) {
   const data = await changeTrash("restore", { type, id }, "Chưa khôi phục được. Thử lại sau.");
-  if (data) toast(data.missing.length ? `Đã khôi phục thành bản nháp, chưa lên web. ${explain(data.missing[0]).text}` : "Đã khôi phục.");
+  if (data) toast(data.missing ? `Đã khôi phục thành bản nháp, chưa lên web. ${explain(data.missing[0]).text}` : "Đã khôi phục.");
 }
 /** Owner only, for good. `confirm`: the record's name as the owner typed it. */
 export async function purgeRecord(type: string, id: string, confirm: string) {

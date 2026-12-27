@@ -45,6 +45,6 @@ export default {
       throw error;
     }
     if (update.meta.changes === 0) throw new HttpError(404, { error: "not-found" }, target);
-    return json({ status, missing });
+    return json(missing.length ? { status, missing } : { status });
   },
 } satisfies Command;
