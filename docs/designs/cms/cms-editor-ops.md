@@ -32,7 +32,7 @@ Phần vận hành của [editor](cms-editor.md): xem nội dung đã lên stagi
 trước, thùng rác, nhật ký, tài khoản và cảnh báo cho owner. Quyền, trạng thái và lệnh thuộc [CMS R2 tới R6](cms.md);
 đường dựng thuộc [dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci). Spec này định giao diện, thứ tự gọi lệnh và
 hợp đồng của chức năng "Phát hành". Mọi thao tác ở đây là lệnh chạy bằng code cố định; không bước nào cần agent hay
-AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`), là phần Tài khoản của panel Cài đặt (owner 2026-11-29, [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Trang tạm `/admin/status.html` của phần 1 sẽ bị thay bằng các
+AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`), là phần Tài khoản của panel Cài đặt (owner 2026-11-29, [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). File đó nay là `src/admin/ops/Accounts.tsx`. Trang tạm `/admin/status.html` của phần 1 sẽ bị thay bằng các
 panel này.
 
 ## Hành vi
@@ -202,7 +202,7 @@ Then mọi dòng mang email của nhân viên đó, không có bộ lọc theo n
 ### R6. Tài khoản
 
 Chỉ owner thấy phần Tài khoản của panel Cài đặt ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục); đọc `account-list`): email, vai trò, trạng thái, lần sửa cuối. "Thêm tài khoản" nhận
-email rồi gọi `account-add` với vai trò nhân viên, vì CMS chỉ có một owner (owner 2026-11-29; panel hiện tại còn ô chọn vai trò và "Đổi vai trò", server trả 409 `one-owner`, PR 3 bỏ hai ô đó); mỗi dòng có "Khóa" hoặc "Mở lại" (`account-update`) và "Đăng xuất người này khỏi mọi máy" (`account-signout`, không khóa tài khoản; `revokePending` thì dòng ghi "Chưa thu hồi ở Cloudflare, đang thử lại", [tài khoản CMS R2](cms-account.md#r2-đá-phiên)); dòng nhân viên còn có "Xóa" (`account-delete`, hộp hỏi lại có số nháp sẽ mất, PR 3, [tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)).
+email rồi gọi `account-add` với vai trò nhân viên, vì CMS chỉ có một owner (owner 2026-11-29; server từ chối owner thứ hai bằng 409 `one-owner`); mỗi dòng có "Khóa" hoặc "Mở lại" (`account-update`) và "Đăng xuất người này khỏi mọi máy" (`account-signout`, hỏi lại trước, không khóa tài khoản; dòng của chính owner không có nút này, phần Cá nhân đã có "Đăng xuất khỏi mọi máy"; `revokePending` thì dòng ghi "Chưa thu hồi ở Cloudflare, đang thử lại", [tài khoản CMS R2](cms-account.md#r2-đá-phiên)); dòng nhân viên còn có "Xóa" (`account-delete`, hộp hỏi lại có số nháp sẽ mất, [tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)).
 502 (API Access lỗi) thì ghi "Chưa đổi được quyền đăng nhập, thử lại sau", danh sách không đổi. `accessSynced: false`
 sau khi khóa thì dòng đó ghi "Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập" kèm "Thử lại". 409 owner cuối thì ghi
 "Phải còn ít nhất một owner đang mở." Email chỉ nằm trong bảng `accounts`, `account_session`, `account_prefs`, `drafts`, các cột `created_by`, `updated_by` của `accounts` và `records`, `versions.saved_by` và nhật ký; panel Nội dung hiện email người sửa cuối trên mỗi dòng ([editor R2](cms-editor.md#r2-panel-nội-dung), owner 2026-11-28).
@@ -238,7 +238,7 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/ops/accounts.js` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`, `Status.tsx` (R1); `src/admin/ops/Release.tsx` (R2), `Rollback.tsx` (R3); `src/admin/app/Warnings.tsx` (R7) | R1 tới R7 |
+| File | `src/admin/ops/Accounts.tsx` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`, `Status.tsx` (R1); `src/admin/ops/Release.tsx` (R2), `Rollback.tsx` (R3); `src/admin/app/Warnings.tsx` (R7) | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id`, `target` | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
@@ -256,7 +256,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | R7 | `node --test tests/admin/ops-panels.test.mjs` (từng nguyên nhân, theo vai trò), `tests/admin/editor.e2e.mjs` (hiện, mở panel, tự mất) |
 | R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (hộp thoại với câu trả lời giả: danh sách, 409, tiến độ, xong); cần: một lần phát hành thật ở task bật hẳn |
 | R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (quay staging về, tiếp tục đăng); cần: diễn tập rollback site chính ở task bật hẳn |
-| R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
+| R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, đăng xuất một người, xóa kèm số nháp sẽ mất, xóa bị từ chối thì dòng còn, không email trong `localStorage`, nhân viên không thấy panel |
 | R4, R5 | `tests/admin/editor.e2e.mjs` (gỡ logo, gỡ ảnh hero cuối bị từ chối; đưa công trình vào thùng rác, khôi phục, xóa hẳn phải gõ đúng tên; nhật ký tải thêm, lọc theo việc, mở bản ghi; nhân viên không có bộ lọc), `node --test tests/admin/ops-panels.test.mjs tests/worker/records.test.mjs tests/worker/read-extras.test.mjs` (tên lệnh, lý do, ngày còn lại; `referencedBy`; tên trong nhật ký) |
 
 ## Gate còn mở

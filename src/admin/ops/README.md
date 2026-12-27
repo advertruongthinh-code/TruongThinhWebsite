@@ -2,11 +2,11 @@
 
 ## Overview
 
-Việc vận hành: Tài khoản (owner thêm người bằng email, đổi vai trò, khóa hoặc mở lại), phát hành lên site chính, quay về bản trước. Spec sở hữu: [cms-editor-ops.md](../../../docs/designs/cms/cms-editor-ops.md) (R2, R3, R6); phần phiên và đăng xuất theo [cms-account.md](../../../docs/designs/cms/cms-account.md).
+Việc vận hành: Tài khoản (owner thêm người bằng email, khóa hoặc mở lại, đăng xuất khỏi mọi máy, xóa), phát hành lên site chính, quay về bản trước. Spec sở hữu: [cms-editor-ops.md](../../../docs/designs/cms/cms-editor-ops.md) (R2, R3, R6); phần phiên và đăng xuất theo [cms-account.md](../../../docs/designs/cms/cms-account.md).
 
 ## Interface
 
-- `accounts.js:mountAccounts(root, { toast })`: dựng nội dung phần Tài khoản; gọi các lệnh `account-*` của [src/worker/commands](../../worker/commands/README.md) qua `../api.js`; server từ chối (staff, 403) thì không vẽ gì. `ROLES`: tên tiếng Việt của vai trò. Panel Cài đặt (`../panels/settings/`) chỉ gọi nó cho owner.
+- `Accounts.tsx:Accounts`: nội dung phần Tài khoản; gọi các lệnh `account-*` của [src/worker/commands](../../worker/commands/README.md) qua `../api.js`. `ROLES`: tên tiếng Việt của vai trò. Panel Cài đặt (`../panels/settings/`) chỉ vẽ nó cho owner.
 - `Release.tsx:ReleaseButton({ size })`: nút "Phát hành" kèm hộp thoại (R2), dùng ở thanh trên và panel Trạng thái.
 - `Rollback.tsx:Rollback`, `Paused`: hai danh sách quay về bản trước và lời báo tạm dừng (R3), nằm trong panel Trạng thái.
 

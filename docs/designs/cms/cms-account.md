@@ -138,7 +138,7 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 ### R4. Cài đặt và bố cục
 
 Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code: phần
-Phím tắt, hai mục của từng dòng ở phần Tài khoản, cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
+Phím tắt, cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
 gồm bốn phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
@@ -229,7 +229,7 @@ And danh sách còn dòng "Lưu" với phím "Ctrl+S", và rê chuột lên nút
 
 ### R7. Thêm và xóa tài khoản
 
-Server có code (`account-delete.ts`, `account-list` kèm `drafts`), nút chưa có (PR 3, sau B7). Owner duyệt 2026-11-29 17:54
+Có code: server ở `account-delete.ts`, `account-list` kèm `drafts`; nút ở `src/admin/ops/Accounts.tsx`. Owner duyệt 2026-11-29 17:54
 ICT. Thêm giữ như [cms-editor-ops R6](cms-editor-ops.md#r6-tài-khoản): gõ email, người đó thành nhân viên, email phải đúng
 dạng và không trùng (400 `shape`, 409 `exists`). Người vừa thêm đăng nhập bằng Google ngay, không cần mã PIN; PIN vẫn là
 đường dự phòng (thread đăng nhập Google đưa app Google sang chế độ chính thức).
@@ -277,7 +277,7 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | R | Test hoặc command |
 | --- | --- |
 | R2 | `tests/worker/auth.test.mjs` (không có `iat` khi đã đá phiên thì 401, `iat` trước mốc 401, bằng mốc qua, khóa vẫn 403, dev bỏ qua); `tests/worker/accounts.test.mjs` (`account-signout` theo vai trò, 404, URL và body thu hồi, lỗi Cloudflare, Cron thử lại); `tests/tooling/tokens.test.mjs` (đủ hai nhóm quyền) |
-| R7 | `tests/worker/accounts.test.mjs` (`account-delete` xóa khỏi Access và D1 cùng phiên, cài đặt, nháp; nhật ký còn email; nhân viên đã khóa; xóa hai lần thì 404; thêm lại ngay và trống, có mốc đá phiên; owner 409, 404, 400, Access lỗi 502 không đổi gì, revoke lỗi vẫn xóa; `account-list` đếm `drafts`); `tests/worker/auth.test.mjs` (tài khoản bị xóa 403 ngay, JWT cũ sau khi thêm lại 401) |
+| R7 | `tests/worker/accounts.test.mjs` (`account-delete` xóa khỏi Access và D1 cùng phiên, cài đặt, nháp; nhật ký còn email; nhân viên đã khóa; xóa hai lần thì 404; thêm lại ngay và trống, có mốc đá phiên; owner 409, 404, 400, Access lỗi 502 không đổi gì, revoke lỗi vẫn xóa; `account-list` đếm `drafts`); `tests/worker/auth.test.mjs` (tài khoản bị xóa 403 ngay, JWT cũ sau khi thêm lại 401); `tests/admin/accounts.e2e.mjs` (hộp hỏi, xóa, bị từ chối) |
 | R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây thì nhận chỗ được mà chưa ghi được, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
 | R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, hai tab mở cùng lúc, `claim` lỗi, xóa thêm lần nữa khi trang rời đi, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa, "Đăng xuất khỏi mọi máy") |
 | R4 | `tests/admin/prefs.test.mjs` (đồng hồ giả: 3 giây, chỉ gửi giá trị đã đổi, gửi nốt và `keepalive`, lỗi thì gửi lại, hai lần gửi chồng nhau, mất chỗ thì thôi gửi); `tests/admin/layouts.test.mjs` (hai lần đổi bố cục có tên liền nhau); `tests/admin/dock-model.test.mjs` (khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (bố cục và giao diện về từ server, lưu, ghi đè, áp, xóa bố cục có tên, lưu lỗi không hiện trang chặn, trang mất chỗ không ghi đè) |

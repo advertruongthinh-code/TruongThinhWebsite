@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { signOutEverywhere } from "../../app/account.ts";
 import { drafts, session } from "../../drafts.js";
-import { toast, type User } from "../../app/store.ts";
+import type { User } from "../../app/store.ts";
 import { ThemePicker } from "../../app/TopBar.tsx";
-import { mountAccounts, ROLES } from "../../ops/accounts.js";
+import { Accounts, ROLES } from "../../ops/Accounts.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Confirm } from "../../ui/Confirm.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
@@ -20,8 +20,6 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
     waiting > 0 && `${waiting} nháp chưa lên server vẫn ở máy này, chỉ thấy lại khi đăng nhập đúng tài khoản này trên máy này.`,
     waiting > 0 && session.state.storageFull && "Bộ nhớ trình duyệt đầy: phần đang sửa chưa lên server sẽ mất.",
   ].filter(Boolean).join(" ");
-  const accounts = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (accounts.current) void mountAccounts(accounts.current, { toast }); }, []);
   return (
     <>
       <section className="settings-me">
@@ -30,7 +28,7 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
           <dt>Email</dt>
           <dd>{user.email}</dd>
           <dt>Vai trò</dt>
-          <dd>{ROLES[user.role as keyof typeof ROLES]}</dd>
+          <dd>{ROLES[user.role]}</dd>
           <dt>Giao diện</dt>
           <dd><ThemePicker onTheme={onTheme} /></dd>
           <dt>Bố cục<Help about="Bố cục">Bố cục giữ chỗ, cỡ và trạng thái mở hay thu của các panel ở hai mép. Áp bố cục không đóng tab nào đang mở.</Help></dt>
@@ -44,9 +42,9 @@ export function Settings({ user, onTheme }: { user: User; onTheme: (pref: string
         )}
       </section>
       {user.role === "owner" && (
-        <section>
-          <h2>Tài khoản<Help about="Tài khoản">Người có trong danh sách đăng nhập CMS bằng email Google. Owner toàn quyền; Nhân viên soạn, lưu, upload, phát hành, không quản lý tài khoản. Khóa thì người đó bị chặn ngay.</Help></h2>
-          <div ref={accounts} />
+        <section aria-label="Tài khoản">
+          <h2>Tài khoản<Help about="Tài khoản">Người có trong danh sách đăng nhập CMS bằng email Google. Owner toàn quyền; Nhân viên soạn, lưu, upload, phát hành, không quản lý tài khoản. Người thêm mới là Nhân viên. Khóa thì người đó bị chặn ngay.</Help></h2>
+          <Accounts />
         </section>
       )}
       <Profiles owner={user.role === "owner"} />

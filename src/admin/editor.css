@@ -65,7 +65,7 @@ button.presence:focus-visible { outline-offset: -2px; }
 .field > .ui-help { margin: -4px 0; }
 .field:has(> .ui-help) > :not(label, .ui-help) { grid-column: 1 / -1; }
 .field > small { color: var(--muted); font: var(--type-caption); }
-.field input, .field select, .field textarea, .acc-row select, .profiles :is(input[type="number"], input[type="text"], select), .search { width: 100%; min-width: 0; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
+.field input, .field select, .field textarea, .profiles :is(input[type="number"], input[type="text"], select), .search { width: 100%; min-width: 0; height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
 .field textarea { height: auto; padding: 6px 10px; resize: vertical; }
 .field > .field__error { color: var(--danger); }
 .switch-field { margin: 0 0 12px; }
@@ -140,49 +140,31 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .profiles__tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
 .profiles__tools .search { flex: 1 1 220px; width: auto; }
 .profiles__tools select { flex: 0 0 160px; }
-.profiles__scroll { overflow-x: auto; }
-.profiles table { width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed; }
-.profiles :is(th, td) { height: 32px; padding: 0 var(--space-2); font-weight: 400; text-align: left; }
-.profiles thead th { color: var(--muted); font: var(--type-caption); }
-.profiles thead button { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-.profiles thead [aria-sort="ascending"] button::after { content: " ↑"; }
-.profiles thead [aria-sort="descending"] button::after { content: " ↓"; }
-.profiles tbody tr { border-top: 1px solid var(--line-soft); }
-.profiles tbody tr:hover { background: var(--hover); }
-.profiles :is(th, td).is-number { text-align: right; font-variant-numeric: tabular-nums; }
+.data-scroll { overflow-x: auto; }
+.data-table { width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed; }
+.data-table :is(th, td) { height: 32px; padding: 0 var(--space-2); font-weight: 400; text-align: left; }
+.data-table thead th { color: var(--muted); font: var(--type-caption); }
+.data-table thead button { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.data-table thead [aria-sort="ascending"] button::after { content: " ↑"; }
+.data-table thead [aria-sort="descending"] button::after { content: " ↓"; }
+.data-table tbody tr { border-top: 1px solid var(--line-soft); }
+.data-table tbody tr:hover { background: var(--hover); }
+.data-table :is(th, td).is-number { text-align: right; font-variant-numeric: tabular-nums; }
 .profiles .profiles__open { text-align: center; }
-.profiles .profiles__do { text-align: right; white-space: nowrap; }
+.data-table .data-table__do { text-align: right; white-space: nowrap; }
+.data-table__do .ui-btn { vertical-align: middle; }
+.accounts { margin-bottom: var(--space-5); }
+.accounts__add { display: flex; align-items: start; gap: var(--space-2); }
+.accounts__add .field { flex: 0 1 320px; }
+.accounts__add .ui-btn { margin-top: 22px; } /* beside the input, under the line of its label */
+.accounts .data-table { min-width: 680px; }
+.accounts th:first-child { width: 34%; overflow-wrap: anywhere; }
+.accounts :is(td, th):nth-child(4) { width: 150px; }
+.accounts :is(td, th):last-child { width: 150px; }
+.accounts th small { display: block; font: var(--type-caption); }
 .profiles__foot { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
 .profiles__foot > p { flex: 1; margin: 0; }
-.acc-add { display: grid; gap: 10px; margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
-.acc-add .field { margin: 0; }
-.acc-add > button { justify-self: start; height: var(--control); padding: 0 12px; border: 1px solid; border-radius: var(--radius); font: var(--type-control); }
-.acc-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
-.acc-roles legend { margin-bottom: 4px; color: var(--muted); font: var(--type-caption); }
-.acc-role { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
-.acc-role input { margin: 2px 0 0; }
-.acc-role:has(input:checked) { background: var(--selected); }
-.acc-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .panel--settings > * { max-width: 760px; }
-.acc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
-.acc-row.is-locked { background: var(--card); }
-.acc-row.is-locked .acc-who strong, .acc-row.is-locked .acc-avatar { opacity: 0.55; }
-.acc-avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--hover); font-weight: 600; }
-.acc-who { display: grid; flex: 1 1 200px; min-width: 0; }
-.acc-controls { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
-.acc-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.acc-who small { color: var(--muted); font: var(--type-caption); }
-.acc-me { margin-left: 6px; padding: 1px 8px; border-radius: var(--radius-chip); background: var(--hover); font: var(--type-caption); }
-.panel .acc-row select { width: 120px; margin: 0; }
-.acc-badge { padding: 1px 8px; border-radius: var(--radius-chip); background: var(--hover); font: var(--type-caption); white-space: nowrap; }
-.acc-badge.is-on { background: var(--ok-soft); color: var(--ok-text); }
-.acc-action { min-width: 72px; height: var(--control-s); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }
-.acc-action:hover { background: var(--hover); }
-.acc-action.is-danger, .acc-dialog .is-danger { border-color: var(--danger); color: var(--danger); }
-:is(.acc-action, .acc-dialog button).is-danger:hover { background: var(--danger-soft); }
-.acc-dialog { max-width: 420px; }
-.acc-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
-.acc-dialog__actions button { height: var(--control); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }
 
 /* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
 @media (forced-colors: active) {
