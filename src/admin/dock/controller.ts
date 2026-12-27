@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { createDockview, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel, type ITabGroup } from "dockview";
 import { panelHost } from "../app/panel-hosts.ts";
 import { createHistory } from "./history.ts";
-import { DOCKVIEW, EDGE_SIZE, framed, frameOf, putBack, readWorkspace, savedSizes, takeBack, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Popout, type Workspace } from "./layout.ts";
+import { DOCKVIEW, EDGE_SIZE, framed, frameOf, putBack, readWorkspace, savedSizes, takeBack, THUMB, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Popout, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, showsRecord, type Edge } from "./panels.ts";
 import { closeWindow, closeWindows, keepWindow, nameWindow, openWindow, showWindow, themeWindows } from "./popout.ts";
 import { canClose, canDrop, canSplit, closeEdge, dropAt, EDGE_MAX, EDGE_MIN, FOLDED, GROUP_MIN, nextTabGroup, pinnedFirst, slideState, stepAt, TAB_COLORS, toggleBoth, toggleEdge, WORKSPACE_MIN, type At, type Beside, type EdgeState, type Half } from "./rules.ts";
@@ -34,6 +34,7 @@ let edges: Edges; // as the user chose; the right one is on screen only with a r
 let rightOpen = false;
 let canvas: Workspace["canvas"] = {};
 let tree: string[] = [];
+let thumb = THUMB.first;
 let history: ReturnType<typeof createHistory<ReturnType<typeof snapshot>>>;
 let save: (workspace: Workspace | null) => void;
 let dragged: IDockviewPanel | null = null;
@@ -747,12 +748,13 @@ function commit() {
   followRecord(); // after the step that brought or took the record
   keep(snapshot());
 }
+const own = () => ({ canvas, tree, thumb });
 function keep(now: ReturnType<typeof snapshot>) {
-  save(writeWorkspace({ ...now, canvas, tree }));
+  save(writeWorkspace({ ...now, ...own() }));
   changed();
 }
 
-const saveNow = () => { if (!busy) save(writeWorkspace({ ...snapshot(), canvas, tree })); }; // a load or a drag of a sash saves by itself when it is over
+const saveNow = () => { if (!busy) save(writeWorkspace({ ...snapshot(), ...own() })); }; // a load or a drag of a sash saves by itself when it is over
 /** What the account keeps of the preview canvas for one record type (cms-viewports R9); the canvas checks it. */
 export const canvasLayout = (type: string): unknown => canvas[type];
 export function setCanvasLayout(type: string, layout: object) {
@@ -766,6 +768,13 @@ export function setTree(next: string[]) {
   listeners.forEach((listener) => listener()); // at once: the press that opens a branch draws it
   saveNow();
 }
+/** The width of a photo in the panel Media (cms-editor-media R1). */
+export const useThumb = () => useSyncExternalStore(subscribe, () => thumb);
+export function setThumb(next: number) {
+  thumb = next;
+  listeners.forEach((listener) => listener());
+  saveNow();
+}
 
 /** Loads a layout, whatever it is; the panels it keeps stay the same elements, so nothing in them starts again. */
 function load(value: unknown, starts = false) {
@@ -776,7 +785,7 @@ function load(value: unknown, starts = false) {
   edges = readNow().edges;
   show(); // the strip takes its room first
   const next = readNow();
-  ({ edges, canvas, tree } = next);
+  ({ edges, canvas, tree, thumb } = next);
   layOut(); // Dockview stretches a layout to the size it has: the one from before the strip came or went
   outer.fromJSON(next.layout.outer, { reuseExistingPanels: true });
   inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });
@@ -790,7 +799,7 @@ function load(value: unknown, starts = false) {
   for (const [id, title] of titles) setPanelTitle(id, title);
   busy = false;
 }
-const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges: state, canvas, tree });
+const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges: state, ...own() });
 
 function travel(to: ReturnType<typeof snapshot> | undefined) {
   if (!to) return;
@@ -814,7 +823,7 @@ export function frameNow() {
 }
 /** Puts the edges as in a named layout, or in Mặc định (null); the workspace keeps its tabs (cms-account R4). */
 export function applyFrame(frame: Frame | null) {
-  load(framed(frame, inner.toJSON(), { canvas, tree }));
+  load(framed(frame, inner.toJSON(), own()));
   queue();
 }
 export function setDockTheme(scheme: string) {

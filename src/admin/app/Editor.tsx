@@ -11,7 +11,6 @@ import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { Log } from "../panels/Log.tsx";
 import { keepPage } from "../media/drop.ts";
 import { MediaManager } from "../media/MediaManager.tsx";
-import { MediaPicker } from "../panels/MediaPicker.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { Records } from "../panels/Record.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
@@ -156,8 +155,7 @@ export function Editor() {
         <Panel id="drafts"><Drafts open={open} /></Panel>
         <Panel id="checks"><Checks go={(place) => void goTo({ ...state.open!, place, focus: true })} /></Panel>
         <Panel id="settings"><Settings user={user} onTheme={setTheme} keys={<Shortcuts table={KEYS} />} /></Panel>
-        <Panel id="media-picker"><MediaPicker /></Panel>
-        <Panel id="media-manager"><MediaManager /></Panel>
+        <Panel id="media"><MediaManager /></Panel>
         <Panel id="compare"><Compare open={open} /></Panel>
         <Panel id="status"><Status open={open} /></Panel>
         <Panel id="log"><Log open={open} openTrash={showTrash} /></Panel>

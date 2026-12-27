@@ -1,26 +1,50 @@
 import { useEffect, useRef, useState } from "react";
 import type { Media, RecordType } from "../../cms/contract.ts";
+import { recordKey } from "../../cms/draft-session.ts";
 import { mediaPlaces } from "../../cms/media-ref.ts";
+import type { Place } from "../../cms/place.ts";
 import { call } from "../api.js";
 import { goTo, trashRecord } from "../app/record.ts";
 import { toast } from "../app/store.ts";
-import { kindOf, nameOf } from "../panels/content-records.ts";
+import { drafts } from "../drafts.js";
+import { nameOf } from "../panels/content-records.ts";
+import { whereabouts } from "../panels/content-tree.ts";
 import { Alt } from "../panels/props/CardProps.tsx";
 import { fileOf } from "../panels/props/MediaTab.tsx";
+import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";
 import { Loading } from "../ui/Loading.tsx";
 import { labelsOf, type Item } from "./library.ts";
 
-interface Use { type: string; id: string; name: string | null; page: string | null }
+interface Use { type: string; id: string; name: string | null; status: string; page?: string; sector?: string; product?: string; places: (Place & { name: string })[] }
 
 const bytes = (size: number) => (size < 1e6 ? `${Math.ceil(size / 1000)} KB` : `${(size / 1e6).toFixed(1).replace(".", ",")} MB`);
 
-/** Opens a record that shows the media, at the first place on its page with it. */
-const goToUse = ({ type, id }: Use, mediaId: string) => goTo({ type, id, place: (data) => {
-  const places = mediaPlaces(type as RecordType, data).filter(({ ref }) => ref.mediaId === mediaId).map(({ place }) => place);
-  return places.find(({ block }) => block !== undefined) ?? places[0];
+/** Opens a record at one place of the media. The user's own draft may show another one there. */
+const goToUse = ({ type, id }: Use, { name: _, ...to }: Use["places"][number], mediaId: string) => goTo({ type, id, place: (data) => {
+  const there = mediaPlaces(type as RecordType, data).find(({ place }) => place.block === to.block && place.nth === to.nth && place.field === to.field);
+  if (there?.ref.mediaId !== mediaId) toast("Ảnh ở đây đã đổi trong nháp.");
+  return to;
 } });
+
+function UseOf({ use, mediaId }: { use: Use; mediaId: string }) {
+  const { type, id, places, status } = use;
+  const name = type === "media" ? `Ảnh bìa của video ${use.name || id}` : nameOf(type, { ...use, page: null });
+  const named = places.some((place) => place.name);
+  const path = whereabouts(type, use).path;
+  const opens = type !== "media" && status !== "trashed";
+  return (
+    <li>
+      <p>
+        {[...path, ...(named || !opens ? [name] : [])].join(" › ")}
+        {status === "trashed" && <Badge>Trong thùng rác</Badge>}
+        {drafts.sync(recordKey(type, id)) && <Badge tone="warn">Có nháp</Badge>}
+      </p>
+      {opens && <ul>{places.map((place, index) => <li key={index}><button type="button" className="link" onClick={() => void goToUse(use, place, mediaId)}>{place.name || name}</button></li>)}</ul>}
+    </li>
+  );
+}
 
 /** One media of the library (cms-editor-media R1). `onChange`: the library has to be read again, `saved` is what it says now. */
 export function Detail({ item, onChange, onClose }: { item: Item; onChange: (saved?: Media) => void; onClose: (trashed?: boolean) => void }) {
@@ -36,7 +60,7 @@ export function Detail({ item, onChange, onClose }: { item: Item; onChange: (sav
     void call("get", { query: { type: "media", id } }).then(({ error, data: { usedBy } }) => {
       if (gone) return;
       setFailed(Boolean(error));
-      setUses(error ? undefined : usedBy);
+      setUses(error ? undefined : (usedBy as Use[]).toSorted((a, b) => whereabouts(a.type, a).turn - whereabouts(b.type, b).turn));
     });
     return () => { gone = true; };
   }, [id, usedByCount, tries]);
@@ -54,19 +78,14 @@ export function Detail({ item, onChange, onClose }: { item: Item; onChange: (sav
         <p className="media-detail__name">{id}</p>
         <p className="note">{`${data.width} × ${data.height} px · ${bytes(data.bytes)}`}</p>
         {why && <p className="warn" role="status">{`${why}. `}<button type="button" className="link" onClick={retry}>Thử lại</button></p>}
-        <Alt key={id} tagged media={{ ...data, id }} onSaved={onChange} />
         <h3>Đang dùng ở</h3>
         {uses?.length === 0 && <p className="note">Chưa chỗ nào dùng.</p>}
         {!uses && (failed ? <p className="note">Chưa đọc được chỗ dùng. <button type="button" className="link" onClick={() => { setFailed(false); setTries(tries + 1); }}>Thử lại</button></p> : <Loading rows={1} />)}
         <ul className="media-detail__uses">
-          {uses?.map((use) => (
-            <li key={`${use.type}/${use.id}`}>
-              {use.type === "media" ? `Video ${use.id}` : <button type="button" className="link" onClick={() => void goToUse(use, id)}>{nameOf(use.type, use)}</button>}
-              <small>{kindOf(use.type)}</small>
-            </li>
-          ))}
+          {uses?.map((use) => <UseOf key={`${use.type}/${use.id}`} use={use} mediaId={id} />)}
         </ul>
         {uses && uses.length > 0 && <p className="note">Gỡ media khỏi các chỗ này trước khi xóa.</p>}
+        <Alt key={id} tagged media={{ ...data, id }} onSaved={onChange} />
         <div className="media-detail__does">
           <Button label="Đóng" onClick={() => onClose()} />
           <Button kind="danger" icon="trash-2" label="Đưa vào thùng rác" disabled={!uses || uses.length > 0} onClick={() => setTrashing(true)} />

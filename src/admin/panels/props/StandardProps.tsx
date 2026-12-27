@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Media, SlotValue } from "../../../cms/contract.ts";
 import { cropTo } from "../../../cms/page-model.ts";
+import { sectionName, sectionOf } from "../../../cms/place-names.ts";
 import { slotName } from "../../../cms/site-model.ts";
 import { SLOTS } from "../../../cms/slots.generated.ts";
 import { showPhoto } from "../../canvas/preview.ts";
@@ -17,13 +18,7 @@ import { edit, session, setView, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
 type Slots = Record<string, SlotValue>;
-const sectionOf = (id: string) => id.split(".")[0];
 const isEmpty = (kind: string, value: SlotValue) => (kind === "text" ? !value.vi?.trim() : !value.src && !value.mediaId);
-// A section goes by its heading, one without a heading by its first words.
-const titleOf = (ids: string[], slots: Slots) => {
-  const text = (id?: string) => (id && slots[id].vi) || "";
-  return (text(ids.find((id) => /\.title/.test(id))) || ids.map(text).filter(Boolean).join(" ") || "Ảnh lớn").replace(/\*/g, "").replace(/\s+/g, " ");
-};
 
 // Thuộc tính panel of a standard page (cms-editor R6): its slots by section, one section open at a time. The one of the selected slot opens.
 export function StandardProps({ page: { record, data, mediaById, place, how, problems, swap } }: { page: Open<"page-copy"> }) {
@@ -57,7 +52,7 @@ export function StandardProps({ page: { record, data, mediaById, place, how, pro
       {[...Map.groupBy(ids, sectionOf)].map(([section, own]) => (
         <section key={section} className="slots">
           <button type="button" className="slots__toggle" aria-expanded={open === section} onClick={() => setOpen(open === section ? null : section)}>
-            <span className="media-row__name">{section === "hero" ? "Đầu trang" : titleOf(own, slots)}</span>
+            <span className="media-row__name">{sectionName(record.id, slots, section)}</span>
             {own.some((id) => errorAt(id) || errorAt(`${id}.en`)) && <span className="field__error">Thiếu</span>}
           </button>
           {open === section && own.map((id) => {

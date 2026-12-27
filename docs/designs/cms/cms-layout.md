@@ -86,7 +86,6 @@ dòng `kind: 'main'` của nó. Cột Số bản là trường `single`, cột R
 | --- | --- | --- | --- | --- | --- |
 | Bài | `record` | Một bản ghi (bài, card, trang chuẩn, dữ liệu chung) với canvas các viewport ([canvas xem thử](cms-viewports.md)) | Một tab mỗi bản ghi, trừ khi chia (R10) | Có | Tải lại các khung xem thử; nháp giữ nguyên |
 | Viewport riêng | `viewport` | Một viewport của canvas mở ra riêng ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)) | Nhiều | Như Bài | Tải lại khung xem thử |
-| Media | `media-manager` | Lưới toàn bộ media, upload, chi tiết ([media](cms-editor-media.md)) | Một | Có | Tải lại danh sách media |
 | So sánh | `compare` | Bảng thay đổi chờ phát hành, nút Phát hành, quay về bản trước ([editor vận hành R2, R3](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | Một | Không | Tải lại danh sách thay đổi |
 | Cài đặt | `settings` | Cá nhân, Tài khoản, Phím tắt, Profile màn hình ([tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Một | Không | Không |
 
@@ -110,16 +109,16 @@ trường `peek` (R5). Panel phụ không có nút đóng và không có lệnh 
 | Panel | id | Nội dung | Mép | Lúc đầu | Thẻ nổi |
 | --- | --- | --- | --- | --- | --- |
 | Nội dung | `content` | Bản ghi theo cây của site | Trái | Panel đang hiện của mép trái; mép ở dải icon (owner 2026-12-27) | Có |
-| Media chọn nhanh | `media-picker` | Lưới nhỏ để kéo ảnh vào trường ảnh của Thuộc tính | Trái | Sau Nội dung | Không |
-| Nháp | `drafts` | Thay đổi chưa lưu của mình | Trái | Sau Media chọn nhanh | Có |
+| Media | `media` | Thư viện media: lưới, upload, chi tiết, chỗ đang dùng; kéo ảnh vào trang hay Thuộc tính ([media](cms-editor-media.md)) | Trái | Sau Nội dung | Không |
+| Nháp | `drafts` | Thay đổi chưa lưu của mình | Trái | Sau Media | Có |
 | Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Trái | Sau Nháp | Không |
 | Nhật ký | `log` | Ai làm gì, lúc nào | Trái | Sau Trạng thái | Không |
 | Thùng rác | `trash` | Bản ghi đã xóa trong 30 ngày | Trái | Sau Nhật ký | Có |
 | Thuộc tính | `props` | Trường của bản ghi hoặc chỗ đang chọn | Phải | Panel đang hiện của mép phải; mép mở khi có bài trên màn hình (R5) | Không |
 | Kiểm tra hiển thị | `checks` | Chỗ còn thiếu và lỗi theo viewport của bản ghi đang mở | Phải | Sau Thuộc tính | Không |
 
-Mép trái giữ thứ của cả CMS, mép phải giữ thứ của bài đang mở. Media có hai panel: Media ở workspace để quản lý (R2), Media chọn
-nhanh ở mép để kéo ảnh vào bản ghi (owner chọn phương án A, 2026-12-14). Thứ tự trong bảng là thứ tự lúc đầu trong mép; người dùng
+Mép trái giữ thứ của cả CMS, mép phải giữ thứ của bài đang mở. Media chỉ có một panel, ở mép trái
+(owner 2026-12-28). Thứ tự trong bảng là thứ tự lúc đầu trong mép; người dùng
 kéo để đổi (R4). Ở mép trái mỗi panel là một dòng icon kèm chữ, hoặc một icon khi mép ở dải; ở mép phải là tab icon kèm chữ, theo
 [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview).
 
@@ -155,8 +154,8 @@ When người dùng kéo dòng "Nháp" sang mép phải rồi thả
 Then trong lúc kéo mép phải không sáng và "Nháp" về lại mép trái
 When người dùng kéo dòng "Nháp" lên đầu mép trái
 Then mép trái có "Nháp" đứng trước "Nội dung"
-When người dùng kéo dòng "Media chọn nhanh" vào giữa workspace
-Then không chỗ nào trong workspace sáng và "Media chọn nhanh" về lại chỗ cũ
+When người dùng kéo dòng "Media" vào giữa workspace
+Then không chỗ nào trong workspace sáng và "Media" về lại chỗ cũ
 ```
 
 ### R5. Ba trạng thái của mép
@@ -455,11 +454,11 @@ sổ hoặc tải lại CMS thì panel về chỗ cũ. Spec này thêm:
 - Tải lại (F5) cửa sổ rời thì như đóng nó: panel về chỗ cũ.
 
 ```gherkin
-Given cửa sổ rời đã được phép, panel Media đang mở ở group workspace
-When người dùng chuột phải tab "Media", chọn "Mở thành cửa sổ riêng"
-Then một cửa sổ mới hiện panel Media và group workspace không còn tab đó
+Given cửa sổ rời đã được phép, bài "Bảng hiệu A" đang mở ở group workspace
+When người dùng chuột phải tab "Bảng hiệu A", chọn "Mở thành cửa sổ riêng"
+Then một cửa sổ mới hiện bài đó và group workspace không còn tab đó
 When người dùng đóng cửa sổ đó
-Then tab "Media" về lại group workspace cũ
+Then tab "Bảng hiệu A" về lại group workspace cũ
 ```
 
 ### R13. Watermark
@@ -480,7 +479,7 @@ Given workspace có một tab
 When người dùng đóng tab đó
 Then giữa workspace có dấu logo, câu "Chọn một trang ở panel Nội dung để mở" và dòng "Cài đặt" kèm phím Ctrl+,
 When người dùng bấm dòng "Media"
-Then panel Media mở ở group workspace
+Then mép trái mở ở panel Media
 ```
 
 ### R14. Bố cục mặc định và lưu
@@ -639,7 +638,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 | R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về; số group đang ẩn, chọn một group ở danh sách bằng chuột và phím) |
 | R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép phải chỉ có "Chuyển tới", chia và gộp bằng menu; tạo, đặt tên, thêm, thu, bỏ tab group; thả tab vào và kéo tab ra khỏi nhóm; phím dời tab đi qua nhóm; menu của tab đầu không có "Sang trái"; chữ tắt N); `tests/admin/dock-model.test.mjs` (chỗ thả nào vào nhóm, từng ô khi dời, tên và màu nhóm mới); "Chia phải" mở thêm tab cùng bản ghi, "Làm mới" chỉ tải lại khung của tab đó, "Đóng tab" ở tab cuối của group; cần e2e bấm vào khung xem thử thì menu đóng |
 | R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử, cửa sổ đổi cỡ lúc vạch đang bật về vẫn giữ bước đó) |
-| R12 | `tests/admin/editor.e2e.mjs` (tách tab Bài: xem thử, sửa, hoàn tác nội dung, menu, zoom, bấm tab ở cửa sổ chính thì làm tiếp bài ở đó; đóng, F5, nút đưa về, hoàn tác bố cục và tải lại CMS đều trả tab về chỗ cũ; bài khác không thay tab đã tách; Media giữ chữ đang gõ; trình duyệt chặn cửa sổ), `tests/admin/dock-model.test.mjs` (chỗ cũ trong bố cục lưu) |
+| R12 | `tests/admin/editor.e2e.mjs` (tách tab Bài: xem thử, sửa, hoàn tác nội dung, menu, zoom, bấm tab ở cửa sổ chính thì làm tiếp bài ở đó; đóng, F5, nút đưa về, hoàn tác bố cục và tải lại CMS đều trả tab về chỗ cũ; bài khác không thay tab đã tách; trình duyệt chặn cửa sổ), `tests/admin/dock-model.test.mjs` (chỗ cũ trong bố cục lưu) |
 | R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở, "Tạo bài mới" mở hộp thoại tạo bài News); `tests/admin/accounts.e2e.mjs` (Trang chủ nạp xong sau thì Cài đặt vẫn ở trước) |
 | R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài, khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (giữ sau khi tải lại, panel ở mép không phải của nó về đúng mép, dữ liệu hỏng, `prefs-set` trả lỗi thì bố cục trên màn hình không đổi) |
 | R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 2 nhóm, ngưỡng sắp ẩn, độ mờ); `tests/admin/editor.e2e.mjs` kéo bằng chuột thật: chia mép phải, mốc nửa cỡ tối thiểu, lớp đỏ theo vùng, workspace và panel trong nó lấp đầy chỗ ở từng khung hình được vẽ, bật về cỡ tối thiểu, gộp tab khi ẩn một nhóm, mũi tên và Shift+Mũi tên trên vạch, giảm chuyển động. Chạy lại cả file này mỗi khi nâng Dockview |

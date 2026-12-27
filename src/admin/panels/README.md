@@ -2,19 +2,18 @@
 
 ## Overview
 
-Các panel dock của editor: Nội dung, Media chọn nhanh, Nháp, Trạng thái, Nhật ký, Thùng rác, Kiểm tra hiển thị và Bài (React). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
+Các panel dock của editor: Nội dung, Nháp, Trạng thái, Nhật ký, Thùng rác, Kiểm tra hiển thị và Bài (React). Panel Media ở [../media](../media/README.md). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
 
 ## Interface
 
 - `Content.tsx:Content({ open })`: cây bản ghi, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove`, `rowStep`, `rowTurn(target)` trả hàm dời dòng đang focus, sang dòng cạnh, vào hoặc ra nhánh cho bảng phím (`../app/keymap.ts`); `useContentRows()`: các dòng đang hiện, theo thứ tự của panel, cho thẻ nổi của dải. Sự kiện `create` trên `../state.js` mở hộp thoại tạo bài News.
 - `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`). `CreateSlide`: chọn trang và ảnh để thêm ảnh hero. `LogoCreate.tsx:CreateLogo`: chọn file SVG và gõ hai tên để thêm logo khách hàng.
 - `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`), `renew` (dòng của bản ghi vừa mở hay vừa lưu).
-- `content-tree.ts`: `contentTree(lists)` (danh sách đã tải thành cây của site), `search`, `rowsOf` (các dòng đang hiện, kèm dòng báo của nhánh), `branchesTo`, `arrange`; không cần DOM.
+- `content-tree.ts`: `contentTree(lists)` (danh sách đã tải thành cây của site), `search`, `rowsOf` (các dòng đang hiện, kèm dòng báo của nhánh), `branchesTo`, `arrange`, `PAGES` (các trang của bộ lọc Media) và `whereabouts` (đường của một bản ghi trong cây); không cần DOM.
 - `content-records.ts`: bộ lọc, `kindOf`, `nameOf(type, item)` (tên hiển thị), `stagingUrl`, dữ liệu bản ghi mới; không cần DOM.
 - `Drafts.tsx:Drafts({ open })`: panel Nháp, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ nháp".
 - `Trash.tsx:Trash`, `trash-list.ts` (`loadTrash`, `useTrash`, `useTrashRows` cho thẻ nổi của dải, `daysLeft`): panel Thùng rác. `TrashConfirm.tsx`: hộp hỏi trước khi đưa một bản ghi vào thùng rác, dùng chung cho Nội dung và Thuộc tính.
 - `Log.tsx:Log({ open, openTrash })`, `log-words.ts` (tên lệnh, lý do từ chối bằng tiếng Việt): panel Nhật ký. `shown.ts:useShown`: chạy mỗi lần panel hiện ra.
-- `MediaPicker.tsx:MediaPicker`: panel Media chọn nhanh, lưới `Picker` của `props/MediaTab.tsx` để kéo ảnh vào trang hoặc vào Thuộc tính; tải khi hiện lần đầu; có link mở panel Media ([../media](../media/README.md)).
 - `Status.tsx:Status({ open })`, `status-words.ts` (câu trạng thái của staging và site chính): panel Trạng thái. `status-store.ts:useBuildStatus`, `look`: câu trả lời `build-status` chung của cả editor, hỏi lại mỗi 15 hoặc 60 giây.
 - `Record.tsx:Records`: một panel cho mỗi tab Bài, và những gì mỗi bài chỉ có một (dựng trang, tên tab, panel Viewport riêng). Mỗi panel Bài có thanh viewport, lời báo khi trang chưa xem trước được, và canvas của bản ghi đó ([../canvas](../canvas/README.md)). Tab bị đóng thì bỏ các khung; mở lại thì tải mỗi khung một lần.
 - `Viewport.tsx:Viewports`: một viewport của bài trong panel riêng, zoom và dời riêng (camera nằm trong component, không lưu). Dock giữ panel nào đang mở, `Viewports` chép sang canvas (`setApart`) và đóng hết khi đổi bài.

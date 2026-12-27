@@ -27,7 +27,7 @@ function edgesOf({ layout: { outer } }) {
   return { left, right };
 }
 const innerOf = (value) => groupsOf(value.layout.inner.grid.root);
-const DEFAULT_EDGES = { left: [["content", "media-picker", "drafts", "status", "log", "trash"]], right: [["props", "checks"]] };
+const DEFAULT_EDGES = { left: [["content", "media", "drafts", "status", "log", "trash"]], right: [["props", "checks"]] };
 
 test("panel table: unique ids, one edge for an edge panel, none for a main panel (R2, R3)", () => {
   assert.equal(new Set(PANELS.map((panel) => panel.id)).size, PANELS.length);
@@ -137,22 +137,22 @@ test("read brings a layout with three edges, also a named one, to two: panels go
   const states = { left: { state: "open", closed: "off" }, right: { state: "off", closed: "off" }, bottom: { state: "open", closed: "off" } };
   const inner = dock(branch(leaf(["a"]), leaf(["settings"])), mains("a", "settings"));
   const value = read(saved({ outer: three, inner }, { edges: states }));
-  assert.deepEqual(edgesOf(value), { left: [["media-picker", "content", "drafts", "status", "log", "trash"]], right: [["props", "checks"]] });
+  assert.deepEqual(edgesOf(value), { left: [["media", "content", "drafts", "status", "log", "trash"]], right: [["props", "checks"]] });
   assert.deepEqual([innerOf(value), value.edges], [[["a"], ["settings"]], { left: states.left, right: states.right }]);
   const [left, , right] = value.layout.outer.grid.root.data;
-  assert.deepEqual([left.data.activeView, right.data.activeView, right.size], ["media-picker", "props", 380]);
+  assert.deepEqual([left.data.activeView, right.data.activeView, right.size], ["media", "props", 380]);
   const named = read(framed({ v: VERSION, dockview: DOCKVIEW, outer: { grid: three.grid }, edges: states }, inner, { canvas: {}, tree: [] }));
   assert.deepEqual([edgesOf(named), named.edges], [edgesOf(value), value.edges]);
 });
 
 test("read keeps the places it was given: a split edge, order, shown tab, sizes, edge states, canvas", () => {
-  const outer = outerWith({ ...leaf(["trash", "content", "media-picker", "log", "drafts", "status"], { activeView: "log" }), size: 333 }, branch(leaf(["checks"]), leaf(["props"])));
+  const outer = outerWith({ ...leaf(["trash", "content", "media", "log", "drafts", "status"], { activeView: "log" }), size: 333 }, branch(leaf(["checks"]), leaf(["props"])));
   const params = { pinned: true, type: "news" };
   const tabGroups = [{ id: "tg-1", label: "Công trình", color: "blue", collapsed: true, panelIds: ["b"] }];
   const inner = dock(branch(leaf(["a", "b"], { activeView: "b", tabGroups }), branch(leaf(["settings"]), leaf(["c"]))), { ...mains("b", "settings", "c"), a: record("a", params) }, { activeGroup: "c" });
   const edges = { left: { state: "off", closed: "off" }, right: { state: "open", closed: "off" } };
   const value = read(saved({ outer, inner }, { edges, canvas: { news: { zoom: 0.3 } } }));
-  assert.deepEqual(edgesOf(value), { left: [["trash", "content", "media-picker", "log", "drafts", "status"]], right: [["checks"], ["props"]] });
+  assert.deepEqual(edgesOf(value), { left: [["trash", "content", "media", "log", "drafts", "status"]], right: [["checks"], ["props"]] });
   assert.equal(value.layout.outer.grid.root.data[0].size, 333);
   assert.equal(value.layout.outer.grid.root.data[0].data.activeView, "log");
   assert.deepEqual([value.edges, value.canvas], [edges, { news: { zoom: 0.3 } }]);
@@ -172,17 +172,17 @@ test("read drops unknown and Viewport riêng panels and sends missing edge panel
 });
 
 test("read moves a panel off a place it may not be in: forbidden edge, workspace, main panel on an edge", () => {
-  const outer = dock(branch(leaf(["content", "a", "checks", "media-manager"]), leaf(["workspace"]), leaf(["drafts", "props"])), mains("a", "media-manager"));
-  const inner = dock(branch(leaf(["b"]), leaf(["c", "media-picker"])), { ...mains("b", "c"), "media-picker": { id: "media-picker", contentComponent: "media-picker" } }, { activeGroup: "c+media-picker" });
+  const outer = dock(branch(leaf(["content", "a", "checks", "compare"]), leaf(["workspace"]), leaf(["drafts", "props"])), mains("a", "compare"));
+  const inner = dock(branch(leaf(["b"]), leaf(["c", "media"])), { ...mains("b", "c"), "media": { id: "media", contentComponent: "media" } }, { activeGroup: "c+media" });
   const value = read(saved({ outer, inner }));
   assert.deepEqual(edgesOf(value), DEFAULT_EDGES);
-  assert.deepEqual(innerOf(value), [["b"], ["c", "a", "media-manager"]]);
-  assert.deepEqual(innerOf(read(saved({ outer }))), [["a", "media-manager"]], "an empty workspace gets a group for them");
+  assert.deepEqual(innerOf(value), [["b"], ["c", "a", "compare"]]);
+  assert.deepEqual(innerOf(read(saved({ outer }))), [["a", "compare"]], "an empty workspace gets a group for them");
 });
 
 test("read merges the groups an edge may not have into the ones before them (R15)", () => {
-  const outer = outerWith(branch(...["content", "drafts", "trash", "log", "status", "media-picker"].map((id) => leaf([id]))), branch(leaf(["props"]), leaf(["trash"]), leaf(["checks"])));
-  assert.deepEqual(edgesOf(read(saved({ outer }))), { left: [["content", "drafts", "trash", "log", "status", "media-picker"]], right: [["props"], ["checks"]] });
+  const outer = outerWith(branch(...["content", "drafts", "trash", "log", "status", "media"].map((id) => leaf([id]))), branch(leaf(["props"]), leaf(["trash"]), leaf(["checks"])));
+  assert.deepEqual(edgesOf(read(saved({ outer }))), { left: [["content", "drafts", "trash", "log", "status", "media"]], right: [["props"], ["checks"]] });
 });
 
 test("one key hides both edges, then gives each back what it was, also from a saved layout (R5)", () => {
@@ -244,6 +244,7 @@ test("write puts panels of their own windows back and refuses what the server wo
   assert.deepEqual(inner, before, "the running dock's own value is not changed");
   assert.deepEqual([innerOf(read(value)), value.v, value.dockview], [[["a", "b", "c"], ["d", "e"]], VERSION, DOCKVIEW]);
   assert.deepEqual([read(value).tree, read({ ...value, tree: "news" }).tree, read({ ...value, tree: ["news", 1, null, "x".repeat(101), "cards"] }).tree, read({ ...value, tree: Array(900).fill("a") }).tree.length], [["news"], [], ["news", "cards"], 200]);
+  assert.deepEqual([undefined, "9", 9, 180, 900].map((thumb) => read({ ...value, thumb }).thumb), [120, 120, 72, 180, 240]);
   const size = JSON.stringify(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "" } })).length;
   assert.ok(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "x".repeat(MAX_CHARS - size) } }));
   assert.equal(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "x".repeat(MAX_CHARS - size + 1) } }), null);
@@ -326,14 +327,14 @@ test("a named layout keeps the edges and never the tabs; Mặc định and a fra
   const frame = JSON.parse(JSON.stringify(frameOf({ outer: mine.layout.outer, edges: mine.edges })));
   assert.doesNotMatch(JSON.stringify(frame), /Bài a/);
   const tabs = dock(leaf(["b", "c"]), mains("b", "c"));
-  const rest = { canvas: { news: { zoom: 1 } }, tree: ["news"] };
+  const rest = { canvas: { news: { zoom: 1 } }, tree: ["news"], thumb: 200 };
   const back = read(framed(frame, tabs, rest));
-  assert.deepEqual([edgesOf(back), back.edges, innerOf(back), { canvas: back.canvas, tree: back.tree }], [edgesOf(mine), mine.edges, [["b", "c"]], rest]);
+  assert.deepEqual([edgesOf(back), back.edges, innerOf(back), { canvas: back.canvas, tree: back.tree, thumb: back.thumb }], [edgesOf(mine), mine.edges, [["b", "c"]], rest]);
   const other = { ...frame, dockview: "1.0" };
   assert.deepEqual(read(framed(other, tabs, rest)).edges, mine.edges, "the states do not depend on Dockview");
   for (const value of [null, other, { ...frame, v: VERSION + 1 }, "x"]) {
     const first = read(framed(value, tabs, rest));
-    assert.deepEqual([edgesOf(first), innerOf(first), { canvas: first.canvas, tree: first.tree }], [DEFAULT_EDGES, [["b", "c"]], rest]);
+    assert.deepEqual([edgesOf(first), innerOf(first), { canvas: first.canvas, tree: first.tree, thumb: first.thumb }], [DEFAULT_EDGES, [["b", "c"]], rest]);
   }
 });
 

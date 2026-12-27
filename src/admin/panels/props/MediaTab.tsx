@@ -6,7 +6,7 @@ import type { MediaRef } from "../../../cms/media-ref.ts";
 import { listedAt, type PageMedia } from "../../../cms/page-model.ts";
 import { isFrameOf, RATIOS, type Ratio } from "../../../cms/ratios.ts";
 import { call } from "../../api.js";
-import { givesPhoto, replacePhoto, takesPhoto } from "../../media/drop.ts";
+import { replacePhoto, takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
 import { dragRow } from "../../ui/drag-list.ts";
 import { Icon } from "../../ui/Icon.tsx";
@@ -128,10 +128,10 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
 }
 
 // The library: it stays open while media are added one after another. Upload comes with the library panel (E15).
-// Without `onPick` its photos are there to be dragged to a field. `videos`: the frames that a video may have here; without them it lists none.
+// `videos`: the frames that a video may have here; without them it lists none.
 type Listed = Media & { usedByCount?: number };
 const START = { records: [] as Listed[], next: null as string | null, failed: null as { from: string | null } | null, done: false };
-export function Picker({ onPick, used, autoFocus, videos = [] }: { videos?: readonly Ratio[]; onPick?: (record: Media) => void; used?: Set<string | undefined>; autoFocus?: boolean }) {
+export function Picker({ onPick, used, autoFocus, videos = [] }: { videos?: readonly Ratio[]; onPick: (record: Media) => void; used?: Set<string | undefined>; autoFocus?: boolean }) {
   const [query, setQuery] = useState("");
   const [{ records, next, failed, done }, setFound] = useState(START);
   const turn = useRef(0);
@@ -162,15 +162,14 @@ export function Picker({ onPick, used, autoFocus, videos = [] }: { videos?: read
   );
 }
 
-export const Tiles = ({ records, used, onPick, more }: { records: Listed[]; used?: Set<string | undefined>; onPick?: (record: Media) => void; more?: ReactNode }) => (
+export const Tiles = ({ records, used, onPick, more }: { records: Listed[]; used?: Set<string | undefined>; onPick: (record: Media) => void; more?: ReactNode }) => (
   <ul className="picker__list">
     {records.map((record) => {
       const name = record.altVi || record.id;
       const face = <><img src={smallOf(record.posterId ?? record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span>{Boolean(record.posterId || record.usedByCount) && <small>{[record.posterId && "Video", record.usedByCount && "Đang dùng"].filter(Boolean).join(" · ")}</small>}</>;
       return (
         <li key={record.id}>
-          {onPick ? <button type="button" className="picker__tile" title={name} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>
-            : <div className="picker__tile" title={name} {...givesPhoto(record)}>{face}</div>}
+          <button type="button" className="picker__tile" title={name} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>
         </li>
       );
     })}

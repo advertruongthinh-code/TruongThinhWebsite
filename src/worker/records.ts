@@ -3,6 +3,7 @@ import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs";
 import { SINGLETON_TYPES } from "../cms/contract.ts";
 import { isLegacy, mediaPlaces, mediaRefs } from "../cms/media-ref.ts";
+import { placeName } from "../cms/place-names.ts";
 import { homeNewsErrors, poolLoss, poolOf } from "../cms/rules.ts";
 import { HttpError } from "./http.ts";
 import type { FullContext, Media, RecordData, RecordType } from "../cms/contract.ts";
@@ -40,9 +41,10 @@ export async function loadMedia(env: Env, ids: string[]): Promise<Map<string, Me
   return new Map(results.map((row) => [row.id, JSON.parse(row.data)]));
 }
 
-export type UsedBy = Pick<RecordRow, "type" | "id" | "name" | "status"> & { page?: string; places: Place[] };
+export type UsedBy = Pick<RecordRow, "type" | "id" | "name" | "status"> & { page?: string; sector?: string; product?: string; places: (Place & { name: string })[] };
 // Every record that places one of these media, and where in it (cms-editor-media R1): Map mediaId -> uses, by type and id. A video that has
-// it as its poster shows it at no place of a page: one empty place, so the places are what a count of uses counts.
+// it as its poster shows it at no place of a page: one place without a name, so the places are what a count of uses counts.
+// The cover of a card is there as a copy, beside the media it is one of.
 export async function usedByOf(env: Env, ids: string[]): Promise<Map<string, UsedBy[]>> {
   const [pairs, records] = await env.DB.batch([
     env.DB.prepare("SELECT DISTINCT media_id, type, id FROM record_media WHERE media_id IN (SELECT value FROM json_each(?)) ORDER BY type, id").bind(JSON.stringify(ids)),
@@ -53,8 +55,8 @@ export async function usedByOf(env: Env, ids: string[]): Promise<Map<string, Use
   for (const { media_id: mediaId, type, id } of pairs.results) {
     const { row, data } = byKey.get(`${type}/${id}`) ?? {};
     if (!row) continue;
-    const places = mediaPlaces(type, data).filter(({ ref }) => ref.mediaId === mediaId).map(({ place }) => place);
-    uses.get(mediaId)!.push({ ...row, ...(type === "hero-slide" && { page: data.page }), places: places.length ? places : [{}] });
+    const places = mediaPlaces(type, data).filter(({ ref }) => ref.mediaId === mediaId && (ref !== data.media || !data.mediaItems?.length)).map(({ place }) => ({ ...place, name: placeName(type, id, data, place) }));
+    uses.get(mediaId)!.push({ ...row, page: data.page, sector: data.sector, product: data.productIds?.[0], places: places.length ? places : [{ name: "" }] });
   }
   return uses;
 }

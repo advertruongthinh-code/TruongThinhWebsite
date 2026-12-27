@@ -128,7 +128,7 @@ const keyOf = ({ at, id }: Frame) => `${at} ${id}`;
 /** Marks what is selected, and goes there once: not again for a new build, nor where it was pressed (R11). True: it went. */
 function show(frame: Frame, by?: unknown) {
   const { TTOverlay } = frame.node.contentWindow as Overlay;
-  if (!TTOverlay || !frame.shown || frame.loading) return false;
+  if (!TTOverlay || !frame.shown || !frame.page || frame.loading) return false; // without a page of its own it still has that of the record before
   const place = placeAt(frame.at);
   const scroll = seen.get(keyOf(frame)) !== place && frame.node.contentWindow !== by;
   seen.set(keyOf(frame), place);

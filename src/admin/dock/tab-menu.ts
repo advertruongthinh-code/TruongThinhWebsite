@@ -18,7 +18,7 @@ const clusters = (...all: MenuEntry[][]): MenuEntry[] => all.filter(({ length })
 const reload = (panel: IDockviewPanel) => {
   const at = recordOf(panel);
   if (at) reloadFrames(at, panel.api.component === "viewport" ? panel.id : canvasKey(panel));
-  else state.dispatchEvent(new Event(panel.api.component === "compare" ? "compare" : "library"));
+  else state.dispatchEvent(new Event("compare"));
 };
 
 export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
