@@ -1753,13 +1753,16 @@
       const last = d.moves.at(-1);
       const recent = d.moves.findLast((move) => last.t - move.t >= 40) ?? d.moves[0];
       const speed = event.timeStamp - last.t > 100 ? 0 : (from - recent.at) / Math.max(16, last.t - recent.t);
-      let to = from + speed * COAST_MS;
+      // On a screen lying down a milestone is short for a finger going up: both ways coast as far as one sideways does.
+      const turn = Math.min(1, unit / window.innerWidth);
+      const flick = d.sideways ? speed / turn : speed;
+      let to = from + flick * turn * COAST_MS;
       const over = d.text + to - Math.max(0, Math.min(d.room, d.text + to));
       const place = (d.page + over - start) / (unit * STEP) - SETTLE;
       if (over && place > 0 && place < items.length - 1) {
         // A light flick still turns to the milestone ahead instead of falling back.
         const here = (pageY() - start) / (unit * STEP) - SETTLE;
-        const next = speed > 0.3 ? Math.max(Math.round(place), Math.ceil(here)) : speed < -0.3 ? Math.min(Math.round(place), Math.floor(here)) : Math.round(place);
+        const next = flick > 0.3 ? Math.max(Math.round(place), Math.ceil(here)) : flick < -0.3 ? Math.min(Math.round(place), Math.floor(here)) : Math.round(place);
         to += settleY(next) - d.page - over;
       }
       const ms = speed * (to - from) > 0 ? Math.max(DUR.card, Math.min(1500, 3 * (to - from) / speed)) : DUR.card;
