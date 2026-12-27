@@ -2634,7 +2634,7 @@ try {
       // A press outside ends it as well; the button of the bar undoes what was typed before it.
       await typeInto("Laptop", place);
       await page.keyboard.press("Control+End");
-      await page.keyboard.type(" nua");
+      await page.keyboard.insertText(" nua"); // at once too: keys more than 0.8 s apart are two steps of the draft
       await reads(["Tablet"], place, `${before} them nua`);
       await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
       await box("Laptop").waitFor({ state: "detached" });
