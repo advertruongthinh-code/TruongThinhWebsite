@@ -544,7 +544,7 @@ function assertOwnerSourceBaselines() {
 
   assert(
     // WAAPI intro (compositor) and the fallback GSAP timeline share one approved timeline: power4.out, 0/0.3/1.5s.
-    /\(1 - \(1 - index \/ 40\) \*\* 5\)[\s\S]*\[headerLogo, \[\{ transform: "scale\(0\)" \}, \{ transform: "none" \}\], 0, 1500\][\s\S]*"#header-menu-items > ul > li"[\s\S]*\{ transform: "translateY\(-150px\)" \}, \{ transform: "none" \}\], 300 \+ index \* 100, 1500\][\s\S]*\[toggle, \[\{ transform: "scaleX\(0\)" \}, \{ transform: "none" \}\], 1500, 1000\][\s\S]*const playsHeaderIntro = !settledStartup && !softNavigation;[\s\S]*: gsap\.timeline\(\{ defaults: \{ ease: "power4\.out" \}, paused: true \}\);[\s\S]*\.from\(headerLogo, \{ scale: 0, duration: 1\.5 \}\)[\s\S]*header\.querySelectorAll\("#header-menu-items > ul > li"\)[\s\S]*\{ y: -150, duration: 1\.5, stagger: 0\.1 \},\s*0\.3[\s\S]*header\.querySelector\("#header-toggle-svg"\)[\s\S]*\{ scaleX: 0, transformOrigin: "center", duration: 1 \},\s*1\.5/.test(
+    /\(1 - \(1 - index \/ 40\) \*\* 5\)[\s\S]*\[headerLogo, \[\{ transform: "scale\(0\)" \}, \{ transform: "none" \}\], 0, 1500\][\s\S]*"#header-menu-items > ul > li"[\s\S]*\{ transform: "translateY\(-150px\)" \}, \{ transform: "none" \}\], 300 \+ index \* 100, 1500\][\s\S]*\[toggle, \[\{ transform: "scaleX\(0\)" \}, \{ transform: "none" \}\], 1500, 1000\][\s\S]*const playsHeaderIntro = !settledStartup && !softNavigation && !document\.documentElement\.hasAttribute\("data-content-first"\);[\s\S]*: gsap\.timeline\(\{ defaults: \{ ease: "power4\.out" \}, paused: true \}\);[\s\S]*\.from\(headerLogo, \{ scale: 0, duration: 1\.5 \}\)[\s\S]*header\.querySelectorAll\("#header-menu-items > ul > li"\)[\s\S]*\{ y: -150, duration: 1\.5, stagger: 0\.1 \},\s*0\.3[\s\S]*header\.querySelector\("#header-toggle-svg"\)[\s\S]*\{ scaleX: 0, transformOrigin: "center", duration: 1 \},\s*1\.5/.test(
       motionSource,
     ) && brandCss && !/transition:\s*transform\b/.test(brandCss),
     "The direct-only header intro does not match the audited 0/0.3/1.5s timeline or is masked by a CSS transform transition",
@@ -674,7 +674,7 @@ function assertOwnerSourceBaselines() {
   );
   assert(
     // Over a hero picture the PC header collapses as soon as the page moves; elsewhere after 100px (owner 2026-12-26).
-    /const collapsed = scrollY > \(heroPictureBottom && !headerStays\(\) \? 4 : 100\) \|\| document\.body\.classList\.contains\("is-detail"\);/.test(motionSource) &&
+    /const collapsed = \(overPicture && collapsesOverPicture\(scrollY\)\) \|\| scrollY > 100 \|\| document\.body\.classList\.contains\("is-detail"\);/.test(motionSource) &&
       // Scrolling up does not reveal the header on PC (owner 2026-11-22); touch screens keep it shown (owner 2026-11-29).
       !/directionStartY/.test(motionSource) &&
       // Where the page end brings it back is defined once (atHeaderEnd).
@@ -5790,21 +5790,27 @@ async function runAdvertisingDirectFailureCheck() {
 async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}) {
   const { SOFT } = await import("./harness.mjs");
   await runPageCase(
-    "advertising hero text preserves the approved page-load sequence",
+    "advertising hero text preserves the approved sequence when entered from another page",
     {
-      route: "/advertising-products/",
+      route: "/residential/",
       viewport: { width: 1440, height: 900 },
     },
     async (page) => {
       const diagnostics = monitorPage(page);
-      await page.addInitScript(() => {
+      // A direct load shows the hero settled from the first paint (site-shell R7, first-load-parity.e2e.mjs); the sequence plays on a route.
+      await gotoRoute(page, "/residential/");
+      await page.waitForFunction(() => window.barba?.history?.current && !document.documentElement.classList.contains("route-enter")
+        && !document.body.classList.contains("is-transitioning"));
+      await page.evaluate(() => {
         /** @type {Array<Record<string, unknown>>} */
         const samples = [];
         const trace = { done: false, samples };
         Reflect.set(window, "__ttAdvertisingHeroTextTrace", trace);
-        document.addEventListener(
-          "DOMContentLoaded",
-          () => {
+        requestAnimationFrame(
+          function start() {
+            // The page being left stays in the document for a while: read the new container only.
+            const container = document.querySelector('[data-barba-namespace="advertising-products"]');
+            if (!container) return void requestAnimationFrame(start);
             const startedAt = performance.now();
             /** @param {Element | null} target */
             const matrix = (target) =>
@@ -5812,13 +5818,13 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
                 ? new DOMMatrixReadOnly(getComputedStyle(target).transform)
                 : null;
             const sample = () => {
-              const kicker = document.querySelector(
+              const kicker = container.querySelector(
                 "[data-motion-hero-kicker]",
               );
-              const title = document.querySelector(
+              const title = container.querySelector(
                 "[data-motion-words][data-motion-hero-title]",
               );
-              const wrapper = document.querySelector(
+              const wrapper = container.querySelector(
                 "[data-motion-hero-wrapper-zoom]",
               );
               const words = [...(title?.querySelectorAll(".motion-word") || [])];
@@ -5858,12 +5864,11 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               if (elapsed < 3_200 || (!settled && elapsed < 10_000)) requestAnimationFrame(sample);
               else trace.done = true;
             };
-            requestAnimationFrame(sample);
+            sample();
           },
-          { once: true },
         );
+        window.barba.go("/advertising-products/");
       });
-      await gotoRoute(page, "/advertising-products/");
       await page.waitForFunction(
         () => Reflect.get(window, "__ttAdvertisingHeroTextTrace")?.done,
         null,
@@ -7558,7 +7563,7 @@ async function runAdvertisingLocaleLifecycleChecks() {
           .waitForFunction(
             (expected) => document.documentElement.lang === expected &&
               location.pathname.startsWith((expected === "vi" ? "/" : `/${expected}/`) + "advertising-products/") &&
-              window.TruongThinhMasonry?.getBrowseState &&
+              window.TruongThinhMasonry?.getBrowseState?.() &&
               // Page just loaded: the filter rail finishes showing (entrance) before the test scrolls down to the grid.
               [...document.querySelectorAll("[data-masonry-filter]")].every((filter) => getComputedStyle(filter).visibility === "visible") &&
               !document.documentElement.classList.contains("route-enter") &&
@@ -8898,6 +8903,29 @@ async function runMotionAbortFailOpenChecks() {
 
   await runPageCase(
     "slow motion keeps the route veil until the runtime claims",
+    { route: "/residential/", viewport: { width: 1440, height: 900 } },
+    async (page) => {
+      const { quietFor } = await import("./harness.mjs");
+      const held = [];
+      await page.route("**/*motion.js*", (route) => { held.push(route); });
+      const navigation = page.goto(pageUrl("/residential/?slow-motion=1"), { waitUntil: "load", timeout: 20_000 });
+      await page.waitForFunction(() => document.body, null, { timeout: 3_000 });
+      // Past the old 2.5 s watchdog, the page must still be under the veil, no fail open.
+      await quietFor(page, 2_800);
+      const waiting = await page.evaluate(() => ({
+        routeEnter: document.documentElement.classList.contains("route-enter"),
+        fallback: document.documentElement.classList.contains("motion-fallback"),
+        claimed: window.__ttMotionBoot?.claimed,
+      }));
+      assert(waiting.routeEnter && !waiting.fallback && waiting.claimed === false, `Slow motion did not hold the veil: ${JSON.stringify(waiting)}`);
+      await Promise.all(held.map((route) => route.continue()));
+      await navigation;
+      await page.waitForFunction(() => window.__ttMotionBoot?.claimed === true && !document.documentElement.classList.contains("route-enter"), null, { timeout: 6_000 });
+    },
+  );
+
+  await runPageCase(
+    "slow motion on a page with a masonry claims late without failing open",
     { route: "/advertising-products/", viewport: { width: 1440, height: 900 } },
     async (page) => {
       await page.route("**/*motion.js*", async (route) => {
@@ -8910,7 +8938,7 @@ async function runMotionAbortFailOpenChecks() {
         timeout: 20_000,
       });
       await page.waitForFunction(() => document.body, null, { timeout: 3_000 });
-      // Past the old 2.5 s watchdog, the page must still be under the veil, no fail open.
+      // Past the old 2.5 s watchdog, the page still shows its text without a veil (site-shell R7), no fail open.
       await page.waitForTimeout(2_800);
       const waiting = await page.evaluate(() => ({
         routeEnter: document.documentElement.classList.contains("route-enter"),
@@ -8919,14 +8947,14 @@ async function runMotionAbortFailOpenChecks() {
         claimed: window.__ttMotionBoot?.claimed,
       }));
       assert(
-        waiting.routeEnter && !waiting.fallback && waiting.veilOpacity >= 0.99 && waiting.claimed === false,
-        `Slow motion did not hold the veil: ${JSON.stringify(waiting)}`,
+        !waiting.routeEnter && !waiting.fallback && waiting.veilOpacity <= 0.001 && waiting.claimed === false,
+        `Slow motion failed open or veiled the page: ${JSON.stringify(waiting)}`,
       );
       await navigation;
       await page.waitForFunction(
         () =>
           window.__ttMotionRuntimeHealthy === true &&
-          !document.documentElement.classList.contains("route-enter") &&
+          !document.documentElement.hasAttribute("data-content-first") &&
           Number.parseFloat(getComputedStyle(document.querySelector(".route-veil")).opacity) <= 0.001,
         null,
         { timeout: 6_000 },
@@ -8945,6 +8973,9 @@ async function runMotionAbortFailOpenChecks() {
         boot.claimed === true && boot.fallback === false && !boot.fallbackClass,
         `Slow motion fell back instead of claiming: ${JSON.stringify(boot)}`,
       );
+      // The page reports its own layouts up to half a second after the mount, no veil covers them any more: count only the filter's.
+      const { quietFor } = await import("./harness.mjs");
+      await quietFor(page, 1_500);
       await page.evaluate(() => {
         window.__ttLateFilterLayoutEvents = 0;
         window.addEventListener("site:layout", () => {
@@ -9128,12 +9159,12 @@ async function runDelayedDetailFallbackChecks() {
         await page.waitForFunction(() => document.body, null, { timeout: 4_000 });
         await page.waitForTimeout(4_500);
         const waiting = await page.evaluate(() => ({
-          routeEnter: document.documentElement.classList.contains("route-enter"),
+          claimed: window.__ttMotionBoot?.claimed,
           fallback: document.documentElement.classList.contains("motion-fallback"),
         }));
         assert(
-          waiting.routeEnter && !waiting.fallback,
-          `Delayed scripts failed open instead of holding the veil: ${JSON.stringify(waiting)}`,
+          waiting.claimed === false && !waiting.fallback,
+          `Delayed scripts failed open instead of waiting: ${JSON.stringify(waiting)}`,
         );
         const delayedResponse = await delayedNavigation;
         assert(

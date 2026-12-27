@@ -1,6 +1,10 @@
 // One Advertising card as the build writes it: its entry in the catalog and its page. Pure module, no Node built-ins: the build
 // (catalog.mjs, prepare-static-assets.mjs) and the editor preview (src/cms/preview-data.ts) call the same functions.
-import { ADVERTISING_PRODUCTS } from "../../src/site/advertising-products/taxonomy.mjs";
+import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../src/site/advertising-products/taxonomy.mjs";
+import { MEDIA_COLORS } from "../../src/site/media-lib/colors.mjs";
+import { mediaColorKey } from "../../src/site/media-lib/responsive-image.mjs";
+import { sampleLine } from "../../src/site/masonry/ask-price.mjs";
+import { detailBreadcrumb } from "../../src/site/masonry/detail-frame.mjs";
 import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, descriptionPatch, escapeHtml, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, replaceCounted, titleTag } from "./lib-pure.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 
@@ -51,10 +55,13 @@ const openingOf = (text) => text.split(/\n\s*\n/)[0].trim();
 const renderCardStatic = (card, pages) => {
   const listPages = [...new Set([...card.clusterIds, ...card.productIds])]
     .map((id) => pages.find(({ filter }) => filter === id)).filter(Boolean);
+  const cover = coverOf(card);
+  const [color] = MEDIA_COLORS[mediaColorKey(mediaImage(cover))] ?? [];
   return [
-    '<article class="masonry-card-static" data-masonry-card-static>',
+    `<article class="masonry-card-static" data-masonry-card-static data-cover-width="${cover.width}" data-cover-height="${cover.height}"${color ? ` data-cover-color="${color}"` : ""}>`,
     localized("h1", { vi: card.titleVi, en: card.titleEn }),
-    localized("p", { vi: card.descriptionVi, en: card.descriptionEn }),
+    // data-no-tie here and below: the runtime writes the same text from data, and the description keeps its line breaks.
+    localized("p", { vi: card.descriptionVi, en: card.descriptionEn }, " data-no-tie"),
     ...card.mediaItems.map((item) => {
       const [width, height] = mediaSize(item);
       return `<figure><img src="${mediaImage(item)}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${escapeHtml(item.altVi)}" data-en-alt="${escapeHtml(item.altEn)}" /></figure>`;
@@ -62,6 +69,18 @@ const renderCardStatic = (card, pages) => {
     `<p>${listPages.map(pageLink).join(" ")}</p>`,
     "</article>",
   ].join("");
+};
+// The parts of the photo view known from the card alone, so the first paint has them (masonry/first-paint.mjs); the runtime writes the same.
+const railNames = ADVERTISING_CLUSTERS.map(({ id, railVi, railEn }) => ({ slug: id, titleVi: railVi, titleEn: railEn }));
+const breadcrumbList = (card, pages) => `<ol>${detailBreadcrumb(card, { categories: railNames, pages }).map(({ filter, labelVi, labelEn }) => {
+  const page = pages.find((entry) => entry.filter === filter);
+  return `<li>${localized("a", { vi: labelVi, en: labelEn }, ` href="${pageHref("vi", page)}" data-en-href="${pageHref("en", page)}" data-detail-crumb="${filter}" data-no-tie`)}</li>`;
+}).join("")}</ol>`;
+const askLine = (card) => {
+  const cover = coverOf(card);
+  const line = (locale) => sampleLine({ locale, title: field(cover, "title", locale) ?? field(card, "title", locale),
+    index: card.mediaItems.indexOf(cover) + 1, total: card.mediaItems.length });
+  return localized("p", { vi: line("vi"), en: line("en") }, ' class="detail-view__ask" data-ask-sample data-no-tie');
 };
 // Every image is an ImageObject (video takes its poster); creator and creditText suffice for Google Image metadata.
 // ponytail: no VideoObject because video media has no publish date and uploadDate is required, add the date to the media contract when real video exists
@@ -91,6 +110,8 @@ export const renderCardPage = (card, template, pages) => [
   // h1 is the card name in the static block.
   sloganPatch,
   ['<main id="noi-dung">', () => `<main id="noi-dung">${renderCardStatic(card, pages)}`, "card static"],
+  ['data-en-aria-label="Category"></nav>', () => `data-en-aria-label="Category">${breadcrumbList(card, pages)}</nav>`, "breadcrumb"],
+  ['<p class="detail-view__ask" data-ask-sample></p>', () => askLine(card), "ask line"],
   ...languageLinks("/advertising-products/", cardHref("vi", card), cardHref("en", card)),
   ['data-barba-namespace="advertising-products"', 'data-barba-namespace="advertising-products" data-search-off', "namespace"],
 ].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), template);

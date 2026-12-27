@@ -4,7 +4,7 @@ status: live
 source: []
 tests:
   - tests/site/first-load-parity.e2e.mjs
-updated: 2026-10-31
+updated: 2026-12-27
 ---
 
 # Mở trực tiếp giống chuyển trang, phần nhẹ hiện trước
@@ -36,7 +36,10 @@ Số đo (median, p90) ghi trong mô tả PR.
 ### R2. Motion chữ hero khi mở trực tiếp giống chuyển mềm
 
 Mọi phần tử chữ trong hero chạy motion theo đúng thứ tự, timing và easing của lúc chuyển mềm. Phần tử chữ gồm kicker,
-title, dòng phụ và chữ trong hero của trang cụm và trang sản phẩm. Riêng Advertising tính thêm rail và chip.
+title, dòng phụ và chữ trong hero của trang cụm và trang sản phẩm. Chuyển mềm vào Advertising tính thêm rail và chip.
+
+Trang có masonry (Advertising, danh sách Công trình) là ngoại lệ khi mở trực tiếp (owner 2026-12-27): chữ hero, rail và chip hiện đủ ngay
+từ lần vẽ đầu nên không chạy motion vào; luật ở [shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache). Các đoạn dưới đây nói về trang còn veil.
 
 Khi có JavaScript, chữ ở trạng thái đầu của motion ngay từ lần vẽ đầu, nên không nháy chữ đủ rồi mới ẩn. Delay intro
 hero (title, kicker, zoom, rail và chip) đếm từ lúc veil bắt đầu mở, ở cả hai đường, nên khi mở trực tiếp mà catalog
@@ -55,8 +58,8 @@ And độ trễ từ lúc veil bắt đầu mở tới lúc từ đầu bắt đ
 And khoảng stagger từ từ đầu tới từ cuối khác bản chuyển mềm không quá 100 ms
 
 Given trang Advertising mở bằng link hoặc F5
-When rail và chip vào khung nhìn đầu
-Then rail và chip chạy motion giống lúc chuyển mềm vào trang đó
+When trang vẽ lần đầu
+Then title, rail và chip hiện đủ, không chờ script và không ẩn đi để chạy motion
 ```
 
 Giữ nguyên các trường hợp sau:

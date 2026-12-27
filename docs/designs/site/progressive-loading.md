@@ -12,7 +12,7 @@ tests:
   - tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/first-load-parity.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-12-24
+updated: 2026-12-27
 ---
 
 # Ảnh JPEG XL progressive và thứ tự tải
@@ -95,17 +95,17 @@ Then viewer vẫn hiện ảnh 1600, chỉ đổi sang bản gốc khi load xong
 
 ### R4. Tầng tải trang và lúc veil mở
 
-Mở trực tiếp và chuyển trang mềm dùng cùng một bộ tầng. Trang sản phẩm mở trực tiếp (`/p/<id>`, `?photo=`) cũng có veil
-(owner 2026-12-24: "giữ màn trắng cho đồng bộ"); mở detail tại chỗ từ lưới thì không ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)).
+Mở trực tiếp và chuyển trang mềm dùng cùng một bộ tầng. Trang có masonry mở trực tiếp thì không có veil (owner 2026-12-27,
+[shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)): chữ và khung hiện ở tầng 0, card vào ở tầng 1 với motion chờ ảnh của nó; mở detail tại chỗ từ lưới thì không ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)).
 
 | Tầng | Gồm | Kết thúc khi |
 | --- | --- | --- |
-| 0. Khung | HTML, hai CSS, hai font preload, script `<head>` | Lần vẽ đầu, veil trắng phủ |
+| 0. Khung | HTML, hai CSS, hai font preload, script `<head>` | Lần vẽ đầu, veil trắng phủ; trang có masonry thì chữ hiện |
 | 1. Mở veil | JavaScript `defer`, font; Advertising thêm vendor, runtime, artifact, khung masonry. Ảnh hero bắt đầu tải nhưng veil không chờ | Veil bắt đầu mở |
 | 2. Nội dung đầu | Ảnh trong viewport, motion chữ hero, rail và chip, card trong cửa sổ ảo hóa đầu | Mọi ảnh trong viewport settled và intro hero xong |
 | 3. Nền | Ảnh ngoài viewport (lazy), slide hero sau, video, Swiper, `catalog-detail` | Không có mốc |
 
-Mọi lần vào trang đều có veil (owner 2026-10-27). Veil bắt đầu mở khi `mountPage` xong (shell, chữ hero, khung có kích thước;
+Mọi lần vào trang khác đều có veil (owner 2026-10-27). Veil bắt đầu mở khi `mountPage` xong (shell, chữ hero, khung có kích thước;
 Advertising gồm khung masonry) và `document.fonts.ready` xong; không chờ ảnh nào. Chờ có giới hạn để một file treo không giữ veil (owner 2026-12-24), số giây ở
 [shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache); font lỗi vẫn làm `fonts.ready` xong. Delay intro hero
 đếm từ lúc veil bắt đầu mở ([mở trực tiếp R2](first-load-parity.md#r2-motion-chữ-hero-khi-mở-trực-tiếp-giống-chuyển-mềm)).
