@@ -215,7 +215,10 @@
   let resolveMenuClose;
   let localeSwitchPromise;
   const routeScrollPositions = new Map();
+  // The history entry of the page on screen; undefined while a skipped page lies under the veil.
+  let shownEntry;
   let pendingTraversal;
+  let endReveal;
   let pendingLocaleNavigation;
 
   const getRouteLocale = () => document.documentElement.dataset.routeLocale;
@@ -2514,12 +2517,13 @@
     inkRouteHeader();
     pageState?.smoothScroll?.stop();
     const fade = new Promise((resolve) => {
-      if (!env.animate()) {
+      routeTimeline?.kill();
+      // The veil already covers when a newer Back or Forward skipped the page below it.
+      if (!env.animate() || Number(window.gsap.getProperty(routeVeil, "opacity")) === 1) {
         setRouteVeil(1);
         resolve();
         return;
       }
-      routeTimeline?.kill();
       routeTimeline = window.gsap.to(routeVeil, {
         opacity: 1,
         duration: 0.75,
@@ -2561,7 +2565,7 @@
     await settlesWithin(document.fonts.ready, VEIL_WAIT.fonts);
     // A route that started covering during the waits owns the veil now: killing its cover tween would drop the
     // onComplete that Barba's leave() awaits, so the transition would never finish (site-shell R6).
-    if (cover !== routeCoverCount) return;
+    if (cover !== routeCoverCount || pendingTraversal) return;
     routeTimeline?.kill();
     showHeader();
     header.classList.add("is-route-pinned");
@@ -2570,7 +2574,7 @@
     startRouteReveal();
     pageState?.headerIntro?.play();
     return new Promise((resolve) => {
-      routeTimeline = window.gsap.to(routeVeil, {
+      const reveal = window.gsap.to(routeVeil, {
         opacity: 0,
         duration: 1,
         ease: "power4.inOut",
@@ -2579,25 +2583,41 @@
           resolve();
         },
       });
+      routeTimeline = reveal;
+      // A newer Back or Forward: the veil covers again from where it stands.
+      endReveal = () => {
+        reveal.kill();
+        resolve();
+      };
     });
   };
 
+  const TRAVERSALS = ["popstate", "back", "forward"];
+  const isAddressBarUrl = (href) => {
+    const url = new URL(href, window.location.href);
+    return url.origin === location.origin && url.pathname === location.pathname && url.search === location.search;
+  };
+  // Barba counts entries from 0 again in every rebuilt page, so two entries can share an index; the browser's own key stays unique.
+  const entryKey = () => /** @type {any} */ (window).navigation?.currentEntry?.key ?? window.history.state?.index;
+  const entryScroll = () => routeScrollPositions.get(entryKey()) ?? window.history.state?.ttScroll ?? 0;
+
   const hardNavigate = (destination, trigger) => {
-    if (hardFallbackPending) return;
-    hardFallbackPending = true;
     const url = new URL(destination, window.location.href);
     url.hash = "";
-    if (["popstate", "back", "forward"].includes(trigger)
-      && url.origin === location.origin && url.pathname === location.pathname && url.search === location.search
-      && isMasonryHistoryEntry(url.pathname)
-      && window.history.state) {
-      try {
+    const traversal = TRAVERSALS.includes(trigger) && isAddressBarUrl(url.href);
+    // A later Back or Forward replaces the load still on its way.
+    if (hardFallbackPending && !traversal) return;
+    hardFallbackPending = true;
+    if (traversal) try {
+      if (!isMasonryHistoryEntry(url.pathname)) {
+        window.sessionStorage.setItem(localeScrollStateKey(url), String(entryScroll()));
+      } else if (window.history.state) {
         window.history.replaceState({
           ...window.history.state,
           ttAdvertisingHistoryFallback: url.href,
         }, "", window.location.href);
-      } catch {}
-    }
+      }
+    } catch { /* Without storage the page starts at the top. */ }
     window.location.assign(url.href);
   };
 
@@ -2725,29 +2745,25 @@
     return true;
   };
 
-  const getHistoryIndex = () => {
-    const index = Number(window.history.state?.index);
-    return Number.isInteger(index) ? index : undefined;
+  const rememberCurrentScroll = () => {
+    if (shownEntry !== undefined) routeScrollPositions.set(shownEntry, Math.round(getPageScroll()));
   };
 
-  const rememberCurrentScroll = (data) => {
-    const destinationIndex = getHistoryIndex();
-    if (destinationIndex === undefined) return;
-    const outgoingIndex =
-      data.trigger === "back" ? destinationIndex + 1 : destinationIndex - 1;
-    routeScrollPositions.set(outgoingIndex, Math.round(getPageScroll()));
-  };
+  const resolveNextScroll = (data) =>
+    pendingLocaleNavigation?.scrollY ?? (TRAVERSALS.includes(data.trigger) ? entryScroll() : 0);
 
-  const resolveNextScroll = (data) => {
-    if (pendingLocaleNavigation) return pendingLocaleNavigation.scrollY;
-    if (data.trigger === "back" || data.trigger === "forward") {
-      const destinationIndex = getHistoryIndex();
-      if (destinationIndex !== undefined) {
-        return routeScrollPositions.get(destinationIndex) ?? window.history.state.ttScroll ?? 0;
-      }
+  // Back or Forward pressed again during a route: the page of the running route is not mounted, the last entry is (site-shell R8).
+  const skippedByTraversal = (data) => {
+    // A native load is on its way: mounting this page would write into an entry that is not its own.
+    if (hardFallbackPending) return true;
+    if (!pendingTraversal) return false;
+    if (isAddressBarUrl(data.next.url.href)) {
+      // Two entries of one URL: this page is the destination.
+      pendingTraversal = undefined;
+      return false;
     }
-    // Barba counts from 0 again in a rebuilt page and calls an older entry "popstate".
-    return data.trigger === "popstate" ? window.history.state?.ttScroll ?? 0 : 0;
+    shownEntry = undefined;
+    return true;
   };
 
   const restorePendingLocaleUrl = (nextUrl) => {
@@ -3177,6 +3193,13 @@
   // The observer measures after the first layout; reading it here used to force that layout to run inside this task.
   if (typeof ResizeObserver === "undefined") measureDesktopNav();
   const directUrl = new URL(window.location.href);
+  // Back or Forward pressed while this file was still loading: the URL moved on, the document did not. Nothing below may write to that
+  // entry; the veil stays until its own page loads (site-shell R8).
+  if (!isAddressBarUrl(env.loadedUrl)) {
+    window.__ttMotionBoot?.claim?.();
+    hardNavigate(directUrl.href, "popstate");
+    return;
+  }
   window.history.replaceState(
     window.history.state,
     "",
@@ -3313,7 +3336,11 @@
     }
     const event = pendingTraversal;
     pendingTraversal = undefined;
-    barba?.go(window.location.href, "popstate", event);
+    if (!event || hardFallbackPending) return;
+    if (!isAddressBarUrl(barba.history.current.url)) barba.go(window.location.href, "popstate", event);
+    // Back and Forward ended on the page of the route that just ran, which Barba ignores: open the veil again, or load a page that was skipped.
+    else if (shownEntry === undefined) hardNavigate(window.location.href, "popstate");
+    else void playRouteEnter();
   };
   window.addEventListener("popstate", (event) => {
     const advertising = window.TruongThinhMasonry;
@@ -3324,20 +3351,25 @@
     }
     const previousHref = advertising?.getCurrentHref?.() || window.barba?.history?.current?.url;
     const nextHref = window.location.href;
-    if (!advertising?.canHandlePopState?.(previousHref, nextHref)) {
-      // Barba forces a native load (back to the top) for a traversal while a transition runs: hold the latest one and
-      // run it as a soft route once the running route ends, so it lands at its own scroll position (site-shell R8).
-      if (window.barba?.transitions?.isRunning) {
-        event.stopImmediatePropagation();
-        // Grid pages (Projects, Advertising) keep the native load: they restore scroll and card order from history
-        // state, while a deferred soft route there can stall under the running mount (#1700 CI, projects-back-scroll).
-        if (isMasonryHistoryEntry(location.pathname)) {
-          hardNavigate(nextHref, "popstate");
-          return;
-        }
-        if (!pendingTraversal) requestAnimationFrame(replayTraversal);
-        pendingTraversal = event;
+    const running = window.barba?.transitions?.isRunning;
+    if (running) {
+      // Barba forces a native load (back to the top) for a traversal while a transition runs: hold the latest one, skip the page of
+      // the running route and go straight to the last entry as a soft route (owner 2026-12-27, site-shell R8).
+      event.stopImmediatePropagation();
+      // Grid pages (Projects, Advertising) keep the native load: they restore scroll and card order from history state, while a deferred
+      // soft route there can stall under the running mount (#1700 CI, projects-back-scroll). A press during that load replaces it.
+      if (hardFallbackPending || isMasonryHistoryEntry(location.pathname)) {
+        hardNavigate(nextHref, "popstate");
+        return;
       }
+      if (!pendingTraversal) requestAnimationFrame(replayTraversal);
+      pendingTraversal = event;
+      endReveal?.();
+      return;
+    }
+    if (!advertising?.canHandlePopState?.(previousHref, nextHref)) {
+      // Before Barba starts, nothing else would load the page of the new URL.
+      if (!window.barba?.history?.current && !isAddressBarUrl(directUrl.href)) hardNavigate(nextHref, "popstate");
       return;
     }
     window.barba?.history?.change?.(nextHref, "popstate", event);
@@ -3347,6 +3379,7 @@
       nextHref,
     );
     if (!handled) return;
+    shownEntry = entryKey();
     event.stopImmediatePropagation();
   }, { signal: runtimeAbort.signal });
 
@@ -3380,7 +3413,7 @@
                 pinHeaderForRoute();
                 releaseHeaderInteractionState();
                 routeMountReady = false;
-                rememberCurrentScroll(data);
+                rememberCurrentScroll();
               },
               async leave(data) {
                 await coverRouteFromMenu();
@@ -3397,6 +3430,7 @@
                 // Each heavy step (unmount, document sync, mount) is its own task so there is no long task > 50ms
                 // on Android phones (decision phone-frame-budget).
                 await env.tick.task();
+                if (skippedByTraversal(data)) return;
                 if (!syncDocumentState(data.next.html)) {
                   const fallbackUrl = new URL(
                     pendingLocaleNavigation?.url.href || data.next.url.href,
@@ -3415,9 +3449,11 @@
                   }
                 }
                 await env.tick.task();
+                if (skippedByTraversal(data)) return;
                 const nextUrl = new URL(data.next.url.href, window.location.href);
                 restorePendingLocaleUrl(nextUrl);
                 const scrollY = resolveNextScroll(data);
+                shownEntry = entryKey();
                 prepareRouteDestination(data.next.container);
                 try {
                   routeMountReady = await mountPage(data.next.container, {
@@ -3433,7 +3469,7 @@
                 }
               },
               async enter() {
-                if (routeMountReady) await playRouteEnter();
+                if (routeMountReady && !pendingTraversal) await playRouteEnter();
               },
               after() {
                 if (pendingLocaleNavigation && pageState) {
@@ -3447,6 +3483,7 @@
         // Barba treats every status other than 200 as an error and reloads the whole document, so Back to the 404 page loses the veil and reruns
         // the header intro. The site's 404 page (status 404) still takes the soft route like any other page (Shell R6).
         // barba.request is an internal API of the vendored 2.10.3; when upgrading Barba, rerun not-found-routes.e2e.mjs.
+        shownEntry = entryKey();
         const barbaRequest = window.barba.request;
         window.barba.request = (href, timeout, onError, cache, headers) =>
           barbaRequest(href, timeout, (url, error) => error?.status === 404 || onError(url, error), cache, headers)
@@ -3473,7 +3510,10 @@
   }, { signal: runtimeAbort.signal });
   // Each entry carries its own position for a rebuilt page. Capture: Barba pushes the next entry on the same click.
   document.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element) || !event.target.closest("a[href]") || !ownsEntry()) return;
+    if (!(event.target instanceof Element) || !event.target.closest("a[href]")) return;
+    // The grid adds entries of its own without a route.
+    if (!window.barba?.transitions?.isRunning) shownEntry = entryKey();
+    if (!ownsEntry()) return;
     window.history.replaceState({ ...window.history.state, ttScroll: Math.round(getPageScroll()) }, "");
   }, { capture: true, signal: runtimeAbort.signal });
   window.addEventListener(

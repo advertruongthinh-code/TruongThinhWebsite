@@ -6,7 +6,7 @@ tests:
   - tests/site/media-seo.test.mjs
   - tests/site/site-media-card-contract.test.mjs
   - tests/site/advertising-products-history.test.mjs
-updated: 2026-11-29
+updated: 2026-12-27
 ---
 
 # SEO cho media của card
@@ -48,7 +48,8 @@ Bot AI lớn (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot) đọc HTML ban �
 phân tích của Vercel, nguồn thứ cấp; Googlebot thì có chạy). Nên trang R1 có sẵn trong HTML: `h1` tên card, đoạn mô tả,
 mọi media theo thứ tự hiển thị (ảnh là `<img>` có `src`, `alt`, `width`, `height`; video là `<video>` có `poster` và
 `<img>` poster), link tới trang cụm, trang sản phẩm của card. Runtime dựng detail tương tác trên cùng nội dung này;
-không ẩn chữ chỉ để bot đọc.
+không ẩn chữ chỉ để bot đọc. Khi có JavaScript, CSS (`.media-gate .masonry-card-static`) ẩn khối tĩnh ở mọi cách vào trang, cả route mềm và Back/Forward;
+không dùng script inline vì route mềm không chạy nó, khối thô từng hiện sau khi Back (card #1875).
 
 ```gherkin
 Given trang R1 của một card có năm media
