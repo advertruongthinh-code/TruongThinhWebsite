@@ -8,7 +8,7 @@ import { Button } from "../ui/Button.tsx";
 import { Loading } from "../ui/Loading.tsx";
 import { More } from "../ui/More.tsx";
 import { Detail } from "./Detail.tsx";
-import { drag } from "./drop.ts";
+import { givesPhoto } from "./drop.ts";
 import { FILTERS, labelsOf, useLibrary, type Item } from "./library.ts";
 import { Queue, useQueue } from "./Queue.tsx";
 import { TYPES } from "./upload.ts";
@@ -23,7 +23,7 @@ function Tile({ item, open, onOpen }: { item: Item; open: boolean; onOpen: () =>
   return (
     <li>
       <button type="button" className="picker__tile" title={data.altVi || id} aria-pressed={open} onClick={onOpen}
-        draggable={photo} onDragStart={() => drag({ ...data, id })} onDragEnd={() => drag(null)}>
+        {...(photo && givesPhoto({ ...data, id }))}>
         {face ? <img src={smallOf(face)} alt="" loading="lazy" draggable={false} /> : <span className="library__blank">Video</span>}
         <span>{data.altVi || id}</span>
         <small>{[video && `Video${data.duration ? ` ${Math.round(data.duration)} giây` : ""}`, usedByCount ? `${usedByCount} chỗ dùng` : "Chưa dùng"].filter(Boolean).join(" · ")}</small>

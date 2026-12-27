@@ -6,7 +6,7 @@ import type { MediaRef } from "../../../cms/media-ref.ts";
 import { listedAt, type PageMedia } from "../../../cms/page-model.ts";
 import { isFrameOf, RATIOS, type Ratio } from "../../../cms/ratios.ts";
 import { call } from "../../api.js";
-import { drag, replacePhoto, takesPhoto } from "../../media/drop.ts";
+import { givesPhoto, replacePhoto, takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
 import { dragRow } from "../../ui/drag-list.ts";
 import { Icon } from "../../ui/Icon.tsx";
@@ -168,7 +168,7 @@ export const Tiles = ({ records, used, onPick, more }: { records: Listed[]; used
       return (
         <li key={record.id}>
           {onPick ? <button type="button" className="picker__tile" title={name} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>
-            : <div className="picker__tile" title={name} draggable onDragStart={() => drag(record)} onDragEnd={() => drag(null)}>{face}</div>}
+            : <div className="picker__tile" title={name} {...givesPhoto(record)}>{face}</div>}
         </li>
       );
     })}

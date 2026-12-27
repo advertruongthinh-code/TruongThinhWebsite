@@ -4097,9 +4097,25 @@ try {
     const laptop = page.frameLocator(MAIN);
     const second = ':is(img[data-slot="dich-vu.image-2"], [data-slot="dich-vu.image-2"] img)';
     const old = await laptop.locator(second).first().getAttribute("src");
-    const last = photos.last();
-    const name = await last.getAttribute("title");
-    await last.hover();
+    const name = await photos.last().getAttribute("title");
+    const last = quick.getByTitle(name, { exact: true }).first(); // more load below it once it is in sight
+    // Only the photo is held, not the words of its tile.
+    await last.locator("span").hover();
+    await page.mouse.down();
+    await field.hover();
+    await field.hover();
+    assert.equal(await page.locator(".is-dragging-photo").count(), 0);
+    await page.mouse.up();
+    // Dropped beside every field it slides back and changes nothing; on a field it slides into it.
+    await page.evaluate(() => {
+      globalThis.slid = 0;
+      new globalThis.MutationObserver((changes) => { for (const { addedNodes } of changes) for (const node of addedNodes) if (node.className === "photo-slide") globalThis.slid += 1; }).observe(globalThis.document.body, { childList: true });
+    });
+    const slid = () => page.evaluate(() => globalThis.slid);
+    await dropPhoto(page, last.locator("img"), quick.locator("input").first(), false);
+    assert.equal(await slid(), 1);
+    assert.equal(await panel.getByTitle(name).count(), 0);
+    await last.locator("img").hover();
     await page.mouse.down();
     await field.hover();
     await page.locator(".is-dragging-photo").waitFor();
@@ -4107,6 +4123,8 @@ try {
     await page.mouse.up();
     await field.getByTitle(name).waitFor();
     await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
+    assert.equal(await slid(), 2);
+    await page.locator(".photo-slide").waitFor({ state: "detached" });
 
     // The page is loaded again with the new photo, the editor's part last: until then it would lose a photo on its way.
     await laptop.locator(`html:has(link[href="/admin/overlay.css"]) ${second}:not([src="${old}"])`).first().waitFor();
@@ -4122,6 +4140,7 @@ try {
     await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.image-1"]'));
     await panel.locator('[data-field="dich-vu.image-1"]').getByTitle(otherName).waitFor();
     assert.equal(await text.inputValue(), words);
+    assert.equal(await slid(), 4, "one back from the text, one into the page");
     await quick.getByText("Đang dùng", { exact: true }).first().waitFor();
     await shot(page, "34-keo-vao-xem-truoc");
 
