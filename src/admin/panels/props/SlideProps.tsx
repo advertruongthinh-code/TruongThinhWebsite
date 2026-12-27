@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import type { HeroSlideData, LogoData, Media } from "../../../cms/contract.ts";
 import { motionOf, PAN_MIN, setMotion, type Motion, type Way } from "../../../cms/site-model.ts";
-import { trashRecord } from "../../app/record.ts";
 import { Button } from "../../ui/Button.tsx";
-import { Confirm } from "../../ui/Confirm.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf, pageName } from "../content-records.ts";
+import { TrashConfirm } from "../TrashConfirm.tsx";
 import { Alt, Part } from "./CardProps.tsx";
 import { FocalPoint, Slider } from "./FocalPoint.tsx";
 import { Picker, thumbOf } from "./MediaTab.tsx";
@@ -14,13 +13,12 @@ import { Head } from "./SiteProps.tsx";
 
 const MOVES: [Way, string][] = [["zoom-out", "Lùi ra từ từ"], ["right", "Lia sang phải"], ["left", "Lia sang trái"], ["down", "Lia xuống"], ["up", "Lia lên"]];
 
-function Remove({ label, name, status, page }: { label: string; name: string; status: string; page: string }) {
+function Remove({ label, name, record }: { label: string; name: string; record: ComponentProps<typeof TrashConfirm>["record"] }) {
   const [asking, setAsking] = useState(false);
-  const gone = status === "published" ? " sẽ biến mất khỏi staging ở lần dựng sau, và khỏi site chính ở lần phát hành sau." : " chưa lên site.";
   return (
     <>
       <Button icon="trash-2" label={label} onClick={() => setAsking(true)} />
-      {asking && <Confirm text={`"${name}"${gone}`} stay="Giữ lại" go={label} onGo={() => trashRecord(page)} onClose={() => setAsking(false)} />}
+      {asking && <TrashConfirm record={record} name={name} go={label} onClose={() => setAsking(false)} />}
     </>
   );
 }
@@ -51,7 +49,7 @@ export function SlideProps({ slide: { record, data, mediaById, problems } }: { s
       </>}
       <div className="slide__actions">
         <Button label={picking ? "Thôi" : "Đổi ảnh"} aria-expanded={picking} onClick={() => setPicking(!picking)} />
-        <Remove label="Gỡ ảnh này" name={nameOf(record.type, data)} status={record.status} page={data.page} />
+        <Remove label="Gỡ ảnh này" name={nameOf(record.type, data)} record={{ ...record, page: data.page }} />
       </div>
       {picking && <Picker onPick={pick} />}
     </>
@@ -68,7 +66,7 @@ export function LogoProps({ logo: { record, data, problems } }: { logo: Open<"cl
       <img className="logo-thumb" src={thumbOf(data)} alt="" />
       <Field label="Tên (VI)" name="vi" value={data.name ?? ""} error={errorAt("vi")} onInput={input("name")} />
       <Field label="Tên (EN)" name="en" value={data.nameEn ?? ""} error={errorAt("en")} onInput={input("nameEn")} />
-      <Remove label="Gỡ logo này" name={data.name} status={record.status} page="home" />
+      <Remove label="Gỡ logo này" name={data.name} record={record} />
     </>
   );
 }

@@ -190,7 +190,6 @@ thu là ẩn hẳn"). Không có nút ghim, không có lệnh tự ẩn, không 
   là tên panel và phím của mép; dưới là tối đa 8 dòng đầu đang hiện trong panel, đọc từ dữ liệu của chính panel (agent đề xuất); không có dòng
   nào thì là một câu trạng thái, ví dụ "Chưa có nháp". Bấm một dòng thì làm như bấm dòng
   đó trong panel. Thẻ đóng khi chuột rời cả icon lẫn thẻ, khi nhấn Esc hoặc bấm ra ngoài; mỗi lúc chỉ một thẻ.
-  Panel `peek: true` chưa có nội dung (Thùng rác) vẫn hiện tooltip.
 - Thẻ nổi mở sau 500 ms như tooltip. Đang có thẻ mở thì đổi sang icon khác hoặc đóng sau 200 ms, nên chuột lướt qua các icon hay đi
   chéo vào thẻ không làm thẻ nhấp nháy. Có menu đang mở thì thẻ không mở. Bằng phím: focus vào icon thì thẻ mở, Tab đi từ icon vào các
   dòng, Esc đóng thẻ và trả focus về icon; icon nhận focus vì mép vừa thu thì không mở thẻ (agent đề xuất).

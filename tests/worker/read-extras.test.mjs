@@ -131,3 +131,18 @@ test("build-status lists held records and the time of the last save or reorder",
   const after = (await t.call("build-status")).body;
   assert.equal(after.lastSaveAt, t.one("SELECT value FROM settings WHERE key = 'last_save_at'").value);
 });
+
+test("audit-log names the record as it is now; a purged one has no name", async () => {
+  const t = seededEnv();
+  const slide = t.one("SELECT id, name FROM records WHERE type = 'hero-slide' AND json_extract(data, '$.page') = 'home' LIMIT 1");
+  const news = t.one("SELECT id, name FROM records WHERE type = 'news' LIMIT 1");
+  await t.call("trash", { type: "hero-slide", id: slide.id });
+  await t.call("trash", { type: "news", id: news.id });
+  const read = async () => (await t.call("audit-log")).body.items.map(({ command, id, name, status, page }) => ({ command, id, name, status, page }));
+  assert.deepEqual(await read(), [
+    { command: "trash", id: news.id, name: news.name, status: "trashed", page: null },
+    { command: "trash", id: slide.id, name: slide.name, status: "trashed", page: "home" },
+  ]);
+  await t.call("purge", { type: "news", id: news.id, confirm: news.name });
+  assert.deepEqual((await read())[0], { command: "purge", id: news.id, name: null, status: null, page: null });
+});

@@ -8,13 +8,12 @@ import { SYNC } from "../app/store.ts";
 import { drafts, loadDrafts } from "../drafts.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
-import { GROUPS, nameOf } from "./content-records.ts";
+import { kindOf, nameOf } from "./content-records.ts";
 
 const subscribe = (listener: () => void) => {
   drafts.events.addEventListener("change", listener);
   return () => drafts.events.removeEventListener("change", listener);
 };
-const kindOf = (type: string) => GROUPS.find(({ types }) => types.includes(type))?.title ?? type;
 
 const useDrafts = () => useSyncExternalStore(subscribe, drafts.list);
 type Open = (type: string, id: string) => void;

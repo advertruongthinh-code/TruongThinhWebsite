@@ -201,15 +201,14 @@ test("trash keeps home-projects at 3 and the last published hero slide of a page
   assert.equal((await call("trash", { type: "hero-slide", id: slides.at(-1) })).body.error, "last-slide");
 });
 
-test("trash of a project in the menu reports referencedBy", async () => {
+test("trash of a page in the menu or the home page strip reports referencedBy", async () => {
   const { call, DB } = setup();
-  const menu = JSON.parse(DB.sqlite.prepare("SELECT data FROM records WHERE type = 'menu'").get().data);
-  const homeIds = JSON.parse(DB.sqlite.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects'").get().ids);
-  const inMenu = JSON.stringify(menu).match(/"([a-z0-9-]+)"/g).map((s) => s.slice(1, -1))
-    .find((id) => DB.sqlite.prepare("SELECT 1 FROM records WHERE type = 'project' AND id = ?").get(id) && !homeIds.includes(id));
-  if (!inMenu) return;
-  const trashed = await call("trash", { type: "project", id: inMenu });
-  assert.deepEqual(trashed.body.referencedBy, ["menu"]);
+  const [project] = JSON.parse(DB.sqlite.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects'").get().ids);
+  const news = firstOf(DB, "news");
+  const link = DB.sqlite.prepare("UPDATE records SET data = json_insert(data, '$.groups[0].items[#]', json_object('link', ?)) WHERE type = 'menu'");
+  for (const place of [`page:project/${project}`, `page:news/${news}`]) link.run(place);
+  assert.deepEqual((await call("trash", { type: "project", id: project })).body.referencedBy, ["home-projects", "menu"]);
+  assert.deepEqual((await call("trash", { type: "news", id: news })).body.referencedBy, ["menu"]);
 });
 
 test("list pages with a cursor and audit-log reads newest first", async () => {

@@ -125,10 +125,12 @@ export async function slugStatements(
 
 // Singletons that still list a project id (trash reply, not a block).
 export async function referencedBy(env: Env, type: RecordType, id: string) {
-  if (type !== "project") return [];
+  if (type !== "project" && type !== "news") return [];
   const { results } = await env.DB.prepare("SELECT type, data FROM records WHERE type IN ('menu', 'home-projects') AND id = 'main'").all<Pick<RecordRow, "type" | "data">>();
-  // id matches ID (no quote or backslash), so the quoted id appears in the stored JSON only as a string value.
-  return results.filter((row) => row.data.includes(JSON.stringify(id))).map((row) => row.type).sort();
+  // id matches ID (no quote or backslash), so a quoted text appears in the stored JSON only as a string value: the menu links to a page
+  // by "page:<type>/<id>", the home page strip has ids of projects.
+  const places = [`"page:${type}/${id}"`, ...(type === "project" ? [`"${id}"`] : [])];
+  return results.filter((row) => places.some((place) => row.data.includes(place))).map((row) => row.type).sort();
 }
 
 // Records that use a media: latest version (record_media) and the live version of records still waiting on variants.

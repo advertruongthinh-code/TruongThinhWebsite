@@ -3,6 +3,10 @@ title: CMS editor, vận hành và phát hành
 status: live
 source:
   - src/admin/ops/**
+  - src/admin/panels/Trash.tsx
+  - src/admin/panels/trash-list.ts
+  - src/admin/panels/Log.tsx
+  - src/admin/panels/log-words.ts
   - .github/workflows/release.yml
   - src/worker/release.ts
   - src/worker/changes.ts
@@ -11,8 +15,9 @@ source:
 tests:
   - tests/worker/release.test.mjs
   - tests/admin/editor.e2e.mjs
+  - tests/admin/ops-panels.test.mjs
   - tests/admin/accounts.e2e.mjs
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # CMS editor: vận hành và phát hành
@@ -151,12 +156,12 @@ Then site chính chạy bản trước, staging không đổi, tự đăng lên 
 
 ### R4. Thùng rác
 
-"Đưa vào thùng rác" (panel Nội dung, chi tiết media), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (panel Thuộc tính, đã có code) gọi `trash`. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
+"Đưa vào thùng rác" (menu chuột phải của panel Nội dung, đã có code; chi tiết media, chưa có code), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (panel Thuộc tính, đã có code) gọi `trash`; bản ghi cố định (trang chuẩn, dải công trình, menu, liên hệ) không có mục đó. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
 bản ghi đang `published`, câu "Trang này sẽ biến mất khỏi staging ở lần dựng sau, và khỏi site chính ở lần phát hành
-sau." Kết quả có `referencedBy` thì editor liệt kê chỗ bị ảnh hưởng (menu, dải công trình trang chủ). Các mã 409
-(`in-use`, `home-projects-min`, `last-slide`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.
+sau." Người xóa có nháp của bản đó thì hộp thoại nói nháp cũng mất. Đang mở bản đó thì workspace về trang chuẩn. Kết quả có `referencedBy` thì editor liệt kê chỗ bị ảnh hưởng (menu, dải công trình trang chủ). Các mã 409
+(`in-use`, `home-projects-min`, `last-slide`, `pool-min`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.
 
-Panel Thùng rác liệt kê bản ghi `trashed` theo kiểu: tên, người xóa, ngày xóa, số ngày còn lại trong 30 ngày. "Khôi
+Panel Thùng rác (đã có code) đọc `list` với `status=trashed` mỗi lần hiện ra và sau mỗi lần xóa, khôi phục; liệt kê bản ghi `trashed` theo kiểu, mới xóa trước: tên, người xóa, ngày xóa, số ngày còn lại trong 30 ngày. "Khôi
 phục" gọi `restore`, bản ghi về trạng thái trước khi xóa; 409 slug thì ghi "Link của bài này đã có bài khác dùng, đổi
 link bài kia trước." Owner có thêm "Xóa hẳn": hộp thoại bắt gõ lại đúng tên bản ghi rồi mới gọi `purge`. Nhân viên
 không thấy nút đó.
@@ -172,7 +177,7 @@ Then nút xác nhận vẫn mờ, không lệnh nào được gọi
 ### R5. Nhật ký
 
 Panel Nhật ký đọc `audit-log`, mới nhất trước, tải thêm khi cuộn: giờ, người, lệnh bằng tiếng Việt ("Lưu", "Tạo",
-"Đưa vào thùng rác", "Phát hành", "Quay về bản trước"…), tên bản ghi (bấm để mở), kết quả. Dòng bị từ chối tô nhạt
+"Đưa vào thùng rác", "Phát hành", "Quay về bản trước"…), tên bản ghi hiện nay (bấm để mở; đang trong thùng rác thì mở panel Thùng rác; đã xóa hẳn thì hiện định danh, không bấm được), kết quả. Dòng bị từ chối tô nhạt
 kèm lý do. Owner thấy mọi người và có bộ lọc theo người, theo lệnh; nhân viên chỉ thấy dòng của mình.
 
 ```gherkin
@@ -219,7 +224,7 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/ops/accounts.js` (Tài khoản); Trạng thái, Thùng rác, Nhật ký chưa có code | R1 tới R7 |
+| File | `src/admin/ops/accounts.js` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`; Trạng thái chưa có code | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id`, `target` | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
@@ -237,7 +242,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; cần: e2e hộp thoại; một lần phát hành thật ở task bật hẳn |
 | R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; cần: e2e hai danh sách; diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
-| R4, R5 | `tests/admin/editor.e2e.mjs` (gỡ logo, gỡ ảnh hero cuối bị từ chối); cần: e2e thùng rác (khôi phục, xóa hẳn gõ tên), nhật ký theo vai trò |
+| R4, R5 | `tests/admin/editor.e2e.mjs` (gỡ logo, gỡ ảnh hero cuối bị từ chối; đưa công trình vào thùng rác, khôi phục, xóa hẳn phải gõ đúng tên; nhật ký tải thêm, lọc theo việc, mở bản ghi; nhân viên không có bộ lọc), `node --test tests/admin/ops-panels.test.mjs tests/worker/records.test.mjs tests/worker/read-extras.test.mjs` (tên lệnh, lý do, ngày còn lại; `referencedBy`; tên trong nhật ký) |
 
 ## Gate còn mở
 

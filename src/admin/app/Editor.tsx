@@ -7,9 +7,12 @@ import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
 import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
+import { Log } from "../panels/Log.tsx";
 import { PageProps } from "../panels/props/PageProps.tsx";
 import { Record } from "../panels/Record.tsx";
 import { Settings } from "../panels/settings/Settings.tsx";
+import { useTrashRows } from "../panels/trash-list.ts";
+import { Trash } from "../panels/Trash.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
 import { Confirm } from "../ui/Confirm.tsx";
@@ -29,10 +32,13 @@ import { TopBar } from "./TopBar.tsx";
 // A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
 const open = (type: string, id: string) => void openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
 
-// What the strip of the left edge shows of a folded panel (cms-layout R5). Thùng rác joins with its content.
+const showTrash = () => focusPanel("trash");
+
+// What the strip of the left edge shows of a folded panel (cms-layout R5).
 const PEEKS: Peeks = {
   content: useContentRows,
   drafts: () => useDraftRows(open),
+  trash: () => useTrashRows(showTrash),
 };
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
@@ -120,8 +126,8 @@ export function Editor() {
         <Panel id="settings"><Settings user={user} onTheme={setTheme} /></Panel>
         <EmptyPanel id="media-picker" title="Media chọn nhanh" text="Ảnh và video để kéo vào trường ảnh của Thuộc tính sẽ ở đây." />
         <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />
-        <EmptyPanel id="log" title="Nhật ký" text="Ai đã sửa gì, lúc nào, sẽ ở đây." />
-        <EmptyPanel id="trash" title="Thùng rác" text="Bản ghi đã đưa vào thùng rác sẽ ở đây, khôi phục được." />
+        <Panel id="log"><Log open={open} openTrash={showTrash} /></Panel>
+        <Panel id="trash"><Trash /></Panel>
       </>}
     </>
   );
