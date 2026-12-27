@@ -3,13 +3,16 @@ import type { Media, SlotValue } from "../../../cms/contract.ts";
 import { cropTo } from "../../../cms/page-model.ts";
 import { slotName } from "../../../cms/site-model.ts";
 import { SLOTS } from "../../../cms/slots.generated.ts";
+import { showPhoto } from "../../canvas/preview.ts";
+import { canvasNow } from "../../canvas/store.ts";
+import { mainOf } from "../../canvas/views.ts";
 import { takesPhoto } from "../../media/drop.ts";
 import { select } from "../../state.js";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf } from "../content-records.ts";
 import { Alt } from "./CardProps.tsx";
-import { nameOfImage, Picker, thumbOf } from "./MediaTab.tsx";
+import { endSwap, nameOfImage, Picker, thumbOf } from "./MediaTab.tsx";
 import { edit, session, setView, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
@@ -84,7 +87,7 @@ function Photo({ id, label, value, ratio, picking, name, media, error }: { id: s
   const pick = (record: Media) => {
     session.addMediaRecord(record);
     put({ mediaId: record.id, crop: cropTo(record, ratio) });
-    setPicking(false);
+    endSwap(id);
   };
   const has = !isEmpty("media", value);
   return (
@@ -94,6 +97,7 @@ function Photo({ id, label, value, ratio, picking, name, media, error }: { id: s
         {has ? <img className="media-row__thumb" src={thumbOf(value)} alt="" loading="lazy" /> : <span className="media-row__thumb" />}
         <span className="media-row__name" title={name}>{has ? name : "Chưa có ảnh"}</span>
         <Button size="s" kind="ghost" label={picking ? "Thôi" : has ? "Đổi ảnh" : "Chọn ảnh"} aria-expanded={picking} onClick={() => setPicking(!picking)} />
+        {has && media && media.kind !== "video" && <Button size="s" kind="ghost" icon="crop" iconOnly label={`Cắt ${label.toLowerCase()}`} onClick={() => showPhoto({ view: mainOf(canvasNow()) ?? canvasNow().views[0].id, block: id, nth: 0 })} />}
         {has && <Button size="s" kind="ghost" icon="x" iconOnly label={`Gỡ ${label.toLowerCase()}`} onClick={() => put({})} />}
       </div>
       {error && <p className="field__error">{error}</p>}

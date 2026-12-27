@@ -1026,7 +1026,7 @@ try {
       assert.equal(await groups(), 1);
       await shot(page, "group-an");
       await behind.click();
-      assert.deepEqual(await names(), ["Trang chủ", "Trang chủ"]);
+      assert.deepEqual(await names(), ["Trang chủ (1)", "Trang chủ (2)"]);
       await page.getByRole("menuitem").first().click();
       await settled(page);
       await edgeIs("right", "open", 320); // the group in its place shows a record
@@ -1977,9 +1977,20 @@ try {
       await dragTo({ x: from.x + 8, y: from.y + 8 }, { x: from.x + 8, y: from.y + 68 });
       const to = await place.boundingBox();
       assert.ok(to.y > from.y + 30, "dragged");
-      await place.getByRole("button", { name: "Đưa về đây" }).click();
+      await place.getByRole("button", { name: "Đưa về đây: Laptop" }).click();
       await tab.waitFor({ state: "detached" });
       level((await page.locator(".viewport[data-main]").boundingBox()).y, to.y, "back where its place was dragged to");
+      // The button is gone and the canvas has the focus; the arrows move the view, as the wheel does.
+      await page.locator(".canvas:focus").waitFor();
+      const mainBox = () => page.locator(".viewport[data-main]").boundingBox();
+      const still = await mainBox();
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowDown");
+      await settled(page);
+      const moved = await mainBox();
+      assert.ok(moved.x < still.x && moved.y < still.y, `the arrows move the view: ${JSON.stringify([still, moved])}`);
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowUp");
       // The last one too; all of them go with the tab of the record.
       for (const [index, name] of ["Điện thoại", "Tablet", "Laptop"].entries()) {
         await viewLabel(page, name).click();
@@ -2198,6 +2209,7 @@ try {
       await page.keyboard.press("Enter");
       await frame.waitFor({ state: "detached" });
       await settled(page);
+      await page.locator(".canvas:focus").waitFor(); // the frame is gone, and it opened from the page
       const { mediaId, crop } = await now();
       assert.ok(Math.abs(crop[2] / crop[3] - 3 / 2) < 0.01, `the crop has the shape of the slot: ${crop}`);
       await page.waitForFunction(([title, slot, src]) => globalThis.document.querySelector(`iframe[title="Xem trước ${title}"]`).contentDocument.querySelector(`[data-slot="${slot}"]:not([src="${src}"])`), ["Laptop", SLOT, old]);
@@ -2209,11 +2221,21 @@ try {
       await page.locator(".picker").waitFor({ state: "detached" });
       await settled(page);
       assert.notEqual((await now()).mediaId, mediaId);
+      // With the keyboard alone: from the photo that was chosen to its crop, and back to the button.
+      const row = page.locator(`.slots [data-field="${SLOT}"]`);
+      await row.getByRole("button", { name: "Đổi ảnh" }).and(page.locator(":focus")).waitFor();
+      await phone.locator(`[data-slot="${SLOT}"][src*="${encodeURIComponent((await now()).mediaId)}"]`).waitFor();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await page.locator(".crop__frame:focus").waitFor();
+      await page.keyboard.press("Escape");
+      await row.getByRole("button", { name: /^Cắt / }).and(page.locator(":focus")).waitFor();
       await photo.click();
       await frame.waitFor();
       await page.keyboard.press("Escape");
       await tool("Gỡ khỏi khung").click();
       await tool("Gỡ khỏi khung").waitFor({ state: "detached" });
+      await page.locator(".canvas:focus").waitFor();
       await settled(page);
       assert.deepEqual(await now(), {});
     },
@@ -2242,6 +2264,17 @@ try {
       await page.locator(".panel--viewport .canvas-bar").getByRole("button", { name: "Cắt ảnh" }).waitFor();
       await page.keyboard.press("Escape");
       await own.locator(".crop__frame").waitFor({ state: "detached" });
+      // The focus stays in this panel, where the arrows move the page.
+      await page.locator(".viewport-stage:focus").waitFor();
+      const from = await photo.boundingBox();
+      await page.keyboard.press("ArrowDown");
+      await settled(page);
+      assert.ok((await photo.boundingBox()).y < from.y, "the page moves with the arrows");
+      const out = page.locator(".panel--viewport .canvas-bar").getByRole("button", { name: "Gỡ khỏi khung" });
+      await out.click();
+      await out.waitFor({ state: "detached" });
+      await page.locator(".viewport-stage:focus").waitFor();
+      await page.keyboard.press("Control+z");
       await page.locator(".dv-tab", { hasText: name }).getByRole("button", { name: `Đóng ${name}` }).click({ force: true });
       await own.waitFor({ state: "detached" });
     },
@@ -2295,6 +2328,7 @@ try {
       const [first, second] = await pair();
       assert.equal(first.mediaId, old[0]);
       assert.notEqual(second.mediaId, old[1]);
+      await page.locator(".media-row button:focus").waitFor();
       await page.waitForFunction(([selector, block, wanted]) => [...globalThis.document.querySelector(selector).contentDocument.querySelectorAll(`[data-block-index="${block}"] img`)].some(({ src }) => src.includes(wanted)), [MAIN, at, encodeURIComponent(second.mediaId)]);
 
       const count = await page.locator(".media-row").count();
@@ -2673,7 +2707,7 @@ try {
     },
   };
   // cms-editor R5: words typed on the page.
-  const box = (name) => viewport(page, name).getByRole("textbox", { name: "Chữ trên trang" });
+  const box = (name) => viewport(page, name).getByRole("textbox", { name: /^Chữ trên trang: / });
   const stay = () => Promise.all(ALL.map((name) => viewport(page, name).locator("body").evaluate(() => { globalThis.stayed = true; })));
   const samePages = async () => assert.deepEqual(await Promise.all(ALL.map((name) => viewport(page, name).locator("body").evaluate(() => globalThis.stayed === true))), [true, true, true], "no page loaded again");
   const reads = (names, place, words) => Promise.all(names.map((name) => page.waitForFunction(([title, css, want]) => {
@@ -2699,6 +2733,7 @@ try {
       await page.keyboard.insertText(" them"); // at once: Chrome ends a step of its undo at a pause between two keys
       assert.equal(await words(box("Tablet")), `${before} them`);
       assert.equal((await input("note-2.body").inputValue()).replace(/\s+/g, " "), `${before} them`);
+      assert.equal(`${await box("Tablet").getAttribute("aria-label")} (VI)`, `Chữ trên trang: ${await input("note-2.body").evaluate((node) => node.labels[0].textContent)}`);
       await reads(["Điện thoại", "Laptop"], place, `${before} them`);
       assert.equal(await box("Tablet").count(), 1, "the page that is typed in takes no build meanwhile");
       // An undo there is the one of the text.
@@ -2863,6 +2898,7 @@ try {
       await tile.click();
       await rows.nth(1).locator(".media-row__name", { hasText: name }).waitFor();
       assert.equal(await rows.count(), 2);
+      await rows.nth(1).locator("button:focus").waitFor();
       // The pages load again and go to the photo that is selected.
       const ids = await laptop.locator('[data-media-ids]:not([data-media-ids$=" kiosk-posm-19"])').getAttribute("data-media-ids");
       await showsPhoto(ids.split(" ").at(-1));

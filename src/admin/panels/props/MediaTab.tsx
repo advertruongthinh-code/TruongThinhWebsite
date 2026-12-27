@@ -20,6 +20,12 @@ export const smallOf = (id: string) => `${fileOf(id)}&small`;
 export const thumbOf = (image: MediaRef) => (image.mediaId && !image.legacySrc ? smallOf(image.mediaId) : image.src);
 export const nameOfImage = (image: MediaRef, mediaById: Page["mediaById"]) => image.altVi || mediaById.get(image.mediaId)?.altVi || image.mediaId || "Ảnh có sẵn";
 
+/** Ends the choice of another photo: the library had the focus, and its row has it next. */
+export function endSwap(field: string) {
+  flushSync(() => setView({ swap: null }));
+  document.querySelector<HTMLElement>(`.panel--props [data-field="${field}"] button`)?.focus();
+}
+
 // What the page holds now: its blocks follow the media list only once a layout takes it.
 export const onPage = ({ data, media }: { data: PageData; media: PageMedia[] | null }) => new Set([data.cover, ...(media ?? []).map(({ image }) => image)].map((image) => image?.mediaId));
 
@@ -49,19 +55,20 @@ export function MediaTab({ page }: { page: Page }) {
   const setMedia = (list: PageMedia[]) => session.setMedia(list);
   const here = onPage({ data, media });
   const lost = ((data as ProjectData).card?.media ?? []).filter((image) => !image.legacySrc && !here.has(image.mediaId));
-  const swapped = swap ? media[listedAt(page, swap.block, swap.nth)] : undefined; // none: the page has changed since
+  const at = swap ? listedAt(page, swap.block, swap.nth) : -1;
+  const swapped = media[at]; // none: the page has changed since
   if (swapped) {
     const { type, position } = data.blocks![swap!.block as number];
     const videos = type === "media-single" && position === "wide" ? RATIOS["media-single"].video : undefined;
     const put = async (record: Media) => {
       if (!await pick(record) || swapNow() !== swap) return;
       replacePhoto(swap!.block as number, swap!.nth, record);
-      setView({ swap: null });
+      endSwap(`media.${at}`);
     };
     return (
       <div {...takesPhoto(put)}>
         <p className="props__line">{`Chọn ${videos ? "media" : "ảnh"} thay cho "${nameOfImage(swapped.video ?? swapped.image ?? {}, mediaById)}"`}</p>
-        <Button label="Bỏ" icon="x" onClick={() => setView({ swap: null })} />
+        <Button label="Bỏ" icon="x" onClick={() => endSwap(`media.${at}`)} />
         <Picker autoFocus videos={videos} onPick={put} />
       </div>
     );

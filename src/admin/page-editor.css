@@ -40,7 +40,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .slots__slot { padding: 4px 0 8px 12px; border-left: 2px solid var(--line-soft); }
 .slots__slot:focus-within { border-left-color: var(--resize); }
 .slots__label { margin: 0; color: var(--muted); font: var(--type-caption); }
-.media-row--slot { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 4px 0; }
+.media-row--slot { grid-template-columns: 44px minmax(0, 1fr) repeat(3, auto); padding: 4px 0; }
 /* A hero slide and a client logo (cms-editor R7). The photo shows the point it keeps, and where a pan ends. */
 .focal { position: relative; margin-bottom: 12px; border-radius: var(--radius-s); overflow: clip; cursor: crosshair; touch-action: none; }
 .focal > img { display: block; width: 100%; height: auto; }

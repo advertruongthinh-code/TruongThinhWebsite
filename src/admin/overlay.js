@@ -52,14 +52,14 @@
   let typing = null; // { box, lines, changed }
   let left = null; // { box, back }: the box, also after the typing, and what puts the nodes of the site back
   const nodesOf = (name) => [...document.querySelectorAll(`[data-text="${name}"], [data-slot="${name}"]`)];
-  function type(name, { value, lines }, { clientX, clientY }) {
+  function type(name, { value, lines, label }, { clientX, clientY }) {
     settle();
     // The site splits a title into its lines, and splits it again when its width changes: not while the words change.
     const split = nodesOf(name).some((node) => node.closest(SPLIT) ?? node.querySelector(SPLIT));
     if (split) window.TruongThinhDetail?.revertSplitText();
     const [first, ...others] = nodesOf(name);
     const own = [...first.childNodes];
-    const box = Object.assign(document.createElement("span"), { className: "tt-typing", contentEditable: "plaintext-only", role: "textbox", ariaLabel: "Chữ trên trang", ariaMultiLine: String(lines), textContent: value });
+    const box = Object.assign(document.createElement("span"), { className: "tt-typing", contentEditable: "plaintext-only", role: "textbox", ariaLabel: `Chữ trên trang: ${label}`, ariaMultiLine: String(lines), textContent: value });
     if (window.getComputedStyle(first).display !== "inline") box.style.display = "block";
     first.replaceChildren(box);
     for (const node of others) node.style.setProperty("display", "none", "important");

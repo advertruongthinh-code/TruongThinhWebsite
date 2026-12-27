@@ -122,6 +122,7 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Canvas | Công cụ chọn bằng lasso | L | canvas |
 | Canvas | Công cụ kéo canvas | H | canvas |
 | Canvas | Kéo canvas tạm thời | Giữ Space (chỉ để hiện) | canvas |
+| Canvas | Dời vùng nhìn | mũi tên (canvas hoặc panel Viewport riêng đang có focus) | canvas |
 | Canvas | Chọn mọi viewport | Ctrl+A | canvas |
 | Canvas | Thêm hoặc bớt một viewport khỏi vùng chọn | Shift+bấm (chỉ để hiện) | canvas |
 | Canvas | Bỏ các viewport trong vùng chọn | Delete | canvas |
