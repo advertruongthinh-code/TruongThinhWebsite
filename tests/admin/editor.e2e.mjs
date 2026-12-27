@@ -31,8 +31,10 @@ const draftHere = (page, id) => page.evaluate((key) => localStorage.getItem(key)
 
 // An account starts with the left edge on its strip (cms-layout R5). Most cases work in its panels, so their account has it open, where a
 // window has the room for both edges.
-const LEFT_OPEN = { workspace: { v: 1, dockview: "8.11", layout: {}, canvas: {}, edges: { left: { state: "open", closed: "strip" } } } };
-async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = width < 1024 ? null : LEFT_OPEN, chrome = browser } = {}) {
+// The branches of Nội dung all start closed; the lists that most cases work in are open too.
+const FIRST = { workspace: { v: 1, dockview: "8.11", layout: {}, canvas: {}, edges: {}, tree: ["projects", "projects:residential", "projects:commercial", "news", "site", "cards:signage", "cards:displays-booths"] } };
+const LEFT_OPEN = { workspace: { ...FIRST.workspace, edges: { left: { state: "open", closed: "strip" } } } };
+async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = width < 1024 ? FIRST : LEFT_OPEN, chrome = browser } = {}) {
   if (!keepDrafts) await dropDrafts();
   const context = await chrome.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
@@ -41,7 +43,7 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   page.on("pageerror", (error) => errors.push(String(error)));
   // Every page of this run is the one account: the first answer says that no other place has it and that it saved nothing yet (cms-account
   // R3, R4); a reload meets the server.
-  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: !prefs || prefs === LEFT_OPEN } }), { times: 1 });
+  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: [null, FIRST, LEFT_OPEN].includes(prefs) } }), { times: 1 });
   // The local Worker has no GitHub token, so after a save it warns that no build could be sent: a strip (cms-editor-ops R7) that moves the
   // dock down under the drags below, which aim at fixed places. The case of the strip gives its own answer.
   await page.route("**/api/admin/build-status", async (route) => {
@@ -129,14 +131,17 @@ async function drag(page, from, to, look) {
   await page.mouse.up();
   await page.waitForTimeout(600);
 }
-const rowNames = (page, group) => page.locator(`.group[data-group="${group}"] .row__name`).allTextContents();
+const rowNames = (page, type) => page.locator(`.row[data-type="${type}"] .row__name`).allTextContents();
+const treeNames = (page) => page.getByRole("tree", { name: "Nội dung" }).getByRole("treeitem").locator(".row__name").allTextContents();
+const branch = (page, key) => page.locator(`.row[data-key="${key}"]`);
+const unfold = async (page, ...keys) => { for (const key of keys) if (await branch(page, key).getAttribute("aria-expanded") === "false") await branch(page, key).locator(".row__arrow").click(); };
 const api = async (page, command, body) => (await page.request.fetch(`${baseUrl}/api/admin/${command}`, body
   ? { method: "POST", data: body, headers: { Origin: baseUrl } } : {})).json();
 
 try {
   // (a) First open: the default layout (cms-layout R14), Trang chủ open in the workspace.
   let page = await open({ prefs: null });
-  await page.locator('.group[data-group="projects"] .row').first().waitFor({ state: "attached" });
+  await branch(page, "projects").waitFor({ state: "attached" });
   // The editor is the cms root; an old /admin/ link lands there too.
   const old = await page.request.fetch(`${baseUrl}/admin/`, { maxRedirects: 0 });
   assert.equal(old.status(), 301);
@@ -150,8 +155,15 @@ try {
   // The record's tab has its name, and tells its status in words (cms-dock R5, cms-ui-system R10).
   assert.deepEqual(await layoutOf(page), [...DEFAULT_EDGES, "ws: Trang chủ"]);
   assert.equal(await tabOf(page, "record:open").getAttribute("aria-description"), "Đã đăng");
-  await page.locator('.group[data-group="pages"] .row').first().waitFor(); // each group lists on its own request
-  assert.deepEqual(await rowNames(page, "pages"), ["Trang chủ", "Nhà ở", "Kinh doanh", "Giới thiệu", "Dải công trình trang chủ"]);
+  // R2: the tree of the site, closed at first. An arrow opens a branch; the name of a row without a record does the same, that of a page opens the page.
+  assert.deepEqual(await treeNames(page), ["Trang chủ", "Nhà ở", "Kinh doanh", "Công trình", "Quảng cáo", "News", "Giới thiệu", "Chung cả site"]);
+  await branch(page, "page-copy:home").locator(".row__arrow").click();
+  assert.deepEqual((await treeNames(page)).slice(0, 5), ["Trang chủ", "Ảnh hero", "Dải công trình", "Logo khách hàng", "Nhà ở"]);
+  assert.equal(await branch(page, "page-copy:home").getAttribute("aria-expanded"), "true");
+  for (const key of ["projects", "projects:residential", "projects:commercial", "news"]) await branch(page, key).locator(".row__name").click();
+  await page.locator('.row[data-type="project"]').first().waitFor();
+  await page.locator('.row[data-type="news"]').first().waitFor();
+  await nameIs(page, "Trang chủ");
   assert.equal(await page.getByRole("button", { name: "Đăng xuất" }).getAttribute("data-tip"), "Đăng xuất (admin@localhost)");
   await shot(page, "1-mac-dinh");
 
@@ -160,12 +172,12 @@ try {
 
   // Search ignores Vietnamese marks.
   await page.getByLabel("Tìm theo tên").fill("go soi");
-  assert.deepEqual(await rowNames(page, "projects"), ["Căn hộ gỗ sồi ấm"]);
+  assert.deepEqual(await rowNames(page, "project"), ["Căn hộ gỗ sồi ấm"]);
   await page.getByLabel("Tìm theo tên").fill("");
 
   // Create a News post: id and slug come from the name; it opens as Nháp. The same name again is a 409 that keeps the dialog.
   const create = async (name) => {
-    await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
+    await page.locator('.row[data-key="news"] .ui-btn').click();
     const dialog = page.locator("dialog.dialog");
     await dialog.getByLabel("Tên tiếng Việt").fill(name);
     await dialog.getByLabel("Nhóm").selectOption("nha-o");
@@ -178,7 +190,7 @@ try {
   await dialog.getByRole("button", { name: "Tạo" }).click();
   await nameIs(page, "Chọn màu gỗ cho phòng ngủ");
   assert.equal(await recordSays(page), "Nháp");
-  const created = page.locator('.group[data-group="news"] .row[aria-current="true"]');
+  const created = page.locator('.row[data-type="news"][aria-current="true"]');
   assert.equal(await created.locator(".row__name").textContent(), "Chọn màu gỗ cho phòng ngủ");
   assert.equal(await created.getByRole("img", { name: "Nháp" }).count(), 1);
   assert.equal(await page.locator("dialog.dialog").count(), 0);
@@ -193,45 +205,42 @@ try {
   await dialog.getByRole("button", { name: "Hủy" }).click();
 
   // A name with markup stays text (no innerHTML with server strings).
-  await page.locator('.group[data-group="projects"] .group__head .ui-btn').click();
+  await page.locator('.row[data-key="projects"] .ui-btn').click();
   dialog = page.locator("dialog.dialog");
   await dialog.getByLabel("Tên tiếng Việt").fill('<img src=x onerror="window.__xss=1">Bếp');
   await dialog.getByRole("button", { name: "Tạo" }).click();
   await page.locator(NAME).filter({ hasText: /Bếp$/ }).waitFor();
-  assert.ok((await rowNames(page, "projects")).includes('<img src=x onerror="window.__xss=1">Bếp'));
+  assert.ok((await rowNames(page, "project")).includes('<img src=x onerror="window.__xss=1">Bếp'));
   assert.equal(await page.evaluate(() => window.__xss), undefined);
 
   // Listens before the action: a fast answer comes back before a wait that starts after it.
   const reordered = () => page.waitForResponse((response) => response.url().includes("/api/admin/reorder"));
   // (d) Drag the second project above the first, move another with the keyboard, reload: the order stays.
-  const before = await rowNames(page, "projects");
-  const rows = page.locator('.group[data-group="projects"] .row');
+  const before = await rowNames(page, "project");
+  const rows = page.locator('.row[data-type="project"]');
   await Promise.all([reordered(), rows.nth(1).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 4 } })]);
   const dragged = [before[1], before[0], ...before.slice(2)];
-  assert.deepEqual(await rowNames(page, "projects"), dragged);
+  assert.deepEqual(await rowNames(page, "project"), dragged);
   await rows.nth(2).focus();
   await Promise.all([reordered(), page.keyboard.press("Alt+ArrowDown")]);
   const moved = [...dragged.slice(0, 2), dragged[3], dragged[2], ...dragged.slice(4)];
   await page.reload();
-  await page.locator('.group[data-group="projects"] .row').first().waitFor();
-  assert.deepEqual(await rowNames(page, "projects"), moved);
+  await page.locator('.row[data-type="project"]').first().waitFor();
+  assert.deepEqual(await rowNames(page, "project"), moved);
   // The record opened last opens again. The rows render before the record does: its name reads "Đang tải" until it loads.
   await page.locator(NAME).filter({ hasText: /Bếp$/ }).waitFor();
   // A filter turns dragging off.
   await page.locator(".seg", { hasText: "Nháp" }).click();
-  assert.equal(await page.locator('.group[data-group="projects"] .row[draggable="true"]').count(), 0);
+  assert.equal(await page.locator('.row[data-type="project"][draggable="true"]').count(), 0);
   await page.locator(".seg", { hasText: "Tất cả" }).click();
 
   // Cards by cluster then product: a product opens its own cards.
-  await page.locator('.group[data-group="cards"] .group__toggle').click();
-  const product = page.locator(".sub--product .sub__toggle").first();
-  await product.waitFor();
-  await product.click();
-  assert.ok(await page.locator(".sub--product .row").count() > 0);
+  for (const key of ["cards", "cards:signage", "cards:signage/light-boxes"]) await branch(page, key).click();
+  await page.locator('.row[data-type="advertising-card"]').first().waitFor();
   await shot(page, "4-card");
 
   // Context menu: "Mở trên staging" opens the published record on staging; a draft has no page there, and a fixed record has no trash.
-  const project = page.locator('.group[data-group="projects"] .row', { hasText: "Căn hộ gỗ sồi ấm" });
+  const project = page.locator('.row[data-type="project"]', { hasText: "Căn hộ gỗ sồi ấm" });
   await page.context().route("https://staging.truongthinhads.vn/**", (route) => route.fulfill({ contentType: "text/html", body: "staging" }));
   await project.click({ button: "right" });
   const onStaging = page.getByRole("menuitem", { name: "Mở trên staging" });
@@ -239,18 +248,18 @@ try {
   const [staging] = await Promise.all([page.waitForEvent("popup"), onStaging.click()]);
   await staging.waitForURL("https://staging.truongthinhads.vn/projects/can-ho-go-soi-am/");
   await staging.close();
-  await page.locator('.group[data-group="news"] .row', { hasText: "Chọn màu gỗ" }).focus();
+  await page.locator('.row[data-type="news"]', { hasText: "Chọn màu gỗ" }).focus();
   await page.keyboard.press("Shift+F10");
   await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
   assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Đưa vào thùng rác"]);
   await page.keyboard.press("Escape");
   await page.getByRole("menu").waitFor({ state: "detached" });
-  await page.locator('.group[data-group="pages"] .row').first().focus();
+  await page.locator('.row[data-type="page-copy"]').first().focus();
   await page.keyboard.press("Shift+F10");
   await onStaging.waitFor();
   assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Mở trên staging"]);
   // Another one before the browser has said that this one is closed.
-  await page.locator('.group[data-group="projects"] .row').first().evaluate((row) => {
+  await page.locator('.row[data-type="project"]').first().evaluate((row) => {
     globalThis.document.querySelector("[role=menu]").hidePopover();
     row.dispatchEvent(new globalThis.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   });
@@ -259,8 +268,9 @@ try {
   await page.getByRole("menu").waitFor({ state: "detached" });
 
   // (E12 carry-over) A new Advertising card opens as Nháp; it needs a product, which the dialog preselects.
-  await page.locator('.group[data-group="cards"] .group__head .ui-btn').click();
+  await page.locator('.row[data-key="cards:signage/light-boxes"] .ui-btn').click();
   dialog = page.locator("dialog.dialog");
+  assert.equal(await dialog.getByLabel("Sản phẩm chính").inputValue(), "signage/light-boxes", "+ of a product makes a card of it");
   await dialog.getByLabel("Tên tiếng Việt").fill("Biển hiệu thử E13");
   await dialog.getByRole("button", { name: "Tạo" }).click();
   await nameIs(page, "Biển hiệu thử E13");
@@ -275,7 +285,7 @@ try {
     { method: "POST", data: png, headers: { "Content-Type": "image/png", Origin: baseUrl } })).json();
   const free = [(await upload("anh-thu-mot")).id, (await upload("anh-thu-hai")).id];
   assert.ok(free.every(Boolean), "uploads gave ids");
-  await page.locator('.group[data-group="news"] .row', { hasText: post.name }).click();
+  await page.locator('.row[data-type="news"]', { hasText: post.name }).click();
   await nameIs(page, post.name);
   const frame = page.frameLocator(MAIN);
   await frame.locator("h1").first().waitFor();
@@ -415,7 +425,7 @@ try {
 
   // A project opens the same tabs with its own fields (sector, type, SEO title) and its sector's frame.
   await closeRecord(page);
-  await page.locator('.group[data-group="projects"] .row', { hasText: "Căn hộ gỗ sồi ấm" }).click();
+  await page.locator('.row[data-type="project"]', { hasText: "Căn hộ gỗ sồi ấm" }).click();
   await nameIs(page, "Căn hộ gỗ sồi ấm");
   await edgeTab(page, "Thuộc tính").click();
   await tabs("Thông tin").click();
@@ -701,7 +711,7 @@ try {
   await page.getByText("Chọn một trang ở panel Nội dung để mở").waitFor();
   await shot(page, "15-watermark");
   await page.reload();
-  await page.locator('.group[data-group="projects"] .row').first().waitFor({ state: "attached" });
+  await page.locator('.row[data-type="project"]').first().waitFor({ state: "attached" });
   await page.getByText("Chọn một trang ở panel Nội dung để mở").waitFor();
   await page.locator(".dock-watermark button", { hasText: "Nội dung" }).click();
   await settled(page);
@@ -749,7 +759,7 @@ try {
   // R14: 1024px starts with the edges open as far as the workspace keeps 320px; under it the left one starts on
   // its strip and the right one hidden, and opening the right one sends the left one back (R5).
   page = await open({ width: 1024, height: 768 });
-  await page.locator('.group[data-group="projects"] .row').first().waitFor();
+  await page.locator('.row[data-type="project"]').first().waitFor();
   await settled(page);
   assert.ok(await inWorkspace(page) >= 320 - 1, `the workspace has ${await inWorkspace(page)}px`);
   await shot(page, "16-1024");
@@ -783,7 +793,7 @@ try {
   // Reduced motion: an early release is back at the smallest size at once (R15).
   page = await open();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator('.group[data-group="projects"] .row').first().waitFor();
+  await page.locator('.row[data-type="project"]').first().waitFor();
   await sash(page, "right", [1440 - 180]);
   await page.mouse.up();
   assert.equal(await edgeSize(page, "right"), 280);
@@ -792,7 +802,7 @@ try {
   // Cases of the D2 review, each on a page of its own.
   const ready = async (size) => {
     page = await open(size);
-    await page.locator('.group[data-group="projects"] .row').first().waitFor();
+    await page.locator('.row[data-type="project"]').first().waitFor();
     await nameIs(page, "Trang chủ");
     await settled(page);
   };
@@ -973,7 +983,7 @@ try {
     },
     "a right edge the user hid stays hidden with the next record": async () => {
       await page.getByRole("button", { name: "Ẩn mép phải" }).click();
-      const row = page.locator('.group[data-group="news"] .row').first();
+      const row = page.locator('.row[data-type="news"]').first();
       const name = await row.locator(".row__name").textContent();
       await press("Control+,");
       await row.click();
@@ -1072,7 +1082,7 @@ try {
       await edgeIs("left", "strip");
     },
     "a refused save shows what is missing, from another tab and with the right edge hidden": async () => {
-      const row = page.locator('.group[data-group="news"] .row', { hasNot: page.locator(".row__draft") }).first();
+      const row = page.locator('.row[data-type="news"]', { hasNot: page.locator(".row__draft") }).first();
       const name = await row.locator(".row__name").textContent();
       await row.click();
       await nameIs(page, name);
@@ -1138,17 +1148,16 @@ try {
 
       await press("Control+Shift+E");
       await page.keyboard.type("nha");
-      const names = await page.locator(".panel--content .rows .row").evaluateAll((all) => all.map((row) => row.querySelector(".row__name").textContent));
+      await page.getByText("Đang tải", { exact: true }).waitFor({ state: "detached" }); // every list is searched
+      const names = await treeNames(page);
       const at = () => page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent);
-      await page.locator(".panel--content .rows .row").first().focus();
+      await page.locator(".tree .row").first().focus();
       await press("ArrowDown");
       assert.equal(await at(), names[1]);
       await press("ArrowUp");
       assert.equal(await at(), names[0]);
-      const group = () => page.evaluate(() => globalThis.document.activeElement.closest(".rows")?.closest(".group").dataset.group);
-      const first = await group();
       await press("Tab");
-      assert.notEqual(await group(), first);
+      assert.equal(await page.evaluate(() => globalThis.document.activeElement.closest(".tree")), null, "one stop of Tab for the whole tree");
     },
     "the focus stays when the edge of the focused field closes": async () => {
       await page.getByLabel("Tìm theo tên").focus();
@@ -1170,7 +1179,7 @@ try {
       assert.match(await focusAt(), /dock-watermark/);
     },
     "a row keeps the focus while its record opens": async () => {
-      const second = page.locator('.group[data-group="news"] .row').nth(1);
+      const second = page.locator('.row[data-type="news"]').nth(1);
       const name = await second.locator(".row__name").textContent();
       await second.focus();
       await page.keyboard.press("Enter");
@@ -1179,26 +1188,65 @@ try {
       assert.equal(await page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent), name);
     },
     // cms-editor R2
+    "the arrows open and close the branches of the tree, Enter opens a page": async () => {
+      const at = () => page.evaluate(() => globalThis.document.activeElement.dataset.key);
+      const steps = async (...pressed) => { const went = []; for (const key of pressed) { await press(key); went.push(await at()); } return went; };
+      await branch(page, "page-copy:home").focus();
+      assert.deepEqual(await steps("ArrowRight", "ArrowRight", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowLeft", "ArrowLeft"),
+        ["page-copy:home", "hero:home", "home-projects:main", "logos", "logos", "logos", "page-copy:home"]);
+      assert.deepEqual(await steps("ArrowLeft", "ArrowDown"), ["page-copy:home", "page-copy:residential"]);
+      await press("Enter");
+      await nameIs(page, "Nhà ở");
+      assert.equal(await at(), "page-copy:residential");
+      assert.equal(await branch(page, "page-copy:residential").getAttribute("aria-expanded"), "false", "a name opens the page, not its branch");
+    },
+    "a search opens the branches of what it finds, and leaves them as they were": async () => {
+      const before = await treeNames(page);
+      await page.getByLabel("Tìm theo tên").fill("quay go trung bay");
+      await page.locator('.row[data-type="advertising-card"]').first().waitFor();
+      const found = await treeNames(page);
+      assert.equal(found[0], "Quảng cáo");
+      assert.equal(found.includes("News"), false);
+      await page.getByLabel("Tìm theo tên").fill("không có bài này");
+      await page.getByText("Không có mục nào khớp.").waitFor();
+      await page.getByLabel("Tìm theo tên").fill("");
+      assert.deepEqual(await treeNames(page), before);
+    },
+    "a project moves among those of its sector, from the menu too; the open branches come back after a reload": async () => {
+      const inSector = async (sector) => (await api(page, "list?type=project")).items.filter((item) => item.sector === sector).map(({ id }) => id);
+      const [homes, shops] = [await inSector("residential"), await inSector("commercial")];
+      const saved = page.waitForResponse("**/api/admin/reorder");
+      await branch(page, `project:${homes[0]}`).click({ button: "right" });
+      await page.getByRole("menuitem").first().waitFor();
+      assert.deepEqual((await page.getByRole("menuitem").allTextContents()).filter((name) => name.startsWith("Đưa")), ["Đưa xuống", "Đưa vào thùng rác"]);
+      await page.getByRole("menuitem", { name: "Đưa xuống" }).click();
+      assert.equal((await saved).status(), 200);
+      assert.deepEqual([await inSector("residential"), await inSector("commercial")], [[homes[1], homes[0], ...homes.slice(2)], shops]);
+      await Promise.all([page.waitForResponse("**/api/admin/prefs-set"), branch(page, "projects:commercial").click()]);
+      await page.reload();
+      await page.locator('.row[data-type="project"]').first().waitFor();
+      assert.deepEqual([await branch(page, "projects:residential").getAttribute("aria-expanded"), await branch(page, "projects:commercial").getAttribute("aria-expanded")], ["true", "false"]);
+    },
     "a row moved by keyboard keeps the focus; an order the server refuses goes back": async () => {
-      const before = await rowNames(page, "projects");
+      const before = await rowNames(page, "project");
       const focused = () => page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent);
       await page.route("**/api/admin/reorder", (route) => route.fulfill({ status: 500, json: {} }));
-      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.locator('.row[data-type="project"]').first().focus();
       await page.keyboard.press("Alt+ArrowDown");
       await page.locator("#toast", { hasText: "Chưa xếp được thứ tự" }).waitFor();
-      assert.deepEqual([await rowNames(page, "projects"), await focused()], [before, before[0]]);
+      assert.deepEqual([await rowNames(page, "project"), await focused()], [before, before[0]]);
       // The list changed on another machine: it loads again and says so.
       await page.route("**/api/admin/reorder", (route) => route.fulfill({ status: 409, json: { error: "order" } }));
       await Promise.all([page.waitForResponse((response) => response.url().includes("list?type=project")), page.keyboard.press("Alt+ArrowDown")]);
       await page.locator("#toast", { hasText: "Danh sách vừa đổi" }).waitFor();
       await settled(page);
-      assert.deepEqual([await rowNames(page, "projects"), await focused()], [before, before[0]]);
+      assert.deepEqual([await rowNames(page, "project"), await focused()], [before, before[0]]);
     },
     "two quick moves that are both refused leave the saved order": async () => {
-      const before = await rowNames(page, "projects");
+      const before = await rowNames(page, "project");
       const answers = [];
       await page.route("**/api/admin/reorder", (route) => { answers.push(() => route.fulfill({ status: 500, json: {} })); });
-      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.locator('.row[data-type="project"]').first().focus();
       await page.keyboard.press("Alt+ArrowDown");
       await page.keyboard.press("Alt+ArrowUp");
       await settled(page);
@@ -1206,14 +1254,14 @@ try {
       for (const answer of answers) await answer();
       await page.locator("#toast", { hasText: "Chưa xếp được thứ tự" }).waitFor();
       await settled(page);
-      assert.deepEqual(await rowNames(page, "projects"), before);
+      assert.deepEqual(await rowNames(page, "project"), before);
     },
     "rows do not move while their list loads again": async () => {
       let moves = 0;
       let list;
       await page.route("**/api/admin/reorder", (route) => { moves += 1; return route.fulfill({ status: 409, json: { error: "order" } }); });
       await page.route("**/api/admin/list?type=project*", (route) => { list = route; });
-      await page.locator('.group[data-group="projects"] .row').first().focus();
+      await page.locator('.row[data-type="project"]').first().focus();
       await page.keyboard.press("Alt+ArrowDown");
       await page.locator("#toast", { hasText: "Danh sách vừa đổi" }).waitFor();
       await settled(page);
@@ -1221,33 +1269,35 @@ try {
       await settled(page);
       assert.equal(moves, 1);
       await list.fallback();
-      await page.locator('.group[data-group="projects"] .row[draggable="true"]').first().waitFor();
+      await page.locator('.row[data-type="project"][draggable="true"]').first().waitFor();
     },
-    "the search and the open groups outlive a layout change": async () => {
+    "the search and the open branches outlive a layout change": async () => {
+      await branch(page, "news").click();
       await page.getByLabel("Tìm theo tên").fill("go soi");
-      await page.locator('.group[data-group="news"] .group__toggle').click();
       await press("Control+b");
       await press("Control+b");
       await page.locator(".dock-settings:visible").click();
       await page.getByRole("button", { name: "Mặc định", exact: true }).click();
       await settled(page);
       assert.equal(await page.getByLabel("Tìm theo tên").inputValue(), "go soi");
-      assert.deepEqual(await rowNames(page, "projects"), ["Căn hộ gỗ sồi ấm"]);
-      assert.equal(await page.locator('.group[data-group="news"] .group__toggle').getAttribute("aria-expanded"), "false");
+      assert.deepEqual(await rowNames(page, "project"), ["Căn hộ gỗ sồi ấm"]);
+      await press("Control+b"); // Mặc định has the left edge on its strip
+      await page.getByLabel("Tìm theo tên").fill("");
+      assert.deepEqual([await branch(page, "news").getAttribute("aria-expanded"), await branch(page, "projects").getAttribute("aria-expanded")], ["false", "true"]);
     },
     "a list that fails says so and loads on request": async () => {
       let down = true;
       await page.route("**/api/admin/list?type=project*", (route) => (down ? route.fulfill({ status: 500, json: {} }) : route.fallback()));
       await page.reload();
-      const projects = page.locator('.group[data-group="projects"]');
-      await projects.getByText("Chưa tải được danh sách.").waitFor();
-      assert.equal(await projects.locator(".row").count(), 0);
+      const retry = page.getByRole("treeitem", { name: "Chưa tải được danh sách. Thử lại" });
+      await retry.waitFor();
+      assert.equal(await page.locator('.row[data-type="project"]').count(), 0);
       down = false;
-      await projects.getByRole("button", { name: "Thử lại" }).click();
-      await projects.locator('.row[draggable="true"]').first().waitFor();
+      await retry.click();
+      await page.locator('.row[data-type="project"][draggable="true"]').first().waitFor();
     },
     "a refused name says why at its field and lets the author go on": async () => {
-      await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
+      await page.locator('.row[data-key="news"] .ui-btn').click();
       const dialog = page.locator("dialog.dialog");
       const id = dialog.getByRole("textbox", { name: "Định danh" });
       const add = dialog.getByRole("button", { name: "Tạo" });
@@ -1271,7 +1321,7 @@ try {
       if (await page.locator('.dock[data-left="open"]').count() === 0) await press("Control+b");
       await edgeIs("right", "off");
       await page.reload();
-      await page.locator('.group[data-group="news"] .row').first().waitFor();
+      await page.locator('.row[data-type="news"]').first().waitFor();
       await settled(page);
       await press("Control+Alt+b");
       await edgeIs("right", "open", 320);
@@ -1309,7 +1359,7 @@ try {
     },
     // R5: the card of a strip icon.
     "the card of a folded panel lists its first rows and moves nothing": async () => {
-      const names = (await page.locator(".content__groups .row__name").allTextContents()).slice(0, 8);
+      const names = (await page.locator(".row[data-type] .row__name").allTextContents()).slice(0, 8); // the records, without the branches they are in
       await press("Control+b");
       const width = await inWorkspace(page);
       const card = page.getByRole("group", { name: "Nội dung", exact: true });
@@ -1398,7 +1448,7 @@ try {
       await card.waitFor({ state: "detached" });
     },
     "a row of Kiểm tra hiển thị opens Thuộc tính at its field": async () => {
-      const row = page.locator('.group[data-group="news"] .row').first();
+      const row = page.locator('.row[data-type="news"]').first();
       const name = await row.locator(".row__name").textContent();
       await row.click();
       await nameIs(page, name);
@@ -1424,15 +1474,14 @@ try {
     "a standard page and the menu show their page": async () => {
       const frame = page.frameLocator(MAIN);
       await frame.locator('[data-slot="hero.text-1"]').first().waitFor();
-      await page.locator('.group[data-group="pages"] .row', { hasText: "Giới thiệu" }).click();
+      await page.locator('.row[data-type="page-copy"]', { hasText: "Giới thiệu" }).click();
       await frame.locator('link[rel="canonical"][href$="/about/"]').waitFor({ state: "attached" });
-      await page.locator('.group[data-group="site"] .row', { hasText: "Menu" }).click();
+      await page.locator('.row[data-type="menu"]').click();
       await frame.locator('link[rel="canonical"][href$="truongthinhads.vn/"]').waitFor({ state: "attached" });
       assert.ok(await frame.locator(".menu-group").count() >= 6);
       // A card opens as its own page, drawn by the site's scripts from the catalog with the open card in it.
-      await page.locator('.group[data-group="cards"] .group__toggle').click();
-      await page.locator(".sub--product .sub__toggle").first().click();
-      const card = page.locator(".sub--product .row").first();
+      for (const key of ["cards", "cards:signage/light-boxes"]) await branch(page, key).click();
+      const card = page.locator('.row[data-type="advertising-card"]').first();
       const name = await card.locator(".row__name").textContent();
       await card.click();
       await frame.locator("[data-masonry-card-static] h1", { hasText: name }).waitFor({ state: "attached" });
@@ -1441,7 +1490,7 @@ try {
     },
     // cms-editor R3
     "a block at the top of the preview does not scroll the dock": async () => {
-      await page.locator('.group[data-group="news"] .row').nth(1).click();
+      await page.locator('.row[data-type="news"]').nth(1).click();
       await page.frameLocator(MAIN).locator("[data-block-index]").first().waitFor();
       await page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN);
       const tops = () => page.evaluate(() => [".dock-tabs", ".viewport[data-main] iframe"].map((selector) => globalThis.document.querySelector(selector).getBoundingClientRect().top));
@@ -1458,7 +1507,7 @@ try {
         late = () => route.continue();
       });
       await page.reload();
-      const row = page.locator('.group[data-group="news"] .row').first();
+      const row = page.locator('.row[data-type="news"]').first();
       const name = await row.locator(".row__name").textContent();
       await row.click();
       await nameIs(page, name);
@@ -1578,7 +1627,7 @@ try {
     },
     // R8
     "a save that is back after another record was opened leaves that one alone": async () => {
-      const [saved, other] = [0, 1].map((nth) => page.locator('.group[data-group="news"] .row').nth(nth));
+      const [saved, other] = [0, 1].map((nth) => page.locator('.row[data-type="news"]').nth(nth));
       const tab = page.locator(".dock-inner .dv-tab:has(.dock-tab[data-tip])"); // each of the two keeps its own
       const title = page.locator('[data-field="title"] input').first();
       let answer;
@@ -1603,7 +1652,7 @@ try {
     "the Thuộc tính tabs take the arrows, a removed media hands its focus on, and a taken link is told at its input": async () => {
       const [first, second] = (await api(page, "list?type=news")).items;
       const taken = (await api(page, `get?type=news&id=${second.id}`)).data.slugVi;
-      await page.locator('.group[data-group="news"] .row', { hasText: first.name }).click();
+      await page.locator('.row[data-type="news"]', { hasText: first.name }).click();
       await nameIs(page, first.name);
       const tab = (name) => page.locator(".props__tabs").getByRole("tab", { name });
       await tab("Thông tin").focus();
@@ -1633,7 +1682,7 @@ try {
       await tabOf(page, "record:open").focus();
       await press("Delete");
       await page.route("**/api/admin/get*", (route) => route.fulfill({ status: 500, json: {} }));
-      await page.locator('.group[data-group="news"] .row').first().click();
+      await page.locator('.row[data-type="news"]').first().click();
       await page.locator("#toast", { hasText: "Chưa mở được mục này" }).waitFor();
       await settled(page);
       assert.equal(await tabOf(page, "record:open").count(), 0);
@@ -1940,7 +1989,7 @@ try {
         assert.equal(await place.count(), index + 1);
       }
       await shot(page, "viewport-places");
-      await page.locator('.group[data-group="pages"] .row').nth(1).click();
+      await page.locator('.row[data-type="page-copy"]').nth(1).click();
       await page.locator(".dv-tab", { hasText: "Viewport:" }).first().waitFor({ state: "detached" });
       assert.equal(await page.locator(".dv-tab", { hasText: "Viewport:" }).count(), 0, "they belong to the record before");
     },
@@ -1993,7 +2042,7 @@ try {
     },
     // R9
     "a record starts from the last canvas of its type, and keeps its own": async () => {
-      const news = page.locator('.group[data-group="news"] .row');
+      const news = page.locator('.row[data-type="news"]');
       const name = async (index) => nameIs(page, await news.nth(index).locator(".row__name").textContent());
       const sent = [];
       page.on("request", (request) => { if (request.url().endsWith("/prefs-set")) sent.push(request.postDataJSON().workspace?.canvas); });
@@ -2013,7 +2062,7 @@ try {
       await news.nth(0).click();
       await name(0);
       assert.deepEqual(await boxesNow(), first);
-      await page.locator('.group[data-group="pages"] .row').first().click();
+      await page.locator('.row[data-type="page-copy"]').first().click();
       await nameIs(page, "Trang chủ");
       assert.equal(await page.locator(".viewport").count(), 3, "another type has its own");
       while (!sent.at(-1)?.news) await page.waitForRequest((request) => request.url().endsWith("/prefs-set"));
@@ -2034,7 +2083,7 @@ try {
   const cropCases = {
     "a click on a photo opens its crop frame, and Enter writes the crop of the pair": async () => {
       const { type, id, name, at } = await pairPage();
-      await page.locator(`.group[data-group="${type === "news" ? type : "projects"}"] .row`, { hasText: name }).first().click();
+      await page.locator(`.row[data-type="${type === "news" ? type : "project"}"]`, { hasText: name }).first().click();
       await nameIs(page, name);
       await pageReady();
       const photo = page.frameLocator(MAIN).locator(`[data-block-index="${at}"] img`).first();
@@ -2091,7 +2140,7 @@ try {
     },
     // cms-viewports R10, R7: one press reaches the page of any viewport. cms-editor-media R4: a photo of a standard page.
     "a photo of a standard page is cropped with one press, in a viewport that was not the main one, and the bar replaces it": async () => {
-      await page.locator('.group[data-group="pages"] .row', { hasText: "Nhà ở" }).first().click();
+      await page.locator('.row[data-type="page-copy"]', { hasText: "Nhà ở" }).first().click();
       await nameIs(page, "Nhà ở");
       await pageReady();
       const SLOT = "media.image-1";
@@ -2138,7 +2187,7 @@ try {
     // cms-viewports R7, R10: a viewport in a panel of its own is a page like the main one.
     "a photo in a viewport of its own panel is cropped there; that panel closes with the tab of its record": async () => {
       const { type, name, at } = await pairPage();
-      await page.locator(`.group[data-group="${type === "news" ? type : "projects"}"] .row`, { hasText: name }).first().click();
+      await page.locator(`.row[data-type="${type === "news" ? type : "project"}"]`, { hasText: name }).first().click();
       await nameIs(page, name);
       await pageReady();
       await page.getByRole("button", { name: "Mở thành panel" }).click();
@@ -2166,7 +2215,7 @@ try {
     // cms-viewports R7
     "a photo of the page that is picked can be cropped again, replaced and taken out from the bar; the bar does not move": async () => {
       const { type, id, name, at } = await pairPage();
-      await page.locator(`.group[data-group="${type === "news" ? type : "projects"}"] .row`, { hasText: name }).first().click();
+      await page.locator(`.row[data-type="${type === "news" ? type : "project"}"]`, { hasText: name }).first().click();
       await nameIs(page, name);
       await pageReady();
       const main = page.frameLocator(MAIN);
@@ -2223,7 +2272,7 @@ try {
     },
     // cms-dock R5
     "several records open at once: a temporary tab, kept ones, and two records side by side": async () => {
-      const rows = page.locator('.group[data-group="projects"] .row');
+      const rows = page.locator('.row[data-type="project"]');
       const tabs = page.locator('.dock-inner .dv-tab:has(.dock-tab[data-tip])');
       const tabNames = () => tabs.locator(".dock-tab__name").allTextContents();
       const [one, two] = await Promise.all([0, 1].map((index) => rows.nth(index).locator(".row__name").textContent()));
@@ -2297,7 +2346,7 @@ try {
       const canvases = page.locator(".canvas:visible");
       const zooms = () => canvases.locator(".canvas__world").evaluateAll((all) => all.map((world) => new globalThis.DOMMatrix(world.style.transform).a));
       const pages = canvases.locator(".viewport[data-main] iframe");
-      await page.locator('.group[data-group="projects"] .row').first().click();
+      await page.locator('.row[data-type="project"]').first().click();
       await page.locator('[data-field="title"] input').first().waitFor();
       await menu(0, "Chuyển tới", "Chia phải");
       await page.waitForFunction(() => [...globalThis.document.querySelectorAll(".canvas .viewport[data-main] iframe")].filter(({ contentWindow }) => contentWindow.TTOverlay).length === 2);
@@ -2359,7 +2408,7 @@ try {
       const back = (count) => page.waitForFunction((all) => globalThis.document.querySelectorAll(".dock-inner .dv-tab:has(.dock-tab[data-tip])").length === all, count);
       const shows = (win, text) => win.waitForFunction((title) => globalThis.document.querySelector(".viewport[data-main] iframe")?.contentDocument?.querySelector("h1")?.textContent.replaceAll("\u00a0", " ") === title, text);
       const title = page.locator('[data-field="title"] input').first();
-      await page.locator('.group[data-group="projects"] .row').first().click();
+      await page.locator('.row[data-type="project"]').first().click();
       await title.waitFor();
       const old = await title.inputValue();
       // The only panel of the workspace: the group goes and comes back with it.
@@ -2367,7 +2416,7 @@ try {
       assert.equal(await tabs.count(), 0);
       await shows(win, old);
       // It is no temporary tab now: the next record opens in the CMS, and the one in whose window the person works is in hand.
-      await page.locator('.group[data-group="projects"] .row').nth(1).click();
+      await page.locator('.row[data-type="project"]').nth(1).click();
       await back(1);
       await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value !== name, old);
       await win.locator(".viewport__label b").first().click();
@@ -2412,7 +2461,7 @@ try {
       await back(1);
       await closed;
       // The first of two tabs goes back before the second.
-      await page.locator('.group[data-group="projects"] .row').nth(1).click();
+      await page.locator('.row[data-type="project"]').nth(1).click();
       await back(2);
       const both = await names();
       win = await pop();
@@ -2493,18 +2542,17 @@ try {
   }, [name, place])));
   const ALL = ["Điện thoại", "Tablet", "Laptop"];
   const scrollOf = (name) => viewport(page, name).locator("body").evaluate(() => Math.round(globalThis.TruongThinhMotion.getLogicalScroll()));
-  const openRow = async (group, text) => {
-    const list = page.locator(`.group[data-group="${group}"]`);
-    if (!await list.locator(".row").count()) await list.locator(".group__toggle").click();
-    const row = text ? list.locator(".row", { hasText: text }).first() : list.locator(".row").first();
-    const name = await row.locator(".row__name").textContent();
+  const ABOVE = { "home-projects": [], "client-logo": ["logos"], "hero-slide": ["hero:home"] };
+  const openRow = async (type, text = "") => {
+    if (ABOVE[type]) await unfold(page, "page-copy:home", ...ABOVE[type]);
+    const row = page.locator(`.row[data-type="${type}"]`, { hasText: text }).first();
     await row.click();
-    await nameIs(page, name);
+    await row.and(page.locator('[aria-current="true"]')).waitFor();
     await pageReady();
   };
   const placeCases = {
     "a press on a text leads Thuộc tính to its field and the other viewports to the text; the caret stays on the page": async () => {
-      await openRow("pages", "Nhà ở");
+      await openRow("page-copy", "Nhà ở");
       const text = viewport(page, "Laptop").locator('[data-slot="note-2.body"]');
       await text.scrollIntoViewIfNeeded();
       const before = await scrollOf("Laptop");
@@ -2533,7 +2581,7 @@ try {
       await fieldInSight("note-2.body");
     },
     "a photo of a post leads to its row in Media của bài, a row to its photo, and words on the photo of a hero to the texts": async () => {
-      await openRow("projects", "Căn hộ gỗ sồi ấm");
+      await openRow("project", "Căn hộ gỗ sồi ấm");
       const { blocks } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
       const at = blocks.findIndex(({ image, type }) => image && type === "media-single");
       const row = blocks.slice(0, at).flatMap(({ image, video, images = [] }) => [image, video, ...images]).filter(Boolean).length;
@@ -2550,20 +2598,20 @@ try {
       await fieldInSight("blocks.0.tagline.0");
     },
     "the records of every page lead both ways too": async () => {
-      await openRow("site", "Liên hệ");
+      await openRow("contact");
       await page.locator('[data-field="cta.home-2"] select').focus();
       await goesTo(ALL, '[data-cta="home-2"]');
       await viewport(page, "Laptop").locator('footer [data-channel="facebook"]').click();
       await fieldInSight("channels.facebook");
-      await openRow("pages", "Dải công trình");
+      await openRow("home-projects");
       const third = viewport(page, "Laptop").locator(".project-card").nth(2);
       await third.click(); // it scrolls there, also when the page draws its cards again meanwhile
       await fieldInSight("ids.2");
       await goesTo(["Điện thoại", "Tablet"], ".project-card:nth-of-type(3)");
-      await openRow("logos");
+      await openRow("client-logo");
       await page.getByLabel("Tên (EN)").focus();
       await goesTo(ALL, ".client-logo-slot");
-      await openRow("hero");
+      await openRow("hero-slide");
       await viewport(page, "Laptop").locator("h1").first().click();
       await fieldInSight("focal");
     },
@@ -2584,9 +2632,9 @@ try {
       // Back at the record later, the page is where the user left it.
       await viewport(page, "Laptop").locator("body").evaluate(() => globalThis.TTOverlay.scrollTo(0));
       await edgeTab(page, "Nội dung").click();
-      await page.locator('.group[data-group="projects"] .row', { hasText: "Căn hộ gỗ sồi ấm" }).dblclick(); // its tab stays
-      await openRow("pages", "Nhà ở");
-      await openRow("projects", "Căn hộ gỗ sồi ấm");
+      await page.locator('.row[data-type="project"]', { hasText: "Căn hộ gỗ sồi ấm" }).dblclick(); // its tab stays
+      await openRow("page-copy", "Nhà ở");
+      await openRow("project", "Căn hộ gỗ sồi ấm");
       await viewport(page, "Laptop").locator(".tt-selected").waitFor();
       assert.equal(await scrollOf("Laptop"), 0);
     },
@@ -2609,7 +2657,7 @@ try {
   };
   const typeCases = {
     "a press on a text of any viewport types into it; every viewport and Thuộc tính follow, and no page loads again": async () => {
-      await openRow("pages", "Nhà ở");
+      await openRow("page-copy", "Nhà ở");
       await stay();
       const place = '[data-slot="note-2.body"]';
       const before = await words(viewport(page, "Laptop").locator(place));
@@ -2647,7 +2695,7 @@ try {
       await samePages();
     },
     "a title that the site splits into lines keeps what was typed when its viewport gets another width": async () => {
-      await openRow("pages", "Nhà ở");
+      await openRow("page-copy", "Nhà ở");
       const place = '[data-motion-lines][data-slot], [data-motion-words][data-slot]';
       const name = await viewport(page, "Tablet").locator(place).first().getAttribute("data-slot");
       await typeInto("Tablet", `[data-slot="${name}"]`);
@@ -2665,7 +2713,7 @@ try {
       await reads(ALL, `[data-slot="${name}"]`, "Nhà gỗ sồi");
     },
     "the paragraphs of a block are one box, the English page takes English, and a mark that is left open stays as typed": async () => {
-      await openRow("projects", "Căn hộ gỗ sồi ấm");
+      await openRow("project", "Căn hộ gỗ sồi ấm");
       const { blocks, title } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
       const at = blocks.findIndex(({ type }) => type === "paragraph");
       const name = `blocks.${at}.text`;
@@ -2706,7 +2754,7 @@ try {
       assert.equal(await input("title").inputValue(), title.vi);
     },
     "the words of a button and of a link are typed, with their spaces, and nothing is opened": async () => {
-      await openRow("pages", "Trang chủ");
+      await openRow("page-copy", "Trang chủ");
       await stay();
       const place = '[data-slot="hero.link"]';
       await typeInto("Laptop", place);
@@ -2722,9 +2770,7 @@ try {
   const openCard = async () => {
     const name = "Quầy gỗ trưng bày đặc sản dừa";
     await page.getByPlaceholder("Tìm theo tên").fill(name);
-    const cards = page.locator('.group[data-group="cards"]');
-    await cards.locator(".group__toggle").click();
-    await cards.locator(".row", { hasText: name }).first().click();
+    await page.locator('.row[data-type="advertising-card"]', { hasText: name }).first().click();
     await nameIs(page, name);
     await pageReady();
     for (const one of ALL) await viewport(page, one).locator('[data-detail-view][data-masonry-active-media-id="kiosk-posm-07"]').waitFor();
@@ -2823,7 +2869,7 @@ try {
     const views = names.map((_, index) => (index ? `record:${index}` : "record:open"));
     const panels = Object.fromEntries(views.map((id, index) => [id, { id, contentComponent: "record", title: names[index], renderer: "always", params: pinned.includes(index) ? { pinned: true } : {} }]));
     const root = { type: "branch", size: 800, data: [{ type: "leaf", size: 800, data: { id: "1", views, activeView: views[0], ...(tabGroups && { tabGroups }) } }] };
-    return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: LEFT_OPEN.workspace.edges, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
+    return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: LEFT_OPEN.workspace.edges, tree: FIRST.workspace.tree, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
   };
   const byName = (name) => page.locator(".dock-inner .dv-tab", { hasText: name });
   // What the workspace row shows, a chip as "[name]".
@@ -2968,7 +3014,7 @@ try {
 
   // (b) Staff: the settings panel opens without its accounts part (cms-account R4).
   page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null, active: FREE, prefs: LEFT_OPEN, firstUse: true } }) } });
-  await page.locator(".group .row").first().waitFor();
+  await page.locator(".tree .row").first().waitFor();
   assert.deepEqual((await edgesOf(page)).flatMap((line) => line.split(": ")[1].split(",")), [LEFT, RIGHT].flatMap((names) => names.split(",")));
   // Nor the filters of Nhật ký: staff have only their own rows (cms-editor-ops R5).
   await edgeTab(page, "Nhật ký").click();
@@ -2995,13 +3041,13 @@ try {
     return route.fulfill({ json: { items, next: more ? null : "2026-01-01T00:00:00.000Z|zzz" } });
   };
   page = await open({ routes: { list: first } });
-  const newsRows = page.locator('.group[data-group="news"] .row');
+  const newsRows = page.locator('.row[data-type="news"]');
   await newsRows.first().waitFor();
   assert.equal(await newsRows.count(), 100);
   // Another group's list can answer later and redraw the panel, which replaces the sentinel: scroll whichever one is current.
   await page.waitForFunction(() => {
     globalThis.document.querySelector(".rows__more")?.scrollIntoView({ block: "center" });
-    return globalThis.document.querySelectorAll('.group[data-group="news"] .row').length === 105;
+    return globalThis.document.querySelectorAll('.row[data-type="news"]').length === 105;
   }, null, { polling: 200 });
   await page.context().close();
 
@@ -3037,7 +3083,7 @@ try {
 
   // (f) R10 theme pill: system follows the OS, a choice survives a reload and re-colours the dock, the preview stays the public site.
   page = await open({ colorScheme: "dark" });
-  await page.locator('.group[data-group="projects"] .row').first().waitFor();
+  await page.locator('.row[data-type="project"]').first().waitFor();
   const scheme = () => page.evaluate(() => ({
     pref: document.documentElement.dataset.theme,
     pressed: [...globalThis.document.querySelectorAll(".topbar [type=radio]")].filter((b) => b.checked).map((b) => b.value),
@@ -3059,7 +3105,7 @@ try {
   assert.notEqual(now.bg, darkPage);
   await shot(page, "theme-2-sang");
   await page.reload();
-  await page.locator('.group[data-group="projects"] .row').first().waitFor();
+  await page.locator('.row[data-type="project"]').first().waitFor();
   now = await scheme();
   assert.deepEqual([now.pref, now.pressed, now.themes], ["light", ["light"], ["dockview-theme-tt"]]);
   assert.notEqual(now.dock, darkDock);
@@ -3074,7 +3120,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem("tt-cms-theme")), "system");
   // By keyboard the group is one Tab stop, the last of the top bar; the arrows choose, round and round.
   const at = (name) => page.getByRole("radio", { name }).evaluate((node) => node === globalThis.document.activeElement);
-  await page.locator('.group[data-group="news"] .row').first().click();
+  await page.locator('.row[data-type="news"]').first().click();
   await page.locator('[data-field="title"] input').first().fill("Có thứ để hoàn tác"); // Lưu is a stop only while there is something to save
   const releaseButton = page.locator(".topbar").getByRole("button", { name: "Phát hành" }); // a stop also while it says why it cannot be pressed
   await page.locator("#save").focus();
@@ -3098,7 +3144,7 @@ try {
   page.on("request", (request) => { if (request.url().includes("/admin/preview.html")) loads += 1; });
   const preview = page.frameLocator(MAIN);
   const overlay = () => page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN);
-  const news = page.locator('.group[data-group="news"] .row').nth(2);
+  const news = page.locator('.row[data-type="news"]').nth(2);
   await news.click();
   await preview.locator("[data-block-index]").first().waitFor();
   await overlay();
@@ -3207,7 +3253,7 @@ try {
     await page.locator("#save:enabled:not([aria-disabled])").waitFor();
   }
   assert.equal(sent, 2, "one save for each place");
-  await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
+  await page.locator('.row[data-key="news"] .ui-btn').click();
   await page.locator("dialog[open]").waitFor();
   await page.keyboard.press("Control+s");
   await page.keyboard.press("Escape");
@@ -3277,7 +3323,7 @@ try {
   await news.focus();
   await page.keyboard.press("Shift+F10");
   await rowMenu.waitFor();
-  await page.locator('.group[data-group="news"] .group__head .ui-btn').dispatchEvent("click");
+  await page.locator('.row[data-key="news"] .ui-btn').dispatchEvent("click");
   await page.locator("dialog[open]").waitFor();
   assert.deepEqual(await floating(), ["dialog[open]"]);
   await page.keyboard.press("Escape");
@@ -3322,7 +3368,7 @@ try {
   const keysLeft = () => page.evaluate(() => Object.keys({ ...globalThis.localStorage, ...globalThis.sessionStorage }).filter((key) => key.startsWith("tt-cms-")));
   const noDraftUp = () => page.route("**/api/admin/draft-put*", (route) => route.abort());
   const change = async (index = 3, text = "Nháp ở máy này") => {
-    const row = page.locator('.group[data-group="news"] .row').nth(index);
+    const row = page.locator('.row[data-type="news"]').nth(index);
     await row.click();
     await page.locator('.row[aria-current="true"]').and(row).waitFor();
     await page.locator('[data-field="title"] input').first().fill(text);
@@ -3363,7 +3409,7 @@ try {
   assert.deepEqual(await keysLeft(), []);
   await page.context().close();
   await signIn({ keepDrafts: true });
-  await page.locator('.group[data-group="news"] .row').nth(3).getByText("Chưa lưu").waitFor();
+  await page.locator('.row[data-type="news"]').nth(3).getByText("Chưa lưu").waitFor();
   await edgeTab(page, "Nháp").click();
   await page.locator(".panel--drafts").getByText("Nháp đã lên server").waitFor();
   await page.locator(".drafts__row").getByRole("button", { name: "Mở" }).click();
@@ -3441,7 +3487,7 @@ try {
   // (h) The top bar stands still (cms-ui-system R11, cms-presence R3): a long name, the unsaved mark, a running save and a sentence in
   // the slot for "someone else is editing" move nothing. A narrow bar shows Hoàn tác and Lưu as icons that keep their names.
   page = await open();
-  await page.locator('.group[data-group="news"] .row').nth(2).click();
+  await page.locator('.row[data-type="news"]').nth(2).click();
   await page.locator(NAME).filter({ hasNotText: /Trang chủ|Đang tải/ }).waitFor();
   const name = await page.textContent(NAME);
   const bar = () => page.evaluate(() => {
@@ -3489,7 +3535,8 @@ try {
     await part(name).getByRole("button", { name: "Thêm", exact: true }).click();
   };
   const read = (id) => api(page, `get?type=advertising-card&id=${id}`);
-  await page.locator('.group[data-group="cards"] .group__head .ui-btn').click();
+  for (const key of ["cards", "cards:signage/light-boxes"]) await branch(page, key).click();
+  await branch(page, "cards:signage/light-boxes").locator(".ui-btn").click();
   // A new card: everything it lacks is told, then filled in.
   dialog = page.locator("dialog.dialog");
   await dialog.getByLabel("Tên tiếng Việt").fill("Hộp đèn thử");
@@ -3568,7 +3615,7 @@ try {
     const [pageShot, heroShot] = [await upload("anh-trang-chu"), await upload("anh-hero-moi")];
     const tileOf = (scope, { id }) => scope.locator(".picker__tile", { has: page.locator(`img[src*="${id}"]`) });
     const choose = (scope, label) => scope.getByLabel("Link tới").selectOption({ label });
-    await page.locator('.group[data-group="site"] .row', { hasText: "Menu" }).dblclick();
+    await page.locator('.row[data-type="menu"]').dblclick();
     await panel.getByRole("button", { name: /^Nhà ở · \d+ mục con$/ }).click();
     assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi menu" }).count(), await group(0).locator(".media-row__more > .media-list > li").count()); // the six groups stay
     await group(0).getByLabel("Tên đầy đủ (VI)", { exact: true }).fill("Không gian sống");
@@ -3584,7 +3631,7 @@ try {
     const { groups } = (await api(page, "get?type=menu&id=main")).data;
     assert.deepEqual([groups[1].aria.vi, groups[1].items.at(-1)], ["Không gian sống", { link: "page:project/can-ho-go-soi" }]);
 
-    await page.locator('.group[data-group="site"] .row', { hasText: "Liên hệ" }).dblclick();
+    await page.locator('.row[data-type="contact"]').dblclick();
     await panel.getByLabel("Hotline, số điện thoại").fill("0949 000 111");
     await site.getByText("0949 000 111").first().waitFor({ state: "attached" });
     await panel.getByLabel("YouTube, link").fill("youtube.com/x");
@@ -3596,7 +3643,7 @@ try {
     assert.deepEqual((await api(page, "get?type=contact&id=main")).data.channels.hotline, { href: "tel:+84949000111", text: "0949 000 111" });
 
     // Thuộc tính of a standard page (cms-editor R6): a click on the preview leads to the slot, also to a photo under the link of its card.
-    await page.locator('.group[data-group="pages"] .row', { hasText: "Trang chủ" }).first().dblclick();
+    await page.locator('.row[data-type="page-copy"]', { hasText: "Trang chủ" }).first().dblclick();
     await panel.getByRole("button", { name: "Ba lĩnh vực chính" }).waitFor();
     await site.locator('[data-slot="dich-vu.text-2"]').click();
     const texts = panel.getByLabel("Chữ 2 (VI)");
@@ -3625,7 +3672,8 @@ try {
     assert.equal(Math.round((slots["dich-vu.image-1"].width / slots["dich-vu.image-1"].height) * 100), 75);
 
     // The strip of the homepage: three to five projects.
-    await page.locator('.group[data-group="pages"] .row', { hasText: "Dải công trình" }).dblclick();
+    await unfold(page, "page-copy:home");
+    await page.locator('.row[data-type="home-projects"]').dblclick();
     await panel.getByRole("button", { name: "Gỡ khỏi dải" }).first().click();
     await panel.getByRole("button", { name: "Gỡ khỏi dải" }).first().click();
     assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi dải" }).count(), 0);
@@ -3637,10 +3685,11 @@ try {
     assert.deepEqual((await api(page, "get?type=home-projects&id=main")).data.ids, ["nha-gieng-troi", "van-phong-lam-viec-chung", "nha-pho-indochine", "can-ho-go-soi"]);
 
     // Hero slides: a photo makes a slide, Lưu publishes it, and a page keeps its last one.
-    const listed = (key) => page.locator(`.group[data-group="${key}"]`);
-    await listed("hero").getByRole("button", { name: "Tạo" }).click();
+    const listed = (type, options) => page.locator(`.row[data-type="${type}"]`, options);
+    await unfold(page, "page-copy:commercial");
+    await branch(page, "hero:commercial").getByRole("button", { name: "Thêm ảnh hero" }).click();
     const adding = page.getByRole("dialog", { name: "Thêm ảnh hero" });
-    await adding.getByLabel("Trang").selectOption("commercial");
+    assert.equal(await adding.getByLabel("Trang").inputValue(), "commercial", "+ of a page adds to that page");
     await tileOf(adding, heroShot).click();
     await panel.getByText("Ảnh hero, Kinh doanh").waitFor();
     await panel.getByLabel("Chuyển động trên điện thoại").selectOption("right");
@@ -3653,7 +3702,7 @@ try {
     const slides = (await api(page, "list?type=hero-slide")).items.filter(({ page: at }) => at === "commercial");
     const added = slides.at(-1); // a new record goes last
     assert.equal(added.status, "published");
-    const [row, waits] = [listed("hero").locator('.row[aria-current="true"]'), listed("hero").locator('.row[aria-current="true"] .row__draft')];
+    const [row, waits] = [page.locator('.row[data-type="hero-slide"][aria-current="true"]'), page.locator('.row[data-type="hero-slide"][aria-current="true"] .row__draft')];
     await row.waitFor();
     await waits.waitFor({ state: "detached" }); // its row knows that it is out
     assert.deepEqual((await api(page, `get?type=hero-slide&id=${added.id}`)).data.phoneMove, { kind: "pan", from: { x: 30, y: 50 }, to: { x: 50, y: 50 } });
@@ -3666,22 +3715,23 @@ try {
     await page.getByText("Trang phải còn ít nhất một ảnh hero").waitFor();
 
     // Client logos: named and put in order here.
-    await listed("logos").locator(".group__toggle").click();
-    await listed("logos").locator(".row").first().click();
+    await unfold(page, "logos");
+    await listed("client-logo").first().click();
     await panel.getByLabel("Tên (VI)").fill("");
     await panel.getByText("Chưa có tên tiếng Việt.").waitFor();
     await panel.getByLabel("Tên (VI)").fill("Tên mới");
     await shot(page, "21-logo");
     await save();
-    await listed("logos").locator('.row[draggable="true"]', { hasText: "Tên mới" }).waitFor();
-    const logos = await listed("logos").locator(".row").count();
+    await page.locator('.row[data-type="client-logo"][draggable="true"]', { hasText: "Tên mới" }).waitFor();
+    const logos = await listed("client-logo").count();
     await panel.getByRole("button", { name: "Gỡ logo này" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Gỡ logo này" }).click();
     await panel.getByRole("heading", { name: "Trang chủ" }).waitFor();
-    await listed("logos").locator(".row").nth(logos - 1).waitFor({ state: "detached" });
+    await listed("client-logo").nth(logos - 1).waitFor({ state: "detached" });
 
     // The Card tab of a project (cms-editor-media R7): media of its own page, in one frame, the first one is the cover.
-    await listed("projects").locator(".row", { hasText: "Căn hộ gỗ sồi ấm" }).click();
+    await unfold(page, "projects", "projects:residential");
+    await listed("project", { hasText: "Căn hộ gỗ sồi ấm" }).click();
     // R4: the kept point of the photo that fills the screen, dragged on the photo; of the cover, by its slider.
     await site.locator('[data-block-index="0"] .hero-title').click();
     const kept = panel.locator(".block-fields .focal");
@@ -3722,7 +3772,7 @@ try {
     while (!await panel.getByText("Card đang dùng media này").count()) await panel.getByRole("button", { name: "Gỡ khỏi bài" }).first().click();
 
     // Thùng rác (cms-editor-ops R4): the open project goes there with its draft, says where it was, and comes back.
-    const project = listed("projects").locator(".row", { hasText: "Căn hộ gỗ sồi ấm" });
+    const project = listed("project", { hasText: "Căn hộ gỗ sồi ấm" });
     const question = page.getByRole("alertdialog");
     const trash = async (row) => {
       await row.click({ button: "right" });
@@ -3734,12 +3784,12 @@ try {
     await trash(project);
     await page.getByText(/Công trình này đang có trong: .*Menu/).waitFor();
     await nameIs(page, "Trang chủ");
-    await page.locator('.group[data-group="news"] .group__head .ui-btn').click();
+    await page.locator('.row[data-key="news"] .ui-btn').click();
     await page.locator("dialog.dialog").getByLabel("Tên tiếng Việt").fill("Bài bỏ đi");
     await page.locator("dialog.dialog").getByLabel("Nhóm").selectOption("nha-o");
     await page.locator("dialog.dialog").getByRole("button", { name: "Tạo" }).click();
     await nameIs(page, "Bài bỏ đi");
-    await trash(listed("news").locator(".row", { hasText: "Bài bỏ đi" }));
+    await trash(listed("news", { hasText: "Bài bỏ đi" }));
 
     await edgeTab(page, "Thùng rác").click();
     const inTrash = (name) => page.locator(".panel--trash li", { hasText: name });
@@ -3904,7 +3954,7 @@ try {
       await route.fulfill({ json: { items: items.slice(0, 2), next: `${items[1].updatedAt}|${items[1].id}` } });
     });
     await edgeTab(page, "Nội dung").click();
-    await page.locator('.group[data-group="pages"] .row', { hasText: "Trang chủ" }).first().dblclick();
+    await page.locator('.row[data-type="page-copy"]', { hasText: "Trang chủ" }).first().dblclick();
     const section = panel.getByRole("button", { name: "Ba lĩnh vực chính" });
     if (await section.getAttribute("aria-expanded") === "false") await section.click(); // open already where the user left the page there
     await edgeTab(page, "Media chọn nhanh").click();
@@ -4066,7 +4116,7 @@ try {
 
     // In a post (cms-content R5) a video goes into the wide frame of one media: elsewhere the tab says so, and the first place takes it.
     await edgeTab(page, "Nội dung").click();
-    await page.locator('.group[data-group="news"] .row', { hasText: "Quầy kệ cửa hàng nhỏ" }).first().dblclick();
+    await page.locator('.row[data-type="news"]', { hasText: "Quầy kệ cửa hàng nhỏ" }).first().dblclick();
     await nameIs(page, "Quầy kệ cửa hàng nhỏ vừa trưng bày vừa chứa hàng");
     await page.getByRole("tab", { name: "Media của bài" }).click();
     const list = page.locator(".media-list > li");
@@ -4112,7 +4162,8 @@ try {
 
     // In an Advertising card (cms-editor-media R6) the video gives the card its frame, plays on the card's page and is saved with its poster.
     await edgeTab(page, "Nội dung").click();
-    await page.locator('.group[data-group="cards"] .group__head').getByRole("button", { name: "Tạo" }).click();
+    await unfold(page, "cards");
+    await branch(page, "cards:signage/light-boxes").getByRole("button", { name: "Tạo card Advertising" }).click();
     const making = page.locator("dialog.dialog");
     await making.getByLabel("Tên tiếng Việt").fill("Kệ có video");
     await making.getByLabel("Sản phẩm chính").selectOption("signage/light-boxes");
@@ -4140,8 +4191,8 @@ try {
 
     // A new client logo is an SVG file and its two names; Lưu puts it on the page (cms-editor R7).
     await edgeTab(page, "Nội dung").click();
-    const logoGroup = page.locator('.group[data-group="logos"]');
-    await logoGroup.getByRole("button", { name: "Tạo" }).click();
+    await unfold(page, "page-copy:home");
+    await branch(page, "logos").getByRole("button", { name: "Thêm logo khách hàng" }).click();
     const naming = page.getByRole("dialog", { name: "Thêm logo khách hàng" });
     const drawing = (inside) => ({ name: "acme.svg", mimeType: "image/svg+xml", buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">${inside}<path fill="#888" d="M0 0h120v40H0z"/></svg>`) });
     await naming.getByLabel("File logo").setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: png });

@@ -2,18 +2,11 @@ import { useRef, useState } from "react";
 import { call, MESSAGES } from "../api.js";
 import { toast } from "../app/store.ts";
 import type { Item } from "./content-records.ts";
+import { arrange } from "./content-tree.ts";
 
 /** What is loaded of one record type. `error`: the last request failed, and `next` is where a new try goes on. */
 export type List = { items: Item[]; next: string | null; loading: boolean; done: boolean; error: boolean };
 export const NOTHING: List = { items: [], next: null, loading: false, done: false, error: false };
-
-/** The items with those of `ids` in the order of `ids`; the others keep their places. */
-function arrange(items: Item[], ids: string[]) {
-  const byId = new Map(items.map((item) => [item.id, item]));
-  const queue = [...ids];
-  const moved = new Set(ids);
-  return items.map((item) => (moved.has(item.id) ? byId.get(queue.shift()!)! : item));
-}
 
 // The lists of the Nội dung panel by type (cms-editor R2): the commands `list` and `reorder`.
 export function useLists() {
@@ -47,14 +40,15 @@ export function useLists() {
     put(type, { items, next: cursor, loading: false, done: !error && !cursor, error: Boolean(error) });
   }
 
-  // Sends the full id list of the type, or of one card product (`scope`), whose rows alone change places. 409: the list changed elsewhere.
+  // `ids` change places among themselves. The server wants every id of the type, or of one card product (`scope`). 409: the list changed elsewhere.
   async function reorder(type: string, ids: string[], scope?: string) {
     const { items } = latest.current[type];
     const turn = turns.current[type];
     const move = moving.current[type] ??= { saved: items, left: 0, refused: false };
     move.left += 1;
-    put(type, { items: arrange(items, ids) });
-    const result = await call("reorder", { body: { type, ids, ...(scope ? { scope } : {}) } });
+    const next = arrange(items, ids);
+    put(type, { items: next });
+    const result = await call("reorder", { body: { type, ...(scope ? { ids, scope } : { ids: next.filter(({ status }) => status !== "trashed").map(({ id }) => id) }) } });
     move.left -= 1;
     if (!move.left) delete moving.current[type];
     const changed = result.status === 409;
@@ -69,11 +63,11 @@ export function useLists() {
   }
 
   // The row of the record that was just opened or saved, from the answer about that record.
-  function renew(type: string, record: Item) {
+  function renew(type: string, record: Item & { data?: { sector?: string; productIds?: string[] } }) {
     const { items } = latest.current[type] ?? NOTHING;
     const at = items.findIndex(({ id }) => id === record.id);
-    const { status, pending, updatedAt, updatedBy, name } = record;
-    if (at >= 0) put(type, { items: items.with(at, { ...items[at], status, pending, updatedAt, updatedBy, name }) });
+    const { status, pending, updatedAt, updatedBy, name, data } = record;
+    if (at >= 0) put(type, { items: items.with(at, { ...items[at], status, pending, updatedAt, updatedBy, name, sector: data?.sector, product: data?.productIds?.[0] }) });
   }
 
   return { lists, load, reorder, renew };

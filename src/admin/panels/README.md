@@ -6,10 +6,11 @@ Các panel dock của editor: Nội dung, Media chọn nhanh, Nháp, Trạng th�
 
 ## Interface
 
-- `Content.tsx:Content({ open })`: danh sách bản ghi theo nhóm, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove(target)` trả hàm dời dòng đang focus cho bảng phím (`../app/keymap.ts`); `useContentRows()`: các dòng đang hiện, theo thứ tự của panel, cho thẻ nổi của dải. Sự kiện `create` trên `../state.js` mở hộp thoại tạo bài News.
+- `Content.tsx:Content({ open })`: cây bản ghi, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove`, `rowStep`, `rowTurn(target)` trả hàm dời dòng đang focus, sang dòng cạnh, vào hoặc ra nhánh cho bảng phím (`../app/keymap.ts`); `useContentRows()`: các dòng đang hiện, theo thứ tự của panel, cho thẻ nổi của dải. Sự kiện `create` trên `../state.js` mở hộp thoại tạo bài News.
 - `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`). `CreateSlide`: chọn trang và ảnh để thêm ảnh hero. `LogoCreate.tsx:CreateLogo`: chọn file SVG và gõ hai tên để thêm logo khách hàng.
 - `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`), `renew` (dòng của bản ghi vừa mở hay vừa lưu).
-- `content-records.ts`: bảng nhóm và bộ lọc, `nameOf(type, item)` (tên hiển thị), `stagingUrl`, dữ liệu bản ghi mới; không cần DOM.
+- `content-tree.ts`: `contentTree(lists)` (danh sách đã tải thành cây của site), `search`, `rowsOf` (các dòng đang hiện, kèm dòng báo của nhánh), `branchesTo`, `arrange`; không cần DOM.
+- `content-records.ts`: bộ lọc, `kindOf`, `nameOf(type, item)` (tên hiển thị), `stagingUrl`, dữ liệu bản ghi mới; không cần DOM.
 - `Drafts.tsx:Drafts({ open })`: panel Nháp, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ nháp".
 - `Trash.tsx:Trash`, `trash-list.ts` (`loadTrash`, `useTrash`, `useTrashRows` cho thẻ nổi của dải, `daysLeft`): panel Thùng rác. `TrashConfirm.tsx`: hộp hỏi trước khi đưa một bản ghi vào thùng rác, dùng chung cho Nội dung và Thuộc tính.
 - `Log.tsx:Log({ open, openTrash })`, `log-words.ts` (tên lệnh, lý do từ chối bằng tiếng Việt): panel Nhật ký. `shown.ts:useShown`: chạy mỗi lần panel hiện ra.
@@ -24,7 +25,7 @@ Các panel dock của editor: Nội dung, Media chọn nhanh, Nháp, Trạng th�
 ## Invariants
 
 - Panel nhận callback `open` từ editor, không tự điều hướng.
-- Chữ tìm, bộ lọc và nhóm đang mở là state của `Content`: panel chỉ dựng một lần nên chúng còn sau mọi lần đổi bố cục.
+- Chữ tìm và bộ lọc là state của `Content`: panel chỉ dựng một lần nên chúng còn sau mọi lần đổi bố cục. Nhánh đang mở nằm ở `../dock/controller.ts:useTree`, lưu theo tài khoản.
 - Dấu "người khác đang sửa" chỉ gắn ở dòng của bản ghi đang mở (`../app/PresenceSlot.tsx:EditingMark`); cuối tên luôn chừa chỗ cho nó.
 - Dòng chỉ xếp được khi danh sách đã tải hết và không có chữ tìm hay bộ lọc.
 - Chữ đi vào DOM qua React hoặc `h()` của `../dom.js`, không dùng `innerHTML`.

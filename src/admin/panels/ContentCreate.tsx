@@ -15,8 +15,8 @@ import { CREATE_TITLE, newRecord, pageName, projectTypes, SECTORS, type Named } 
 const RULE = "chỉ gồm chữ thường không dấu, số và gạch ngang, tối đa 80 ký tự.";
 
 // The Create dialog (cms-editor R2). The id and the VI slug follow the name until the author types their own. A refused record keeps all
-// that was typed and says why under its field.
-export function CreateDialog({ type, onClose, onCreated }: { type: Named; onClose: () => void; onCreated: (id: string, product?: string) => void }) {
+// that was typed and says why under its field. `product`: the row in Nội dung whose + was pressed; `scope`: where the record is in there.
+export function CreateDialog({ type, product, onClose, onCreated }: { type: Named; product?: string; onClose: () => void; onCreated: (id: string, scope?: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [name, setName] = useState<string>(); // undefined: nothing typed yet, so nothing is wrong yet
@@ -41,7 +41,7 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Named; onClos
     setBusy(false);
     if (!result.error) {
       dialog.current?.close(); // gives the focus back; its event then takes the dialog off the page
-      return onCreated(id, chosen.product);
+      return onCreated(id, chosen.product ?? chosen.sector);
     }
     if (result.status !== 409) return setRefused({ other: result.error === "forbidden" ? MESSAGES.forbidden : "Chưa tạo được. Thử lại sau." });
     setRefused(result.error === "slug" ? { slug: "Link này đã có bài khác dùng." } : { id: "Tên định danh này đã có, đổi tên khác." });
@@ -58,7 +58,7 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Named; onClos
           <Select label="Loại" name="type" key={sector}>{projectTypes(sector).map(({ id: key, label }) => <option key={key} value={key}>{label}</option>)}</Select>
         </>}
         {!page && (
-          <Select label="Sản phẩm chính" name="product">
+          <Select label="Sản phẩm chính" name="product" defaultValue={product}>
             <ProductOptions />
           </Select>
         )}
@@ -77,10 +77,10 @@ export function CreateDialog({ type, onClose, onCreated }: { type: Named; onClos
 }
 
 // A hero slide is its photo: choosing one creates the slide. It is complete at once, so it opens with a draft for Lưu to publish.
-export function CreateSlide({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+export function CreateSlide({ page: first = HERO_PAGES[0], onClose, onCreated }: { page?: string; onClose: () => void; onCreated: (id: string, page: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
-  const [page, setPage] = useState<string>(HERO_PAGES[0]);
+  const [page, setPage] = useState(first);
   const [refused, setRefused] = useState(false);
   const busy = useRef(false);
   useEffect(() => dialog.current!.showModal(), []);
@@ -95,7 +95,7 @@ export function CreateSlide({ onClose, onCreated }: { onClose: () => void; onCre
     if (error) return setRefused(true);
     drafts.write(recordKey("hero-slide", id), { baseVersion: 1, data: data as never, changes: 1 });
     dialog.current?.close();
-    onCreated(id);
+    onCreated(id, page);
   }
   return createPortal(
     <dialog className="dialog" ref={dialog} aria-labelledby={title} onClose={onClose}>

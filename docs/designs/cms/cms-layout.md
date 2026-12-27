@@ -109,7 +109,7 @@ trường `peek` (R5). Panel phụ không có nút đóng và không có lệnh 
 
 | Panel | id | Nội dung | Mép | Lúc đầu | Thẻ nổi |
 | --- | --- | --- | --- | --- | --- |
-| Nội dung | `content` | Danh sách bản ghi theo nhóm nội dung | Trái | Panel đang hiện của mép trái; mép ở dải icon (owner 2026-12-27) | Có |
+| Nội dung | `content` | Bản ghi theo cây của site | Trái | Panel đang hiện của mép trái; mép ở dải icon (owner 2026-12-27) | Có |
 | Media chọn nhanh | `media-picker` | Lưới nhỏ để kéo ảnh vào trường ảnh của Thuộc tính | Trái | Sau Nội dung | Không |
 | Nháp | `drafts` | Thay đổi chưa lưu của mình | Trái | Sau Media chọn nhanh | Có |
 | Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Trái | Sau Nháp | Không |
@@ -495,6 +495,7 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
 | `layout` | `{ outer, inner }`: `toJSON()` của hai dock (mục Cách dựng). `outer` có các nhóm mép và cỡ của chúng (R15); `inner` là workspace, kèm `params.pinned` của từng panel (R6) và tab group (R9) |
 | `edges` | Trạng thái của từng mép (mở, dải, tắt hẳn) và trạng thái thu chọn lần cuối (R5); `before` là trạng thái lúc Ctrl+\ ẩn cả hai mép. Mép phải lưu lựa chọn của người dùng, không lưu việc tự ẩn (R5); đã lưu là dải thì đọc thành tắt hẳn |
 | `canvas` | Bố cục canvas theo loại nội dung ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) |
+| `tree` | Các nhánh đang mở của panel Nội dung ([editor R2](cms-editor.md#r2-panel-nội-dung)); bố cục có tên không giữ và không đổi |
 
 - Trước khi lưu, panel đang ở cửa sổ rời được ghi vào group cũ của nó, nên tải lại hay lỗi trang vẫn còn tab đó.
 - Đọc bố cục: panel lạ thì bỏ, kể cả id panel của bản cũ; panel Viewport riêng thì bỏ, viewport của nó ở trên canvas

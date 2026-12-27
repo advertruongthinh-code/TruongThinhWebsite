@@ -64,7 +64,7 @@ test("list gives variantError, and who trashed a trashed record", async () => {
   assert.equal(projects[0].trashedBy, undefined);
 });
 
-test("list gives the editor slugVi, the News date and the card's main product, and the page of a hero slide", async () => {
+test("list gives the editor slugVi, the News date and the card's main product, the page of a hero slide and the sector of a project", async () => {
   const t = seededEnv();
   const news = t.one("SELECT id, slug_vi, json_extract(data, '$.published') AS published FROM records WHERE type = 'news' ORDER BY position LIMIT 1");
   const item = (await t.call("list", undefined, "?type=news")).body.items.find((entry) => entry.id === news.id);
@@ -73,6 +73,9 @@ test("list gives the editor slugVi, the News date and the card's main product, a
   const listed = (await t.call("list", undefined, "?type=advertising-card")).body.items[0];
   assert.deepEqual([listed.id, listed.product, listed.slugVi, listed.published], [card.id, card.product, undefined, undefined]);
   assert.ok(card.product);
+  const project = t.one("SELECT id, json_extract(data, '$.sector') AS sector FROM records WHERE type = 'project' ORDER BY position LIMIT 1");
+  assert.ok(project.sector);
+  assert.equal((await t.call("list", undefined, "?type=project")).body.items[0].sector, project.sector);
   const slides = (await t.call("list", undefined, "?type=hero-slide")).body.items;
   assert.deepEqual([...new Set(slides.map(({ page }) => page))].toSorted(), ["commercial", "home", "residential"]);
   assert.equal(item.page, undefined);

@@ -6,7 +6,7 @@ import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
 import { Compare } from "../ops/Compare.tsx";
 import { Checks } from "../panels/Checks.tsx";
-import { Content, rowMove, rowStep, useContentRows } from "../panels/Content.tsx";
+import { Content, rowMove, rowStep, rowTurn, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
 import { Log } from "../panels/Log.tsx";
 import { keepPage } from "../media/drop.ts";
@@ -77,6 +77,7 @@ const KEYS = keymap({
   moveTab: moveTabAt,
   rowMove,
   rowStep,
+  rowTurn,
   canvas: canvasCommands,
 });
 

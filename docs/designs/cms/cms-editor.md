@@ -42,7 +42,7 @@ Trang tạm (2026-11-23, owner cần CRUD trước editor E12): `/admin/records.
 
 | Panel | Nội dung | Ai thấy |
 | --- | --- | --- |
-| Nội dung | Danh sách bản ghi theo nhóm (R2) | Mọi người |
+| Nội dung | Bản ghi theo cây của site (R2) | Mọi người |
 | Xem trước | Trang đang sửa (R3), một tab mỗi bản ghi trong workspace ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)) | Mọi người |
 | Thuộc tính | Trường của bản ghi hoặc chỗ đang chọn (R4 tới R7) | Mọi người |
 | Media | Thư viện ([editor media R1](cms-editor-media.md#r1-thư-viện-media)) | Mọi người |
@@ -64,28 +64,33 @@ And Cài đặt không có phần Tài khoản, và rê chuột lên nút Đăng
 
 ### R2. Panel Nội dung
 
-Panel xếp bản ghi theo nhóm; mỗi nhóm đọc bằng lệnh `list` của kiểu đó, tải thêm khi cuộn tới cuối.
+Panel là một cây xếp bản ghi như sơ đồ của site, theo thứ tự cố định dưới đây; đổi menu của site không đổi cây. Mỗi bản ghi nằm đúng một chỗ. Danh sách của một nhánh đọc bằng lệnh `list` khi mở nhánh; News tải thêm khi cuộn tới cuối.
 
-| Nhóm | Kiểu | Tạo mới | Xếp thứ tự |
-| --- | --- | --- | --- |
-| Trang chuẩn: Trang chủ, Nhà ở, Kinh doanh, Giới thiệu | `page-copy` (bốn bản ghi cố định), `home-projects` (R6, R7) | Không | Không |
-| Ảnh hero, theo trang | `hero-slide` (R7) | Có, chọn trang và ảnh | Không |
-| Công trình | `project` | Có | Kéo thả |
-| News | `news` | Có | Theo ngày đăng, mới trước |
-| Card Advertising, theo cụm rồi sản phẩm | `advertising-card` | Có | Kéo thả trong một sản phẩm |
-| Logo khách hàng | `client-logo` (R7) | Có, từ file SVG | Kéo thả |
-| Menu và liên hệ | `menu`, `contact` | Không | Không |
+| Dòng | Mở ra | Bấm tên | Nút + | Xếp thứ tự |
+| --- | --- | --- | --- | --- |
+| Trang chủ (`page-copy`) | Ảnh hero, Dải công trình (`home-projects`), Logo khách hàng | Mở trang chủ | Không | Không |
+| Nhà ở, Kinh doanh (`page-copy`) | Ảnh hero | Mở trang đó | Không | Không |
+| Ảnh hero (`hero-slide`, R7) | Các ảnh hero của trang | Mở, đóng nhánh | Thêm ảnh hero, chọn sẵn trang đó | Không |
+| Logo khách hàng (`client-logo`, R7) | Các logo | Mở, đóng nhánh | Thêm logo, từ file SVG | Được |
+| Công trình (`project`) | Nhà ở, Kinh doanh, trong đó là công trình của mảng; công trình chưa chọn mảng ở cuối, dưới dòng "Chưa chọn mảng" | Mở, đóng nhánh | Tạo công trình | Trong một mảng |
+| Quảng cáo (`advertising-card`) | Cụm, rồi sản phẩm, rồi card | Mở, đóng nhánh | Tạo card, ở dòng sản phẩm, chọn sẵn sản phẩm đó | Trong một sản phẩm |
+| News (`news`) | Các bài | Mở, đóng nhánh | Tạo bài | Theo ngày đăng, mới trước |
+| Giới thiệu (`page-copy`) | Không | Mở trang Giới thiệu | Không | Không |
+| Chung cả site | Menu (`menu`), Liên hệ (`contact`) | Mở, đóng nhánh | Không | Không |
 
-Mỗi dòng ghi tên, email người sửa cuối (owner 2026-11-28) và giờ sửa, và các nhãn: "Nháp" (`draft`), "Đang xử lý media" (`pending > 0`), "Lỗi media" (có biến thể `error`), "Chưa lưu" (tài khoản có nháp, trên máy này hoặc trên server). Không có nhãn hay bộ lọc "Thiếu EN": EN bắt buộc ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ), owner 2026-11-29), bài thiếu EN là "Nháp". Ô tìm lọc theo tên, bỏ dấu; bộ lọc: Tất cả, Nháp, Có lỗi. Bấm một dòng mở bản ghi đó trong workspace theo [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace) (một lần bấm là tab tạm, bấm đúp là tab giữ); Thuộc tính theo tab đang chọn. Menu chuột phải của dòng: "Mở trên staging", "Đưa vào thùng rác" ([editor vận hành R4](cms-editor-ops.md#r4-thùng-rác)). Mục không áp dụng thì không có trong menu: bản Nháp chưa có trang trên staging nên không có "Mở trên staging", bản ghi cố định không có "Đưa vào thùng rác", và menu không còn mục nào thì không mở ([bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải)). Mở một dòng thì focus ở lại dòng đó. Chữ tìm, bộ lọc và nhóm đang mở giữ nguyên khi đổi bố cục.
+Mũi tên ở đầu dòng mở, đóng nhánh; bấm tên thì mở bản ghi, dòng không có bản ghi thì mở, đóng nhánh. Dòng con thụt vào, có đường nối và icon theo loại. Nhánh mở ghi số bản ghi bên trong; nút + hiện thay số khi rê chuột hoặc khi dòng có focus. Lần đầu mọi nhánh đóng; CMS nhớ nhánh đang mở theo tài khoản ([bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu)). Trình đọc màn hình đọc là cây; phím ở [bảng phím](cms-keymap.md#r2-bảng-phím).
+
+Mỗi dòng ghi tên, email người sửa cuối (owner 2026-11-28) và giờ sửa, và các nhãn: "Nháp" (`draft`), "Đang xử lý media" (`pending > 0`), "Lỗi media" (có biến thể `error`), "Chưa lưu" (tài khoản có nháp, trên máy này hoặc trên server). Không có nhãn hay bộ lọc "Thiếu EN": EN bắt buộc ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ), owner 2026-11-29), bài thiếu EN là "Nháp". Ô tìm lọc theo tên, bỏ dấu; bộ lọc: Tất cả, Nháp, Có lỗi. Đang tìm hoặc lọc thì cây tìm ở mọi danh sách và chỉ còn dòng khớp cùng các dòng cha, mở sẵn; bỏ tìm thì về đúng các nhánh đã mở. Bấm một dòng mở bản ghi đó trong workspace theo [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace) (một lần bấm là tab tạm, bấm đúp là tab giữ); Thuộc tính theo tab đang chọn. Menu chuột phải của dòng: "Mở trên staging", "Đưa lên", "Đưa xuống", "Đưa vào thùng rác" ([editor vận hành R4](cms-editor-ops.md#r4-thùng-rác)). Mục không áp dụng thì không có trong menu: bản Nháp chưa có trang trên staging nên không có "Mở trên staging", bản ghi cố định không có "Đưa vào thùng rác", dòng không xếp được hay đã ở đầu, cuối không có "Đưa lên", "Đưa xuống", và menu không còn mục nào thì không mở ([bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải)). Mở một dòng thì focus ở lại dòng đó. Chữ tìm, bộ lọc và nhánh đang mở giữ nguyên khi đổi bố cục.
 
 Tạo mới mở một hộp thoại: tên tiếng Việt (bắt buộc) và các trường phân loại bắt buộc của kiểu (News: nhóm; công trình: mảng và loại; card: sản phẩm chính). `id` và slug VI tự sinh từ tên (chữ thường, bỏ dấu, nối bằng gạch ngang), sửa được trong hộp thoại; `id` không đổi sau khi tạo. Bấm "Tạo" gọi `create`, mở bản ghi mới ở trạng thái Nháp; 409 thì dưới ô "Định danh" ghi "Tên định danh này đã có, đổi tên khác." và hộp thoại giữ nguyên dữ liệu đã gõ. Mọi lỗi của một ô nằm ngay dưới ô đó; còn ô sai thì nút "Tạo" tắt.
 
-Kéo thả đổi thứ tự gọi lệnh `reorder` với toàn bộ danh sách id theo thứ tự mới; 409 (danh sách đã đổi ở máy khác) thì tải lại nhóm và báo "Danh sách vừa đổi, xếp lại giúp."; lỗi khác thì trả thứ tự cũ. Alt + mũi tên lên, xuống dời dòng đang focus. Đang tìm hoặc lọc thì không xếp được; icon giải thích ở đầu nhóm nói cách xếp hoặc vì sao chưa xếp được. Danh sách tải lỗi thì nhóm báo lỗi kèm nút "Thử lại".
+Kéo thả đổi thứ tự gọi lệnh `reorder` với toàn bộ danh sách id theo thứ tự mới; công trình giữ một dãy chung cho cả site, nên xếp trong một mảng chỉ đổi chỗ các công trình của mảng đó với nhau. 409 (danh sách đã đổi ở máy khác) thì tải lại danh sách và báo "Danh sách vừa đổi, xếp lại giúp."; lỗi khác thì trả thứ tự cũ. Alt + mũi tên lên, xuống dời dòng đang focus. Đang tìm hoặc lọc thì không xếp được. Danh sách tải lỗi thì cuối nhánh có dòng "Chưa tải được danh sách. Thử lại", bấm là tải lại.
 
 ```gherkin
-Given panel Nội dung đang mở
-Then bộ lọc là Tất cả, Nháp, Có lỗi
-When bấm Tạo, gõ tên "Chọn màu gỗ cho phòng ngủ", chọn nhóm rồi bấm Tạo
+Given panel Nội dung đang mở lần đầu
+Then cây có Trang chủ, Nhà ở, Kinh doanh, Công trình, Quảng cáo, News, Giới thiệu, Chung cả site, mọi nhánh đóng
+And bộ lọc là Tất cả, Nháp, Có lỗi
+When bấm + ở dòng News, gõ tên "Chọn màu gỗ cho phòng ngủ", chọn nhóm rồi bấm Tạo
 Then bài mới có id "chon-mau-go-cho-phong-ngu", nhãn "Nháp" và mở ở Xem trước
 ```
 
@@ -212,7 +217,7 @@ Các phần không nằm trong `<main>` hoặc là danh sách dữ liệu sửa 
 | Liên hệ | Zalo, hotline, văn phòng, mạng xã hội; kênh và chữ của từng nút CTA | Một nguồn `contact`, mọi nút trên site đọc từ đó; hotline và văn phòng gõ số như hiện trên site, link gọi tự theo số (số 0 đầu thành +84); nút dùng kênh chưa có link được ghi ở Kiểm tra hiển thị |
 | Ảnh hero của Trang chủ, Nhà ở, Kinh doanh | Thêm từ thư viện, đổi ảnh, gỡ, điểm giữ, chuyển động trên điện thoại (lùi ra, hoặc lia về một phía), alt | Mỗi trang còn ít nhất một ảnh; thứ tự do site xáo nên không xếp, và xem trước chỉ hiện ảnh đang sửa; lia bắt đầu từ điểm giữ; ảnh mới là nháp tới khi bấm Lưu; ảnh hero có sẵn của Trang chủ là ảnh trang trí nên không có ô alt |
 | Dải công trình trang chủ | Chọn công trình `published`, kéo thả thứ tự | Từ 3 tới 5 công trình; còn 3 thì không có nút gỡ, đủ 5 thì không thêm được |
-| Logo khách hàng | Thêm (nút "Tạo" ở nhóm Logo khách hàng: file SVG và tên VI, EN; bấm Lưu thì lên trang), tên, gỡ, kéo thả thứ tự | SVG qua kiểm an toàn ([editor media R2](cms-editor-media.md#r2-upload-ảnh)); xếp thứ tự ở panel Nội dung |
+| Logo khách hàng | Thêm (nút + ở dòng Logo khách hàng: file SVG và tên VI, EN; bấm Lưu thì lên trang), tên, gỡ, kéo thả thứ tự | SVG qua kiểm an toàn ([editor media R2](cms-editor-media.md#r2-upload-ảnh)); xếp thứ tự ở panel Nội dung |
 
 ```gherkin
 Given menu có 6 mục lớn
@@ -325,7 +330,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI; lưu xong khi đang gõ thì ô giữ con trỏ; phím mũi tên trên dãy tab, focus sau khi gỡ media); `tests/admin/page-props.test.mjs` (gõ giữ nguyên ô, giá trị đổi từ ngoài, lỗi ở ô EN, khoảng số ảnh của layout, khối đang chọn, công tắc trích dẫn); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
 | R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); `tests/cms/texts.test.mjs` (tên và đường dẫn của từng chữ, hai bên lệch dấu); `tests/admin/preview-parity.test.mjs` (mốc `data-text` chỉ có ở chế độ sửa); `tests/admin/editor.e2e.mjs` (gõ ở viewport bất kỳ, Ctrl+Z, Esc, bấm ra ngoài, tiêu đề tách dòng, nhiều đoạn, bản English, dấu thiếu, chữ của nút, chữ của card); cần thêm: e2e dán chữ thuần |
 | R6, R7 | `tests/site/slots.test.mjs` (`fillSlots`, `data-slot` duy nhất, chữ mẫu); `tests/site/contact-menu.test.mjs` (menu, CTA); `tests/cms/site-model.test.mjs` (tên tùy chọn, số điện thoại, lời báo thiếu của Menu, Liên hệ, slot và dải công trình; slot rỗng hợp lệ); `tests/admin/editor.e2e.mjs` (6 mục lớn không có nút gỡ, thêm mục con, đổi thứ tự, sửa số và link, lưu; bấm slot trên preview tới đúng ô mà khung quanh preview đứng yên, đổi và gỡ ảnh, ghi chú chữ mẫu; dải công trình gỡ tới 3, thêm; thêm ảnh hero, lia, lưu, gỡ ảnh cuối bị từ chối; sửa tên và gỡ logo) |
-| R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, panel theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, xếp thứ tự bị từ chối, danh sách tải lỗi rồi thử lại, chữ tìm và nhóm đang mở sau khi đổi bố cục, focus của dòng, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px, thứ tự Esc, phím khi gõ bộ gõ, Ctrl+S (từ ô nhập, từ khung xem trước, lúc đang lưu, lúc có hộp thoại), thanh trên đứng yên với tên dài và rút nút về icon ở 1024px, panel giữ phần tử sau hoàn tác bố cục, số lần tải khung xem trước; `tests/admin/slug.test.mjs`; `tests/admin/keymap.test.mjs`, `tests/admin/store.test.mjs`, `tests/admin/panel.test.mjs` (panel React lỗi không kéo theo panel khác) |
+| R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, panel theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, xếp thứ tự bị từ chối, danh sách tải lỗi rồi thử lại, chữ tìm và nhánh đang mở sau khi đổi bố cục, cây lúc đầu, phím của cây, tìm mở nhánh, xếp trong một mảng, nhánh mở còn sau khi tải lại, focus của dòng, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px, thứ tự Esc, phím khi gõ bộ gõ, Ctrl+S (từ ô nhập, từ khung xem trước, lúc đang lưu, lúc có hộp thoại), thanh trên đứng yên với tên dài và rút nút về icon ở 1024px, panel giữ phần tử sau hoàn tác bố cục, số lần tải khung xem trước; `tests/admin/content-tree.test.mjs` (cây, dòng báo của nhánh, tìm); `tests/admin/slug.test.mjs`; `tests/admin/keymap.test.mjs`, `tests/admin/store.test.mjs`, `tests/admin/panel.test.mjs` (panel React lỗi không kéo theo panel khác) |
 | R11 | `tests/cms/place.test.mjs`, `tests/cms/media-ref.test.mjs` (chỗ của ô, của ảnh); `tests/admin/preview-parity.test.mjs` (mốc `data-place`, HTML build không có mốc); `tests/admin/page-props.test.mjs` (ô được viền, focus chỉ khi được yêu cầu); `tests/admin/editor.e2e.mjs`: bấm trên trang, đặt con trỏ vào ô, chỗ của dữ liệu chung, Kiểm tra hiển thị khi mép phải đang ẩn, chỗ dùng của Media ở trang chưa mở |
 | R10 | `tests/admin/theme.test.mjs` (chọn, lưu, theo hệ thống, lưu trữ lỗi); `tests/admin/editor.e2e.mjs` (nhãn nút, phím mũi tên, màu và dock đổi, giữ sau tải lại) |
 | R9 | `tests/tooling/admin-output.test.mjs` (output public không có admin; editor ở gốc, `/admin/` chuyển về `/`; chỉ nạp bundle `admin/app.js`, không còn `admin/lib`, nguồn `src/admin` hay `dockview.min.js`; guard metafile; không `sw.js`); `tests/admin/editor.e2e.mjs` (301 của `/admin/` trên Worker local) |

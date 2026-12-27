@@ -61,6 +61,7 @@ export function keymap(on: {
   moveTab: (target: EventTarget | null, step: 1 | -1) => void;
   rowMove: (target: EventTarget | null) => ((step: number) => void) | undefined; // what moves the focused row of the Nội dung panel
   rowStep: (target: EventTarget | null) => ((step: number) => void) | undefined; // what goes from the focused row to its neighbour
+  rowTurn: (target: EventTarget | null) => ((into: boolean) => void) | undefined; // what goes into the branch of the focused row, or out of it
   canvas: CanvasCommands & { picked: () => boolean };
 }): Key[] {
   const inDialog = (run: () => void) => () => { if (!on.dialogOpen()) run(); };
@@ -103,6 +104,8 @@ export function keymap(on: {
     { id: "row.menu", group: "Soạn", when: "list", keys: ["ContextMenu", "Shift+F10"], label: "Mở menu của dòng", enabled: always, run: null }, // the browser sends `contextmenu` to the row
     { id: "row.next", group: "Soạn", when: "list", keys: ["ArrowDown"], label: "Dòng kế tiếp", enabled: onRow, run: ({ target }) => on.rowStep(target)!(1) },
     { id: "row.previous", group: "Soạn", when: "list", keys: ["ArrowUp"], label: "Dòng trước", enabled: onRow, run: ({ target }) => on.rowStep(target)!(-1) },
+    { id: "row.into", group: "Soạn", when: "list", keys: ["ArrowRight"], label: "Mở nhánh, rồi vào dòng con", enabled: ({ target }) => Boolean(on.rowTurn(target)), run: ({ target }) => on.rowTurn(target)!(true) },
+    { id: "row.out", group: "Soạn", when: "list", keys: ["ArrowLeft"], label: "Đóng nhánh, hoặc về dòng cha", enabled: ({ target }) => Boolean(on.rowTurn(target)), run: ({ target }) => on.rowTurn(target)!(false) },
     { id: "row.up", group: "Soạn", when: "list", keys: ["Alt+ArrowUp", "Alt+Shift+ArrowUp"], label: "Đưa dòng lên", enabled: movable, run: ({ target }) => on.rowMove(target)!(-1) },
     { id: "row.down", group: "Soạn", when: "list", keys: ["Alt+ArrowDown", "Alt+Shift+ArrowDown"], label: "Đưa dòng xuống", enabled: movable, run: ({ target }) => on.rowMove(target)!(1) },
   ];

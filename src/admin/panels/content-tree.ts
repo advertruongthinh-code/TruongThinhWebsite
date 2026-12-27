@@ -1,0 +1,102 @@
+// The tree of the Nội dung panel (cms-editor R2): the loaded lists as the pages and sections of the site, and the rows on show. No DOM.
+import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
+import type { IconName } from "../ui/icons.ts";
+import type { List } from "./content-lists.ts";
+import { heroName, inOrder, nameOf, SECTORS, type Creatable, type Item } from "./content-records.ts";
+
+export type Node = {
+  key: string;
+  name: string;
+  icon: IconName;
+  /** A record: its name opens it. A branch without one only opens and closes. */
+  type?: string;
+  item?: Item;
+  children?: Node[];
+  /** The list its rows come from: it loads when the branch opens. */
+  list?: string;
+  create?: Creatable;
+  /** What the new record starts with (the page of a slide, the product of a card), and whose cards an order is sent for. */
+  scope?: string;
+};
+export type Note = "loading" | "error" | "empty" | "more";
+export type Row = Partial<Node> & { key: string; name: string; level: number; parent?: Row; note?: Note; /** The list that a branch or a note is about. */ of?: string };
+type Lists = Partial<Record<string, List>>;
+
+const ICON: Record<string, IconName> = { "hero-slide": "image", "client-logo": "image", "advertising-card": "image", "home-projects": "images", project: "images", menu: "list", contact: "info" };
+const NOTES: Record<Note, string> = { loading: "Đang tải", error: "Chưa tải được danh sách. Thử lại", empty: "Chưa có mục nào", more: "Đang tải thêm" };
+export const TREE_TYPES = ["page-copy", "home-projects", "hero-slide", "client-logo", "project", "advertising-card", "news", "menu", "contact"];
+
+/** The items with those of `ids` in the order of `ids`; the others keep their places. */
+export function arrange(items: Item[], ids: string[]) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const queue = [...ids];
+  const moved = new Set(ids);
+  return items.map((item) => (moved.has(item.id) ? byId.get(queue.shift()!)! : item));
+}
+
+export function contentTree(lists: Lists): Node[] {
+  const live = (type: string) => inOrder(type, (lists[type]?.items ?? []).filter(({ status }) => status !== "trashed"));
+  const record = (type: string, item: Item, name = nameOf(type, item)): Node => ({ key: `${type}:${item.id}`, name, icon: ICON[type] ?? "file-text", type, item });
+  const branch = (key: string, name: string, children: Node[], more: Partial<Node> = {}): Node => ({ key, name, icon: "folder", children, ...more });
+  const records = (type: string, takes: (item: Item) => boolean = () => true) => live(type).filter(takes).map((item) => record(type, item, type === "hero-slide" ? heroName(item) : undefined));
+  // A fixed record is always there, so its row does not wait for the list.
+  const fixed = (type: string, id = "main", name?: string) => record(type, live(type).find((item) => item.id === id) ?? { id, status: "published", pending: 0, variantError: false }, name);
+  const hero = (page: string) => branch(`hero:${page}`, "Ảnh hero", records("hero-slide", (item) => item.page === page), { icon: "image", list: "hero-slide", create: "hero-slide", scope: page });
+
+  const homeless = records("project", ({ sector }) => !SECTORS.some(({ id }) => id === sector));
+  const cards = Map.groupBy(records("advertising-card"), ({ item }) => item!.product);
+  return [
+    { ...fixed("page-copy", "home"), children: [
+      hero("home"),
+      fixed("home-projects", "main", "Dải công trình"),
+      branch("logos", "Logo khách hàng", records("client-logo"), { icon: "image", list: "client-logo", create: "client-logo" }),
+    ] },
+    { ...fixed("page-copy", "residential"), children: [hero("residential")] },
+    { ...fixed("page-copy", "commercial"), children: [hero("commercial")] },
+    branch("projects", "Công trình", [
+      ...SECTORS.map(({ id, label }) => branch(`projects:${id}`, label, records("project", ({ sector }) => sector === id))),
+      ...(homeless.length ? [branch("projects:none", "Chưa chọn mảng", homeless)] : []),
+    ], { list: "project", create: "project" }),
+    branch("cards", "Quảng cáo", ADVERTISING_CLUSTERS.map((cluster) => branch(`cards:${cluster.id}`, cluster.labelVi, ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id)
+      .map(({ id, labelVi }) => branch(`cards:${id}`, labelVi, cards.get(id) ?? [], { create: "advertising-card", scope: id })))), { list: "advertising-card" }),
+    branch("news", "News", records("news"), { list: "news", create: "news" }),
+    fixed("page-copy", "about"),
+    branch("site", "Chung cả site", [fixed("menu"), fixed("contact")]),
+  ];
+}
+
+/** The branches to open for a record to be on show; `scope` is its page, sector or product. */
+export const branchesTo = (type: string, scope?: string | null): string[] => ({
+  "hero-slide": [`page-copy:${scope}`, `hero:${scope}`],
+  "client-logo": ["page-copy:home", "logos"],
+  project: ["projects", `projects:${scope ?? "none"}`],
+  "advertising-card": ["cards", `cards:${ADVERTISING_PRODUCTS.find(({ id }) => id === scope)?.cluster}`, `cards:${scope}`],
+}[type] ?? [type]);
+
+/** The records that match, and their parents; what is missing of the lists is then said once, for the whole tree. */
+export const search = (nodes: Node[], takes: (type: string, item: Item) => boolean): Node[] => nodes.flatMap((node) => {
+  const children = search(node.children ?? [], takes);
+  return children.length || (node.item && takes(node.type!, node.item)) ? [{ ...node, list: undefined, children: children.length ? children : undefined }] : [];
+});
+
+/** The rows on show. An open branch ends with a note while its list is not all there. */
+export function rowsOf(nodes: Node[], lists: Lists, isOpen: (key: string) => boolean): Row[] {
+  const walk = (at: Node[], level: number, parent?: Row, from?: string): Row[] => at.flatMap((node) => {
+    const type = node.list ?? from;
+    const row: Row = { ...node, level, parent, of: type };
+    if (!node.children || !isOpen(node.key)) return [row];
+    const note = noteOf(node, type);
+    return [row, ...walk(node.children, level + 1, row, type), ...(note ? [{ key: `${node.key}:note`, name: NOTES[note], level: level + 1, parent: row, note, of: type }] : [])];
+  });
+  function noteOf({ list, children }: Node, type?: string): Note | undefined {
+    const { error = false, done = false, next = null, items = [] } = lists[type ?? ""] ?? {};
+    if (list && error) return "error";
+    if (list && next) return "more";
+    if (list && !done && !items.length) return "loading";
+    return done && !children!.length ? "empty" : undefined;
+  }
+  return walk(nodes, 1);
+}
+
+/** How many records are in a branch. */
+export const countOf = (nodes: Node[]): number => nodes.reduce((sum, { item, children = [] }) => sum + (item ? 1 : 0) + countOf(children), 0);
