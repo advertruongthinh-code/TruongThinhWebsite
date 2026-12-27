@@ -80,8 +80,8 @@ function Kit() {
         <div className="line" id="help-row"><strong>Tên định danh</strong><Help about="tên định danh">Tên định danh nằm trong đường link của bài. Đổi tên thì link cũ tự chuyển sang link mới.</Help></div>
         <label className="field"><span>Tiêu đề</span><input placeholder="Nhập tiêu đề" /></label>
         <label className="field field--error"><span>Đường link</span><input defaultValue="bang-hieu" /><small className="field__error">Đường link này đã có, đổi tên khác.</small></label>
-        <button type="button" className="row" id="row" onContextMenu={(event) => openAtPointer(event, setAt)}><span className="row__name">Dòng danh sách</span></button>
-        <button type="button" className="row" aria-current="true"><span className="row__name">Dòng đang chọn</span></button>
+        <div tabIndex={0} className="row" id="row" onContextMenu={(event) => openAtPointer(event, setAt)}><span className="row__name">Dòng danh sách</span></div>
+        <div className="row" aria-current="true"><span className="row__name">Dòng đang chọn</span></div>
         <a href="#log" className="link">Một link trên nền panel</a>
       </section>
       <output id="log" />
