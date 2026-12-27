@@ -18,6 +18,7 @@ runtime `masonry/runtime.mjs` cập nhật trạng thái.
 - Sản phẩm: chữ thường 500, `muted`; hover, focus, mục đang chọn đổi `ink`, gạch
   chân 2px dưới tên, chạy như cụm trên máy có hover. Số ảnh 0.8125rem (sàn chữ 12.5px), 700, `tabular-nums`.
 - Bấm khi lưới của filter chưa xếp xong: mục vừa bấm mang `aria-busy="true"` và hiện như mục đang chọn, mục cũ giữ `aria-current` tới khi lưới đổi.
+- Vùng chạm rộng hơn chữ 0.5rem ở trên và dưới (`::before` của cụm và chip, `::after` của mục lọc Tin tức), quá 24px; chữ không xê dịch (owner 2026-12-27).
 - Hover cụm không mở danh sách sản phẩm (owner bỏ 2026-10-17); tầng sản phẩm
   chỉ là hàng chip.
 - Chọn cụm hoặc sản phẩm: hàng chip sản phẩm của cụm hiện dưới rail, mỗi chip có

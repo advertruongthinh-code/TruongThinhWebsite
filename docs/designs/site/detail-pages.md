@@ -174,6 +174,8 @@ Kéo, vuốt như gallery Espacio (đo Espacio): gallery cách viewport một m�
 14.4.0 (loader chung carousel Advertising) với tham số Espacio: `slidesPerView: "auto"`, `speed` 500 (reduced motion 0),
 `spaceBetween` 20 (dưới 600px 10; `.detail-gallery__item` đặt `transition: none` để giảm chuyển động không làm Swiper đo margin cũ), `grabCursor`, `edgeSwipeDetection`, `watchOverflow`, `mousewheel.forceToAxis`, resistance
 0.85, không freeMode (thả tay hút về ảnh). Track thành container thụt `--gutter`, ảnh tràn mép, section cắt; mũi tên trái/phải trên region chuyển ảnh. `[data-gallery-pagination]` (`aria-hidden`, dưới caption 18px): chấm tròn 8px cách 8px, chấm thường đen 20%, active `ink`, bấm chấm tới ảnh, chấm theo kéo; dưới 600px chấm động. Hover ảnh không zoom, chỉ con trỏ grab (kéo: grabbing).
+Khác Espacio: vuốt hoặc kéo chậm cũng sang ảnh kế khi đã đi 20% bề ngang ảnh (`longSwipesRatio` 0.2, owner 2026-12-27). Mặc định của Swiper là
+nửa ảnh, trên điện thoại ảnh rộng hơn màn nên một lượt vuốt không tới và ảnh bật về chỗ cũ.
 Ảnh `draggable=false`, chặn `dragstart`; hàng chấm nằm trong track như Espacio và cả track nhận kéo (`touchEventsTarget: "container"`), nên kéo bắt đầu ở khe dưới caption hay hàng chấm là kéo carousel, không bôi đen caption (chữ vẫn chọn được). Chưa có Swiper (không JS, tải lỗi): track cuộn native, khe 20px (tới 750px 10px),
 snap `start` proximity, ẩn thanh cuộn ([shell R9](site-shell.md#r9-scrollbar)). Residential: sáu chuỗi công trình theo thứ tự nhà
 ống, nhà giếng trời 2 tầng, nhà giếng trời 1 tầng, căn hộ hai phòng ngủ Thủ Đức, homestay bên rạch, nhà phố ba tầng; mỗi chuỗi mở bằng ảnh toàn cảnh (homestay:
@@ -184,6 +186,10 @@ Given /commercial/ ở 1440px với chuột
 When đo gallery rồi kéo track sang trái 220px
 Then mọi ảnh cao 720px đúng tỷ lệ, caption cách ảnh 10px, không có nút prev/next
 And thả tay hút về ảnh kế, chấm thứ hai active, không dragstart; bấm chấm thứ ba tới ảnh ba; hover không zoom
+
+Given /residential/ hoặc /commercial/ ở 384px, màn cảm ứng
+When vuốt chậm 200px sang trái, rồi trượt tay 40px, rồi vuốt chậm 200px sang phải
+Then sang ảnh hai, vẫn ở ảnh hai, rồi về ảnh một
 ```
 
 ### R8. Dải quy trình, portal loại hình
@@ -306,7 +312,7 @@ E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:si
 | R4 | `mobile-layout-parity.e2e.mjs --scope residential-commercial`, `home-about`; `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (soft: cỡ chữ, độ đậm); node lá, heading chưa có test |
 | R5 | `TT_E2E_DETAIL_HERO_ONLY` (zoom About, Advertising; Residential, Commercial có slideshow và nút dừng), `TT_E2E_HERO_CONTINUITY_ONLY` (xáo, preload, crossfade), `hero-slideshow.test.mjs` (script giống trang chủ), `footer-consistency.e2e.mjs` (nút dừng không chồng CTA), hai flag hero ở R2, `TT_E2E_WHEEL_ONLY` (`.hero-slides`) |
 | R6 | `TT_E2E_LOCALE_SCROLL_ONLY` (Residential), `TT_E2E_WHEEL_ONLY` (parallax About) |
-| R7 | `runGalleryCheck` trong `TT_E2E_M1_ONLY` (cao, tỷ lệ, caption, kéo chuột, chấm, không zoom); `mobile-layout-parity.e2e.mjs` ca `reduced` (mục rail 10 và 18 vào đúng khung), ca `text200` và `fallback` (caption không vượt track) |
+| R7 | `runGalleryCheck` trong `TT_E2E_M1_ONLY` (cao, tỷ lệ, caption, kéo chuột, chấm, không zoom); `block-pages.e2e.mjs` (vuốt chậm ở 384px); `mobile-layout-parity.e2e.mjs` ca `reduced` (mục rail 10 và 18 vào đúng khung), ca `text200` và `fallback` (caption không vượt track) |
 | R8 | `mobile-layout-parity.e2e.mjs`, `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (dải quy trình; soft: cỡ chữ, độ đậm) |
 | R9 | `about-journey.e2e.mjs` (hành vi: ghim, bước, cuộn hai chiều; soft: px, tông, nhịp in), `about-journey-touch.e2e.mjs` (kéo theo ngón tay, quán tính, dừng ở mốc gần nhất, chữ rồi tới timeline, màn ngang, ra khỏi hai đầu, thanh địa chỉ), `about-journey-scrub.e2e.mjs` (tua, thanh khớp mốc, một mốc mỗi khung, kéo thì không vẽ lớp in, lớp in vẽ bằng CPU), `about-journey-text.e2e.mjs` (mọi khung hình: chữ không đè số năm, hai đoạn chữ không chồng nhau, chữ không ra trên hay dưới timeline; bước, nhảy xa, kéo giữ thanh cuộn, rời đi), `about-journey-phone.e2e.mjs`, `about-journey-motion.e2e.mjs`, `about-halftone.test.mjs`, `mobile-layout-parity.e2e.mjs --scope home-about` |
 | R10 | `TT_E2E_MEDIA_FALLBACK_ONLY` (CTA Commercial, hero About; soft: mã màu nền chờ), `image-loading-frame.e2e.mjs`, `TT_E2E_P5_MEDIA_HOVER_ONLY` (hover); marquee chưa có test |

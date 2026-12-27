@@ -233,6 +233,37 @@ try {
       await context.close();
     }
   }
+  // Photo strips on a phone (detail-pages R7, owner 2026-12-27): a slow 200px swipe moves to the next photo and back, though the first photo
+  // is wider than the screen; a small slip stays.
+  for (const route of ["/residential/", "/commercial/"]) {
+    const context = await browser.newContext({ viewport: { width: 384, height: 724 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}${route}`, { waitUntil: "load" });
+      const strip = page.locator("[data-gallery-track]").first();
+      await strip.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => /** @type {any} */ (document.querySelector("[data-gallery-track]")).swiper && !document.documentElement.classList.contains("route-enter"));
+      const cdp = await context.newCDPSession(page);
+      const swipe = async (/** @type {number} */ dx) => {
+        await strip.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+        await frames(page, 2);
+        const box = await strip.boundingBox();
+        const point = { x: 192 - dx / 2, y: box.y + box.height / 3 };
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+        for (let step = 1; step <= 25; step += 1) {
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x + dx * step / 25, y: point.y }] });
+          await frames(page, 1);
+        }
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        return page.evaluate(() => /** @type {any} */ (document.querySelector("[data-gallery-track]")).swiper.activeIndex);
+      };
+      assert.deepEqual([await swipe(-200), await swipe(-40), await swipe(200)], [1, 1, 0], `${route} 384px: photo after a slow swipe left, a slip, a slow swipe right`);
+    } catch (error) {
+      failures.push(error.message);
+    } finally {
+      await context.close();
+    }
+  }
 } finally {
   await browser.close();
 }
