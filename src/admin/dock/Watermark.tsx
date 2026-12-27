@@ -6,7 +6,7 @@ import { panelOf } from "./panels.ts";
 
 // Rows of the empty workspace (cms-layout R13).
 const panel = (id: string, keys?: string) => ({ title: panelOf(id)!.title, keys, run: () => focusPanel(id) });
-const ROWS = [panel("content"), panel("media-manager"), panel("drafts"), panel("settings", DOCK_KEYS.settings), { title: "Tạo bài mới", keys: undefined, run: () => state.dispatchEvent(new Event("create")) },
+const ROWS = [panel("content"), panel("media-manager"), panel("drafts"), panel("compare"), panel("settings", DOCK_KEYS.settings), { title: "Tạo bài mới", keys: undefined, run: () => state.dispatchEvent(new Event("create")) },
   { title: "Chuyển tab nhanh", keys: DOCK_KEYS.tabs, run: () => store.set({ finding: true }) },
   { title: "Bảng phím tắt", keys: DOCK_KEYS.shortcuts, run: () => store.set({ shortcuts: true }) }];
 

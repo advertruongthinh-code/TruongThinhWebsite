@@ -4,6 +4,7 @@ import { session } from "../drafts.js";
 import { closeTab, focusPanel, hasEmptyTab, maximize, maximized, moveTabAt, pinTab, recordInHand, redoLayout, setDockTheme, setPanelTitle, startDock, stepArea, switchEdge, undoLayout, workspaceTab } from "../dock/controller.ts";
 import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
+import { Compare } from "../ops/Compare.tsx";
 import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, rowStep, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
@@ -155,6 +156,7 @@ export function Editor() {
         <Panel id="settings"><Settings user={user} onTheme={setTheme} keys={<Shortcuts table={KEYS} />} /></Panel>
         <Panel id="media-picker"><MediaPicker /></Panel>
         <Panel id="media-manager"><MediaManager /></Panel>
+        <Panel id="compare"><Compare open={open} /></Panel>
         <Panel id="status"><Status open={open} /></Panel>
         <Panel id="log"><Log open={open} openTrash={showTrash} /></Panel>
         <Panel id="trash"><Trash /></Panel>

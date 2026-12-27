@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { call } from "../api.js";
 import { toast, useApp } from "../app/store.ts";
+import { focusPanel } from "../dock/controller.ts";
 import { time } from "../dom.js";
 import { ReleaseButton } from "../ops/Release.tsx";
 import { Paused, Rollback } from "../ops/Rollback.tsx";
@@ -49,6 +50,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
         <Paused status={status} owner={owner} />
         <div className="trash__does">
           <ReleaseButton size="s" />
+          <Button size="s" label="So sánh" onClick={() => focusPanel("compare")} />
           {origin && <Button size="s" label="Mở staging" onClick={() => window.open(origin, "_blank", "noopener")} />}
           {status.cmsLive && <Button size="s" label="Dựng lại" busy={asking} onClick={rebuild} />}
         </div>

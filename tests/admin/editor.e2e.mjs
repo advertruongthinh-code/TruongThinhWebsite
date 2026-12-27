@@ -2170,6 +2170,11 @@ try {
       await win.locator(".viewport__label b").first().click();
       await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
       await shows(win, old);
+      // A click on the open tab of the CMS takes the work back.
+      await tabs.first().click();
+      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value !== name, old);
+      await win.locator(".viewport__label b").first().click();
+      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
       await tabs.first().click({ button: "right" });
       await page.getByRole("menuitem", { name: "Đóng tab", exact: true }).click();
       await back(0);
@@ -3271,9 +3276,33 @@ try {
     const release = page.getByRole("dialog", { name: "Phát hành lên site chính" });
     const go = release.getByRole("button", { name: "Phát hành lên site chính" });
     let sent = 0;
-    await page.route("**/api/admin/release-changes", (route) => route.fulfill({ json: {
-      since: older.at, until: newer.at, truncated: false, codeChanged: true, items: [{ type: "project", id: "can-ho-go-soi", name: "Căn hộ gỗ sồi ấm", kind: "edit", pending: false, by: "nam", at: newer.at }],
-    } }));
+    const changed = [{ type: "project", id: "can-ho-go-soi", name: "Căn hộ gỗ sồi ấm", kind: "edit", pending: false, by: "nam", at: newer.at }];
+    let items = changed;
+    await page.route("**/api/admin/release-changes", (route) => route.fulfill({ json: { since: older.at, until: newer.at, truncated: false, codeChanged: true, items } }));
+
+    // So sánh (cms-layout R2): the same changes as a table in the workspace; "Làm mới" and another build on staging read them again.
+    await state.getByRole("button", { name: "So sánh" }).click();
+    const compare = page.locator(".panel--compare");
+    const differing = compare.locator("tbody tr");
+    await differing.filter({ hasText: "Sửa" }).getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).waitFor();
+    await compare.getByRole("button", { name: "Phát hành" }).and(page.locator(":not([aria-disabled])")).waitFor();
+    await compare.getByRole("button", { name: "Quay staging về bản này" }).waitFor(); // the builds before stand open here
+    await shot(page, "28d-so-sanh");
+    items = [...changed, { type: "news", id: "da-xoa", name: "Bài đã xóa", kind: "delete", pending: false, by: "lan", at: older.at }];
+    await tabOf(page, "compare").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Làm mới" }).click();
+    await differing.filter({ hasText: "Xóa" }).getByRole("rowheader", { name: "Bài đã xóa" }).waitFor();
+    assert.equal(await differing.filter({ hasText: "Xóa" }).getByRole("button").count(), 0, "a record that is gone has nothing to open");
+    items = [];
+    answer.staging = buildOf("3", newer.at);
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    await compare.getByText(/^Có thay đổi thứ tự/).waitFor();
+    items = changed;
+    answer.staging = newer;
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    await differing.getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).click();
+    await compare.waitFor({ state: "hidden" });
+    await nameIs(page, "Căn hộ gỗ sồi ấm");
     await page.route("**/api/admin/release", (route) => {
       assert.deepEqual(route.request().postDataJSON(), { scope: "all", commit: newer.commit, snapshotId: newer.snapshotId });
       sent += 1;

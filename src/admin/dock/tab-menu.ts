@@ -14,11 +14,11 @@ const HALVES = [["Trái", "left"], ["Phải", "right"], ["Trên", "top"], ["Dư�
 /** Clusters of entries with a separator between them. */
 const clusters = (...all: MenuEntry[][]): MenuEntry[] => all.filter(({ length }) => length).flatMap((entries, index) => (index ? [null, ...entries] : entries));
 
-/** "Làm mới" (cms-layout R2): a tab of a record loads its frames again, the library its list. */
+/** "Làm mới" (cms-layout R2): a tab of a record loads its frames again, Media and So sánh their lists. */
 const reload = (panel: IDockviewPanel) => {
   const at = recordOf(panel);
   if (at) reloadFrames(at, panel.api.component === "viewport" ? panel.id : canvasKey(panel));
-  else state.dispatchEvent(new Event("library"));
+  else state.dispatchEvent(new Event(panel.api.component === "compare" ? "compare" : "library"));
 };
 
 export function tabMenu(panel: IDockviewPanel): MenuEntry[] {

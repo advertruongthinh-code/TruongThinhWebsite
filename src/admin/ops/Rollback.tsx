@@ -1,4 +1,4 @@
-// "Quay về bản trước" of the Trạng thái panel (cms-editor-ops R3): the builds a site had, and for the owner the way back to one.
+// "Quay về bản trước" of the panels Trạng thái and So sánh (cms-editor-ops R3): the builds a site had, and for the owner the way back to one.
 import { useState } from "react";
 import { call } from "../api.js";
 import { toast } from "../app/store.ts";
@@ -36,7 +36,7 @@ export function Paused({ status, owner }: { status: BuildStatus; owner: boolean 
   );
 }
 
-export function Rollback({ status, owner }: { status: BuildStatus; owner: boolean }) {
+export function Rollback({ status, owner, open }: { status: BuildStatus; owner: boolean; open?: boolean }) {
   const [asking, setAsking] = useState<{ target: Target; marker: Marker } | null>(null);
   async function back({ target, marker }: NonNullable<typeof asking>) {
     const { error } = await call("rollback", { body: { versionId: marker.versionId, target } });
@@ -44,7 +44,7 @@ export function Rollback({ status, owner }: { status: BuildStatus; owner: boolea
     await look();
   }
   const list = (target: Target, title: string, markers: Marker[]) => markers.length > 0 && (
-    <details>
+    <details open={open}>
       <summary>{title}</summary>
       <ul className="status">
         {markers.map((marker, index) => {

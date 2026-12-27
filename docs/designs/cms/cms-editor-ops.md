@@ -74,7 +74,7 @@ dung, owner phát hành được nội dung và cả code (owner 2026-12-26):
 | Nội dung (`content`) | Nhân viên và owner | Nội dung đang có trên staging, dựng bằng code site chính đang chạy. Code mới ở lại staging |
 | Nội dung và code (`all`) | Chỉ owner | Đúng bản staging đang hiện |
 
-Nút nằm trên thanh trên và trong panel Trạng thái. Trường `releaseBlock` của `build-status` cho lý do chặn của từng kiểu,
+Nút nằm trên thanh trên, trong panel Trạng thái và panel So sánh. Trường `releaseBlock` của `build-status` cho lý do chặn của từng kiểu,
 `null` thì nút sáng; nút mờ ghi lý do theo mã đầu tiên, cùng thứ tự với lệnh `release`:
 
 | Mã | Khi nào | Lý do ghi khi mờ |
@@ -127,6 +127,12 @@ kiểu nội dung được chọn sẵn khi bấm được. Nút mờ trên than
 nhân viên. Danh sách thay đổi không tải được thì hộp thoại nói vậy và vẫn cho phát hành. Đóng hộp thoại giữa chừng thì lần phát hành
 vẫn chạy, tiến độ xem ở panel Trạng thái.
 
+Panel So sánh (`src/admin/ops/Compare.tsx`, một tab của workspace theo [bố cục R2](cms-layout.md#r2-panel-chính)) mở từ nút "So sánh" của panel
+Trạng thái hoặc từ workspace trống. Nó cho xem trước khi bấm Phát hành: hai bên đang ở bản nào, vì sao chưa phát hành được,
+và bảng thay đổi từ `release-changes`, mỗi bản ghi một dòng (Mới, Sửa hoặc Xóa, tên, loại, người, giờ). Bấm tên thì mở bản ghi; bản ghi đã
+xóa và media không bấm được. Bên cạnh là hai danh sách của R3, mở sẵn. Bảng đọc lại khi panel hiện ra, khi một bên đổi bản và khi
+chọn "Làm mới" ở menu của tab.
+
 ```gherkin
 Given staging đã lên bản có bài News mới, site chính còn bản cũ
 When nhân viên bấm Phát hành rồi xác nhận
@@ -141,7 +147,7 @@ Then site chính có nội dung mới trên code cũ, code mới ở lại stagi
 
 ### R3. Quay về bản trước
 
-Đã có code (`src/admin/ops/Rollback.tsx`): hai danh sách gập lại ở cuối panel. Chỉ owner. Panel Trạng thái có hai danh sách, mỗi danh sách 10 bản gần nhất (giờ, 7 ký tự đầu của commit, 8 ký tự
+Đã có code (`src/admin/ops/Rollback.tsx`): hai danh sách gập lại ở cuối panel Trạng thái, mở sẵn ở panel So sánh. Chỉ owner. Panel Trạng thái có hai danh sách, mỗi danh sách 10 bản gần nhất (giờ, 7 ký tự đầu của commit, 8 ký tự
 đầu của `snapshotId`):
 
 | Danh sách | Nút | Kết quả |
@@ -238,7 +244,7 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/ops/Accounts.tsx` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`, `Status.tsx` (R1); `src/admin/ops/Release.tsx` (R2), `Rollback.tsx` (R3); `src/admin/app/Warnings.tsx` (R7) | R1 tới R7 |
+| File | `src/admin/ops/Accounts.tsx` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`, `Status.tsx` (R1); `src/admin/ops/Release.tsx`, `Compare.tsx` (R2), `Rollback.tsx` (R3); `src/admin/app/Warnings.tsx` (R7) | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id`, `target` | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
@@ -254,7 +260,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | --- | --- |
 | R1 | `tests/admin/editor.e2e.mjs` (panel đổi theo `build-status` giả, Dựng lại), `node --test tests/admin/ops-panels.test.mjs` (từng câu trạng thái) |
 | R7 | `node --test tests/admin/ops-panels.test.mjs` (từng nguyên nhân, theo vai trò), `tests/admin/editor.e2e.mjs` (hiện, mở panel, tự mất) |
-| R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (hộp thoại với câu trả lời giả: danh sách, 409, tiến độ, xong); cần: một lần phát hành thật ở task bật hẳn |
+| R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (hộp thoại với câu trả lời giả: danh sách, 409, tiến độ, xong; panel So sánh: bảng, mở bản ghi, Làm mới, staging đổi bản); cần: một lần phát hành thật ở task bật hẳn |
 | R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (quay staging về, tiếp tục đăng); cần: diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, đăng xuất một người, xóa kèm số nháp sẽ mất, xóa bị từ chối thì dòng còn, không email trong `localStorage`, nhân viên không thấy panel |
 | R4, R5 | `tests/admin/editor.e2e.mjs` (gỡ logo, gỡ ảnh hero cuối bị từ chối; đưa công trình vào thùng rác, khôi phục, xóa hẳn phải gõ đúng tên; nhật ký tải thêm, lọc theo việc, mở bản ghi; nhân viên không có bộ lọc), `node --test tests/admin/ops-panels.test.mjs tests/worker/records.test.mjs tests/worker/read-extras.test.mjs` (tên lệnh, lý do, ngày còn lại; `referencedBy`; tên trong nhật ký) |
@@ -264,8 +270,8 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 - Chưa code: lệnh và panel báo cáo tìm kiếm, theo spec con [Số liệu tìm kiếm trong CMS](cms-insights.md).
 - Chưa code, theo [HUD staging](cms-staging-hud.md): bản staging khác bản site chính thêm ở thẻ nạp HUD và
   `staging-diff.json` (R2 bước 5); hộp thoại Phát
-  hành và panel So sánh dùng chung hàm `changesSince` (`src/worker/changes.ts`, đã có). Panel So sánh làm ở [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
+  hành và panel So sánh dùng chung hàm `changesSince` (`src/worker/changes.ts`, đã có).
 - Phát hành và rollback site chính chạm Cloudflare: task của phần 2 chạy sau gate owner duyệt như mọi task deploy.
 - [#1858](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1858) muốn GitHub đòi owner duyệt mọi lần deploy site chính. Đặt cho cả lần phát hành từ CMS thì nhân viên bấm xong vẫn phải chờ owner duyệt trên GitHub, trái R2 (owner 2026-12-26); chốt ở card đó trước khi CMS bật hẳn.
 - Tới khi CMS bật hẳn, site chính vẫn phát hành bằng "ok phát hành" theo [phát hành tĩnh](../shared/static-release.md).
-- `release.yml` đã nhận `commit`, `snapshot_id` của R2, ghi dấu phát hành và gọi dựng lại staging ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)); lệnh `release`, `release-changes`, `rollback` hai đích và trạng thái phát hành của `build-status` đã có, chưa có giao diện.
+- `release.yml` đã nhận `commit`, `snapshot_id` của R2, ghi dấu phát hành và gọi dựng lại staging ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)); lệnh `release`, `release-changes`, `rollback` hai đích và trạng thái phát hành của `build-status` đã có, giao diện cũng đã có (R2, R3).

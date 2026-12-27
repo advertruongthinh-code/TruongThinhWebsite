@@ -365,8 +365,6 @@ export function showRecord(at: string, title: string) {
     }
   }
   raise(panel);
-  use(panel.id);
-  turnTo();
 }
 function freshTab() {
   let id = "record:open";
@@ -435,10 +433,14 @@ export const closeViewports = (at: string, kept: readonly string[] = []) => view
 
 /** Shows a tab of the workspace, also from a folded tab group (R9) or from behind a maximized group. */
 function raise(panel: IDockviewPanel) {
-  if (isOut(panel)) return showWindow(panel.id);
-  if (inner.hasMaximizedGroup() && !panel.group.api.isVisible) inner.exitMaximizedGroup();
-  tabGroupOf(panel)?.expand();
-  panel.api.setActive();
+  if (isOut(panel)) showWindow(panel.id);
+  else {
+    if (inner.hasMaximizedGroup() && !panel.group.api.isVisible) inner.exitMaximizedGroup();
+    tabGroupOf(panel)?.expand();
+    panel.api.setActive();
+  }
+  use(panel.id); // the dock says nothing when it was the active tab all along, while the person worked in a window
+  turnTo();
 }
 /** Goes to a tab of any group and gives it the focus (R7). */
 export function goTo(panel: IDockviewPanel) {
@@ -895,6 +897,10 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   }
   root.addEventListener("pointerdown", pressTab, { signal });
   root.addEventListener("pointerdown", ({ target }) => { if ((target as Element).closest(".panel")) workIn(target as Element); }, { capture: true, signal });
+  root.addEventListener("click", ({ target }) => { // on the tab that is open already, which takes the work back from a window
+    const panel = (target as Element).closest(".dv-tab") && panelAt(target);
+    if (panel && panel === inner.activePanel) raise(panel);
+  }, { signal });
   root.addEventListener("dblclick", ({ target }) => {
     const panel = (target as Element).closest(".dv-tab") && panelAt(target);
     if (panel && panelOf(panel.api.component)?.id === "record") keepTab(recordOf(panel));

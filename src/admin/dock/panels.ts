@@ -31,11 +31,11 @@ const main = (id: string, title: string, icon: IconName, { popout = false, singl
 const edge = (id: string, title: string, icon: IconName, side: Edge, peek = false): Panel =>
   ({ id, kind: "edge", edge: side, popout: false, single: true, reload: false, peek, icon, title });
 
-// `compare` (So sánh) gets its row together with the release command (R2).
 export const PANELS: readonly Panel[] = [
   main("record", "Bài", "file-text", { popout: true, single: false, reload: true }),
   main("viewport", "Viewport", "monitor", { popout: true, single: false, reload: true }),
   main("media-manager", "Media", "images", { popout: true, reload: true }),
+  main("compare", "So sánh", "layers", { reload: true }),
   main("settings", "Cài đặt", "settings"),
   edge("content", "Nội dung", "list", "left", true),
   edge("media-picker", "Media chọn nhanh", "image", "left"),
