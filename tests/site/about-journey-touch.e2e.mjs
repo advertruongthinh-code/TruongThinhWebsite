@@ -21,7 +21,12 @@ const onTimeline = async (width, height, run, options = {}) => {
     await page.waitForSelector(".about-journey.is-pinned");
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
     const cdp = await context.newCDPSession(page);
-    const touch = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    // The finger's own clock, in seconds: a busy machine sends its moves late, and its speed stays the same.
+    let clock = 0;
+    const touch = (type, ...touchPoints) => {
+      clock = type === "touchStart" ? Date.now() / 1000 : clock + 0.016;
+      return cdp.send("Input.dispatchTouchEvent", { type, touchPoints, timestamp: clock });
+    };
     // Where the timeline stands, in milestones from 1, read from the track as in stepAt; the browser scrolls here, not Locomotive.
     const place = () => page.evaluate(() => {
       const box = document.querySelector(".about-journey").getBoundingClientRect();
@@ -61,7 +66,10 @@ const onTimeline = async (width, height, run, options = {}) => {
         }
       }
     };
-    const hold = () => quietFor(page, 250);
+    const hold = () => {
+      clock += 0.25;
+      return quietFor(page, 250);
+    };
     const letGo = () => touch("touchEnd");
     await run({ page, cdp, touch, start, place, shows, restsOn, middle, drag, hold, letGo });
     assert.deepEqual(errors, []);
@@ -271,7 +279,7 @@ test("384x730: the browser's bar sliding away under a finger leaves the timeline
 
 // Owner 2026-12-27: held and dragged in DevTools' phone view, the title, the text and the drawing shook up and down: at 2.625 screen
 // pixels to a CSS pixel (DevTools shrinks the phone to fit its window as well) the stage and the scroll rounded apart.
-test("412x915 at 2.625x: the milestone does not shake while the page moves under the finger", () => onTimeline(412, 915, async ({ page, cdp, touch, start, middle, drag, letGo }) => {
+test("412x915 at 2.625x: the milestone does not shake while the page moves under the finger", () => onTimeline(412, 915, async ({ page, cdp, touch, start, restsOn, middle, drag, letGo }) => {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 412, height: 915, deviceScaleFactor: 2.625, mobile: true });
   await start(4);
   const from = await middle(ART);
@@ -295,6 +303,7 @@ test("412x915 at 2.625x: the milestone does not shake while the page moves under
   assert(scrolls.at(-1) > scrolls[1] + 10, `the page moved: ${scrolls}`);
   assert.equal(looks.size, 1, "the milestone looks the same at every scroll position");
   // Each change between the two ways of pinning costs a layout, so a fast swipe near an end makes one at most.
+  await restsOn(4);
   await start(1);
   await page.evaluate(() => {
     const view = /** @type {any} */ (window);
