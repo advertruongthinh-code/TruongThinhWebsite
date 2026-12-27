@@ -63,6 +63,13 @@ test("typing in one field is one undo step and one change; another field is anot
   assert.equal(timed.state.data.title.vi, "Bài");
   assert.equal(timed.state.changes, 0);
   assert.equal(session.canUndo(), false);
+  // The user left the text and came back to it at once: what is typed then goes alone.
+  for (const text of ["a", "ab"]) {
+    timed.mutate((state) => { state.data.title.vi = text; }, { group: "title.vi" });
+    timed.endStep();
+  }
+  timed.undo();
+  assert.equal(timed.state.data.title.vi, "a");
 });
 
 test("redo takes back an undo, each step of it, until something else is edited", async () => {
