@@ -2733,7 +2733,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // A card held hidden in the cohort does not pass through the new layout's sizeNode; when revealed it must take the new size, otherwise it keeps the old column width.
     for (const placement of visiblePlacements) {
       const node = gridHost.rendered.get(placement.card.id);
-      if (node?.hidden) sizeNode(node, placement, geometry.placements.length);
+      if (!node?.hidden) continue;
+      sizeNode(node, placement, geometry.placements.length);
+      // A geometry comes back from cache when the phone is turned back: unmarked, the card would keep the other width.
+      node.advertisingSizedBy = geometry;
     }
     for (const [id, node] of gridHost.rendered) {
       if (keep.has(id)) {
@@ -3962,6 +3965,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     gridHost.ghosts.drop(placement.card.id);
     node.hidden = false;
     sizeNode(node, placement, geometry.placements.length);
+    node.advertisingSizedBy = geometry;
     restoreCanonicalDomOrder();
     // An instant relayout mid-transition would stack the running transform onto the new top.
     gridHost.cancelTransitions();
@@ -3994,6 +3998,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Layout is already fresh on an uncached measure, so this read is free; the cached (click) path skips it.
     if (!cached) measuredInnerWidth = innerWidth;
     geometry = geometryFor(gridKey(), layoutViewportWidth);
+    // A turned phone puts the card being read back on screen before the window of cards is built (site-shell R8).
+    if (scroll?.keepPlace?.()) currentVisualY = getLogicalScroll();
     renderWindow({ animate, origins });
   };
 
@@ -5757,6 +5763,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     };
   }, { capture: true, signal: controller.signal });
   const adapter = {
+    // Where a card stands in its grid in the current layout, built or not (motion.js, site-shell R8).
+    cardBox: (id) => {
+      const placement = (activePhotoId ? relatedLayout?.photoPlacements : geometry?.placements)?.find((entry) => entry.card.id === id);
+      return placement && { grid: activePhotoId ? relatedGrid : grid, top: placement.y, height: placement.pixelHeight };
+    },
     clearResults,
     ensurePhoto,
     offerResults: (ids, options) => setOffer(Array.isArray(ids) ? ids : null, options),
@@ -5878,6 +5889,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
           return;
         }
         layoutRelated(browseHistory.current);
+        scroll?.keepPlace?.();
         window.dispatchEvent(new CustomEvent("site:layout"));
         return;
       }
