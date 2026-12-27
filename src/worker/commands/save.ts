@@ -25,7 +25,7 @@ export function writeStatements(env: Env, { type, id, version, status, text, use
     env.DB.prepare(`DELETE FROM record_media WHERE type = ? AND id = ? AND ${G.sql}`).bind(type, id, ...G.args),
     env.DB.prepare(`INSERT INTO record_media (type, id, media_id, variant_key) SELECT ?, ?, json_extract(value, '$.m'), json_extract(value, '$.k') FROM json_each(?) WHERE ${G.sql}`)
       .bind(type, id, usesJson, ...G.args),
-    env.DB.prepare(`INSERT INTO variants (key, media_id, crop, status, created_at) SELECT json_extract(value, '$.k'), json_extract(value, '$.m'), json_extract(value, '$.c'), 'pending', ? FROM json_each(?) WHERE json_extract(value, '$.k') != '' AND ${G.sql} ON CONFLICT (key) DO UPDATE SET status = 'pending', error = NULL, created_at = excluded.created_at WHERE variants.status = 'error'`)
+    env.DB.prepare(`INSERT INTO variants (key, media_id, crop, status, created_at) SELECT json_extract(value, '$.k'), json_extract(value, '$.m'), json_extract(value, '$.c'), 'pending', ? FROM json_each(?) WHERE json_extract(value, '$.k') != '' AND ${G.sql} ON CONFLICT (key) DO UPDATE SET media_id = excluded.media_id, status = 'pending', error = NULL, created_at = excluded.created_at WHERE variants.status = 'error'`)
       .bind(now, usesJson, ...G.args),
     env.DB.prepare("UPDATE records SET pending = (SELECT COUNT(*) FROM record_media m JOIN variants v ON v.key = m.variant_key WHERE m.type = records.type AND m.id = records.id AND v.status != 'ready') WHERE type = ? AND id = ? AND write_id = ?")
       .bind(type, id, writeId),

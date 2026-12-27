@@ -264,6 +264,24 @@ test("a long description finds its media, and a long slug still gets its next nu
   assert.equal((await t.get(`media-list?q=${encodeURIComponent(altVi)}`)).body.items.length, 2);
 });
 
+// The owner deletes a photo for good, then uploads again: the id is not given twice, and a failed variant of the same bytes is sent again.
+test("after a purge the same file name gets a new id, and the same bytes that failed before are tried again", async () => {
+  const t = setup();
+  const variants = () => t.DB.sqlite.prepare("SELECT media_id, crop, status, error FROM variants ORDER BY crop").all().map((row) => Object.values(row).join("|"));
+  const first = await json(await t.upload(WEBP));
+  const { hash } = JSON.parse(t.row("media", first.body.id).data);
+  const crop = [0, 0, 1500, 1000];
+  t.DB.sqlite.prepare("INSERT INTO variants (key, media_id, crop, status, created_at) VALUES (?, ?, ?, 'pending', 't')").run(await variantKey(hash, crop), first.body.id, crop.join());
+  t.DB.sqlite.exec("UPDATE variants SET status = 'error', error = 'timeout'");
+  assert.equal((await t.post("purge", { type: "media", id: first.body.id, confirm: t.row("media", first.body.id).name })).status, 200);
+
+  assert.equal((await json(await t.upload(WEBP))).body.id, "can-ho-02");
+  assert.deepEqual(variants(), ["can-ho-01|0,0,1500,1000|error|timeout", "can-ho-02|0,0,3000,2000|pending|"]);
+  const made = await json(await t.post("create", { type: "news", id: "bai", data: { id: "bai", layout: "news-2-5", title: { vi: "Bài", en: "Post" }, blocks: [], cover: { mediaId: "can-ho-02", crop } } }));
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  assert.equal(variants()[0], "can-ho-02|0,0,1500,1000|pending|");
+});
+
 test("media-list looks for the words of the alts, with or without Vietnamese marks, and not for the field names", async () => {
   const t = setup();
   t.DB.sqlite.exec("DELETE FROM records WHERE type = 'media'");
