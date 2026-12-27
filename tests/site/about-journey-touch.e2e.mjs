@@ -128,19 +128,26 @@ test("384x730: a fling passes several milestones and rests on one; a tap stops i
 }));
 
 // Owner 2026-12-27: "quán tính hơi nhạy", a flick of about 2cm went three milestones on.
-test("411x782: a flick of 2cm goes one milestone, on or back, fast or slow", () => onTimeline(411, 782, async ({ page, touch, start, restsOn, middle }) => {
-  for (const [from, way, moves] of [[4, 1, 4], [4, 1, 14], [5, -1, 4]]) {
-    await start(from);
-    const at = await middle(ART);
-    await touch("touchStart", at);
-    for (let i = 1; i <= moves; i++) {
-      touch("touchMove", { x: at.x, y: at.y - way * 118 * i / moves }).catch(() => {});
-      await quietFor(page, 16);
+// Lying down (card #1874, Galaxy A05s): a quick one up went two, a slower one sideways fell back.
+for (const [width, height, name, flicks] of /** @type {[number, number, string, [number, number, number, boolean?][]][]} */ ([
+  [411, 782, "", [[4, 1, 4], [4, 1, 14], [5, -1, 4]]],
+  [838, 331, " lying down, up or sideways", [[4, 1, 5], [5, -1, 5], [4, 1, 18], [4, 1, 5, true], [4, 1, 18, true], [5, -1, 18, true]]],
+])) {
+  test(`${width}x${height}${name}: a flick of 2cm goes one milestone, on or back, fast or slow`, () => onTimeline(width, height, async ({ page, touch, start, restsOn, middle }) => {
+    for (const [from, way, moves, sideways] of flicks) {
+      await start(from);
+      const at = await middle(ART);
+      await touch("touchStart", at);
+      for (let i = 1; i <= moves; i++) {
+        const gone = way * 118 * i / moves;
+        touch("touchMove", { x: at.x - (sideways ? gone : 0), y: at.y - (sideways ? 0 : gone) }).catch(() => {});
+        await quietFor(page, 16);
+      }
+      await touch("touchEnd");
+      await restsOn(from + way);
     }
-    await touch("touchEnd");
-    await restsOn(from + way);
-  }
-}));
+  }));
+}
 
 // Card #1874, Galaxy A05s: held 0.7s after it stopped the coast, the finger counted as a long press: Chrome selected the text beside
 // it, took the touch away and the page glided on under it.
