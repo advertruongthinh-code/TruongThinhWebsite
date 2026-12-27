@@ -1878,6 +1878,53 @@ try {
       await page.locator(".dv-tab", { hasText: "Viewport:" }).first().waitFor({ state: "detached" });
       assert.equal(await page.locator(".dv-tab", { hasText: "Viewport:" }).count(), 0, "they belong to the record before");
     },
+    // R7, R10
+    "the panel of a viewport zooms around the pointer and moves on its own; Vừa khung shows all of it again": async () => {
+      await pageReady();
+      await page.getByRole("button", { name: "Mở thành panel" }).click();
+      const own = page.locator(".viewport-stage");
+      const frame = () => own.locator(".viewport").boundingBox();
+      await own.frameLocator("iframe").locator('html:has(link[href="/admin/overlay.css"]):not(.route-enter) body').waitFor();
+      const fitted = await frame();
+      const at = { x: fitted.x + fitted.width / 4, y: fitted.y + fitted.height / 4 };
+      await page.mouse.move(at.x, at.y);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -100);
+      await page.keyboard.up("Control");
+      await page.waitForFunction((width) => globalThis.document.querySelector(".viewport-stage .viewport").getBoundingClientRect().width > width + 50, fitted.width);
+      const near = await frame();
+      level((at.x - near.x) / near.width * 100, 25, "what was under the pointer stays there, across");
+      level((at.y - near.y) / near.height * 100, 25, "and down");
+      await page.mouse.wheel(0, 400);
+      await page.waitForFunction(() => globalThis.document.querySelector(".viewport-stage iframe").contentWindow.TruongThinhMotion.getLogicalScroll() > 10);
+      assert.deepEqual(await frame(), near, "a plain wheel scrolls the page");
+      const drag = async (button, dx, dy) => {
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down({ button });
+        await page.mouse.move(at.x + dx, at.y + dy, { steps: 6 });
+        await page.mouse.up({ button });
+      };
+      await drag("middle", 60, 40);
+      await own.focus();
+      await page.keyboard.down("Space");
+      await drag("left", 30, 20);
+      await page.keyboard.up("Space");
+      const moved = await frame();
+      level(moved.x, near.x + 90, "both drags move it to the side");
+      level(moved.y, near.y + 60, "and down");
+      await own.getByRole("button", { name: "Phóng to" }).click();
+      assert.ok((await frame()).width > near.width);
+      await own.getByRole("button", { name: "Vừa khung" }).click();
+      assert.deepEqual(await frame(), fitted);
+      // The canvas has a view of its own.
+      await page.locator(".dv-tab", { hasText: "Trang chủ" }).click();
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("Shift+Digit0");
+      assert.equal(await zoomNow(), 100);
+      await page.locator(".dv-tab", { hasText: "Viewport: Laptop" }).click();
+      await own.waitFor();
+      assert.deepEqual(await frame(), fitted);
+    },
     // R9
     "a record starts from the last canvas of its type, and keeps its own": async () => {
       const news = page.locator('.group[data-group="news"] .row');

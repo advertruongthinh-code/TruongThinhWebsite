@@ -5,9 +5,8 @@ import { mountFrame, showFrame } from "./preview.ts";
 import { nameOf, profileOf, type Viewport } from "./views.ts";
 
 const NOTE = "Khung trên máy tính không giả lập được cảm ứng, nên trang chạy như khi dùng chuột. Kiểm lại trên máy thật trước khi phát hành.";
-/** For the keys and the wheel inside a frame: does a field take the key, would the browser zoom the whole CMS? */
+/** For the keys inside a frame: does a field take them? */
 export const typing = (target: EventTarget | null) => (target as HTMLElement | null)?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes((target as Element | null)?.nodeName ?? "");
-export const zooms = ({ ctrlKey, metaKey }: WheelEvent) => ctrlKey || metaKey;
 
 // The page inside one viewport. It outlives zoom, pan and a trip out of sight; `onWindow` must stay the same function.
 export const ViewportFrame = memo(function ViewportFrame({ at, tab, id, name, shown, onWindow }: { at: string; tab: string; id: string; name: string; shown: boolean; onWindow: (win: Window) => void }) {

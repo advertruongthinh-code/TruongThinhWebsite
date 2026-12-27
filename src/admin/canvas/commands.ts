@@ -5,7 +5,7 @@ import { store } from "../app/store.ts";
 import { boxOf, canvasNow, canvasOf, change, zoomBy } from "./store.ts";
 import { add, arranged, fitPicked, mainOf, nameOf, pick, pickNext, remove, rotate, type Tool } from "./views.ts";
 
-const STEP = 1.25;
+export const STEP = 1.25;
 export const setTool = (tool: Tool) => change((canvas) => ({ ...canvas, tool }));
 /** Closes the panel of a viewport, which is back on the canvas then (cms-viewports R7). */
 export function takeBack(at: string, view: string) {

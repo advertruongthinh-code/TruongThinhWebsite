@@ -1,17 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { Panel } from "../app/Panel.tsx";
 import { windowOf } from "../ui/place.ts";
 import { CropFrame } from "../canvas/CropFrame.tsx";
+import { STEP } from "../canvas/commands.ts";
+import type { Point } from "../canvas/geometry.ts";
+import { ZoomBar } from "../canvas/NavCluster.tsx";
 import { usePhoto } from "../canvas/photo.ts";
+import { usePlane } from "../canvas/plane.ts";
 import { usePreview } from "../canvas/preview.ts";
 import { canvasOf, change, useCanvas } from "../canvas/store.ts";
 import { ViewportBar } from "../canvas/ViewportBar.tsx";
-import { typing, ViewLabel, ViewportFrame, zooms } from "../canvas/ViewportFrame.tsx";
-import { nameOf, setApart, type Canvas, type Viewport as View } from "../canvas/views.ts";
+import { ViewLabel, ViewportFrame } from "../canvas/ViewportFrame.tsx";
+import { cameraOf, nameOf, panned, setApart, zoomed, type Camera, type Canvas, type Scene, type Viewport as View } from "../canvas/views.ts";
 import { closeViewports, inWindow, setPanelTitle, useDock, useOnScreen, viewportsApart, viewportTab, viewportTitle } from "../dock/controller.ts";
-
-const GAP = 24; // px around the viewport
-const LABEL = 28; // px for the label over it
+import type { Size } from "../dock/rules.ts";
 
 /** The panels Viewport riêng of a record (cms-viewports R7). A tab that the user, an undo or the record's own tab closes puts its viewport
     back on the canvas; they all close with the record. */
@@ -26,42 +28,61 @@ export function Viewports({ at }: { at: string }) {
   return canvas.views.filter(({ id }) => canvas.apart.includes(id)).map((view) => <Panel key={`${view.id} ${inWindow(viewportTab(at, view.id))}`} id={viewportTab(at, view.id)}><Viewport at={at} canvas={canvas} view={view} /></Panel>);
 }
 
-// One viewport as large as the panel lets it be, at most its own size.
+// One viewport on a plane of its own: all of it in sight, until the user zooms or moves it.
 function Viewport({ at, canvas, view }: { at: string; canvas: Canvas; view: View }) {
   const { note, empty } = usePreview(at);
   const photo = usePhoto();
   const stage = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState({ width: 0, height: 0 });
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [camera, setCamera] = useState<Camera | null>(null);
+  const [last, setLast] = useState<Point | null>(null); // of a drag that moves the plane
+  const scene = { views: [{ ...view, x: 0, y: 0 }], camera };
+  const now = useRef({ scene, box }); // for what a frame or a listener keeps
+  now.current = { scene, box };
   const name = nameOf(view);
-  const onScreen = useOnScreen(viewportTab(at, view.id));
-  useEffect(() => setPanelTitle(viewportTab(at, view.id), viewportTitle(name)), [at, view.id, name]);
+  const tab = viewportTab(at, view.id);
+  const onScreen = useOnScreen(tab);
+  useEffect(() => setPanelTitle(tab, viewportTitle(name)), [tab, name]);
   useEffect(() => {
-    const observer = new (windowOf(stage.current!).ResizeObserver)(([{ contentRect: { width, height } }]) => setRoom({ width, height }));
+    const observer = new (windowOf(stage.current!).ResizeObserver)(([{ contentRect: { width, height } }]) => setBox({ width, height }));
     observer.observe(stage.current!);
     return () => observer.disconnect();
   }, []);
-  const onWindow = useRef((win: Window) => {
-    win.addEventListener("wheel", (event) => {
-      if (!zooms(event)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation(); // the site's smooth scroll
-    }, { passive: false, capture: true });
-    win.addEventListener("keydown", (event) => { if (event.key === "Escape" && !typing(event.target)) stage.current?.focus(); }, true);
-  }).current;
-  const zoom = Math.max(0, Math.min((room.width - 2 * GAP) / view.width, (room.height - 2 * GAP - LABEL) / view.height, 1));
-  const [left, top] = [(room.width - view.width * zoom) / 2, GAP + LABEL];
+  const move = (command: (scene: Scene, box: Size) => Scene) => setCamera((camera) => command({ ...now.current.scene, camera }, now.current.box).camera);
+  const zoomBy = (factor: number | null, at?: Point) =>
+    move((scene, box) => zoomed(scene, box, factor === null ? 1 : cameraOf(scene, box).zoom * factor, at ?? { x: box.width / 2, y: box.height / 2 }));
+  const pan = (dx: number, dy: number) => move((scene, box) => panned(scene, box, dx, dy));
+  const { space, place, onPage } = usePlane(stage, { box: () => now.current.box, zoomBy, pan });
+  const onWindow = useRef((win: Window) => onPage(win, () => true)).current;
+  const { zoom, pan: { x, y } } = cameraOf(scene, box);
+
+  const onPointerDown = (event: PointerEvent) => {
+    if ((event.button !== 1 && (event.button || !space)) || (event.target as Element).closest(".canvas__float")) return;
+    event.preventDefault();
+    stage.current!.setPointerCapture(event.pointerId);
+    setLast(place(event));
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    if (!last) return;
+    const to = place(event);
+    pan(to.x - last.x, to.y - last.y);
+    setLast(to);
+  };
+  const onPointerUp = () => setLast(null);
 
   return (
     <>
       <ViewportBar at={at} canvas={canvas} apart={view} />
-      <div ref={stage} className="canvas-stage viewport-stage" tabIndex={0} role="group" aria-label={viewportTitle(name)}>
+      <div ref={stage} className="canvas-stage viewport-stage" tabIndex={0} role="group" aria-label={viewportTitle(name)} data-cursor={last ? "grabbing" : space ? "grab" : undefined} data-busy={last || space || undefined}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         <p className="preview__note" role="status" hidden={!note}>{note}</p>
-        {onScreen && room.width > 0 && <>
-          <div className="viewport" style={{ left, top, width: view.width, height: view.height, scale: zoom, "--px": `${1 / zoom}px` } as React.CSSProperties}>
-            <ViewportFrame at={at} tab={viewportTab(at, view.id)} id={view.id} name={name} shown={!empty} onWindow={onWindow} />
+        {onScreen && box.width > 0 && <>
+          <div className="viewport" style={{ left: x, top: y, width: view.width, height: view.height, scale: zoom, "--px": `${1 / zoom}px` } as React.CSSProperties}>
+            <ViewportFrame at={at} tab={tab} id={view.id} name={name} shown={!empty} onWindow={onWindow} />
           </div>
-          <div className="viewport__label" style={{ left, top, width: view.width * zoom }}><ViewLabel view={view} /></div>
-          {photo?.at === at && photo.view === view.id && <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={zoom} page={{ x: left, y: top }} room={room} />}
+          <div className="viewport__label" style={{ left: x, top: y, width: view.width * zoom }}><ViewLabel view={view} /></div>
+          {photo?.at === at && photo.view === view.id ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={zoom} page={{ x, y }} room={box} />
+            : <div className="canvas__float canvas__nav"><ZoomBar label="Điều hướng viewport" zoom={zoom} on={{ zoomIn: () => zoomBy(STEP), zoomOut: () => zoomBy(1 / STEP), full: () => zoomBy(null), fit: () => setCamera(null) }} /></div>}
         </>}
       </div>
     </>

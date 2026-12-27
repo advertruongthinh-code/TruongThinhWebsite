@@ -107,15 +107,17 @@ export function arranged(canvas: Canvas, kind: "rows" | "columns"): Canvas {
 
 // ---------- Camera (R3, R5) ----------
 
-export const cameraOf = ({ camera, views }: Canvas, box: Size): Camera => camera ?? fit(views, box);
+/** What the camera looks at: a canvas, or the one viewport of a panel. */
+export type Scene = Pick<Canvas, "views" | "camera">;
+export const cameraOf = ({ camera, views }: Scene, box: Size): Camera => camera ?? fit(views, box);
 /** Zooms around `at`, a point of the screen. */
-export function zoomed(canvas: Canvas, box: Size, zoom: number, at: Point): Canvas {
+export function zoomed<T extends Scene>(canvas: T, box: Size, zoom: number, at: Point): T {
   const now = cameraOf(canvas, box);
   const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
   const move = (from: number, point: number) => point - ((point - from) * next) / now.zoom;
   return { ...canvas, camera: { zoom: next, pan: { x: move(now.pan.x, at.x), y: move(now.pan.y, at.y) } } };
 }
-export function panned(canvas: Canvas, box: Size, dx: number, dy: number): Canvas {
+export function panned<T extends Scene>(canvas: T, box: Size, dx: number, dy: number): T {
   const { zoom, pan } = cameraOf(canvas, box);
   return { ...canvas, camera: { zoom, pan: { x: pan.x + dx, y: pan.y + dy } } };
 }
