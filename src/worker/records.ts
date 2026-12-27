@@ -151,7 +151,8 @@ export async function lastSlide(env: Env, page: string | null, id: string) {
 }
 
 const message = (error: unknown) => String((error as Error | undefined)?.message ?? error);
-export const isUniqueSlug = (error: unknown) => /UNIQUE constraint failed: records\.type, records\.slug_/.test(message(error));
+/** The language of the link that another record has, when that is why a write failed. */
+export const takenSlug = (error: unknown) => /UNIQUE constraint failed: records\.type, records\.slug_(vi|en)/.exec(message(error))?.[1];
 export const isUniqueId = (error: unknown) => /UNIQUE constraint failed: records\.type, records\.id/.test(message(error));
 
 // Cross-record rules (Q10) checked before a record leaves the site by trash or purge. row: { status, page }.

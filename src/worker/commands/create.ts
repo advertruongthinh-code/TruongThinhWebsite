@@ -2,7 +2,7 @@
 import { ID, OPEN_TYPES, recordName, recordSlugs } from "../../cms/contract.ts";
 import { dispatchVariants } from "../dispatch.ts";
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.ts";
-import { contentRevStatement, FIXED_TYPES, guard, isUniqueId, isUniqueSlug } from "../records.ts";
+import { contentRevStatement, FIXED_TYPES, guard, isUniqueId, takenSlug } from "../records.ts";
 import { prepare, writeStatements } from "./save.ts";
 import type { Command } from "../command.ts";
 import type { RecordType } from "../../cms/contract.ts";
@@ -32,7 +32,8 @@ export default {
       ]);
     } catch (error) {
       if (isUniqueId(error)) throw new HttpError(409, { error: "exists" }, target);
-      if (isUniqueSlug(error)) throw new HttpError(409, { error: "slug" }, target);
+      const locale = takenSlug(error);
+      if (locale) throw new HttpError(409, { error: "slug", locale }, target);
       throw error;
     }
     if (prepared.redo.length) ctx?.waitUntil?.(dispatchVariants(env, prepared.redo));

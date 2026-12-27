@@ -87,6 +87,16 @@ test("show opens a tab and its panel", async () => {
   assert.equal(root().querySelectorAll(".media-row").length, 4);
 });
 
+test("a link that another record has is told at its own input, until it changes", async () => {
+  ui.api.linkTaken("Link này đã có bài khác dùng.", "slugEn");
+  await settle();
+  const says = (name) => field(name).textContent.includes("Link này đã có bài khác dùng.");
+  assert.deepEqual([says("slugEn"), says("slugVi"), revealed.at(-1)], [true, false, "props"]);
+  ui.api.showErrors([]);
+  await settle();
+  assert.equal(says("slugEn"), false);
+});
+
 test("the Layout tab names what each layout takes and closes those that do not fit", async () => {
   ui.setView({ tab: "layout" });
   await settle();

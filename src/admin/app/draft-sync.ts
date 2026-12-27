@@ -79,8 +79,10 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     if (!prefix) return true;
     const key = `${prefix}${type}:${id}`;
     try {
-      if (text === null) storage.removeItem(key);
-      else storage.setItem(key, `${text.slice(0, -1)},${JSON.stringify({ rev, dirty, tried, edited }).slice(1)}`);
+      const mark = JSON.stringify({ rev, dirty, tried, edited });
+      if (text !== null) storage.setItem(key, `${text.slice(0, -1)},${mark.slice(1)}`);
+      else if (dirty && (rev || tried.length)) storage.setItem(key, mark); // a drop the server has not heard of: the next page sends it
+      else storage.removeItem(key);
       return true;
     } catch {
       if (!dirty) storage.removeItem(key); // the server has the newer text, so the older one here must not come back as a second draft
@@ -152,16 +154,17 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
 
   /** Meets the server's draft, or null when it has none. `take`: the person wants that one. */
   function reconcile(entry: Entry, server: ServerDraft | null, take = false) {
+    const same = server !== null && (server.rev === entry.rev || entry.tried.includes(server.body.put ?? "")); // an earlier state of this one
     entry.known = true;
     entry.clash = null;
     if (!server) {
       entry.rev = 0; // nothing there to write over
       if (!entry.dirty) setDraft(entry, null);
-    } else if (take || !entry.dirty) {
+    } else if (take || !entry.dirty || (entry.text === null && !entry.whole && !same)) { // a drop was of the draft it knew, never of a newer one
       const { put: _put, ...draft } = server.body;
       setDraft(entry, draft);
       Object.assign(entry, { rev: server.rev, dirty: false, tried: [], failures: 0, refused: undefined });
-    } else if (entry.text === null || server.rev === entry.rev || entry.tried.includes(server.body.put ?? "")) entry.rev = server.rev; // dropped here, or the server's is an earlier state of this one
+    } else if (entry.text === null || same) entry.rev = server.rev;
     else entry.clash = server;
     keep(entry);
   }
@@ -263,9 +266,9 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
         if (!own && !OF_AN_ACCOUNT.test(key)) continue;
         try {
           const { rev = 0, dirty = true, tried = [], edited = 0, ...draft } = JSON.parse(storage.getItem(key)!);
-          if (own && draft.data) {
+          if (own && (draft.data || rev || tried.length)) {
             const entry = entryOf(key.slice(prefix.length));
-            setDraft(entry, draft);
+            setDraft(entry, draft.data ? draft : null);
             Object.assign(entry, { rev, dirty, tried, edited });
             schedule(entry);
           } else if (!own && !dirty) storage.removeItem(key);

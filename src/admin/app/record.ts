@@ -38,7 +38,7 @@ export async function saveRecord() {
 }
 
 // R8 table: what the editor shows after a save; the record is already reloaded when it went through.
-function afterSave(result: { kind: string; message: string; errors?: unknown[]; away?: string }) {
+function afterSave(result: { kind: string; message: string; errors?: unknown[]; field?: string; away?: string }) {
   const through = ["saved", "draft"].includes(result.kind);
   if (through) refreshContext();
   if (result.away) { // another record is on screen: say how the save went, and leave its panels alone
@@ -52,7 +52,7 @@ function afterSave(result: { kind: string; message: string; errors?: unknown[]; 
     announce();
     if (result.kind === "draft") pageProps?.show("checks");
   } else if (result.errors) pageProps?.showErrors(result.errors) || pageProps?.show("checks");
-  else if (result.kind === "slug") pageProps?.show("info");
+  else if (result.kind === "slug") pageProps?.linkTaken(result.message, result.field);
   sync();
 }
 

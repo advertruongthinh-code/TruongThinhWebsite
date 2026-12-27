@@ -140,6 +140,9 @@ test("create makes a draft, list shows it, a slug clash is 409, a duplicate id i
   const clash = await call("create", { type: "news", id: "bai-khac", data: { ...data, id: "bai-khac" } });
   assert.equal(clash.status, 409);
   assert.equal(clash.body.error, "slug");
+  const locales = [];
+  for (const own of [{ slugEn: "other-post" }, { slugVi: "bai-khac" }]) locales.push((await call("create", { type: "news", id: "bai-khac", data: { ...data, id: "bai-khac", ...own } })).body.locale);
+  assert.deepEqual(locales, ["vi", "en"], "which of the two links is taken");
   // The copy still uses the photos of the original (one photo, one page): it stays a draft until the original is gone.
   const reused = await call("save", { type: "news", id: "bai-moi", version: 1, data: fresh });
   assert.equal(reused.body.status, "draft");

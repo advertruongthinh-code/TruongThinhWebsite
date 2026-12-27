@@ -14,7 +14,7 @@ type Version = { version: number; data: PageData; updatedBy: string; updatedAt: 
 type SessionRecord = { type: RecordType; id: string; status: string; version: number; pending: number; updatedBy: string; updatedAt: string; variants: { key: string; mediaId: string; status: string; error: string | null }[]; data?: undefined };
 type GetAnswer = Omit<SessionRecord, "data"> & { data: PageData; media?: Record<string, Media>; draft?: ServerDraft | null };
 type SaveAnswer = { version: number; status: string; missing: RecordError[]; pending: number };
-type SaveRefusal = { errors?: RecordError[]; missing?: RecordError[]; current: Version };
+type SaveRefusal = { errors?: RecordError[]; missing?: RecordError[]; current: Version; locale?: "vi" | "en" };
 export type StoredDraft = { baseVersion: number; data: PageData; media?: PageMedia[] | null; changes?: number; records?: Record<string, Media> };
 /** The caller's draft in the answer of `get`; updatedAt in seconds. `put` names the request that wrote it. */
 export type ServerDraft = { baseVersion: number; rev: number; updatedAt: number; body: StoredDraft & { put?: string } };
@@ -299,8 +299,8 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
         return { kind: "conflict", message: "" };
       }
       if (error === "clash") return { kind: "conflict", message: key() === at ? "" : "Chưa lưu được: trên server có bản nháp khác. Mở lại bài để chọn." };
-      if (error === "slug") return { kind: "slug", message: "Link này đã có bài khác dùng.", field: "slug" };
-      if (error === "slug-history-full") return { kind: "slug", message: "Bài đã đổi link quá nhiều lần. Dùng lại một link cũ.", field: "slug" };
+      if (error === "slug") return { kind: "slug", message: "Link này đã có bài khác dùng.", field: data.locale === "en" ? "slugEn" : "slugVi" };
+      if (error === "slug-history-full") return { kind: "slug", message: "Bài đã đổi link quá nhiều lần. Dùng lại một link cũ." };
       if (error === "trashed") return { kind: "trashed", message: "Bài này đã vào thùng rác." };
       if (error === "too-large" || status === 413) return { kind: "invalid", message: "Bài quá lớn để lưu. Bỏ bớt nội dung.", errors: [] };
       return { kind: "retry", message: RETRY };

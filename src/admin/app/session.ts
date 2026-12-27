@@ -22,10 +22,10 @@ type Answer = { error: string | null; data: any };
 export const gateMessage = (error: string) =>
   error === "forbidden" ? "Tài khoản của bạn chưa được mở trong CMS." : error === "session" ? MESSAGES.session : "Chưa kết nối được CMS. Tải lại trang sau ít phút.";
 
-const ANSWERED_MS = 20_000;
+const ANSWERED_MS = 20_000; // a call that hangs longer counts as no connection
 
 export function createPlace({ call, setClient, channel, lock, tab, local, origin, gate, go, reload, watch, heard }: {
-  call: (command: string, request?: { body: unknown; timeout?: number }) => Promise<Answer>;
+  call: (command: string, request?: { body?: unknown; timeout?: number }) => Promise<Answer>;
   setClient: (id: string) => void;
   channel: Pick<BroadcastChannel, "postMessage" | "onmessage">;
   lock: <T>(run: () => Promise<T>) => Promise<T>; // one tab of this browser at a time
@@ -78,7 +78,7 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
   // The other tabs hear of a claim before the next one goes out, so the last to be told is the one that has the place. A claim without an
   // answer may have reached the server, so they hear of it too.
   const claim = () => lock(async () => {
-    const { error } = await call("claim", { body: {} });
+    const { error } = await call("claim", { body: {}, timeout: ANSWERED_MS });
     if (error) gate(gateMessage(error));
     if (!error || error === "offline") say("claimed");
     return !error;
@@ -130,7 +130,7 @@ export function createPlace({ call, setClient, channel, lock, tab, local, origin
     /** Who is signed in once this page holds the place; null while the gate says why it does not. */
     async start(): Promise<User | null> {
       await takeId();
-      const { error, data } = await call("whoami");
+      const { error, data } = await call("whoami", { timeout: ANSWERED_MS });
       if (error) gate(gateMessage(error));
       else if (!data.active.mine && !data.active.free) gate(ASK);
       else if (await claim()) {

@@ -8,6 +8,7 @@ import { STATUS, store, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
+import { walk } from "../ui/walk.ts";
 import { closeTab, focusPanel, isPinned, maximize, mayClose, openEdge, panelAt, slide, tabGroupAt, tabsByUse, useDock, type EdgeGroup, type Part } from "./controller.ts";
 import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
 import { EDGE_NAMES, panelOf } from "./panels.ts";
@@ -59,15 +60,6 @@ export function Dock({ ref, hidden, peeks }: { ref: Ref<HTMLElement>; hidden: bo
       {finding && dock && <TabList label="Chuyển tab nhanh" tabs={tabsByUse()} onClose={() => store.set({ finding: false })} />}
     </main>
   );
-}
-/** Arrows, Home and End among the tabs of one list; says whether the key was one of them. */
-function walk(tabs: HTMLElement[], event: KeyboardEvent, back: string, on: string) {
-  const now = tabs.indexOf(event.target as HTMLElement);
-  const to = { [back]: now - 1, [on]: now + 1, Home: 0, End: tabs.length - 1 }[event.key];
-  if (to === undefined) return false;
-  event.preventDefault();
-  tabs[Math.min(tabs.length - 1, Math.max(0, to))].focus();
-  return true;
 }
 const inHeader = (target: EventTarget) => (target as Element).closest(".dv-tab") !== null;
 

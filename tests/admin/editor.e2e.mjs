@@ -1432,6 +1432,35 @@ try {
       assert.equal(await tab.filter({ hasText: "Bài đang sửa" }).count(), 1);
       assert.equal(await other.getByText("Chưa lưu").count(), 1);
     },
+    // cms-editor R4, R8
+    "the Thuộc tính tabs take the arrows, a removed media hands its focus on, and a taken link is told at its input": async () => {
+      const [first, second] = (await api(page, "list?type=news")).items;
+      const taken = (await api(page, `get?type=news&id=${second.id}`)).data.slugVi;
+      await page.locator('.group[data-group="news"] .row', { hasText: first.name }).click();
+      await nameIs(page, first.name);
+      const tab = (name) => page.locator(".props__tabs").getByRole("tab", { name });
+      await tab("Thông tin").focus();
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.props__tabs [aria-selected="true"]:focus', { hasText: "Media của bài" }).waitFor();
+      const rows = page.locator(".media-row");
+      const count = await rows.count();
+      for (const at of [0, count - 2]) { // the first one, then the last one
+        await page.locator(".media-row__remove").nth(at).focus();
+        await page.keyboard.press("Enter");
+        await page.locator(".media-row__remove:focus").waitFor();
+      }
+      assert.equal(await rows.count(), count - 2);
+      await page.click("#undo");
+      await page.click("#undo");
+      await tab("Media của bài").focus();
+      await page.keyboard.press("Home");
+      const slug = page.locator('[data-field="slugVi"]');
+      await slug.locator("input").fill(taken);
+      await page.click("#save");
+      await slug.getByText("Link này đã có bài khác dùng.").waitFor();
+      await slug.locator("input").fill(`${taken}-moi`);
+      await slug.getByText("Link này đã có bài khác dùng.").waitFor({ state: "detached" });
+    },
     // R2
     "a record that cannot open leaves the workspace as it is": async () => {
       await tabOf(page, "record:open").focus();

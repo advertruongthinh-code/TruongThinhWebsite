@@ -5,6 +5,7 @@ import { blockTexts, fitCrops, pageMedia } from "../../../cms/page-model.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Field, type FieldProps } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
+import { walk } from "../../ui/walk.ts";
 import { LayoutTab } from "./LayoutTab.tsx";
 import { MediaTab, nameOfImage, thumbOf } from "./MediaTab.tsx";
 import { CardProps } from "./CardProps.tsx";
@@ -39,8 +40,8 @@ export function PageProps() {
   return (
     <>
       <div className="props__head">
-        <div className="segs props__tabs" role="tablist" aria-label="Phần của bài">
-          {tabs.map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === now} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
+        <div className="segs props__tabs" role="tablist" aria-label="Phần của bài" onKeyDown={(event) => { if (walk([...event.currentTarget.children] as HTMLElement[], event, "ArrowLeft", "ArrowRight")) (document.activeElement as HTMLElement).click(); }}>
+          {tabs.map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === now} tabIndex={tab.id === now ? 0 : -1} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
         </div>
         {view.problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${view.problems.length}`}</Badge>}
       </div>
