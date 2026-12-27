@@ -4,18 +4,19 @@
 // | :00, :05.. | retryRevokes (cms-account R2): except daily job minutes, the Cloudflare revoke of a kick that failed |
 // | 18:00      | exportDatabase (S5)                                       |
 // | 18:05      | pruneBackups (S5), checkAccessDrift (P7)                  |
-// | 18:10      | purgeOldTrash (P8, part 2)                                |
-// | 18:15      | pruneAudit, removeOrphans (P8, part 2)                    |
+// | 18:10      | purgeOldTrash (P8)                                        |
+// | 18:15      | removeOrphans, pruneAudit (P8)                            |
 // | hh:33      | exportIfMissing (S5): retries the export until today's file exists |
 import { checkAccessDrift } from "./access.ts";
 import { exportDatabase, exportIfMissing, pruneBackups } from "./backup.ts";
+import { pruneAudit, purgeOldTrash, removeOrphans } from "./cleanup.ts";
 import { flushBuild } from "./dispatch.ts";
 import { retryRevokes } from "./session.ts";
 import { settleVariants } from "./variants.ts";
 import type { Ctx, Env } from "./env.ts";
 
 type Job = (env: Env) => Promise<void>;
-const DAILY: Record<string, Job[]> = { "18:00": [exportDatabase], "18:05": [pruneBackups, checkAccessDrift] }; // later tasks add entries
+const DAILY: Record<string, Job[]> = { "18:00": [exportDatabase], "18:05": [pruneBackups, checkAccessDrift], "18:10": [purgeOldTrash], "18:15": [removeOrphans, pruneAudit] };
 const jobsAt = (time: string) => DAILY[time] ?? (time.endsWith(":33") ? [exportIfMissing] : null);
 
 // Awaited rather than handed to waitUntil, so the invocation stays alive for the whole export poll.

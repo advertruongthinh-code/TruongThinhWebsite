@@ -81,7 +81,9 @@ type DraftOf = (server: ServerDraft | null) => StoredDraft | null;
 export function createSession({ call, drafts, now = Date.now }: { call: Call; drafts: Drafts; now?: () => number }) {
   const events = new EventTarget();
   const emit = (name: string) => events.dispatchEvent(new Event(name));
-  const undoStack: Pick<OpenState, "data" | "media" | "changes">[] = [];
+  type Step = Pick<OpenState, "data" | "media" | "changes">;
+  const undoStack: Step[] = [];
+  const redoStack: Step[] = [];
   let lastGroup: string | null = null;
   let lastAt = 0;
   // The record on its way: only the last one asked for gets the editor. `again`: the same record asked for once more meanwhile.
@@ -111,8 +113,18 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
 
   // The edits of another server version or another draft are not this one's history.
   function forget() {
-    undoStack.length = 0;
+    undoStack.length = redoStack.length = 0;
     lastGroup = null;
+  }
+  function travel(from: Step[], to: Step[]) {
+    const step = from.pop();
+    if (!step) return false;
+    to.push({ data: s.data, media: s.media, changes: s.changes });
+    Object.assign(s, step);
+    lastGroup = null;
+    persist();
+    emit("change");
+    return true;
   }
 
   // Layout and media of a page: null while the blocks hold exactly the media list, else why the layout cannot hold it (the save waits).
@@ -168,20 +180,14 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
         if (undoStack.length > UNDO_MAX) undoStack.shift();
         s.changes += 1;
       }
+      redoStack.length = 0;
       lastGroup = group ?? null;
       lastAt = at;
       persist();
       emit("change");
     },
-    undo() {
-      const previous = undoStack.pop();
-      if (!previous) return false;
-      Object.assign(s, previous);
-      lastGroup = null;
-      persist();
-      emit("change");
-      return true;
-    },
+    undo: () => travel(undoStack, redoStack),
+    redo: () => travel(redoStack, undoStack),
     canUndo: () => undoStack.length > 0,
     // Puts a new media list on the page under `layoutId` (default: the current one); the block chain follows when the count fits.
     setMedia(list: PageMedia[], layoutId = s.data.layout) {

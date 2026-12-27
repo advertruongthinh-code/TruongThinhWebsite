@@ -1,12 +1,14 @@
 ---
 title: CMS phím tắt
-status: planned
+status: live
 source:
   - src/admin/app/keymap.ts
+  - src/admin/app/Shortcuts.tsx
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/keymap.test.mjs
-updated: 2026-12-26
+  - tests/cms/draft-session.test.mjs
+updated: 2026-12-27
 ---
 
 # CMS phím tắt
@@ -160,8 +162,8 @@ Then bảng chỉ còn dòng "Thu hoặc mở mép trái" và mép trái không 
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/app/keymap.ts` | Bảng `{ id, keys, label, when, run }`; `when` là một vùng của R1; một bộ nghe `keydown` mỗi cửa sổ |
-| Component | phần Phím tắt trong Cài đặt và bảng phím tắt | Một component: bảng nhóm theo cột Nhóm, có ô tìm theo tên lệnh hoặc phím và nút "Ghi phím" (R3) |
+| File | `src/admin/app/keymap.ts` | Bảng `{ id, group, when, keys, shown, label, enabled, run }`; `when` là một vùng của R1, `shown` là chữ hiện thay `keys`; một bộ nghe `keydown` mỗi cửa sổ |
+| Component | `src/admin/app/Shortcuts.tsx`: phần Phím tắt trong Cài đặt và bảng phím tắt | Một component: bảng nhóm theo cột Nhóm, có ô tìm theo tên lệnh hoặc phím và nút "Ghi phím" (R3) |
 
 ## UI
 
@@ -172,14 +174,14 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | chưa có test; cần e2e gõ phím một chữ khi focus ở ô nhập, ở khung xem thử và ở canvas; Ctrl+Z trong ô nhập chỉ hoàn tác ô đó; Ctrl+C trong khung không bị chặn; phím trong cửa sổ rời mở danh sách tab trong chính cửa sổ đó; chữ tắt chạy mục menu, nhưng đi vào ô tìm của danh sách tab; mũi tên đi giữa các dòng và Tab ra khỏi danh sách; Esc trả group phóng to khi canvas không có focus |
-| R2 | Lưu (Ctrl+S), chuyển tab nhanh (Ctrl+P), dời tab (Ctrl+Shift+Mũi tên): `tests/admin/keymap.test.mjs`, `tests/admin/editor.e2e.mjs`; phần còn lại chưa có test, cần test đơn vị bảng phím: hai dòng cùng phím thì vùng của chúng không cùng đúng một lúc, hoặc thứ tự vùng của R1 quyết dòng nào thắng; mọi `when` thuộc tập vùng của R1; phím không có dòng nào khớp thì bộ nghe không chặn |
-| R3 | chưa có test; cần e2e Ctrl+/ mở bảng, "Ghi phím" lọc theo tổ hợp mà không chạy lệnh |
+| R1 | `tests/admin/keymap.test.mjs` (hai dòng cùng phím thì dòng có vùng đứng trước thắng; phím không kèm Ctrl hoặc Alt chỉ ở `canvas`, `tab`, `danh sách`; bộ gõ; phím không khớp thì không chặn), `tests/admin/editor.e2e.mjs` (F6 đi vòng các vùng, từ trong khung xem thử; mũi tên đi giữa các dòng, một lần Tab ra khỏi danh sách; gõ chữ trong khung không chạy phím canvas); cần e2e chữ tắt của menu khi có cửa sổ rời |
+| R2 | `tests/admin/keymap.test.mjs`, `tests/admin/editor.e2e.mjs`; hoàn tác và làm lại nội dung: `tests/cms/draft-session.test.mjs` |
+| R3 | `tests/admin/editor.e2e.mjs` (Ctrl+/ mở và đóng bảng, tìm theo tên, "Ghi phím" lọc theo tổ hợp, kể cả Esc, mà không chạy lệnh) |
 
 ## Gate còn mở
 
-- Đã có code trong `keymap.ts`: các phím bố cục chạy ở mọi lúc, chuyển tab nhanh, phím ghim tab, dời tab, phóng to group, Esc trả group về cỡ cũ và mở Cài
-  đặt; các dòng khác của R2 và cột vùng (`when`) chưa có.
+- Có code cho mọi dòng của R2, trừ F2: chưa danh sách nào của CMS có dòng đổi tên được nên dòng đó chưa có trong bảng.
+  Bộ nghe phím của cửa sổ rời làm cùng cửa sổ rời ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)).
 - Chưa thử trên máy của nhân viên, đóng trước khi chốt bảng phím ở bước bảng phím của plan #1304: Ctrl+Shift+E có trùng
   phím của trình duyệt đang dùng không; danh sách phím trình duyệt giữ ở R1; phím ngoặc vuông với bộ gõ Telex; F6 có bị
   trình duyệt giữ để chuyển tới thanh địa chỉ không; chữ tắt của menu với bộ gõ Telex.

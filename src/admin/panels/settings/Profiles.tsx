@@ -74,8 +74,8 @@ export function Profiles({ owner }: { owner: boolean }) {
           onClick={() => edit({ id: crypto.randomUUID(), name: "", group: "mobile", width: 390, height: 844, open: false })} />}
       </div>
       <form noValidate onSubmit={(event) => void save(event)}>
-        <div className="profiles__scroll">
-          <table>
+        <div className="data-scroll">
+          <table className="data-table">
             <thead>
               <tr>
                 {(Object.keys(COLUMNS) as Column[]).map((column) => (
@@ -84,7 +84,7 @@ export function Profiles({ owner }: { owner: boolean }) {
                   </th>
                 ))}
                 <th scope="col" className="profiles__open">Mở sẵn</th>
-                {owner && <th scope="col" className="profiles__do">Thao tác</th>}
+                {owner && <th scope="col" className="data-table__do">Thao tác</th>}
               </tr>
             </thead>
             <tbody>
@@ -102,7 +102,7 @@ export function Profiles({ owner }: { owner: boolean }) {
                     {side("height")}
                     <td className="profiles__open"><input type="checkbox" aria-label={`Mở sẵn ${called}`} checked={(open ?? row).open} disabled={!owner} onChange={({ target }) => put({ ...(open ?? row), open: target.checked })} /></td>
                     {owner && (
-                      <td className="profiles__do">
+                      <td className="data-table__do">
                         <Button kind="ghost" size="s" icon={open ? "check" : "pencil"} iconOnly label={open ? "Xong" : `Sửa ${called}`} onClick={() => edit(open ? null : row)} />
                         <Button kind="ghost" size="s" icon="trash-2" iconOnly label={`Xóa ${called}`} onClick={() => {
                           edit(open ? null : typing, now.filter(({ id }) => id !== row.id));

@@ -204,9 +204,21 @@ const moves = new WeakMap<EventTarget, (step: number) => void>();
 /** What Alt + arrow (app/keymap.ts) does on a row; undefined where the order cannot change. */
 export const rowMove = (target: EventTarget | null) => (target ? moves.get(target) : undefined);
 
+/** What an arrow does on a row: goes to its neighbour, also of the next group that is open (cms-keymap R1). */
+export const rowStep = (target: EventTarget | null) => {
+  const row = (target as Partial<Element> | null)?.closest?.<HTMLElement>(".rows .row");
+  if (!row) return;
+  return (step: number) => {
+    const all = [...row.closest(".content__groups")!.querySelectorAll<HTMLElement>(".rows .row")];
+    all[all.indexOf(row) + step]?.focus();
+  };
+};
+
 // `order` takes the ids in their new order; without it the rows do not move. It is there only while `items` is the whole list.
 function Rows({ type, items, order, open, onMenu, more }: { type: string; items: Item[]; order?: (ids: string[]) => void; open: Open; onMenu: (event: MouseEvent, item: Item) => void; more?: ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
+  const [focused, setFocused] = useState<string>(); // one stop of Tab for the whole list: this row, else the open one, else the first
+  const stop = [focused, state.open?.type === type ? state.open.id : undefined].find((id) => items.some((item) => item.id === id)) ?? items[0]?.id;
   const [drag, setDrag] = useState<{ id: string; to: number | null } | null>(null); // to: the gap it would drop into, counted from 0
 
   const move = (from: number, to: number) => {
@@ -236,14 +248,14 @@ function Rows({ type, items, order, open, onMenu, more }: { type: string; items:
   };
 
   return (
-    <ul className="rows" ref={list} onDrop={drop} onDragLeave={(event) => { if (drag?.to != null && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag({ ...drag, to: null }); }}>
+    <ul className="rows" ref={list} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(undefined); }} onDrop={drop} onDragLeave={(event) => { if (drag?.to != null && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag({ ...drag, to: null }); }}>
       {items.map((item, index) => {
         const name = nameOf(type, item);
         const { updatedBy, updatedAt } = item;
         const mark = !drag || drag.to === null ? "" : drag.to === index ? " is-drop-before" : drag.to === items.length && index === items.length - 1 ? " is-drop-after" : "";
         return (
           <li key={item.id} onDragOver={(event) => over(event, index)}>
-            <button type="button" title={[name, item.status === "draft" && "Nháp", updatedBy, time(updatedAt)].filter(Boolean).join("\n")} className={`row${drag?.id === item.id ? " is-dragging" : ""}${mark}`} draggable={Boolean(order)}
+            <button type="button" tabIndex={item.id === stop ? 0 : -1} onFocus={() => setFocused(item.id)} title={[name, item.status === "draft" && "Nháp", updatedBy, time(updatedAt)].filter(Boolean).join("\n")} className={`row${drag?.id === item.id ? " is-dragging" : ""}${mark}`} draggable={Boolean(order)}
               aria-current={isOpenRecord(type, item.id) ? "true" : undefined}
               ref={(node) => {
                 if (!node || !order) return;

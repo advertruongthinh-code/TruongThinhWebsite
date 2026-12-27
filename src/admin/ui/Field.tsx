@@ -11,7 +11,7 @@ export type FieldProps = {
   alert?: boolean;
   /** Behind an icon beside the label. */
   help?: string;
-  type?: "text" | "date";
+  type?: "text" | "date" | "email";
   /** More than one line: a textarea of this height. */
   rows?: number;
   /** A choice: value and text of each option. */

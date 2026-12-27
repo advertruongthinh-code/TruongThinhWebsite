@@ -359,6 +359,23 @@ export function goTo(panel: IDockviewPanel) {
   else raise(panel);
   focusTab(panel.id);
 }
+const hostOf = ({ id, api }: IDockviewPanel) => panelHost(api.component === "viewport" ? id : api.component);
+/** F6 (cms-keymap R2): the focus goes round the top bar, the left edge, the workspace and the right edge, to the open tab or row of each. */
+export function stepArea(step: 1 | -1) {
+  const groups = (edge: Edge) => edgeGroups(edge).map(({ element }) => element);
+  const areas = [[document.querySelector(".topbar")!], [document.querySelector(".dock-strip")!, ...groups("left")], inner.groups.map(({ element }) => element), groups("right")].map((parts) => {
+    const all = parts.flatMap((part) => [...part.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href], [tabindex]")])
+      .filter((node) => node.tabIndex >= 0 && !node.matches(":disabled") && !node.closest("[inert]") && node.checkVisibility({ visibilityProperty: true }));
+    return { parts, to: all.find((node) => node.matches(".dv-active-tab, [aria-selected=true]")) ?? all[0] };
+  });
+  // A panel is drawn in its own layer over its group, so the place of the focus is asked by the panel too.
+  const group = [...outer.panels, ...inner.panels].find((panel) => hostOf(panel).contains(document.activeElement))?.group.element;
+  const now = areas.findIndex(({ parts }) => parts.some((part) => part.contains(document.activeElement) || part === group));
+  for (let turn = 1; turn <= areas.length; turn += 1) {
+    const { to } = areas[(Math.max(now, step > 0 ? -1 : 0) + step * turn + areas.length * turn) % areas.length];
+    if (to) return to.focus();
+  }
+}
 const use = (id: string | undefined) => { if (id && id !== WORKSPACE) used = [id, ...used.filter((other) => other !== id)]; };
 /** Every tab, the one used last first (R7); the right edge has none to go to without a record. */
 export function tabsByUse() {
@@ -380,6 +397,7 @@ export function maximize(panel = inner.activePanel) {
   else if (panel && inner.groups.length > 1) inner.maximizeGroup(panel);
 }
 export const maximized = { isOpen: () => inner.hasMaximizedGroup(), close: () => inner.exitMaximizedGroup() };
+export const workspaceTab = () => inner.activePanel;
 export const workspaceGroups = () => inner.groups;
 
 const moveInto = (panel: IDockviewPanel, group: DockviewGroupPanel, at?: At) => panel.api.moveTo({ group, position: "center", at });

@@ -1,5 +1,5 @@
 // POST /api/admin/purge (CMS plan P1, Q9; cms.md R5): owner only, deletes a record for good, from the trash or directly.
-// A record still live goes through the same cross-record rules as trash. R2 objects stay for P8.
+// A record still live goes through the same cross-record rules as trash. The original file goes 30 days later (cleanup.ts).
 import { ID, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.ts";
 import { HttpError, json, readJson } from "../http.ts";
