@@ -373,10 +373,14 @@ const recordTabs = () => recordPanels().map((panel) => ({ id: panel.id, at: reco
 export const recordsShown = () => recordPanels().flatMap((panel) => recordOf(panel) ?? []);
 /** The canvas of a record in the tab of it that was used last. */
 export const canvasInUse = (at: string) => { const panel = tabOf(at); return panel ? canvasKey(panel) : at; };
-/** The record that "Bài" opens while no tab shows one. */
+/** The record that the CMS starts with. An empty tab takes it and stays where it is, behind what the user opened while it loaded; without
+    one, "Bài" opens it. */
 export function setInHand(at: string, title: string) {
   inHand = at;
   titles.set(at, title);
+  const empty = recordPanels().find((panel) => !recordOf(panel));
+  empty?.api.updateParameters({ record: at });
+  empty?.api.setTitle(title);
 }
 export const recordInHand = () => inHand;
 /** A tab "Bài" without a record: the first visit, or a layout from before the tabs kept theirs. */

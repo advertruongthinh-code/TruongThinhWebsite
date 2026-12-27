@@ -6,7 +6,7 @@ import { call, MESSAGES } from "../api.js";
 import { drafts, session as draftSession } from "../drafts.js";
 import { refreshContext } from "../site-context.js";
 import { nameOf } from "../panels/content-records.ts";
-import { closeRecord, recordInHand, recordsShown, setInHand, showRecord } from "../dock/controller.ts";
+import { closeRecord, hasEmptyTab, recordInHand, recordsShown, setInHand, showRecord } from "../dock/controller.ts";
 import { blockOf, blocks, selectBlock, setOpen, state } from "../state.js";
 import { keepRecords, loadRecord, sessionOf, takeRecord } from "./open-records.ts";
 import { pageProps } from "./panel-hosts.ts";
@@ -57,13 +57,14 @@ export async function openRecord(type: string, id: string): Promise<boolean> {
   showRecord(at, recordName(sessionOf(at)!));
   return true;
 }
-/** The record that is in hand when the CMS starts and no tab shows one: it has no tab until the user asks for it (cms-layout R13). */
+/** The record that is in hand when the CMS starts and no tab shows one: it fills the empty tab of a first visit, else it has none until the
+    user asks for it (cms-layout R13). */
 export async function startRecord(type: string, id: string) {
   const at = recordKey(type, id);
   const { error, status } = await loadRecord(type, id);
   if (status === 404 && !(type === "page-copy" && id === "home")) return startRecord("page-copy", "home");
   if (error) return toast("Chưa mở được mục này. Thử lại sau.");
-  if (recordInHand()) return tidy(); // the user was faster
+  if (recordInHand() && !hasEmptyTab()) return tidy(); // the user was faster
   setInHand(at, recordName(sessionOf(at)!));
   turnToRecord(at);
 }

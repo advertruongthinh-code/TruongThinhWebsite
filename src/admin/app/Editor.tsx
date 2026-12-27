@@ -113,8 +113,7 @@ export function Editor() {
     });
     if (user.prefs) theme.current.set(user.prefs.theme); // the account's choice wins over the one this browser kept for the first paint
     const { type, id } = lastOpen();
-    if (hasEmptyTab()) open(type, id);
-    else if (!recordInHand()) void startRecord(type, id);
+    if (hasEmptyTab() || !recordInHand()) void startRecord(type, id);
     return () => {
       theme.current!.stop();
       stops.forEach((stop) => stop());
