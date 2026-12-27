@@ -18,7 +18,7 @@ import { edit, session, setView, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
 type Slots = Record<string, SlotValue>;
-const isEmpty = (kind: string, value: SlotValue) => (kind === "text" ? !value.vi?.trim() : !value.src && !value.mediaId);
+export const isEmpty = (kind: string, value: SlotValue) => (kind === "text" ? !value.vi?.trim() : !value.src && !value.mediaId);
 
 // Thuộc tính panel of a standard page (cms-editor R6): its slots by section, one section open at a time. The one of the selected slot opens.
 export function StandardProps({ page: { record, data, mediaById, place, how, problems, swap } }: { page: Open<"page-copy"> }) {

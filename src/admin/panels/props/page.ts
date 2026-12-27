@@ -20,8 +20,8 @@ export type Problem = ReturnType<typeof explain> & Pick<RecordError, "level"> & 
 
 // The session edits its data in place, so React sees a change as a new `view`, never by comparing data.
 const copy = () => {
-  const { record, data, media, mediaById } = session.state;
-  return { record, data, media, mediaById, place: state.place };
+  const { record, data, saved, media, mediaById } = session.state;
+  return { record, data, saved, media, mediaById, place: state.place };
 };
 let view = { ...copy(), how: {} as How, tab: "info" as Tab, picking: false, swap: null as { block: number | string; nth: number } | null, problems: [] as Problem[] };
 export type View = typeof view;

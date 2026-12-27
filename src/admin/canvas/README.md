@@ -13,6 +13,8 @@ Canvas xem thử của panel Bài: một bản ghi hiện cùng lúc ở nhiều
 - `store.ts:change(command, key)`, `useCanvas(key)`, `canvasNow`, `keyNow`: canvas của từng tab; hai tab của một bản ghi chỉ khác `camera`, mọi thay đổi khác `change` chép sang tab kia. Không có `key` là tab dùng gần nhất của bài đang làm; đổi xong 250 ms thì lưu theo loại nội dung qua `../dock/controller.ts`. `boxOf(key)`: cỡ vùng nhìn.
 - `commands.ts:canvasCommands`: lệnh mà nút và bảng phím (`../app/keymap.ts:CANVAS_KEYS`) cùng gọi.
 - `preview.ts:startPreview(at)`: theo một bản ghi có tab, dựng HTML 300 ms sau thay đổi cuối (chờ bộ gõ ghép chữ xong) rồi đưa vào mọi khung. `mountFrame`, `showFrame`: nhận và ẩn hiện một iframe. Mỗi khung cuộn tới một chỗ vừa chọn đúng một lần (`show`), trừ khung vừa bấm. Khung đang có chữ sửa tại chỗ (`typed`) không nhận bản dựng tới khi sửa xong. `reloadFrames(at, tab)`: "Làm mới" của một tab. `usePreview`: trang đã dựng hay lời báo; trang của bản ghi trước không ở lại dưới tên bản ghi mới. `window.TTPreview`: cửa mà trang trong khung (`preview.html`, `../overlay.js`) gọi lên.
+- `preview.ts:useMapped(at)`: trang của viewport đang thấy được bấm gần nhất (`press`, `pressView`), cho bản đồ trang; `scrollPage`, `selectOnPage`, `topOnPage` cuộn, chọn và tìm một chỗ trên trang đó.
+- `page-map.ts`: bản đồ trang. `mapOf` (tỷ lệ và cỡ), `topOf`, `pageAt`, `pressed`, `dragged` là hàm thuần; `drawPage(doc, canvas, map)` vẽ từ trang đang mở. Giao diện ở `../panels/props/PageMap.tsx`.
 - `failure.ts:failureOf(error)`: câu báo khi trang không dựng được, và `again` khi nên tự thử lại (dữ liệu tải lỗi).
 - `photo.ts:usePicked`, `dropPicked`: ảnh hoặc video vừa bấm; `leavePicked` bỏ chọn khi chọn chỗ khác, còn đặt con trỏ vào ô của chính khối đó thì giữ. `preview.ts:showPhoto(picked)`: mở lại khung cắt của ảnh đó.
 - `photo.ts:openPhoto`, `closePhoto`, `savePhoto`, `usePhoto`: ảnh đang cắt, trong một khối (số) hay một slot của trang chuẩn (id); `ratiosOf`: tỷ lệ cắt được ở chỗ đó; `openCardPhoto(ref, media, ratio, write)` cắt ảnh của card ở giữa canvas (`CropFrame.tsx`, spec [cms-editor-media R4](../../../docs/designs/cms/cms-editor-media.md#r4-khung-crop)). `overlay.js` báo khối, thứ tự và khung của ảnh vừa bấm; mỗi lần dựng lại trang thì khung cắt đóng.
@@ -25,7 +27,7 @@ Canvas xem thử của panel Bài: một bản ghi hiện cùng lúc ở nhiều
 
 ## Invariants
 
-- `geometry.ts`, `views.ts` và `changesOf` không cần DOM hay React, chạy thẳng trong Node.
+- `geometry.ts`, `views.ts`, `changesOf` và các hàm tính của `page-map.ts` không cần DOM hay React, chạy thẳng trong Node.
 - Khung chỉ tải lại khi đổi bản ghi, đổi VI/EN hoặc `changesOf` trả `null`; đổi bố cục CMS không tải lại.
 - Cuộn trang trong khung qua `TTOverlay.scrollTo` và `TruongThinhMotion.getLogicalScroll`: site cuộn mượt bằng `transform` ở bề rộng máy tính, nên `scrollY` luôn là 0 ở đó.
 - Tọa độ là đơn vị canvas, trục y hướng xuống; `width`, `height` là cỡ đang hiện, nên viewport đã xoay đưa vào với hai số đã đổi chỗ.
@@ -40,4 +42,4 @@ Canvas xem thử của panel Bài: một bản ghi hiện cùng lúc ở nhiều
 
 ## Verification
 
-- Run: `node --test tests/admin/canvas-geometry.test.mjs tests/admin/canvas-views.test.mjs`; chuột, phím và tải khung ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).
+- Run: `node --test tests/admin/canvas-geometry.test.mjs tests/admin/canvas-views.test.mjs tests/admin/page-map.test.mjs`; chuột, phím và tải khung ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).

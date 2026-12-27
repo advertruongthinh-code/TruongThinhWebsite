@@ -27,14 +27,15 @@ const DELAY = 300; // R2: a build this long after the last change
 const RETRY = 5000; // and this long after what it needs did not load
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; card?: ShownCard; catalog?: (built: Catalog) => Catalog }
-interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; page: Page | null; card?: ShownCard; onWindow: (win: Window) => void }
-type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; stopTyping: () => void; settle: () => void; refuse: () => void; photo: (block: number | string, nth: number) => void } };
+interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; pressed: number; page: Page | null; card?: ShownCard; onWindow: (win: Window) => void }
+type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; stopTyping: () => void; settle: () => void; refuse: () => void; photo: (block: number | string, nth: number) => void; placeAt: (y: number) => number | string | undefined; topOf: (place: Place) => number | null } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
 const scrolls = new Map<string, number>(); // by record and viewport: a frame that comes back is where it was (R1)
 const seen = new Map<string, Place | null>(); // the same way: the place it has gone to
 let typed: Frame | null = null; // the one a text is being typed in (cms-editor R5): it takes no build until that ends
 let loads = 0;
+let presses = 0;
 let composing = false;
 
 // ---------- What the panel shows around the frames ----------
@@ -45,6 +46,10 @@ interface Preview { page: Page | null; turn: number; timer: ReturnType<typeof se
 const previews = new Map<string, Preview>(); // by recordKey
 const NEW: View = { note: "", empty: undefined };
 const listeners = new Set<() => void>();
+const listen = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
 function say(preview: Preview, note: string, empty = preview.view.empty) {
   if (note === preview.view.note && empty === preview.view.empty) return;
   preview.view = { note, empty };
@@ -53,10 +58,7 @@ function say(preview: Preview, note: string, empty = preview.view.empty) {
 /** `note`: a line over the canvas. `empty`: there is no page to show. A tab that goes on to another record keeps the page of the one before
     until the new one is there. */
 export function usePreview(at: string) {
-  const { note, empty } = useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  }, () => previews.get(at)?.view ?? NEW);
+  const { note, empty } = useSyncExternalStore(listen, () => previews.get(at)?.view ?? NEW);
   const was = useRef(true);
   was.current = empty ?? was.current;
   return { note, empty: was.current };
@@ -151,13 +153,17 @@ function load(frame: Frame, page: Page) {
   if (frame.page?.at === page.at && frame.page.locale !== page.locale) seen.delete(keyOf(frame));
   Object.assign(frame, { loading: true, card: undefined });
   frame.node.src = `/admin/preview.html?path=${encodeURIComponent(page.path)}&n=${++loads}`;
+  tell(); // its document is about to go
 }
 function attach(frame: Frame) {
   const doc = frame.node.contentDocument;
   if (!doc?.body || !frame.loading) return;
   if (frame === typed) typed = null; // the browser loaded it again
   frame.onWindow(frame.node.contentWindow!);
-  frame.node.contentWindow!.addEventListener("pointerdown", () => workIn(frame.node), true); // before the page hears it
+  frame.node.contentWindow!.addEventListener("pointerdown", () => {
+    workIn(frame.node);
+    press(frame);
+  }, true); // before the page hears it
   for (const type of ["compositionstart", "compositionend"]) doc.addEventListener(type, () => document.dispatchEvent(new Event(type)));
   doc.head.append(h("link", { rel: "stylesheet", href: "/admin/overlay.css" }));
   doc.body.append(h("script", { src: "/admin/overlay.js" }));
@@ -165,14 +171,15 @@ function attach(frame: Frame) {
 
 /** Gives a viewport's iframe its page from here on. `tab`: the canvas (store.ts) or the panel it is in. `onWindow` gets the window of every page it loads. */
 export function mountFrame({ node, ...of }: Pick<Frame, "at" | "tab" | "id" | "node" | "onWindow">) {
-  const frame: Frame = { ...of, node, shown: false, loading: false, page: null };
+  const frame: Frame = { ...of, node, shown: false, loading: false, pressed: 0, page: null };
   frames.set(node, frame);
-  const listen = () => attach(frame);
-  node.addEventListener("load", listen);
+  const loaded = () => attach(frame);
+  node.addEventListener("load", loaded);
   return () => {
     if (frame === typed) typed = null;
     frames.delete(node);
-    node.removeEventListener("load", listen);
+    node.removeEventListener("load", loaded);
+    tell();
   };
 }
 /** A frame out of sight keeps its page as it is, and takes the changes over when it is back (R1). */
@@ -182,7 +189,30 @@ export function showFrame(node: HTMLIFrameElement, shown: boolean) {
   frame.shown = shown;
   sync(frame);
   show(frame);
+  tell();
 }
+
+const tell = () => listeners.forEach((listener) => listener());
+function press(frame: Frame) {
+  frame.pressed = ++presses;
+  tell();
+}
+/** A press on the label of a viewport is about its page too. */
+export const pressView = (tab: string, id: string) => frames.forEach((frame) => frame.tab === tab && frame.id === id && press(frame));
+/** The frame that the map of the page is about: of those in sight the one that was pressed last, else the first. */
+const mapped = (at: string) => [...frames.values()].filter((frame) => frame.at === at && frame.shown && !frame.loading && frame.page?.at === at)
+  .reduce<Frame | undefined>((best, frame) => (best && best.pressed >= frame.pressed ? best : frame), undefined);
+/** Its document: another one when the page loads again. */
+export const useMapped = (at: string) => useSyncExternalStore(listen, () => mapped(at)?.node.contentDocument ?? null);
+export const scrollPage = (doc: Document, y: number) => (doc.defaultView as unknown as Overlay).TTOverlay!.scrollTo(y);
+/** Selects what is at a height of that page. */
+export function selectOnPage(doc: Document, y: number) {
+  const win = doc.defaultView as unknown as Overlay;
+  const block = win.TTOverlay!.placeAt(y);
+  if (block !== undefined) select({ block }, { by: win });
+}
+/** Where on that page a place is; null also on one that the browser is loading again. */
+export const topOnPage = (doc: Document, place: Place) => (doc.defaultView as unknown as Overlay | null)?.TTOverlay?.topOf(place) ?? null;
 
 /** Opens the crop frame of a photo again, as a click on it does. */
 export function showPhoto({ view, block, nth }: Picked) {
@@ -258,6 +288,7 @@ Object.assign(window, { TTPreview: {
     if (!show(frame)) win.TTOverlay!.scrollTo(scrolls.get(key) ?? 0);
     win.addEventListener("pagehide", () => scrolls.set(key, win.TruongThinhMotion.getLogicalScroll()));
     sync(frame);
+    tell();
   },
 } });
 
