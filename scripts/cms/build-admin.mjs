@@ -105,6 +105,7 @@ async function bundleStyles() {
 // The editor puts the page HTML in window.parent.TTPreview and loads this shell per render. The shell sets the page's real path
 // as its URL first, then writes the HTML itself: document.open() called by the parent would give the iframe the admin URL, and the
 // site's scripts read location. A fresh load per render also drops the old page's timers and animations.
+// The window of a panel of its own starts as this shell too (dock/popout.ts), and stays empty there.
 const PREVIEW_SHELL = `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Xem trước</title>
 <script>

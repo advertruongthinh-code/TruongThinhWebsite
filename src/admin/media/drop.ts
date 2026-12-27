@@ -6,6 +6,7 @@ import { SLOTS } from "../../cms/slots.generated.ts";
 import { sessionOf } from "../app/open-records.ts";
 import { recordAt } from "../canvas/preview.ts";
 import { workIn } from "../dock/controller.ts";
+import { pages } from "../dock/popout.ts";
 import { session } from "../drafts.js";
 import { selectBlock } from "../state.js";
 
@@ -13,7 +14,7 @@ let dragged: Media | null = null;
 /** page-editor.css marks the fields that take the photo. */
 export const drag = (record: Media | null) => {
   dragged = record;
-  document.documentElement.classList.toggle("is-dragging-photo", record !== null);
+  for (const { documentElement } of pages()) documentElement.classList.toggle("is-dragging-photo", record !== null);
 };
 
 /** For a photo field: a photo dropped on it counts as picked. */
@@ -61,3 +62,10 @@ Object.assign(window, { TTDrop: {
     selectBlock(at);
   },
 } });
+
+/** A file dropped beside the place for it would open in this window in place of the CMS. */
+export function keepPage(win: Window) {
+  for (const name of ["dragover", "drop"] as const) win.addEventListener(name, (event) => {
+    if (event.dataTransfer?.types.includes("Files") && !(event.target as Element).closest?.("input[type=file]")) event.preventDefault();
+  });
+}

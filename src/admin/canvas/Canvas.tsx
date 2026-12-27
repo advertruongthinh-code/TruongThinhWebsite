@@ -6,6 +6,7 @@ import { usePhoto } from "./photo.ts";
 import { boxOf, change as changeOf, zoomBy } from "./store.ts";
 import { ToolCluster } from "./ToolCluster.tsx";
 import type { Size } from "../dock/rules.ts";
+import { windowOf } from "../ui/place.ts";
 import { typing, ViewLabel, ViewportFrame, zooms } from "./ViewportFrame.tsx";
 import { cameraOf, mainOf, nameOf, panned, pick, pickMore, type Canvas as State, type Viewport } from "./views.ts";
 
@@ -61,8 +62,8 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
     }, { passive: false, signal });
     const spaceKey = (event: KeyboardEvent) => onSpace(event, setSpace);
     node.addEventListener("keydown", (event) => { if (event.target === node) spaceKey(event); }, { signal });
-    window.addEventListener("keyup", spaceKey, { signal });
-    window.addEventListener("blur", () => setSpace(false), { signal });
+    windowOf(node).addEventListener("keyup", spaceKey, { signal });
+    windowOf(node).addEventListener("blur", () => setSpace(false), { signal });
     return () => gone.abort();
   }, []);
 

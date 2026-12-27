@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Panel } from "../app/Panel.tsx";
+import { windowOf } from "../ui/place.ts";
 import { CropFrame } from "../canvas/CropFrame.tsx";
 import { usePhoto } from "../canvas/photo.ts";
 import { usePreview } from "../canvas/preview.ts";
@@ -7,7 +8,7 @@ import { canvasOf, change, useCanvas } from "../canvas/store.ts";
 import { ViewportBar } from "../canvas/ViewportBar.tsx";
 import { typing, ViewLabel, ViewportFrame, zooms } from "../canvas/ViewportFrame.tsx";
 import { nameOf, setApart, type Canvas, type Viewport as View } from "../canvas/views.ts";
-import { closeViewports, setPanelTitle, useDock, useOnScreen, viewportsApart, viewportTab, viewportTitle } from "../dock/controller.ts";
+import { closeViewports, inWindow, setPanelTitle, useDock, useOnScreen, viewportsApart, viewportTab, viewportTitle } from "../dock/controller.ts";
 
 const GAP = 24; // px around the viewport
 const LABEL = 28; // px for the label over it
@@ -22,7 +23,7 @@ export function Viewports({ at }: { at: string }) {
     change((now) => setApart(now, viewportsApart(at)), at);
     closeViewports(at, canvasOf(at).apart.map(({ id }) => id)); // one that an undo opened again and that is gone, or the last one of the canvas
   });
-  return canvas.apart.map((view) => <Panel key={view.id} id={viewportTab(at, view.id)}><Viewport at={at} canvas={canvas} view={view} /></Panel>);
+  return canvas.apart.map((view) => <Panel key={`${view.id} ${inWindow(viewportTab(at, view.id))}`} id={viewportTab(at, view.id)}><Viewport at={at} canvas={canvas} view={view} /></Panel>);
 }
 
 // One viewport as large as the panel lets it be, at most its own size.
@@ -35,7 +36,7 @@ function Viewport({ at, canvas, view }: { at: string; canvas: Canvas; view: View
   const onScreen = useOnScreen(viewportTab(at, view.id));
   useEffect(() => setPanelTitle(viewportTab(at, view.id), viewportTitle(name)), [at, view.id, name]);
   useEffect(() => {
-    const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => setRoom({ width, height }));
+    const observer = new (windowOf(stage.current!).ResizeObserver)(([{ contentRect: { width, height } }]) => setRoom({ width, height }));
     observer.observe(stage.current!);
     return () => observer.disconnect();
   }, []);

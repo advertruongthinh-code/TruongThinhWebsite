@@ -1,5 +1,8 @@
 type Box = { left: number; top: number; right: number; bottom: number };
 
+/** The window an element is in: a panel may have one of its own (cms-layout R12). */
+export const windowOf = (node: Element) => node.ownerDocument.defaultView as Window & typeof globalThis;
+
 const EDGE = 8; // closest a floating layer gets to the window's edge
 
 /** The zero-size box of a pointer position. */
@@ -9,6 +12,7 @@ export const pointBox = (x: number, y: number): Box => ({ left: x, top: y, right
 // anchor positioning, which is not Baseline (spec R8).
 export function place(node: HTMLElement, at: Box, side: "below" | "centre" | "beside", gap = 4) {
   const { width, height } = node.getBoundingClientRect();
+  const { innerWidth, innerHeight } = windowOf(node);
   let left = side === "centre" ? (at.left + at.right - width) / 2 : at.left;
   let top = at.bottom + gap;
   if (side === "beside") {
