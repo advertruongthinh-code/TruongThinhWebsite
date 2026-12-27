@@ -115,7 +115,7 @@ Hợp đồng của `release`, để cùng đầu vào luôn cho cùng kết qu�
 5. Phát hành dựng lại từ cùng `commit` và `snapshotId`, không chép bản dựng của staging: trang HTML giống staging,
    riêng chỉ mục tìm kiếm (được dựng lại), HUD staging, sản phẩm test và `build-info.json` khác nhau.
 
-Trước khi CMS bật hẳn, staging còn dựng từ repo nên nút mờ kèm "CMS chưa bật" và `release` trả 409 `cms-not-live`.
+Trước khi CMS bật hẳn (`cms_live` khác `1`), nút mờ kèm "CMS chưa bật" và `release` trả 409 `cms-not-live`.
 
 Sau khi bấm, hộp thoại đổi thành tiến độ theo `liveJob` của `build-status`: "Đang phát hành" (`running`) rồi "Đã lên site chính
 lúc <giờ>" (`done`) kèm link mở site, hoặc "Phát hành lỗi: <lý do>" (`failed`) kèm "Thử lại". Lý do `snapshot-changed` ghi là "Nội dung vừa có thay đổi mới. Chờ staging cập

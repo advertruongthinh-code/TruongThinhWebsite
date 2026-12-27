@@ -324,6 +324,6 @@ Trang tạm có style riêng, không theo [hệ giao diện CMS](cms-ui-system.m
 
 ## Gate còn mở
 
-Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
-biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
+Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Staging dựng từ bản chụp D1 từ 2026-12-27 (biến
+`CMS_SNAPSHOT_URL`, `deploy-demo.yml`); site thật giữ bản dựng từ repo tới lần phát hành đầu tiên từ CMS. Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); đặt `cms_live` sau khi owner xem staging (#1915).
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối của bài và card Advertising dùng được video đó, card công trình chưa.
