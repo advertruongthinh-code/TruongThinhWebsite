@@ -10,7 +10,7 @@ import { store } from "../app/store.ts";
 import { session } from "../drafts.js";
 import { fit, type Rect } from "./geometry.ts";
 import { boxOf, canvasNow, change, keyNow } from "./store.ts";
-import { cameraOf, type Camera } from "./views.ts";
+import { cameraOf, shownHere, type Camera } from "./views.ts";
 
 /** `tab`: the canvas it is on (store.ts). `rect`: its frame in px of the page, in the viewport `view`; without one (a photo of a card) in px of the canvas on screen.
  * `seen`: what the page shows of it in that viewport, where the frame of the page has another shape. */
@@ -68,7 +68,7 @@ export function openPhoto(view: string, block: number | string, nth: number, cou
   const rect = slot ? whole(frame, ratios[0]) : frame;
   const canvas = canvasNow();
   const box = boxOf();
-  const home = canvas.views.find(({ id }) => id === view); // none: it is in a panel of its own, which shows as much of it as it can
+  const home = shownHere(canvas, view); // a panel of its own shows as much of it as it can
   before = null;
   if (home && rect.width * cameraOf(canvas, box).zoom < SMALL) {
     before = { tab: keyNow(), camera: canvas.camera };

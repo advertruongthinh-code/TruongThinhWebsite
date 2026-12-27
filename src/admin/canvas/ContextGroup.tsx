@@ -16,7 +16,7 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   const view = useView();
   const last = usePicked();
   const { apart: others } = canvasNow();
-  const picked = last && (apart ? last.view === apart : !others.some(({ id }) => id === last.view)) ? last : null;
+  const picked = last && (apart ? last.view === apart : !others.includes(last.view)) ? last : null;
   const cropping = usePhoto() !== null;
   if (!inHand || !view.record || !view.data || view.block === null) return null;
   const { record, data, media, mediaById } = view;

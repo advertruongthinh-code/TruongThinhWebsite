@@ -1,12 +1,11 @@
 import { GROUP_NAMES, MAX_VIEWPORTS, type DeviceGroup } from "../../cms/viewport-profiles.ts";
 import { CANVAS_KEYS } from "../app/keymap.ts";
 import { sessionOf, useRecord } from "../app/open-records.ts";
-import { closeViewports, focusPanel } from "../dock/controller.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { MenuButton } from "../ui/Menu.tsx";
 import { ContextGroup } from "./ContextGroup.tsx";
-import { canvasCommands } from "./commands.ts";
+import { canvasCommands, takeBack } from "./commands.ts";
 import { pathOf, rebuild } from "./preview.ts";
 import { change } from "./store.ts";
 import { isFull, mayRemove, nameOf, pickedViews, profiles, rotate, setProfile, type Canvas, type Viewport } from "./views.ts";
@@ -36,11 +35,8 @@ export function ViewportBar({ at, canvas, apart }: { at: string; canvas: Canvas;
       <MenuButton size="s" label={picked.length === 1 ? nameOf(one) : picked.length ? `${picked.length} viewport` : "Chưa chọn viewport"} disabled={!picked.length} items={groups} />
       {picked.length === 1 && <span className="canvas-bar__size">{one.width} x {one.height}</span>}
       <Button kind="ghost" size="s" icon="rotate-cw" iconOnly label="Xoay ngang hoặc dọc" keys={apart ? undefined : CANVAS_KEYS.rotate} disabled={!picked.length} onClick={() => change((now) => rotate(now, ids))} />
-      {apart ? <Button kind="ghost" size="s" label="Đưa về canvas" onClick={() => {
-        closeViewports(at, canvas.apart.filter(({ id }) => id !== apart.id).map(({ id }) => id));
-        focusPanel("record");
-      }} /> : <>
-        <Button kind="ghost" size="s" icon="monitor" iconOnly label="Mở thành panel" keys={CANVAS_KEYS.open} disabled={!picked.length || canvas.views.length < 2} onClick={canvasCommands.open} />
+      {apart ? <Button kind="ghost" size="s" label="Đưa về canvas" onClick={() => takeBack(at, apart.id)} /> : <>
+        <Button kind="ghost" size="s" icon="monitor" iconOnly label="Mở thành panel" keys={CANVAS_KEYS.open} disabled={!picked.length} onClick={canvasCommands.open} />
         <Button kind="ghost" size="s" icon="trash-2" iconOnly label="Bỏ viewport đang chọn" keys={CANVAS_KEYS.remove} disabled={!mayRemove(canvas)} onClick={canvasCommands.remove} />
         <hr />
         <Button kind="ghost" size="s" icon="plus" iconOnly label={full ? `Tối đa ${MAX_VIEWPORTS} viewport` : "Thêm viewport"} keys={CANVAS_KEYS.add} aria-disabled={full || undefined} onClick={canvasCommands.add} />

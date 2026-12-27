@@ -21,9 +21,9 @@ export function Viewports({ at }: { at: string }) {
   useLayoutEffect(() => () => closeViewports(at), [at]);
   useLayoutEffect(() => {
     change((now) => setApart(now, viewportsApart(at)), at);
-    closeViewports(at, canvasOf(at).apart.map(({ id }) => id)); // one that an undo opened again and that is gone, or the last one of the canvas
+    closeViewports(at, canvasOf(at).apart); // one that is gone, or that an undo opened again
   });
-  return canvas.apart.map((view) => <Panel key={`${view.id} ${inWindow(viewportTab(at, view.id))}`} id={viewportTab(at, view.id)}><Viewport at={at} canvas={canvas} view={view} /></Panel>);
+  return canvas.views.filter(({ id }) => canvas.apart.includes(id)).map((view) => <Panel key={`${view.id} ${inWindow(viewportTab(at, view.id))}`} id={viewportTab(at, view.id)}><Viewport at={at} canvas={canvas} view={view} /></Panel>);
 }
 
 // One viewport as large as the panel lets it be, at most its own size.

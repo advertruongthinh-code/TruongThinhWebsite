@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
 import { NavCluster } from "./NavCluster.tsx";
+import { takeBack } from "./commands.ts";
 import { CropFrame } from "./CropFrame.tsx";
 import { usePhoto } from "./photo.ts";
 import { boxOf, change as changeOf, zoomBy } from "./store.ts";
 import { ToolCluster } from "./ToolCluster.tsx";
+import { openViewport } from "../dock/controller.ts";
 import type { Size } from "../dock/rules.ts";
+import { Button } from "../ui/Button.tsx";
+import { Icon } from "../ui/Icon.tsx";
 import { windowOf } from "../ui/place.ts";
 import { typing, ViewLabel, ViewportFrame, zooms } from "./ViewportFrame.tsx";
-import { cameraOf, mainOf, nameOf, panned, pick, pickMore, type Canvas as State, type Viewport } from "./views.ts";
+import { cameraOf, mainOf, nameOf, panned, pick, pickMore, shownHere, type Canvas as State, type Viewport } from "./views.ts";
 
 const PRESS = 4; // px a press may move and still be a click; also the distance between two points of a lasso
 /** Which viewports a drawn shape takes, and whether it is the crossing kind (R4). */
@@ -41,7 +45,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   const lasso = canvas.tool === "lasso";
   const hand = space || canvas.tool === "hand";
   const onScreen = ({ x, y }: Point): Point => ({ x: x * zoom + pan.x, y: y * zoom + pan.y });
-  const home = photo?.view === undefined ? undefined : canvas.views.find(({ id }) => id === photo.view);
+  const home = shownHere(canvas, photo?.view);
 
   const place = (event: { clientX: number; clientY: number }): Point => {
     const { left, top } = root.current!.getBoundingClientRect();
@@ -114,7 +118,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   }).current;
 
   const onPointerDown = (event: ReactPointerEvent) => {
-    if (event.button > 1 || (event.target as Element).closest(".canvas__float, .ui-help")) return;
+    if (event.button > 1 || (event.target as Element).closest(".canvas__float, .ui-help, .viewport button")) return;
     if (event.button === 1) event.preventDefault();
     const id = (event.target as Element).closest<HTMLElement>("[data-view]")?.dataset.view;
     const from = place(event);
@@ -170,6 +174,13 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
     change((state) => (event.shiftKey ? (ids.length ? pickMore(state, ids) : state) : pick(state, ids)));
   };
 
+  // The press captured the pointer, so the event is the canvas's own: what lies there is asked.
+  const onDoubleClick = ({ clientX, clientY }: { clientX: number; clientY: number }) => {
+    const id = root.current!.ownerDocument.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-view]")?.dataset.view;
+    const view = canvas.views.find((view) => view.id === id);
+    if (view && canvas.apart.includes(view.id)) openViewport(at, view.id, nameOf(view));
+  };
+
   const crossing = drawn.length > 1 && isCrossing(drawn, lasso);
   const shape = lasso || drawn.length < 2 ? drawn : [drawn[0], { x: drawn[1].x, y: drawn[0].y }, drawn[1], { x: drawn[0].x, y: drawn[1].y }];
   const guide = onScreen({ x: guides.x ?? 0, y: guides.y ?? 0 });
@@ -177,14 +188,18 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   return (
     <div ref={root} className="canvas" tabIndex={0} role="group" aria-label="Canvas xem trước" data-cursor={busy === "pan" ? "grabbing" : hand ? "grab" : lasso ? "lasso" : undefined} data-busy={busy !== null || hand || undefined}
       style={{ backgroundPosition: `${pan.x}px ${pan.y}px` }}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick}>
       <div className="canvas__world" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, "--px": `${1 / zoom}px` } as React.CSSProperties}>
         {canvas.views.map((view) => {
           const { x, y } = onScreen(view);
           const seen = x < box.width && y < box.height && x + view.width * zoom > 0 && y + view.height * zoom > 0;
           return (
             <div key={view.id} className="viewport" data-view={view.id} data-main={view.id === main || undefined} data-picked={canvas.picked.includes(view.id) || undefined} style={{ left: view.x, top: view.y, width: view.width, height: view.height }}>
-              <ViewportFrame at={at} tab={tab} id={view.id} name={nameOf(view)} shown={seen && !empty} onWindow={onWindow} />
+              {canvas.apart.includes(view.id)
+                ? <div className="viewport__place" style={{ width: view.width * zoom, height: view.height * zoom, scale: 1 / zoom }}>
+                  <Icon name="monitor" /><p>Đang mở ở panel riêng</p><Button size="s" label="Đưa về đây" onClick={() => takeBack(at, view.id)} />
+                </div>
+                : <ViewportFrame at={at} tab={tab} id={view.id} name={nameOf(view)} shown={seen && !empty} onWindow={onWindow} />}
             </div>
           );
         })}
