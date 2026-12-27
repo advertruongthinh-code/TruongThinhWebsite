@@ -74,8 +74,8 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
       const scale = width / win.innerWidth;
       return place({ clientX: left + event.clientX * scale, clientY: top + event.clientY * scale });
     };
-    // Where the middle button pans the canvas from. The press belongs to the frame until its release, and the frame moves under the
-    // pointer: only screen coordinates stay the same.
+    // Where the middle button pans the canvas from, on the canvas: the frame moves under the pointer, and screen pixels leave out the
+    // zoom of the browser.
     let from: Point | null = null;
     win.addEventListener("wheel", (event) => {
       if (!zooms(event) && !from) return; // the page scrolls
@@ -95,14 +95,14 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
       if (event.button !== 1) return;
       event.stopImmediatePropagation();
       if (type !== "pointerdown") event.preventDefault();
-      if (type === "mousedown") from = { x: event.screenX, y: event.screenY };
+      if (type === "mousedown") from = at(event);
     }, true);
     win.addEventListener("pointermove", (event) => {
       if (!(event.buttons & 4)) from = null; // released where no page could see it
       if (!from) return;
-      const [dx, dy] = [event.screenX - from.x, event.screenY - from.y];
-      from = { x: event.screenX, y: event.screenY };
-      change((now) => panned(now, boxOf(mine.current), dx, dy));
+      const [now, { x, y }] = [at(event), from];
+      from = now;
+      change((state) => panned(state, boxOf(mine.current), now.x - x, now.y - y));
     }, true);
     win.addEventListener("pointerup", () => { from = null; }, true);
   }).current;

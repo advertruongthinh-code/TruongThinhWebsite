@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { startLocalWorker } from "./local-worker.mjs";
@@ -2143,6 +2144,24 @@ try {
       await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas").length === 1);
       assert.equal(await page.locator('[data-field="title"] input').first().inputValue(), "Bài hai tab");
     },
+    // cms-layout R15: the same signs as at an edge, where the group is.
+    "a group of the workspace that is about to hide is red, with the word in it": async () => {
+      await page.locator(".dock-inner .dv-tab").first().click({ button: "right" });
+      for (const name of ["Chuyển tới", "Chia phải"]) await page.getByRole("menuitem", { name, exact: true }).click();
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas").length === 2);
+      await settled(page);
+      const { x, width } = await page.locator(".dock-inner").boundingBox();
+      await page.mouse.move(x + width / 2, 450);
+      await page.mouse.down();
+      await page.mouse.move(x + width - 80, 450, { steps: 10 });
+      const red = await page.locator(".dock-red.is-hiding").boundingBox();
+      level(red.x, x + width - 80, "it starts at the sash");
+      level(red.x + red.width, x + width, "and ends with the workspace");
+      const word = await page.locator(".dock-pill.is-hiding").boundingBox();
+      assert.ok(word.x > red.x && word.x + word.width < red.x + red.width, "the word is in it");
+      await page.mouse.up();
+      await page.waitForFunction(() => globalThis.document.querySelectorAll(".canvas:not([hidden])").length && globalThis.document.querySelectorAll(".dock-inner .dv-groupview").length === 1);
+    },
     "Mở thành cửa sổ riêng takes a panel to its own window; closing it, F5 there, its button and a reload of the CMS put the tab back (cms-layout R12)": async () => {
       const tabs = page.locator(".dock-inner .dv-tab:has(.dock-tab[data-tip])");
       const names = () => tabs.evaluateAll((all) => all.map((tab) => tab.ariaLabel));
@@ -3428,6 +3447,10 @@ try {
     const library = page.getByRole("group", { name: "Media", exact: true });
     const shelf = library.locator(".library__list > li > button");
     await shelf.first().waitFor();
+    // Originals in the tiles make the panel stutter while its size changes.
+    const face = shelf.locator("img").first();
+    await face.evaluate((image) => image.decode());
+    assert.ok(await face.evaluate((image) => image.naturalWidth) <= 480);
     await library.getByLabel("File ảnh").setInputFiles([
       { name: "bep.png", mimeType: "image/png", buffer: png },
       { name: "IMG_1.heic", mimeType: "image/heic", buffer: png },
@@ -3658,6 +3681,30 @@ try {
     }
   } finally {
     await chrome.close();
+  }
+
+  // The browser itself zoomed: the view still keeps to a pointer that drags it from inside a page (cms-viewports R3, R10).
+  const profile = await mkdtemp(path.join(os.tmpdir(), "zoomed-"));
+  await mkdir(path.join(profile, "Default"));
+  await writeFile(path.join(profile, "Default/Preferences"), JSON.stringify({ partition: { default_zoom_level: { x: Math.log(0.8) / Math.log(1.2) } } }));
+  const zoomed = await chromium.launchPersistentContext(profile, { channel: "chromium", executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, viewport: null, args: ["--window-size=1440,900"] });
+  try {
+    page = await open({ chrome: { newContext: async () => zoomed } });
+    await pageReady();
+    assert.ok(Math.abs(await page.evaluate(() => globalThis.outerWidth / globalThis.innerWidth) - 0.8) < 0.02, "the browser is zoomed");
+    const [, , laptop] = await boxesNow();
+    const from = { x: laptop.x + laptop.width / 2, y: laptop.y + laptop.height / 2 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down({ button: "middle" });
+    await page.mouse.move(from.x - 100, from.y + 60, { steps: 8 });
+    await settled(page);
+    await page.mouse.up({ button: "middle" });
+    const [, , now] = await boxesNow();
+    level(now.x, laptop.x - 100, "to the side");
+    level(now.y, laptop.y + 60, "down");
+  } finally {
+    await zoomed.close();
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
   }
 
   assert.deepEqual(errors, []);

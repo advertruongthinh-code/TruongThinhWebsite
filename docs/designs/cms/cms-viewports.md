@@ -94,7 +94,7 @@ hiện đường gióng; giữ Alt khi kéo thì tắt bắt dính (owner 2026-1
 
 Lăn chuột trên nền canvas để pan; Ctrl+lăn chuột ở bất kỳ đâu trên canvas để zoom quanh con trỏ (R10). Kéo nền canvas là
 chọn (R4), không pan. Pan bằng một trong ba cách: giữ Space rồi kéo, kéo bằng chuột giữa, hoặc kéo khi đang ở công cụ
-kéo canvas. Zoom từ 8% tới 150%.
+kéo canvas. Canvas đi đúng bằng quãng đường của con trỏ, ở mọi mức zoom của trình duyệt. Zoom từ 8% tới 150%.
 
 ```gherkin
 Given hai viewport trên canvas, mép trên lệch nhau 6 px màn hình
@@ -327,7 +327,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport; ra panel rồi về chỗ cũ), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh, của video và của khối trích dẫn, thanh không xê dịch; mở thành panel, đưa về canvas, cắt ảnh trong panel, đóng tab bài thì panel đóng theo) |
 | R8 | `tests/worker/viewport-profiles.test.mjs` (quyền owner, khoảng kích thước, giới hạn mở sẵn, danh sách sai dạng), `tests/admin/canvas-views.test.mjs` (viewport theo cỡ mới, profile bị xóa), `tests/admin/editor.e2e.mjs` (thêm, sửa, xóa, xếp, tìm, lọc, lưu; nhân viên chỉ xem) |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia; "Chia phải" thì hai tab cùng viewport, cùng vùng chọn, zoom riêng); cần e2e tải lại khi có panel Viewport riêng thì viewport về canvas |
-| R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm viewport khác chọn nó, bấm nền trống thì không khung nào nhận chuột, chuột giữa kéo canvas mà trang không cuộn và không mở link, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
+| R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm viewport khác chọn nó, bấm nền trống thì không khung nào nhận chuột, chuột giữa kéo canvas mà trang không cuộn và không mở link, cũng khi trình duyệt zoom 80%, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
 
 ## Gate còn mở
 

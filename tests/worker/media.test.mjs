@@ -480,6 +480,22 @@ test("update-media of a poster does not rewrite the video record that points at 
   assert.equal(t.row("media", video.body.id).version, 1);
 });
 
+test("media-file with small answers the 480px copy of a photo, and the original while there is none", async () => {
+  const t = setup();
+  const { body } = await json(await t.upload(WEBP));
+  const small = () => t.get(`media-file?id=${body.id}&small`);
+  assert.equal((await small()).body.equals(WEBP), true, "its copies are not made yet");
+  await t.env.MEDIA_PUBLIC.put(`v/${body.variant.key}/${body.id}-480.webp`, PNG);
+  const copy = await small();
+  assert.deepEqual([copy.status, copy.headers.get("Content-Type"), copy.body.equals(PNG)], [200, "image/webp", true]);
+  assert.equal((await t.get(`media-file?id=${body.id}`)).body.equals(WEBP), true, "the preview keeps the original");
+  const repo = (wide) => t.DB.sqlite.prepare(`SELECT id, json_extract(data, '$.path') AS path FROM records WHERE type = 'media' AND json_extract(data, '$.source') = 'repo' AND ${wide} LIMIT 1`).get();
+  const photo = repo("json_extract(data, '$.width') > 480 AND json_extract(data, '$.mime') = 'image/webp'");
+  assert.equal((await t.send(`media-file?id=${photo.id}&small`)).headers.get("Location"), photo.path.replace(".webp", "-480.webp"));
+  const drawing = repo("json_extract(data, '$.mime') = 'image/svg+xml'");
+  assert.equal((await t.send(`media-file?id=${drawing.id}&small`)).headers.get("Location"), drawing.path);
+});
+
 test("media-file honours Range on a video: 206 with 10 bytes and Content-Range, 200 without Range, Accept-Ranges on both", async () => {
   const t = await withPoster();
   const { body } = await json(await t.video());

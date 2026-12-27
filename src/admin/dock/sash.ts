@@ -47,7 +47,7 @@ const layer = (className: string, text = "") => {
 export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules, signal: AbortSignal) {
   const red = layer("dock-red");
   const pill = layer("dock-pill", "Ẩn");
-  box.append(red, pill);
+  box.closest(".dock-outer")!.append(red, pill); // not in the workspace: its layer is moved with a transform, which would shift them (position: fixed)
   const idle = () => false;
   let stop = idle; // ends the drag under way, at once; true: it had let go and was on its way back, so its new size is a change of the user
 
