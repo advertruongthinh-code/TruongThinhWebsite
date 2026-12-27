@@ -272,3 +272,28 @@ test("384x730: the drawings' lines are read before the first swipe, none during 
   await letGo();
   assert(await page.evaluate(() => /** @type {any} */ (window).lastRead) < from, "no line is read during the swipe");
 }));
+
+// Card #1874, Galaxy A05s: the milestone that came in while the page settled on it showed the vector drawing, 97ms to paint.
+test("384x730: a milestone that comes in as the page settles draws its lines, not the vector", () => onTimeline(384, 730, async ({ page, shows, restsOn, drag, hold, letGo, start }) => {
+  await page.evaluate(() => {
+    const view = /** @type {any} */ (window);
+    // As before the layers are drawn.
+    HTMLImageElement.prototype.decode = () => new Promise(() => {});
+    view.vectors = 0;
+    new MutationObserver((all) => all.forEach(({ target }) => {
+      const thumb = /** @type {Element} */ (target);
+      if (view.watching && thumb.matches(".about-journey__item.is-shown .is-raw")) view.vectors += 1;
+    })).observe(document.querySelector(".about-journey__list"), { attributeFilter: ["class"], subtree: true });
+  });
+  await start(5);
+  await drag(ART, [0, -0.3]);
+  await hold();
+  await shows(5);
+  await page.evaluate(() => { /** @type {any} */ (window).watching = true; });
+  await letGo();
+  await shows(6);
+  await page.waitForFunction(() => document.querySelector(".is-shown canvas:not(.about-journey__plate)"));
+  await quietFor(page, 500);
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).vectors), 0, "no vector on the milestone coming in");
+  await restsOn(6);
+}));

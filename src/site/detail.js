@@ -1473,9 +1473,9 @@
     // Baseline Newly available since 2025-12: without it a pause in the scroll events counts as the rest.
     const ends = "onscrollend" in window;
     const rest = () => {
-      if (touching || coast) return;
+      if (touching || coast || performance.now() < gliding) return;
       swiping = false;
-      if (!pinned || jump || (dragged && grab >= 0) || shown < 0 || performance.now() < gliding) return;
+      if (!pinned || jump || (dragged && grab >= 0) || shown < 0) return;
       if (thumbHeld()) {
         restSoon();
         return;
@@ -1493,6 +1493,8 @@
         // A finger leaves it at the nearest one, a dragged bar at the one shown.
         glide(settleY(fingered ? near : shown));
         busyUntil = 0;
+        // Still the finger's scroll: a milestone it brings in shows its lines, not the vector (97ms to paint on a Galaxy A05s).
+        swiping = fingered;
       }
     };
     const restSoon = () => {
