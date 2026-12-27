@@ -39,7 +39,7 @@ export function MediaManager() {
   const panel = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const { items, next, done, failed, turn, read } = useLibrary(query, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
+  const { items, next, done, failed, turn, read, put } = useLibrary(query, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
   const queue = useQueue(() => void read("refresh"));
   useShown(panel, () => (seen ? void read("refresh") : setSeen(true)));
   // The open one stays when a search or a new first page leaves it out: what is typed in it is not saved yet.
@@ -64,7 +64,13 @@ export function MediaManager() {
         <input ref={picker} type="file" multiple hidden accept={TYPES.join()} aria-label="File ảnh, video" onChange={({ target }) => { queue.add(target.files!); target.value = ""; }} />
       </div>
       <Queue {...queue} />
-      {open && <Detail key={open.id} item={open} onChange={(data) => { if (data) setOpen({ ...open, data }); void read("refresh"); }} onClose={close} />}
+      {open && <Detail key={open.id} item={open} onChange={(data) => {
+        if (data) {
+          put(open.id, data);
+          setOpen({ ...open, data });
+        }
+        void read("refresh");
+      }} onClose={close} />}
       {failed && <p className="note">Chưa tải được thư viện. <button type="button" className="link" onClick={() => read("start")}>Thử lại</button></p>}
       {!done && !failed && <p className="note">Đang tải</p>}
       {done && !failed && !shown.length && !next && <p className="note">Không có media phù hợp. Kéo ảnh hoặc video từ máy vào đây để tải lên.</p>}

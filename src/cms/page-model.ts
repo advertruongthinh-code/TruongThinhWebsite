@@ -1,7 +1,7 @@
 // Page model of the News and project editor (cms-editor R4, CMS plan E13): which media a page holds, which layouts that count
 // opens, and how the block chain is rebuilt when the layout or the media list changes. Pure module: the editor and tests import it.
 import { LAYOUTS, expandLayout } from "./layouts.ts";
-import type { Block, BlockVideo, Media, PageData, RecordData, RecordType, Text } from "./contract.ts";
+import type { Block, Media, PageData, RecordData, RecordType, Text } from "./contract.ts";
 import type { LayoutMisfit, LayoutPlan, PageKind } from "./layouts.ts";
 import type { Crop, Loose, MediaById, MediaRef } from "./media-ref.ts";
 import type { Ratio } from "./ratios.ts";
@@ -11,7 +11,7 @@ import { matchesRatio, ratioPlacements } from "./ratios.ts";
 export const kindOf = (type: RecordType): PageKind => (type === "project" ? "projects" : "news");
 
 // Media of a page in block order, the cover left out: { image } or { video } (what a media block holds).
-export interface PageMedia { image?: MediaRef; video?: BlockVideo }
+export interface PageMedia { image?: MediaRef; video?: MediaRef }
 export const pageMedia = (page: Pick<PageData, "blocks">): PageMedia[] => (page.blocks ?? []).flatMap((block) => [
   ...(block.image ? [{ image: block.image }] : []),
   ...(block.video ? [{ video: block.video }] : []),
@@ -19,7 +19,7 @@ export const pageMedia = (page: Pick<PageData, "blocks">): PageMedia[] => (page.
 ]);
 
 // Whether two media lists hold the same media in the same order.
-const mediaKey = (item: PageMedia) => item.image?.mediaId ?? item.video?.src;
+const mediaKey = (item: PageMedia) => item.image?.mediaId ?? item.video?.mediaId;
 export const sameMedia = (a: readonly PageMedia[], b: readonly PageMedia[]) => a.length === b.length && a.every((item, index) => mediaKey(item) === mediaKey(b[index]));
 
 // Layout tab rows of a kind for a media count (R4): open, or what is missing or too much. The lowest layout always opens.
@@ -86,7 +86,7 @@ export function relayout(_kind: PageKind, page: Pick<PageData, "blocks">, layout
       const items = media.slice(next, next + Number(count));
       next += Number(count);
       for (const field of ["image", "images", "video"] as const) delete block[field];
-      if (type !== "media-single" && items.some((item) => item.video)) return { error: "video-slot" }; // only a single frame holds a video
+      if (signature !== "media-single:wide#1" && items.some((item) => item.video)) return { error: "video-slot" }; // only a wide single frame holds a video
       if (type === "media-single") Object.assign(block, items[0], { position: extra });
       else if (type === "media-pair" || type === "media-carousel") Object.assign(block, { images: items.map((item) => item.image) }, extra ? { layout: extra } : {});
       else block.image = items[0].image;
@@ -119,13 +119,19 @@ export function listedAt({ data, media }: Listed, block: number, nth: number) {
   const at = ref ? pageMedia(data).findIndex(({ image }) => image === ref) : -1;
   return at >= 0 && media?.[at]?.image && mediaKey(media[at]) === ref!.mediaId ? at : -1;
 }
-/** Another media at that place, in the block and in the list. Needs `listedAt` >= 0; fitCrops gives it its crop. Mutates both. */
+/** Another photo at that place, in the block and in the list; one that the page has at another place changes places with the photo here.
+ * Needs `listedAt` >= 0; fitCrops gives them their crops. Mutates both. */
 export function swapPhoto({ data, media }: Listed, block: number, nth: number, mediaId: string) {
   const at = listedAt({ data, media }, block, nth);
-  const place = data.blocks![block];
-  if (place.image) place.image = { mediaId };
-  else place.images![nth] = { mediaId };
-  media![at] = { image: { mediaId } };
+  const places = pageMedia(data);
+  const twin = media!.findIndex(({ image }, index) => index !== at && image && image.mediaId === mediaId && places[index]?.image?.mediaId === mediaId);
+  const old = places[at].image!.mediaId;
+  for (const [index, id] of [[at, mediaId], ...(twin < 0 ? [] : [[twin, old] as const])] as [number, string][]) {
+    const ref = places[index].image!;
+    for (const key of Object.keys(ref) as (keyof MediaRef)[]) delete ref[key];
+    ref.mediaId = id;
+    media![index] = { image: { mediaId: id } };
+  }
 }
 
 // Placements the page just got (no crop that fits their frame) get the largest centred crop at the allowed ratio nearest to the

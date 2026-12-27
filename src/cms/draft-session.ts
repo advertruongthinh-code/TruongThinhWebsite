@@ -1,7 +1,7 @@
 // The open record of the editor with its draft (cms-editor R8, CMS plan E13): open, change with undo, keep the draft, save with the
 // result table of R8. No DOM and no globals: `call` (the admin API) and `drafts` (src/admin/app/draft-sync.ts, which keeps them on this
 // machine and on the server) come in, so tests run it with fakes. Listeners hear "open", "change", "storage-full".
-import { isLegacy, mediaRefs } from "./media-ref.ts";
+import { isLegacy, mediaIds, mediaRefs } from "./media-ref.ts";
 import { fitMessage } from "./errors-vi.ts";
 import { fitCrops, kindOf, pageMedia, relayout, sameMedia } from "./page-model.ts";
 import type { Media, PageData, RecordData, RecordError, RecordType } from "./contract.ts";
@@ -103,7 +103,7 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
     if (s.storageFull) emit("storage-full");
   }
   // Media records the draft places: a record picked in the library is not in the server copy, so the draft carries it.
-  const placedRecords = (): Record<string, Media> => Object.fromEntries(mediaRefs(s.record.type, s.data).map((ref) => [ref.mediaId, s.mediaById.get(ref.mediaId)]).filter(([id, record]) => id && record) as [string, Media][]);
+  const placedRecords = (): Record<string, Media> => Object.fromEntries(mediaIds(s.record.type, s.data, s.mediaById).map((id) => [id, s.mediaById.get(id)]).filter(([id, record]) => id && record) as [string, Media][]);
   function restore(draft: StoredDraft) {
     Object.assign(s, { data: draft.data, media: draft.media ?? (isPage() ? pageMedia(draft.data) : null), baseVersion: draft.baseVersion, changes: draft.changes ?? 1 });
     for (const [id, record] of Object.entries(draft.records ?? {})) s.mediaById.set(id, record);

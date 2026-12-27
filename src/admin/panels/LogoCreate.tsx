@@ -12,7 +12,7 @@ import { CREATE_TITLE } from "./content-records.ts";
 
 const TYPE = "image/svg+xml";
 const REFUSED: Record<string, string> = {
-  svg: "File SVG có nội dung không được phép (script, link ngoài).",
+  svg: "File SVG có phần không nhận được (script, link ngoài, dữ liệu riêng của phần mềm vẽ) hoặc thiếu viewBox. Xuất lại dạng Plain SVG.",
   "too-large": "Quá 200 KB.",
   forbidden: MESSAGES.forbidden,
 };

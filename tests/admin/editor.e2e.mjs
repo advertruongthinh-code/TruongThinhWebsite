@@ -2893,7 +2893,7 @@ try {
 
     // Media chọn nhanh (cms-editor-media R1): a photo of the library dropped on a photo field takes the place of the one there.
     // The server sends 100 a page; here the first page ends after two.
-    await page.route(/\/media-list$/, async (route) => {
+    await page.route(/\/media-list\??$/, async (route) => {
       const { items } = await (await route.fetch()).json();
       await route.fulfill({ json: { items: items.slice(0, 2), next: `${items[1].updatedAt}|${items[1].id}` } });
     });
@@ -2977,11 +2977,21 @@ try {
     await library.getByLabel("Lọc media").selectOption({ label: "Chưa dùng" });
     await mine.waitFor();
     const tags = detail.getByLabel("Tag, cách nhau bằng dấu phẩy");
-    await tags.fill("óc chó, bếp chữ L, óc chó,");
+    await tags.fill("óc chó, mẫu tường cong, óc chó,");
+    // What was saved stays on screen while the list is read again.
+    let letGo;
+    const held = new Promise((resolve) => { letGo = resolve; });
+    const whole = /\/media-list\??$/;
+    await page.route(whole, async (route) => {
+      await held;
+      await route.continue();
+    });
     await detail.getByRole("button", { name: "Lưu alt" }).click();
     await detail.getByRole("button", { name: "Lưu alt" }).waitFor({ state: "detached" });
-    assert.equal(await tags.inputValue(), "óc chó, bếp chữ L");
-    await library.getByLabel("Tìm media").fill("bep chu l"); // a tag finds it, with or without the marks
+    assert.equal(await tags.inputValue(), "óc chó, mẫu tường cong");
+    letGo();
+    await page.unroute(whole);
+    await library.getByLabel("Tìm media").fill("mau tuong cong"); // a tag finds it, with or without the marks
     await shelf.nth(1).waitFor({ state: "detached" });
     await mine.waitFor();
     await library.getByLabel("Tìm media").fill("");
@@ -3035,6 +3045,60 @@ try {
     await place.click();
     await nameIs(page, used);
 
+    // In a post (cms-content R5) a video goes into the wide frame of one media: elsewhere the tab says so, and the first place takes it.
+    await edgeTab(page, "Nội dung").click();
+    await page.locator('.group[data-group="news"] .row', { hasText: "Quầy kệ cửa hàng nhỏ" }).first().dblclick();
+    await nameIs(page, "Quầy kệ cửa hàng nhỏ vừa trưng bày vừa chứa hàng");
+    await page.getByRole("tab", { name: "Media của bài" }).click();
+    const list = page.locator(".media-list > li");
+    const before = await list.count();
+    await page.getByRole("button", { name: "Thêm media" }).click();
+    await page.locator('[role="tabpanel"][aria-label="Media của bài"] .picker').getByLabel("Tìm media").fill("quay thu");
+    await page.locator('[role="tabpanel"][aria-label="Media của bài"] button.picker__tile', { hasText: "Video" }).click();
+    await page.getByText("Video chỉ đặt được ở khung một media rộng hết trang.", { exact: false }).first().waitFor();
+    const film = list.filter({ hasText: "Video: Quay thử tủ bếp" });
+    for (let at = before; at > 0; at -= 1) await film.getByRole("button", { name: "Lên" }).click();
+    const plays = async (selector) => {
+      const player = page.frameLocator(MAIN).locator(selector).first();
+      await player.waitFor();
+      assert.equal(await player.evaluate((video) => new Promise((resolve) => {
+        if (video.readyState) return resolve(video.videoWidth);
+        video.addEventListener("loadedmetadata", () => resolve(video.videoWidth));
+        video.addEventListener("error", () => resolve("error"));
+      })), 320);
+    };
+    await plays(".blk-video video");
+    await shot(page, "36-video-trong-bai");
+    await page.getByRole("button", { name: "Xong", exact: true }).click();
+
+    // In an Advertising card (cms-editor-media R6) the video gives the card its frame, plays on the card's page and is saved with its poster.
+    await edgeTab(page, "Nội dung").click();
+    await page.locator('.group[data-group="cards"] .group__head').getByRole("button", { name: "Tạo" }).click();
+    const making = page.locator("dialog.dialog");
+    await making.getByLabel("Tên tiếng Việt").fill("Kệ có video");
+    await making.getByLabel("Sản phẩm chính").selectOption("signage/light-boxes");
+    await making.getByRole("button", { name: "Tạo" }).click();
+    await nameIs(page, "Kệ có video");
+    const cardMedia = page.locator('[data-field="mediaItems"]');
+    await cardMedia.getByRole("button", { name: "Thêm media" }).click();
+    await cardMedia.getByLabel("Tìm media").fill("quay thu");
+    await cardMedia.locator("button.picker__tile", { hasText: "Video" }).click();
+    await cardMedia.locator(".media-row", { hasText: "Video: Quay thử tủ bếp" }).waitFor();
+    await cardMedia.getByRole("button", { name: "Xong" }).click();
+    assert.equal(await cardMedia.getByRole("button", { name: "Cắt ảnh" }).count(), 0, "a video is not cropped");
+    const frames = page.locator('[data-field="frame"] button.chip');
+    assert.equal(await page.locator('[data-field="frame"] [aria-pressed="true"]').textContent(), "16:9");
+    assert.equal(await frames.and(page.locator(":disabled")).count(), await frames.count(), "so the card keeps its frame");
+    await page.frameLocator(MAIN).locator("[data-detail-related-title]").waitFor(); // the grid of the site takes the card
+    await plays('video[poster*="media-file"]');
+    await shot(page, "37-video-trong-card");
+    const [cardSave] = await Promise.all([page.waitForResponse((response) => response.url().endsWith("/api/admin/save")), page.keyboard.press("Control+s")]);
+    assert.equal(cardSave.status(), 200, await cardSave.text());
+    const cardNow = (await api(page, "get?type=advertising-card&id=ke-co-video")).data;
+    assert.match(cardNow.mediaItems[0].hlsSrc, /^\/v\/[0-9a-f]{32}\/master\.m3u8$/);
+    assert.deepEqual([cardNow.media.src, cardNow.media.altVi], [cardNow.mediaItems[0].posterSrc, cardNow.mediaItems[0].altVi], "its poster is the picture of the card");
+    await tabOf(page, "props").click(); // the save shows what the card still lacks
+
     // A new client logo is an SVG file and its two names; Lưu puts it on the page (cms-editor R7).
     await edgeTab(page, "Nội dung").click();
     const logoGroup = page.locator('.group[data-group="logos"]');
@@ -3047,7 +3111,7 @@ try {
     await naming.getByLabel("Tên (VI)").fill("Khách thử");
     await naming.getByRole("textbox", { name: "Tên (EN)" }).fill("Test client");
     await naming.getByRole("button", { name: "Thêm logo" }).click();
-    await naming.getByText("File SVG có nội dung không được phép (script, link ngoài).").waitFor();
+    await naming.getByText("File SVG có phần không nhận được", { exact: false }).waitFor();
     await naming.getByLabel("File logo").setInputFiles(drawing(""));
     await shot(page, "33-them-logo");
     await naming.getByRole("button", { name: "Thêm logo" }).click();

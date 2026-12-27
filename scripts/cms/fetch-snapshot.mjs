@@ -24,6 +24,17 @@ async function get(query) {
   return response.json();
 }
 
+// The manifests of the R2 media in these files: the build reads their files, sizes and colors there (content-files.mjs loadVariants).
+// The media origin is public: it never gets the Access headers.
+async function variantsOf(files, origin) {
+  const keys = new Set(Array.from(JSON.stringify(files).matchAll(/\/v\/([0-9a-f]{32})\//g), ([, key]) => key));
+  return Object.fromEntries(await Promise.all([...keys].map(async (key) => {
+    const response = await fetch(`${origin}/v/${key}/manifest.json`);
+    if (response.status !== 200) throw new Error(`variant ${key}: HTTP ${response.status}`);
+    return [key, await response.json()];
+  })));
+}
+
 // The deployed build-info.json; anything but a JSON 200 (404 on a first deploy, an Access login page) means "not the same build".
 async function stagingBuild() {
   if (!env.STAGING_ORIGIN) return {};
@@ -37,7 +48,10 @@ try {
   const id = await snapshotId(JSON.stringify(snapshot));
   rmSync(out, { recursive: true, force: true });
   cpSync(path.join(siteRoot, "content"), out, { recursive: true });
-  for (const [name, value] of Object.entries(snapshotToFiles(snapshot, { mediaOrigin: env.CMS_MEDIA_ORIGIN ?? "" }))) {
+  const mediaOrigin = (env.CMS_MEDIA_ORIGIN ?? "").replace(/\/+$/, "");
+  const files = snapshotToFiles(snapshot, { mediaOrigin });
+  if (mediaOrigin) files["variants.json"] = await variantsOf(files, mediaOrigin);
+  for (const [name, value] of Object.entries(files)) {
     writeFileSync(path.join(out, name), `${JSON.stringify(value, null, 2)}\n`);
   }
   console.log(`held: ${JSON.stringify(snapshot.held ?? [])}`);

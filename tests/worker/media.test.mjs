@@ -348,6 +348,22 @@ test("a valid MP4 creates a video media with duration, posterId and one record_m
   assert.deepEqual([trash.status, trash.body.error], [409, "in-use"]);
 });
 
+test("a page that shows a video waits for the video and its poster, and gives both records to the editor", async () => {
+  const t = await withPoster();
+  const clip = (await json(await t.video())).body.id;
+  const rows = t.DB.sqlite.prepare("SELECT id, version, data FROM records WHERE type = 'news'").all().map((row) => ({ ...row, data: JSON.parse(row.data) }));
+  const wide = (block) => block.type === "media-single" && block.position === "wide" && block.image;
+  const { id, version, data } = rows.find((row) => row.data.blocks.some(wide));
+  const block = data.blocks.find(wide);
+  delete block.image;
+  block.video = { mediaId: clip };
+  const saved = await json(await t.post("save", { type: "news", id, version, data }));
+  assert.deepEqual([saved.status, saved.body.status, saved.body.pending], [200, "published", 2], JSON.stringify(saved.body));
+  const got = await t.get(`get?type=news&id=${id}`);
+  assert.deepEqual([clip, t.posterId].map((media) => got.body.media[media]?.id), [clip, t.posterId]);
+  assert.equal((await json(await t.post("trash", { type: "media", id: clip, version: 1 }))).body.error, "in-use");
+});
+
 test("a video without or with a bad duration or posterId is 400 and nothing is stored", async () => {
   const t = await withPoster();
   const before = t.env.MEDIA_ORIGINALS.objects.size;

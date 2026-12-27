@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { addCardMedia, frameOf, setCardCrop, setCardFrame, setCardMedia, setCardProducts } from "../../../cms/card-model.ts";
+import { addCardMedia, frameOf, setCardCrop, setCardFrame, setCardMedia, setCardProducts, videoFrame } from "../../../cms/card-model.ts";
 import type { CardData, CardMedia, Media } from "../../../cms/contract.ts";
 import { CARD_RATIOS, ratioLabel, type Ratio } from "../../../cms/ratios.ts";
 import { ADVERTISING_TAG_REGISTRY } from "../../../site/advertising-products/photo-tags.mjs";
@@ -11,7 +11,7 @@ import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
-import { Picker, Row } from "./MediaTab.tsx";
+import { pick, Picker, Row } from "./MediaTab.tsx";
 import { edit, inputOf, session, setView, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));
@@ -112,8 +112,9 @@ function Frame({ data, error }: { data: CardData; error?: string }) {
   const items = data.mediaItems ?? [];
   return (
     <Part title="Khung card" name="frame" help="Mọi media của card dùng chung một khung. Đổi khung thì mọi media về vùng cắt lớn nhất ở giữa." error={error}>
-      <Frames current={frameOf(items)} disabled={!items.length} onChoose={(ratio) => change((draft, mediaById) => setCardFrame(draft, ratio, mediaById))} />
+      <Frames current={frameOf(items)} disabled={!items.length || Boolean(videoFrame(items))} onChoose={(ratio) => change((draft, mediaById) => setCardFrame(draft, ratio, mediaById))} />
       {!items.length && <p className="note">Thêm media trước rồi chọn khung.</p>}
+      {videoFrame(items) && <p className="note">Video không cắt được, nên card giữ khung của video. Gỡ video để đổi khung.</p>}
     </Part>
   );
 }
@@ -130,28 +131,27 @@ function CardMediaList({ card: { data, mediaById, picking }, error }: { card: Ca
   const items = data.mediaItems ?? [];
   const frame = frameOf(items);
   const setList = (list: CardMedia[]) => change((draft) => setCardMedia(draft, list));
-  const add = (record: Media) => {
-    session.addMediaRecord(record);
-    change((draft) => addCardMedia(draft, record));
+  const add = async (record: Media) => {
+    if (await pick(record)) change((draft) => addCardMedia(draft, record));
   };
   const used = new Set(items.map(({ mediaId }) => mediaId));
   return (
-    <Part title={`Media của card · ${items.length}`} name="mediaItems" help="Kéo để đổi thứ tự." error={error}>
+    <Part title={`Media của card · ${items.length}`} name="mediaItems" help="Kéo để đổi thứ tự. Video chỉ có trong danh sách chọn khi đúng khung của card." error={error}>
       <div {...takesPhoto(add, used)}>
         <ol className="media-list">{items.map((item, index) => {
           const media = mediaById.get(item.mediaId);
           return (
-            <Row key={item.id} name={media?.altVi || item.altVi || item.id!} image={item} index={index} list={items} setList={setList} from="card">
+            <Row key={item.id} name={`${item.kind === "video" ? "Video: " : ""}${media?.altVi || item.altVi || item.id}`} image={item.kind === "video" ? { mediaId: item.posterId, src: item.posterSrc } : item} index={index} list={items} setList={setList} from="card">
               <div className="media-row__more">
                 <PhotoActions cover={item.id === data.coverMediaId} onCover={() => change((draft) => setCardMedia(draft, items, item.id))}
-                  onCrop={media && frame && (() => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))))} />
+                  onCrop={media && media.kind !== "video" && frame ? () => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))) : undefined} />
                 {media && <Alt media={media} />}
               </div>
             </Row>
           );
         })}</ol>
         <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
-        {picking && <Picker onPick={add} used={used} />}
+        {picking && <Picker videos={frame ? [frame] : CARD_RATIOS} onPick={add} used={used} />}
       </div>
     </Part>
   );

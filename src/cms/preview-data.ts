@@ -39,11 +39,19 @@ export function unsafeFields(node: unknown, path = ""): string[] {
 // Mutates `data`. `ready`: set of ready variant keys. Without `mediaOrigin` every variant falls back.
 export interface PreviewSrcOptions { mediaOrigin?: string; ready?: ReadonlySet<string> }
 export function previewSrcs<T extends RecordData>(type: RecordType, data: T, { mediaOrigin = "", ready = new Set() }: PreviewSrcOptions = {}): T {
+  const file = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
   for (const ref of mediaRefs(type, data)) {
+    // The rungs of a video are known only to the build: the preview plays the original.
+    if (ref.hlsSrc) {
+      const [, key, posterId] = /^\/v\/([0-9a-f]{32})\/(.+)\.webp$/.exec(ref.poster ?? ref.posterSrc ?? "") ?? [];
+      ref.src = file(ref.mediaId as string);
+      if (key) ref[ref.poster ? "poster" : "posterSrc"] = mediaOrigin && ready.has(key) ? `${mediaOrigin}/v/${key}/${posterId}.webp` : file(posterId);
+      continue;
+    }
     const key = VARIANT_SRC.exec(ref.src ?? "")?.[1];
     if (!key) continue;
     // Only materialize writes a /v/ src, and only on a placement with a mediaId.
-    ref.src = mediaOrigin && ready.has(key) ? `${mediaOrigin}${ref.src}` : `/api/admin/media-file?id=${encodeURIComponent(ref.mediaId as string)}${ref.crop ? `#crop=${ref.crop.join(",")}` : ""}`;
+    ref.src = mediaOrigin && ready.has(key) ? `${mediaOrigin}${ref.src}` : `${file(ref.mediaId as string)}${ref.crop ? `#crop=${ref.crop.join(",")}` : ""}`;
   }
   return data;
 }

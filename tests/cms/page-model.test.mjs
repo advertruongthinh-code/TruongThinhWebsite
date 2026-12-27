@@ -90,6 +90,14 @@ test("swapPhoto puts another media at one place of the page and of its list; blo
   assert.deepEqual(data.blocks[1].images[1], { mediaId: "d" }, "without the crop of the photo before it");
 });
 
+test("a photo that the page has at another place changes places with the one there", () => {
+  const photos = ["a", "b", "c"].map((mediaId) => ({ mediaId, crop: [0, 0, 3, 4] }));
+  const data = { blocks: [{ type: "media-text", image: photos[0] }, { type: "media-pair", images: [photos[1], photos[2]] }] };
+  const media = photos.map((image) => ({ image: { ...image } }));
+  swapPhoto({ data, media }, 0, 0, "c");
+  for (const list of [pageMedia(data), media]) assert.deepEqual(list, ["c", "b", "a"].map((mediaId) => ({ image: mediaId === "b" ? photos[1] : { mediaId } })));
+});
+
 test("blockTexts lists every vi/en text of a block and skips images", () => {
   const found = blockTexts({ type: "facts-grid", items: [{ label: { vi: "a", en: "b" }, text: { vi: "c", en: "d" } }], image: { altVi: "x", altEn: "y" } });
   assert.deepEqual(found.map(({ path }) => path.join(".")), ["items.0.label", "items.0.text"]);
@@ -100,7 +108,8 @@ test("relayout answers an error, not a throw, for the legacy layout", () => {
 });
 
 test("a video outside a single-media frame is an error, never dropped", () => {
-  const video = { video: { src: "/assets/content/v.mp4", poster: "/p.webp" } };
+  const video = { video: { mediaId: "clip-01" } };
+  assert.equal(relayout("news", { blocks: [] }, "news-2-5", [item(0), item(1), item(2), video]).error, "video-slot", "a single frame beside a text is not a wide one");
   assert.equal(relayout("news", { blocks: [] }, "news-2-5", [video, item(1), item(2)]).error, undefined, "a video in the first single frame is fine");
   const inPair = relayout("news", { blocks: [] }, "news-2-5", [item(0), video, item(2), item(3), item(4)]);
   assert.equal(inPair.error, "video-slot");

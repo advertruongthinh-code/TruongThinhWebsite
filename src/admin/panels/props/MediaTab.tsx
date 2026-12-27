@@ -4,11 +4,13 @@ import type { Media, PageData, ProjectData } from "../../../cms/contract.ts";
 import { fitMessage } from "../../../cms/errors-vi.ts";
 import type { MediaRef } from "../../../cms/media-ref.ts";
 import { listedAt, type PageMedia } from "../../../cms/page-model.ts";
+import { isFrameOf, RATIOS, type Ratio } from "../../../cms/ratios.ts";
 import { call } from "../../api.js";
 import { drag, replacePhoto, takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
 import { More } from "../../ui/More.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
+import { toast } from "../../app/store.ts";
 import { session, setView, type Page } from "./page.ts";
 
 export const fileOf = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
@@ -18,16 +20,28 @@ export const nameOfImage = (image: MediaRef, mediaById: Page["mediaById"]) => im
 // What the page holds now: its blocks follow the media list only once a layout takes it.
 export const onPage = ({ data, media }: { data: PageData; media: PageMedia[] | null }) => new Set([data.cover, ...(media ?? []).map(({ image }) => image)].map((image) => image?.mediaId));
 
+/** A picked record goes into the draft with the poster of a video, which the page shows too; false when that did not load. */
+export async function pick(record: Media) {
+  const opened = session.state.record;
+  if (record.posterId) {
+    const { error, data: poster } = await call("get", { query: { type: "media", id: record.posterId } });
+    if (error) toast("Chưa thêm được video. Thử lại sau.");
+    if (error || session.state.record !== opened) return false;
+    session.addMediaRecord(poster.data);
+  }
+  session.addMediaRecord(record);
+  return true;
+}
+
 // Media của bài: the ordered media of the page; the layout takes them in this order.
 export function MediaTab({ page }: { page: Page }) {
   const { data, media, mediaById, picking, swap } = page;
   const fit = session.fit();
-  const add = (record: Media) => {
-    session.addMediaRecord(record);
-    session.setMedia([...media, { image: { mediaId: record.id } }]);
+  const add = async (record: Media) => {
+    if (await pick(record)) session.setMedia([...session.state.media!, record.kind === "video" ? { video: { mediaId: record.id } } : { image: { mediaId: record.id } }]);
   };
   // A medium may be in the list twice: its key also counts the ones before it.
-  const idOf = ({ image, video }: PageMedia) => image?.mediaId ?? image?.src ?? video?.src;
+  const idOf = ({ image, video }: PageMedia) => image?.mediaId ?? image?.src ?? video?.mediaId;
   const keyOf = (item: PageMedia, index: number) => `${idOf(item)} ${media.slice(0, index).filter((other) => idOf(other) === idOf(item)).length}`;
   const setMedia = (list: PageMedia[]) => session.setMedia(list);
   const here = onPage({ data, media });
@@ -51,16 +65,16 @@ export function MediaTab({ page }: { page: Page }) {
       <p className="props__line">{`${media.length} media`}<Help about="thứ tự media">Thứ tự ở đây là thứ tự layout đặt media vào các khối. Kéo để đổi.</Help></p>
       {fit && <p className="warn">{fitMessage(fit)}</p>}
       {lost.length > 0 && <p className="warn">{`Card đang dùng media này: ${lost.map((image) => nameOfImage(image, mediaById)).join("; ")}. Gỡ ở tab Card trước, hoặc thêm lại vào bài.`}</p>}
-      <ol className="media-list">{media.map((item, index) => <Row key={keyOf(item, index)} name={item.video ? "Video" : nameOfImage(item.image ?? {}, mediaById)} image={item.video ? undefined : item.image ?? {}} index={index} list={media} setList={setMedia} from="bài" />)}</ol>
+      <ol className="media-list">{media.map((item, index) => <Row key={keyOf(item, index)} name={`${item.video ? "Video: " : ""}${nameOfImage(item.video ?? item.image ?? {}, mediaById)}`} image={item.video ? { mediaId: mediaById.get(item.video.mediaId)?.posterId } : item.image ?? {}} index={index} list={media} setList={setMedia} from="bài" />)}</ol>
       <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
-      {picking && <Picker onPick={add} />}
+      {picking && <Picker videos={RATIOS["media-single"].video} onPick={add} />}
     </div>
   );
 }
 
-// One entry of an ordered list, with what the list adds below it. `image`: undefined for a video, null for an entry without a picture.
+// One entry of an ordered list, with what the list adds below it. `image`: null for an entry without a picture.
 // `from`: what the entry is taken out of; without it the entry stays. `onOpen`: its name shows and hides what is below.
-type RowProps<T> = { name: string; image?: MediaRef | null; index: number; list: T[]; setList: (list: T[]) => void; from?: string; field?: string; open?: boolean; onOpen?: () => void; children?: ReactNode };
+type RowProps<T> = { name: string; image: MediaRef | null; index: number; list: T[]; setList: (list: T[]) => void; from?: string; field?: string; open?: boolean; onOpen?: () => void; children?: ReactNode };
 let dragging: Element | null = null; // the list the row on its way comes from
 export function Row<T>({ name, image, index, list, setList, from: owner, field, open, onOpen, children }: RowProps<T>) {
   const move = (from: number, to: number) => setList(list.toSpliced(from, 1).toSpliced(to, 0, list[from]));
@@ -94,7 +108,7 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
         dragging = event.currentTarget.parentElement!.parentElement;
       }}>
         <span className="media-row__n">{index + 1}</span>
-        {image === null ? null : image ? <img className="media-row__thumb" src={thumbOf(image)} alt="" loading="lazy" /> : <span className="media-row__thumb">Video</span>}
+        {image && <img className="media-row__thumb" src={thumbOf(image)} alt="" loading="lazy" />}
         {onOpen ? <button type="button" className="media-row__name" aria-expanded={open} onClick={onOpen}>{name}</button> : <span className="media-row__name" title={name}>{name}</span>}
         {index > 0 && <Button className="media-row__up" size="s" kind="ghost" icon="chevron-up" iconOnly label="Lên" onClick={step(index - 1)} />}
         {index < list.length - 1 && <Button className="media-row__down" size="s" kind="ghost" icon="chevron-down" iconOnly label="Xuống" onClick={step(index + 1)} />}
@@ -106,10 +120,10 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
 }
 
 // The library: it stays open while media are added one after another. Upload comes with the library panel (E15).
-// Without `onPick` its photos are there to be dragged to a field.
+// Without `onPick` its photos are there to be dragged to a field. `videos`: the frames that a video may have here; without them it lists none.
 type Listed = Media & { usedByCount?: number };
 const START = { records: [] as Listed[], next: null as string | null, failed: null as { from: string | null } | null, done: false };
-export function Picker({ onPick, used, autoFocus }: { onPick?: (record: Media) => void; used?: Set<string | undefined>; autoFocus?: boolean }) {
+export function Picker({ onPick, used, autoFocus, videos = [] }: { videos?: readonly Ratio[]; onPick?: (record: Media) => void; used?: Set<string | undefined>; autoFocus?: boolean }) {
   const [query, setQuery] = useState("");
   const [{ records, next, failed, done }, setFound] = useState(START);
   const turn = useRef(0);
@@ -119,7 +133,7 @@ export function Picker({ onPick, used, autoFocus }: { onPick?: (record: Media) =
     const { error, data } = await call("media-list", { query: { q: query, cursor: from } });
     if (mine !== turn.current) return;
     const items: { id: string; usedByCount: number; data: Media }[] = data.items ?? [];
-    const photos = items.filter(({ data: { kind, mime } }) => kind !== "video" && mime !== "image/svg+xml").map(({ id, usedByCount, data: record }) => ({ ...record, id, usedByCount }));
+    const photos = items.filter(({ data: record }) => (record.kind !== "video" || isFrameOf(record, videos)) && record.mime !== "image/svg+xml").map(({ id, usedByCount, data: record }) => ({ ...record, id, usedByCount }));
     setFound((now) => (error ? { ...now, failed: { from } } : { records: from ? [...now.records, ...photos] : photos, next: data.next, failed: null, done: true }));
   }
   useEffect(() => {
@@ -143,7 +157,7 @@ export const Tiles = ({ records, used, onPick, more }: { records: Listed[]; used
   <ul className="picker__list">
     {records.map((record) => {
       const name = record.altVi || record.id;
-      const face = <><img src={fileOf(record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span>{Boolean(record.usedByCount) && <small>Đang dùng</small>}</>;
+      const face = <><img src={fileOf(record.posterId ?? record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span>{Boolean(record.posterId || record.usedByCount) && <small>{[record.posterId && "Video", record.usedByCount && "Đang dùng"].filter(Boolean).join(" · ")}</small>}</>;
       return (
         <li key={record.id}>
           {onPick ? <button type="button" className="picker__tile" title={name} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>

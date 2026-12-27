@@ -16,7 +16,11 @@ export function centredCrop({ width, height }: Pick<Media, "width" | "height">, 
   return [Math.round((width - w * scale) / 2), Math.round((height - h * scale) / 2), w * scale, h * scale];
 }
 
-const coverCopy = ({ id: _id, kind: _kind, titleVi: _vi, titleEn: _en, productIds: _products, ...media }: CardMedia & Partial<CardData>): CardMedia => media;
+/** The frame that keeps a video of the CMS in the card: a video is not cropped. */
+export const videoFrame = (items: readonly CardMedia[]) => (items.some(({ kind, mediaId, legacySrc }) => kind === "video" && mediaId && !legacySrc) ? frameOf(items) : undefined);
+
+// The cover as the site's image-only places read it: of a video, its poster.
+const coverCopy = ({ id: _id, kind: _kind, titleVi: _vi, titleEn: _en, productIds: _products, posterId, ...media }: CardMedia & Partial<CardData>): CardMedia => (posterId ? { mediaId: posterId } : media);
 export function setCardMedia(data: CardData, items: CardMedia[], cover = data.mediaItems?.length ? data.coverMediaId : items[0]?.id) {
   data.mediaItems = items;
   data.coverMediaId = cover;
@@ -26,6 +30,7 @@ export function setCardMedia(data: CardData, items: CardMedia[], cover = data.me
 }
 export function addCardMedia(data: CardData, media: Media) {
   const items = data.mediaItems ?? [];
+  if (media.kind === "video") return setCardMedia(data, [...items, { id: media.id, kind: "video", mediaId: media.id, posterId: media.posterId, width: media.width, height: media.height }]);
   // A file of the repo carries its origin, which the build asks for (media-contract.mjs).
   const origin = media.source === "repo" ? { sourceId: `cms:${media.id}`, source: media.path, sha256: media.hash.replace("sha256:", ""), provenance: "CMS media library" } : {};
   setCardMedia(data, [...items, { id: media.id, kind: "image", mediaId: media.id, crop: centredCrop(media, frameOf(items) ?? nearest(media)), ...origin }]);
