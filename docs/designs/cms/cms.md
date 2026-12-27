@@ -105,7 +105,7 @@ Then trả 403, không dòng nào đổi, nhật ký ghi lần bị từ chối
 | `published` | Có, từ lần dựng sau | Lưu khi đủ trường bắt buộc (owner 2026-11-15: lưu là lên web, không bước duyệt) |
 | `trashed` | Không | Lệnh xóa của owner hoặc nhân viên; owner chọn xóa thẳng thì bản ghi mất luôn (owner 2026-11-15) |
 
-Chỉ lệnh `save` tạo phiên bản; nháp tự lưu theo [tài khoản CMS R5](cms-account.md#r5-nháp-trên-server). Thùng rác giữ bản ghi và mọi phiên bản 30 ngày, khôi phục về đúng trạng thái trước khi xóa; quá 30 ngày hoặc owner xóa
+Chỉ lệnh `save` tạo phiên bản; nháp tự lưu theo [tài khoản CMS R5](cms-account.md#r5-nháp-trên-server). Thùng rác giữ bản ghi và mọi phiên bản 30 ngày, khôi phục về đúng trạng thái trước khi xóa, trừ khi bản đã đăng không còn qua được luật lúc lưu (ảnh của nó đã sang bài khác, News trang chủ đã đủ 9 bài): nó về `draft` và chưa lên web; quá 30 ngày hoặc owner xóa
 hẳn thì mất. Xóa hẳn cần gõ lại tên bản ghi để xác nhận; nhật ký giữ phiên bản cuối 1 năm; bản gốc media
 của bản ghi chờ hết 30 ngày orphan ([nội dung CMS R3](cms-content.md#r3-media)) rồi mới dọn. URL của bài trong thùng rác rơi về trang 404 tĩnh: xem bảng phương án. Cron Trigger
 hằng ngày của admin Worker dọn thùng rác quá 30 ngày, orphan, nhật ký quá 1 năm và chạy export D1 (R6). Xóa nội dung đang được nội dung khác trỏ tới (menu, `home-projects`) thì lần dựng

@@ -26,6 +26,8 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
   "card-product": () => "Chưa chọn sản phẩm chính.",
   "pool-dup": (error) => `Có media đã dùng ở card ${/by card (\S+)/.exec(error.message)?.[1] ?? "khác"}.`,
   "pool-min": () => "Cụm sản phẩm này sẽ thiếu một kiểu khung (đứng, vuông, ngang hoặc rất dài). Giữ khung cũ, hoặc thêm card khác có khung đó trước.",
+  "home-news-min": () => "Khối News trang chủ phải còn ít nhất 3 bài. Bật \"Hiện ở trang chủ\" cho một bài khác trước.",
+  "home-news-max": () => "Khối News trang chủ đã đủ 9 bài. Bỏ một bài khác ra trước.",
   "link-target": ({ message }) => (message.startsWith("menu: ") ? `Mục lớn ${GROUP.exec(message)?.[1]}: có link trỏ tới trang không còn.` : "Một link trong chữ trỏ tới trang không có."),
   "menu-shape": ({ message }) => {
     const [, group, item] = GROUP.exec(message) ?? [];
@@ -57,7 +59,7 @@ const BY_TEXT: [RegExp, string][] = [
   [/missing link/, "Chưa có link."],
   [/slugVi must be/, "Link tiếng Việt phải là chữ thường không dấu, nối bằng gạch ngang."],
   [/slugEn must be/, "Link tiếng Anh phải là chữ thường không dấu, nối bằng gạch ngang."],
-  [/published phải là/, "Ngày đăng phải có dạng năm-tháng-ngày."],
+  [/published phải là/, "Ngày đăng phải là một ngày có thật, dạng năm-tháng-ngày."],
   [/group phải là/, "Chưa chọn nhóm."],
   [/sector phải là/, "Chưa chọn mảng."],
   [/type phải là/, "Loại công trình không thuộc mảng này."],
@@ -83,7 +85,7 @@ const siteField = (message: string) => {
   const [, channel, cta] = /^contact: (?:(\w+)\.|cta (\S+) )/.exec(message) ?? [];
   return channel ? `channels.${channel}` : cta ? `cta.${cta}` : null;
 };
-const FIELDS = /(?:\.|: |missing )(title|description|cover|slugVi|slugEn|published|group|sector|type|seoTitle)\b/;
+const FIELDS = /(?:\.|: |missing )(title|description|cover|slugVi|slugEn|published|group|sector|type|seoTitle|homeNews)\b/;
 // Fields of a card that are no single text: the part of the panel to go to.
 const CARD_FIELDS: [RegExp, string][] = [[/main product/, "productIds"], [/tagIds/, "tagIds"], [/ratio must match the card| missing \S+ ratio$/, "frame"], [/mediaItems|coverMediaId|share alt|media requires|requires altVi|used by card/, "mediaItems"]];
 

@@ -90,3 +90,12 @@ test("the repo data passes every cross-record rule (seed must save as published)
     assert.deepEqual((await fullErrors(type, data, { ...ctx, id, usage, pool })).filter(({ code }) => code), [], `${type} ${id}`);
   }
 });
+
+test("home-news: a tenth post is missing, and the set may not fall under three", () => {
+  const set = Array.from({ length: 9 }, (_, index) => `bai-${index}`);
+  const check = (id, homeNews, homeNewsSet) => codes(crossErrors("news", id, { ...news([]), homeNews }, { homeNews: homeNewsSet }));
+  assert.deepEqual(check("moi", true, set), ["home-news-max missing"]);
+  assert.deepEqual(check("bai-0", true, set), []);
+  assert.deepEqual(check("bai-0", false, set.slice(0, 3)), ["home-news-min missing"]);
+  assert.deepEqual(check("moi", false, set.slice(0, 3)), []);
+});

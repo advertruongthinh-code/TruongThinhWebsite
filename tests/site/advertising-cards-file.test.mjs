@@ -88,3 +88,16 @@ test("the build stops when the card pages do not match cards plus merged ids", {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /advertising-products\/p has \d+ pages for \d+ cards and \d+ merged ids/);
 });
+
+test("a trashed cover card takes the old URLs of its merged cards along", { timeout: 60_000 }, (t) => {
+  const { dir } = contentWithNewCard();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const [mergedId, coverId] = Object.entries(MERGED_CARD_REDIRECTS)[0];
+  const file = path.join(dir, "advertising-cards.json");
+  writeFileSync(file, JSON.stringify(JSON.parse(readFileSync(file, "utf8")).filter(({ id }) => id !== coverId && id !== "cms-card-1")));
+  const script = `const { MERGED_CARD_REDIRECTS: left } = await import("./src/site/advertising-products/media-manifest.mjs"); console.log(JSON.stringify(Object.entries(left)));`;
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { cwd: projectRoot, env: env(dir, ""), encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const left = JSON.parse(result.stdout);
+  assert.ok(left.length > 0 && left.every(([id, cover]) => id !== mergedId && cover !== coverId));
+});

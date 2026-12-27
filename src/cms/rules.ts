@@ -2,6 +2,7 @@
 // link targets. Pure module: the Worker (save, trash, update-media), the build checks and the editor share these functions.
 import { blockTextFields } from "../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, menuLinkErrors, menuShapeErrors } from "../../scripts/site/block-pages.mjs";
+import { HOME_NEWS_MAX, HOME_NEWS_MIN } from "../../scripts/site/home-news.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../site/advertising-products/taxonomy.mjs";
 import { linksOf } from "./inline-marks.ts";
 import { resolveLink } from "./links.ts";
@@ -81,7 +82,15 @@ function textLinks(type: RecordType, data: RecordData) {
   return values.flatMap((value) => [...linksOf(value?.vi), ...linksOf(value?.en)]);
 }
 
+// The home page News set has 3 to 9 published posts (news R4). `set`: ids of the published ones, this post as stored.
+export function homeNewsErrors(id: string, ticked: boolean, set: readonly string[]): RecordError[] {
+  const others = set.filter((other) => other !== id).length;
+  if (ticked && others >= HOME_NEWS_MAX) return [missing(`${id}.homeNews: the home page already shows ${others} posts`, "home-news-max")];
+  return !ticked && set.includes(id) && others < HOME_NEWS_MIN ? [missing(`${id}.homeNews: the home page needs ${HOME_NEWS_MIN} posts`, "home-news-min")] : [];
+}
+
 export interface CrossContext {
+  homeNews?: readonly string[]; // published news on the home page, as stored
   projects?: LinkContext["projects"]; // published records by id
   news?: LinkContext["news"];
   mediaById?: MediaById;
@@ -104,6 +113,7 @@ export function crossErrors(type: RecordType, id: string, data: RecordData, ctx:
     reported.add(ref.mediaId);
     errors.push(missing(`${at}: media ${ref.mediaId} is already used by ${other.type} ${other.id} (one photo, one page)`, "media-reuse"));
   }
+  if (type === "news" && ctx.homeNews) errors.push(...homeNewsErrors(id, data.homeNews === true, ctx.homeNews));
   // Advertising pool: no media shared with another card, and no cluster loses a ratio class.
   if (type === "advertising-card" && ctx.pool) {
     const entry = poolEntry(data);

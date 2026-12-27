@@ -142,6 +142,7 @@ test("kind fields: project sector and type, News group, date and reserved slugs"
     "n: id hoặc slug page trùng đường dẫn nhóm, năm hoặc phân trang",
     "n: id hoặc slug xu-huong trùng đường dẫn nhóm, năm hoặc phân trang",
   ]);
+  assert.deepEqual(kindFieldErrors("news", { group: "nha-o", published: "2026-02-31", slugVi: "a", slugEn: "b" }, "n"), ["n: published phải là YYYY-MM-DD"], "no such day");
   // id is the source file directory news/<id>/index.html: a clash with a group, year or pagination page would overwrite the list page.
   for (const id of ["page", "kinh-doanh", "2025"]) assert.deepEqual(kindFieldErrors("news", { id, group: "nha-o", published: "2026-11-07", slugVi: "a", slugEn: "b" }, "n"), [`n: id hoặc slug ${id} trùng đường dẫn nhóm, năm hoặc phân trang`]);
 });

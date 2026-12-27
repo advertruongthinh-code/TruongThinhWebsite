@@ -97,14 +97,18 @@ export function snapshotToFiles(snapshot: Partial<Snapshot>, { mediaOrigin = "" 
   }
   const files: Record<string, unknown> = {};
   const projectIds = new Set((records.project ?? []).map(({ id }) => id));
+  const pages: Record<string, Set<unknown>> = { project: projectIds, news: new Set((records.news ?? []).map(({ id }) => id)) };
+  const listOf: Record<string, string> = { project: "page:projects", news: "page:news" };
+  // The kind of the page a link points to when that page is gone (trashed), else undefined.
+  const goneKind = (link: string) => { const [, kind, id] = /^page:(project|news)\/(.+)$/.exec(link) ?? []; return kind && !pages[kind].has(id) ? kind : undefined; };
   for (const type of OPEN_TYPES.filter((open) => FILES[open])) {
     // The type picks the shape of the rows, which the compiler cannot follow across the branches below.
     const rows: unknown[] = records[type] ?? [];
     if (SINGLETON_TYPES.includes(type) && !rows.length) throw new Error(`snapshot: missing ${type}`);
     if (type === "hero-slide") files[FILES[type]] = Object.fromEntries(HERO_PAGES.map((page) => [page, (rows as HeroSlideData[]).filter((slide) => slide.page === page).map(({ page: _, ...slide }) => slide)]));
     else if (type === "home-projects") files[FILES[type]] = (rows[0] as RecordDataMap["home-projects"]).ids.filter((id) => projectIds.has(id));
-    // An item on a trashed project leaves the menu file too; the group stays (cms-plan part 2 K8).
-    else if (type === "menu") files[FILES[type]] = { ...rows[0] as MenuData, groups: (rows[0] as MenuData).groups.map((group) => ({ ...group, items: group.items.filter(({ link }) => !link.startsWith("page:project/") || projectIds.has(link.slice(13))) })) };
+    // An item on a trashed page leaves the menu file too; the group stays (cms-plan part 2 K8), on the list when its own page is gone.
+    else if (type === "menu") files[FILES[type]] = { ...rows[0] as MenuData, groups: (rows[0] as MenuData).groups.map((group) => ({ ...group, link: listOf[goneKind(group.link) ?? ""] ?? group.link, items: group.items.filter(({ link }) => !goneKind(link)) })) };
     else if (type === "page-copy") files[FILES[type]] = Object.fromEntries((rows as PageCopyData[]).map(({ id, ...data }) => [id, data]));
     else if (type === "contact") files[FILES[type]] = rows[0];
     else if (type === "client-logo") files[FILES[type]] = (rows as LogoData[]).map(({ id, name, nameEn, src, viewBox }, index) => ({ id, name, nameEn, src, viewBox, order: index + 1 }));

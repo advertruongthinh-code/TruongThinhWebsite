@@ -49,3 +49,16 @@ test("snapshotId ignores takenAt", async () => {
   assert.match(await snapshotId(text("2026-11-22T10:00:00.000Z")), /^[0-9a-f]{64}$/);
   assert.equal(await snapshotId(text("2026-11-22T10:00:00.000Z")), await snapshotId(text("2026-11-23T00:00:00.000Z")));
 });
+
+test("the menu leaves out trashed News, and a big entry on a trashed page goes to its list", () => {
+  const files = repoFiles();
+  const [project] = files["projects.json"];
+  const [post] = files["news.json"];
+  files["menu.json"].groups[0].link = `page:project/${project.id}`;
+  files["menu.json"].groups[1].link = `page:news/${post.id}`;
+  files["menu.json"].groups[2].items = [{ link: `page:news/${post.id}` }, { link: "page:news", label: { vi: "Tin", en: "News" } }];
+  const kept = filesToRecords(files).filter(({ id }) => id !== project.id && id !== post.id);
+  const { groups } = snapshotToFiles(recordsToSnapshot(kept))["menu.json"];
+  assert.deepEqual(groups.slice(0, 2).map(({ link }) => link), ["page:projects", "page:news"]);
+  assert.deepEqual(groups[2].items.map(({ link }) => link), ["page:news"]);
+});

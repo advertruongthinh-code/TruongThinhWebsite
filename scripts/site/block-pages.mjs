@@ -247,6 +247,8 @@ const cardErrors = (card, at) => {
   ]);
 };
 const pageLayoutErrors = (kind, page, at) => layoutErrors(kind, page).map(({ message }) => `${at}: ${message}`);
+// A day of the calendar: 2026-02-31 has the right form but no such day.
+const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text ?? "") && new Date(`${text}T00:00:00Z`).getTime() > 0 && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
 export const kindFieldErrors = (kind, page, at) => {
   if (kind === "projects") return [
     ...(SECTORS.includes(page.sector) ? [] : [`${at}: sector phải là ${SECTORS.join(", ")}`]),
@@ -262,7 +264,7 @@ export const kindFieldErrors = (kind, page, at) => {
   ];
   const errors = [];
   if (!Object.hasOwn(NEWS_GROUPS, page.group)) errors.push(`${at}: group phải là ${Object.keys(NEWS_GROUPS).join(", ")}`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(page.published ?? "")) errors.push(`${at}: published phải là YYYY-MM-DD`);
+  if (!isDay(page.published)) errors.push(`${at}: published phải là YYYY-MM-DD`);
   // id is also the source file directory (news/<id>/index.html); colliding with a group, year or pagination page would overwrite the list page.
   for (const slug of new Set([page.id, page.slugVi, page.slugEn])) if (slug === "page" || NEWS_GROUP_SLUGS.includes(slug) || /^\d{4}$/.test(slug ?? "")) errors.push(`${at}: id hoặc slug ${slug} trùng đường dẫn nhóm, năm hoặc phân trang`);
   return [...errors, ...pageLayoutErrors(kind, page, at)];

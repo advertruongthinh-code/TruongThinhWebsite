@@ -3,7 +3,7 @@ import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs";
 import { SINGLETON_TYPES } from "../cms/contract.ts";
 import { isLegacy, mediaRefs } from "../cms/media-ref.ts";
-import { poolEntry, poolLoss } from "../cms/rules.ts";
+import { homeNewsErrors, poolEntry, poolLoss } from "../cms/rules.ts";
 import { HttpError } from "./http.ts";
 import type { FullContext, Media, RecordData, RecordType } from "../cms/contract.ts";
 import type { Loose, MediaUse } from "../cms/media-ref.ts";
@@ -21,11 +21,11 @@ const SLUG_HISTORY_MAX = 1200;
 // The validators ask only whether the id exists, so no slug is read.
 interface PublishedPage { id: string; slugVi?: string; slugEn?: string }
 export async function loadContext(env: Env) {
-  const { results } = await env.DB.prepare("SELECT type, id FROM records WHERE type IN ('news', 'project') AND status = 'published'").all<Pick<RecordRow, "type" | "id">>();
+  const { results } = await env.DB.prepare("SELECT type, id, json_extract(data, '$.homeNews') AS home FROM records WHERE type IN ('news', 'project') AND status = 'published'").all<Pick<RecordRow, "type" | "id"> & { home: number | null }>();
   const projects = new Map<string, PublishedPage>();
   const news = new Map<string, PublishedPage>();
   for (const { type, id } of results) (type === "project" ? projects : news).set(id, { id });
-  return { projects, news };
+  return { projects, news, homeNews: results.filter(({ type, home }) => type === "news" && home).map(({ id }) => id) };
 }
 
 export async function loadMedia(env: Env, ids: string[]): Promise<Map<string, Media>> {
@@ -40,11 +40,11 @@ export async function loadMedia(env: Env, ids: string[]): Promise<Map<string, Me
 // The Worker reads no file: sizes were written by materialize from the media record.
 export const mediaRowCheck: (mediaById?: unknown) => NonNullable<FullContext["checkImage"]> = () => async (image, where) => imageFieldErrors(image, where, (src) => IMAGE_SRC.test(src) || VARIANT_SRC.test(src));
 
-// Other live records that place one of these media (K10 media-reuse): Map mediaId -> [{ type, id }].
+// Other published records that place one of these media (K10 media-reuse; a draft holds no photo, so it never blocks a published page): Map mediaId -> [{ type, id }].
 export async function loadUsage(env: Env, ids: string[], type: RecordType, id: string): Promise<Map<string, Pick<RecordRow, "type" | "id">[]>> {
   if (!ids.length) return new Map();
   const { results } = await env.DB
-    .prepare("SELECT DISTINCT m.media_id, m.type, m.id FROM record_media m JOIN records r ON r.type = m.type AND r.id = m.id WHERE m.media_id IN (SELECT value FROM json_each(?)) AND r.status != 'trashed' AND NOT (m.type = ? AND m.id = ?)")
+    .prepare("SELECT DISTINCT m.media_id, m.type, m.id FROM record_media m JOIN records r ON r.type = m.type AND r.id = m.id WHERE m.media_id IN (SELECT value FROM json_each(?)) AND r.status = 'published' AND NOT (m.type = ? AND m.id = ?)")
     .bind(JSON.stringify(ids), type, id)
     .all<Pick<RecordRow, "type" | "id"> & { media_id: string }>();
   const usage = new Map<string, Pick<RecordRow, "type" | "id">[]>();
@@ -163,11 +163,12 @@ export async function trashRefusal(env: Env, type: RecordType, id: string, row: 
     const usedBy = await mediaInUse(env, id);
     if (usedBy.length) throw new HttpError(409, { error: "in-use", usedBy }, target);
   }
-  if (type === "project") {
-    const home = await env.DB.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects' AND id = 'main'").first<{ ids: string | null }>();
-    const ids = home?.ids ? JSON.parse(home.ids) : [];
-    if (Array.isArray(ids) && ids.includes(id) && ids.length - 1 < 3) throw new HttpError(409, { error: "home-projects-min" }, target);
+  // Only published pages count: the strip and the menu keep the id of a trashed one, and the build leaves it out.
+  if (type === "project" && row.status === "published") {
+    const { results } = await env.DB.prepare("SELECT p.id FROM records h, json_each(h.data, '$.ids') i JOIN records p ON p.type = 'project' AND p.id = i.value AND p.status = 'published' WHERE h.type = 'home-projects' AND h.id = 'main'").all<Pick<RecordRow, "id">>();
+    if (results.some((page) => page.id === id) && results.length - 1 < 3) throw new HttpError(409, { error: "home-projects-min" }, target);
   }
+  if (type === "news" && row.status === "published" && homeNewsErrors(id, false, (await loadContext(env)).homeNews).length) throw new HttpError(409, { error: "home-news-min" }, target);
   if (type === "advertising-card" && row.status === "published") {
     const loss = poolLoss(await loadPool(env), id, null);
     if (loss.length) throw new HttpError(409, { error: "pool-min", missing: loss }, target);

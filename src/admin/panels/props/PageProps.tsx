@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
-import type { ProjectData } from "../../../cms/contract.ts";
+import type { NewsData, ProjectData } from "../../../cms/contract.ts";
 import { blockTexts, fitCrops, pageMedia, setPhoto } from "../../../cms/page-model.ts";
 import { textName } from "../../../cms/errors-vi.ts";
 import { Badge } from "../../ui/Badge.tsx";
@@ -86,9 +86,21 @@ function InfoTab({ page }: { page: Page }) {
           <Value page={page} label="Loại công trình" path={["type"]} options={[["", "Chọn loại"], ...typesOf((data as ProjectData).sector).map((id): [string, string] => [id, TYPES[id].label.vi])]} />
         </>}
       </div>
+      {record.type === "news" && <HomeNews page={page} />}
       <Cover page={page} />
       <BlockTexts page={page} />
     </>
+  );
+}
+
+// The set of the News block on the home page (news R4).
+function HomeNews({ page: { data, problems } }: { page: Page }) {
+  const error = problems.find(({ field }) => field === "homeNews")?.text;
+  return (
+    <div data-field="homeNews">
+      <label className="switch"><input type="checkbox" checked={(data as NewsData).homeNews === true} onChange={(event) => edit(["homeNews"], event.target.checked)} />Hiện ở trang chủ</label>
+      {error && <small className="field__error">{error}</small>}
+    </div>
   );
 }
 
