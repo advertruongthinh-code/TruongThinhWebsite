@@ -8,6 +8,7 @@ import { isFrameOf, RATIOS, type Ratio } from "../../../cms/ratios.ts";
 import { call } from "../../api.js";
 import { drag, replacePhoto, takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Loading } from "../../ui/Loading.tsx";
 import { More } from "../../ui/More.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { toast } from "../../app/store.ts";
@@ -46,17 +47,20 @@ export function MediaTab({ page }: { page: Page }) {
   const setMedia = (list: PageMedia[]) => session.setMedia(list);
   const here = onPage({ data, media });
   const lost = ((data as ProjectData).card?.media ?? []).filter((image) => !image.legacySrc && !here.has(image.mediaId));
-  const swapped = swap ? media[listedAt(page, swap.block, swap.nth)]?.image : undefined; // none: the page has changed since
+  const swapped = swap ? media[listedAt(page, swap.block, swap.nth)] : undefined; // none: the page has changed since
   if (swapped) {
-    const put = (record: Media) => {
+    const { type, position } = data.blocks![swap!.block];
+    const videos = type === "media-single" && position === "wide" ? RATIOS["media-single"].video : undefined;
+    const put = async (record: Media) => {
+      if (!await pick(record)) return;
       replacePhoto(swap!.block, swap!.nth, record);
       setView({ swap: null });
     };
     return (
       <div {...takesPhoto(put)}>
-        <p className="props__line">{`Chọn ảnh thay cho "${nameOfImage(swapped, mediaById)}"`}</p>
+        <p className="props__line">{`Chọn ${videos ? "media" : "ảnh"} thay cho "${nameOfImage(swapped.video ?? swapped.image ?? {}, mediaById)}"`}</p>
         <Button label="Bỏ" icon="x" onClick={() => setView({ swap: null })} />
-        <Picker autoFocus onPick={put} />
+        <Picker autoFocus videos={videos} onPick={put} />
       </div>
     );
   }
@@ -147,6 +151,7 @@ export function Picker({ onPick, used, autoFocus, videos = [] }: { videos?: read
     <div className="picker">
       <input className="search" type="search" autoFocus={autoFocus} placeholder="Tìm media" aria-label="Tìm media" value={query} onChange={(event) => setQuery(event.target.value)} />
       {failed && <p className="note">Chưa tải được thư viện. <button type="button" className="link" onClick={() => load(failed.from)}>Thử lại</button></p>}
+      {!done && !failed && <Loading rows={6} className="picker__list" />}
       {done && !failed && !records.length && !next && <p className="note">Không có media phù hợp.</p>}
       <Tiles records={records} used={used} onPick={onPick} more={next && !failed && <More key={next} load={() => load(next)} />} />
     </div>

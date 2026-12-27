@@ -5,6 +5,7 @@ import { useApp } from "../app/store.ts";
 import { shortTime, time } from "../dom.js";
 import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";
+import { Loading } from "../ui/Loading.tsx";
 import { kindOf, nameOf } from "./content-records.ts";
 import { useShown } from "./shown.ts";
 import { daysLeft, loadTrash, useTrash, type Trashed } from "./trash-list.ts";
@@ -29,7 +30,7 @@ export function Trash() {
   return (
     <div className="drafts" ref={panel} tabIndex={-1} role="group" aria-label="Thùng rác">
       {error && <p className="group__note">Chưa tải được thùng rác. <button type="button" className="link" onClick={loadTrash}>Thử lại</button></p>}
-      {!done && !error && <p className="group__note">Đang tải</p>}
+      {!done && !error && <Loading />}
       {done && !items.length && <div className="empty"><p className="empty__title">Thùng rác trống</p><p>Mục bị xóa nằm ở đây 30 ngày, khôi phục được.</p></div>}
       {[...Map.groupBy(items, ({ type }) => type)].map(([type, rows]) => (
         <section key={type} aria-label={kindOf(type)}>

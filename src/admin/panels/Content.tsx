@@ -12,6 +12,7 @@ import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
+import { Loading } from "../ui/Loading.tsx";
 import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
 import { More } from "../ui/More.tsx";
 import { Help } from "../ui/Tooltip.tsx";
@@ -99,7 +100,7 @@ export const Content = memo(function Content({ open }: { open: Open }) {
   const problem = (type: string, whole?: true) => {
     const { error, done, items } = lists[type] ?? NOTHING;
     if (error) return <p className="group__note">Chưa tải được danh sách. <button type="button" className="link" onClick={() => load(type, { whole })}>Thử lại</button></p>;
-    return !done && !items.length && <p className="group__note">Đang tải</p>;
+    return !done && !items.length && <Loading />;
   };
   const empty = (total: number) => <p className="group__empty">{total ? "Không có mục nào khớp." : "Chưa có mục nào"}</p>;
 
@@ -133,7 +134,7 @@ export const Content = memo(function Content({ open }: { open: Open }) {
     return {
       count: done ? String(all.length) : "",
       body: () => {
-        if (!done) return problem(type, whole) || <p className="group__note">Đang tải</p>;
+        if (!done) return problem(type, whole) || <Loading />;
         const clusters = ADVERTISING_CLUSTERS.map((cluster) => ({ ...cluster, products: ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id).map((product) => {
           const items = byProduct.get(product.id) ?? [];
           return { ...product, items, shown: matching(type, items).length };

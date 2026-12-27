@@ -7,8 +7,9 @@ Việc vận hành: Tài khoản (owner thêm người bằng email, khóa hoặ
 ## Interface
 
 - `Accounts.tsx:Accounts`: nội dung phần Tài khoản; gọi các lệnh `account-*` của [src/worker/commands](../../worker/commands/README.md) qua `../api.js`. `ROLES`: tên tiếng Việt của vai trò. Panel Cài đặt (`../panels/settings/`) chỉ vẽ nó cho owner.
-- `Release.tsx:ReleaseButton({ size })`: nút "Phát hành" kèm hộp thoại (R2), dùng ở thanh trên và panel Trạng thái.
-- `Rollback.tsx:Rollback`, `Paused`: hai danh sách quay về bản trước và lời báo tạm dừng (R3), nằm trong panel Trạng thái.
+- `Release.tsx:ReleaseButton({ size })`: nút "Phát hành" kèm hộp thoại (R2), dùng ở thanh trên, panel Trạng thái và So sánh. `useRelease()`: người này phát hành được kiểu nào, vì sao chưa.
+- `Compare.tsx:Compare({ open })`: panel So sánh (R2): bảng thay đổi chờ phát hành, nút Phát hành, hai danh sách của `Rollback`.
+- `Rollback.tsx:Rollback`, `Paused`: hai danh sách quay về bản trước và lời báo tạm dừng (R3), nằm trong panel Trạng thái và So sánh; `open`: danh sách mở sẵn.
 
 ## Invariants
 

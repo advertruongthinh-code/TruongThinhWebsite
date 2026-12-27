@@ -4,6 +4,7 @@ import { call } from "../api.js";
 import { useApp } from "../app/store.ts";
 import { time } from "../dom.js";
 import { Field } from "../ui/Field.tsx";
+import { Loading } from "../ui/Loading.tsx";
 import { More } from "../ui/More.tsx";
 import { COMMANDS, refusalOf, targetOf, type LogRow } from "./log-words.ts";
 import { useShown } from "./shown.ts";
@@ -40,7 +41,7 @@ export function Log({ open, openTrash }: { open: (type: string, id: string) => v
         <Field label="Người" value={filter.email} options={[["", "Mọi người"], ...people.map((email): [string, string] => [email, email])]} onInput={(email) => setFilter({ ...filter, email })} />
         <Field label="Việc" value={filter.command} options={[["", "Mọi việc"], ...Object.entries(COMMANDS)]} onInput={(command) => setFilter({ ...filter, command })} />
       </div>}
-      {!done && !failed && <p className="group__note">Đang tải</p>}
+      {!done && !failed && <Loading rows={5} />}
       {done && !items.length && <div className="empty"><p className="empty__title">Chưa có dòng nào</p><p>{filter.email || filter.command ? "Không việc nào khớp bộ lọc." : "Việc bạn làm trong CMS sẽ hiện ở đây."}</p></div>}
       <ul className="log">
         {items.map((row) => {

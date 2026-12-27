@@ -30,11 +30,11 @@ export const takesPhoto = (onPick: (record: Media) => void, used?: Set<string | 
   },
 });
 
-/** Another photo at a place of the page in hand; its crop is the largest one of the frame there. Needs `listedAt` >= 0. */
+/** Another photo, or a video, at a place of the page in hand; its crop is the largest one of the frame there. Needs `listedAt` >= 0. */
 export function replacePhoto(block: number, nth: number, record: Media) {
   session.addMediaRecord(record);
   session.mutate((draft) => {
-    swapPhoto(draft, block, nth, record.id);
+    swapPhoto(draft, block, nth, record.id, record.kind === "video" ? "video" : "image");
     fitCrops(draft.record.type, draft.data, draft.mediaById);
   });
 }

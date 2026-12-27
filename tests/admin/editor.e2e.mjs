@@ -28,9 +28,9 @@ async function dropDrafts() {
 const DRAFTS = `tt-cms-draft:${WHOAMI.accountKey}:`;
 const draftHere = (page, id) => page.evaluate((key) => localStorage.getItem(key), `${DRAFTS}news:${id}`);
 
-async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = null } = {}) {
+async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = null, chrome = browser } = {}) {
   if (!keepDrafts) await dropDrafts();
-  const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
+  const context = await chrome.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
   // E2E_DELAY=<ms> answers every admin API call after a random wait up to that long, to reproduce slow-CI races locally.
   if (process.env.E2E_DELAY) await context.route("**/api/admin/**", async (route) => { await new Promise((r) => setTimeout(r, Math.random() * Number(process.env.E2E_DELAY))); return route.fallback(); });
@@ -2170,6 +2170,11 @@ try {
       await win.locator(".viewport__label b").first().click();
       await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
       await shows(win, old);
+      // A click on the open tab of the CMS takes the work back.
+      await tabs.first().click();
+      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value !== name, old);
+      await win.locator(".viewport__label b").first().click();
+      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
       await tabs.first().click({ button: "right" });
       await page.getByRole("menuitem", { name: "Đóng tab", exact: true }).click();
       await back(0);
@@ -3150,11 +3155,11 @@ try {
     await site.locator('[data-block-index="0"] h1').click();
     const kept = panel.locator(".block-fields .focal");
     await kept.scrollIntoViewIfNeeded();
-    const area = await kept.boundingBox();
-    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(area.x + area.width / 4, area.y + area.height * 0.75, { steps: 4 });
-    await page.mouse.up();
+    const { width, height } = await kept.boundingBox();
+    // By places in the photo, not of the window: the panel above it may still be growing.
+    await kept.dragTo(kept, { sourcePosition: { x: width / 2, y: height / 2 }, targetPosition: { x: width / 4, y: height * 0.75 } });
+    await panel.locator(".block-fields").getByLabel("Ngang: 25%").waitFor();
+    await panel.locator(".block-fields").getByLabel("Dọc: 75%").waitFor();
     await site.locator('.hero-photo img[style*="object-position: 25% 75%"]').waitFor();
     await shot(page, "23-diem-giu");
     // R5: what a screen of that width cuts off is dimmed.
@@ -3224,11 +3229,19 @@ try {
 
     // Nhật ký (cms-editor-ops R5): the newest first, by command, older rows on scroll, a name opens its record.
     // The server sends 100 rows a page; here the first page ends after three.
-    await page.route(/\/audit-log$/, async (route) => {
+    const reading = Promise.withResolvers();
+    await page.route(/\/audit-log\??$/, async (route) => {
+      await reading.promise;
       const { items } = await (await route.fetch()).json();
       await route.fulfill({ json: { items: items.slice(0, 3), next: String(items[2].seq) } });
     });
     await edgeTab(page, "Nhật ký").click();
+    // Grey shapes stand where the rows will be (cms-ui-system R11).
+    const shapes = page.locator(".panel--log").getByRole("img", { name: "Đang tải" });
+    await shapes.waitFor();
+    await shot(page, "27-dang-tai");
+    reading.resolve();
+    await shapes.waitFor({ state: "detached" });
     const rows = page.locator(".log > li:not(.rows__more)");
     await rows.first().getByText("Xóa hẳn").waitFor();
     await rows.nth(1).getByText("Khôi phục: Căn hộ gỗ sồi ấm").waitFor();
@@ -3263,9 +3276,33 @@ try {
     const release = page.getByRole("dialog", { name: "Phát hành lên site chính" });
     const go = release.getByRole("button", { name: "Phát hành lên site chính" });
     let sent = 0;
-    await page.route("**/api/admin/release-changes", (route) => route.fulfill({ json: {
-      since: older.at, until: newer.at, truncated: false, codeChanged: true, items: [{ type: "project", id: "can-ho-go-soi", name: "Căn hộ gỗ sồi ấm", kind: "edit", pending: false, by: "nam", at: newer.at }],
-    } }));
+    const changed = [{ type: "project", id: "can-ho-go-soi", name: "Căn hộ gỗ sồi ấm", kind: "edit", pending: false, by: "nam", at: newer.at }];
+    let items = changed;
+    await page.route("**/api/admin/release-changes", (route) => route.fulfill({ json: { since: older.at, until: newer.at, truncated: false, codeChanged: true, items } }));
+
+    // So sánh (cms-layout R2): the same changes as a table in the workspace; "Làm mới" and another build on staging read them again.
+    await state.getByRole("button", { name: "So sánh" }).click();
+    const compare = page.locator(".panel--compare");
+    const differing = compare.locator("tbody tr");
+    await differing.filter({ hasText: "Sửa" }).getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).waitFor();
+    await compare.getByRole("button", { name: "Phát hành" }).and(page.locator(":not([aria-disabled])")).waitFor();
+    await compare.getByRole("button", { name: "Quay staging về bản này" }).waitFor(); // the builds before stand open here
+    await shot(page, "28d-so-sanh");
+    items = [...changed, { type: "news", id: "da-xoa", name: "Bài đã xóa", kind: "delete", pending: false, by: "lan", at: older.at }];
+    await tabOf(page, "compare").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Làm mới" }).click();
+    await differing.filter({ hasText: "Xóa" }).getByRole("rowheader", { name: "Bài đã xóa" }).waitFor();
+    assert.equal(await differing.filter({ hasText: "Xóa" }).getByRole("button").count(), 0, "a record that is gone has nothing to open");
+    items = [];
+    answer.staging = buildOf("3", newer.at);
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    await compare.getByText(/^Có thay đổi thứ tự/).waitFor();
+    items = changed;
+    answer.staging = newer;
+    await page.evaluate(() => globalThis.document.dispatchEvent(new Event("visibilitychange")));
+    await differing.getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).click();
+    await compare.waitFor({ state: "hidden" });
+    await nameIs(page, "Căn hộ gỗ sồi ấm");
     await page.route("**/api/admin/release", (route) => {
       assert.deepEqual(route.request().postDataJSON(), { scope: "all", commit: newer.commit, snapshotId: newer.snapshotId });
       sent += 1;
@@ -3509,6 +3546,26 @@ try {
     };
     await plays(".blk-video video");
     await shot(page, "36-video-trong-bai");
+    // A press on it picks it as one on a photo does, without the crop (cms-viewports R7); a photo takes its place, and it the photo's.
+    const tool = (label) => page.locator(".canvas-bar").getByRole("button", { name: label, exact: true });
+    const swap = async (selector, tile) => {
+      await page.frameLocator(MAIN).locator(selector).first().click();
+      await tool("Đổi media").click();
+      await page.getByText(/^Chọn media thay cho/).waitFor();
+      await page.locator('[role="tabpanel"][aria-label="Media của bài"] button.picker__tile').filter(tile).first().click();
+      await list.first().waitFor();
+    };
+    await page.frameLocator(MAIN).locator(".blk-video video").first().click();
+    await tool("Gỡ khỏi khung").waitFor();
+    await shot(page, "36-video-dang-chon");
+    assert.equal(await tool("Cắt ảnh").count(), 0, "a video is not cropped");
+    const frame = await page.frameLocator(MAIN).locator(".blk-video").first().getAttribute("data-block-index");
+    await swap(".blk-video video", { hasNotText: "Video" });
+    await film.waitFor({ state: "detached" });
+    await page.frameLocator(MAIN).locator(".blk-video").first().waitFor({ state: "detached" });
+    await swap(`[data-block-index="${frame}"] img`, { hasText: "Video" });
+    await film.waitFor();
+    await plays(".blk-video video");
     await page.getByRole("button", { name: "Xong", exact: true }).click();
 
     // In an Advertising card (cms-editor-media R6) the video gives the card its frame, plays on the card's page and is saved with its poster.
@@ -3580,6 +3637,19 @@ try {
     await page.getByRole("dialog").getByText("Chờ staging cập nhật xong.").waitFor();
     assert.equal(await staffGo.isDisabled(), true);
     await page.context().close();
+  }
+
+  // Chrome on a PC draws its scrollbars beside the page; Playwright hides them. The page keeps the width of its viewport (cms-viewports R1).
+  const chrome = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    page = await open({ chrome });
+    for (const [name, wide] of [["Điện thoại", 390], ["Tablet", 768], ["Laptop", 1440]]) {
+      const html = viewport(page, name).locator('html:has(link[href="/admin/overlay.css"])');
+      await html.locator("body").waitFor();
+      assert.equal(await html.evaluate((node) => node.clientWidth), wide, name);
+    }
+  } finally {
+    await chrome.close();
   }
 
   assert.deepEqual(errors, []);

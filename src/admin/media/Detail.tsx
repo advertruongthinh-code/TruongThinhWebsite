@@ -11,6 +11,7 @@ import { fileOf } from "../panels/props/MediaTab.tsx";
 import { selectBlock } from "../state.js";
 import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";
+import { Loading } from "../ui/Loading.tsx";
 import { labelsOf, type Item } from "./library.ts";
 
 interface Use { type: string; id: string; name: string | null; page: string | null }
@@ -61,7 +62,7 @@ export function Detail({ item, onChange, onClose }: { item: Item; onChange: (sav
         <Alt key={id} tagged media={{ ...data, id }} onSaved={onChange} />
         <h3>Đang dùng ở</h3>
         {uses?.length === 0 && <p className="note">Chưa chỗ nào dùng.</p>}
-        {!uses && <p className="note">{failed ? <>Chưa đọc được chỗ dùng. <button type="button" className="link" onClick={() => { setFailed(false); setTries(tries + 1); }}>Thử lại</button></> : "Đang tải"}</p>}
+        {!uses && (failed ? <p className="note">Chưa đọc được chỗ dùng. <button type="button" className="link" onClick={() => { setFailed(false); setTries(tries + 1); }}>Thử lại</button></p> : <Loading rows={1} />)}
         <ul className="media-detail__uses">
           {uses?.map((use) => (
             <li key={`${use.type}/${use.id}`}>

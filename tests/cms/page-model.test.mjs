@@ -90,6 +90,18 @@ test("swapPhoto puts another media at one place of the page and of its list; blo
   assert.deepEqual(data.blocks[1].images[1], { mediaId: "d" }, "without the crop of the photo before it");
 });
 
+test("at the frame of one media a video takes the place of a photo, and a photo that of the video", () => {
+  const data = { blocks: [{ type: "media-text", image: { mediaId: "a" } }, { type: "media-single", position: "wide", image: { mediaId: "b", crop: [0, 0, 3, 2] } }] };
+  const media = structuredClone(pageMedia(data));
+  const frame = { type: "media-single", position: "wide" };
+  swapPhoto({ data, media }, 1, 0, "film", "video");
+  assert.deepEqual([data.blocks[1], media[1]], [{ ...frame, video: { mediaId: "film" } }, { video: { mediaId: "film" } }]);
+  assert.equal(listedAt({ data, media }, 1, 0), 1);
+  swapPhoto({ data, media }, 1, 0, "c");
+  assert.deepEqual([data.blocks[1], media[1]], [{ ...frame, image: { mediaId: "c" } }, { image: { mediaId: "c" } }]);
+  assert.deepEqual(media[0], { image: { mediaId: "a" } });
+});
+
 test("a photo that the page has at another place changes places with the one there", () => {
   const photos = ["a", "b", "c"].map((mediaId) => ({ mediaId, crop: [0, 0, 3, 4] }));
   const data = { blocks: [{ type: "media-text", image: photos[0] }, { type: "media-pair", images: [photos[1], photos[2]] }] };

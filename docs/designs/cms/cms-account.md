@@ -137,8 +137,7 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 
 ### R4. Cài đặt và bố cục
 
-Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Chưa có code:
-cửa sổ riêng, ngôn ngữ và zoom của xem trước, vị trí toolbar trong khung. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
+Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
 gồm bốn phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
@@ -287,6 +286,3 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 ## Gate còn mở
 
 - Phím Chrome chưa kiểm (PR 3).
-- Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
-  `workspace` của R4 thêm
-  bố cục canvas ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)).

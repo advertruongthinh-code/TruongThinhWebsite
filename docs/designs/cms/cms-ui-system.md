@@ -389,7 +389,7 @@ And thả ra thì panel về lại chỗ cũ
   sẵn chỗ của nó; lớp nổi không đẩy nội dung (owner 2026-12-14).
 - Chế độ màu tương phản cao của hệ điều hành (`forced-colors`) bỏ mọi nền: mục đang chọn dùng cặp `Highlight`, `HighlightText`, vạch
   chia của menu là viền (agent đề xuất).
-- Đang tải: khung xám `--hover` đúng cỡ nội dung sẽ hiện; không vòng quay giữa panel.
+- Đang tải: khung xám `--hover` cỡ một dòng hay một ô ảnh, đứng ở chỗ nội dung sẽ hiện (`ui/Loading.tsx`); trình đọc màn hình đọc "Đang tải"; không vòng quay giữa panel.
 
 ```gherkin
 Given người dùng chỉ dùng bàn phím
@@ -404,7 +404,7 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | File | `src/admin/ui/tokens.css` | Token của R1 tới R5 cho hai theme. Cỡ của dock (dãy tab 44px, dải 52px) là biến của file theme Dockview |
 | File | `src/admin/ui/ui.css` | Kiểu của thành phần dùng chung, vòng focus, thanh cuộn; `editor.css` nạp hai file này bằng `@import`, build gom thành một file |
 | File | `src/admin/ui/dockview-theme.css` | Class `dockview-theme-tt`: đủ biến nền của Dockview, biến của R9 và selector của R10. File theme duy nhất |
-| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx`, `Segmented.tsx`, `Field.tsx` | Thành phần dùng chung của R8 đã có |
+| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx`, `Segmented.tsx`, `Field.tsx`, `Loading.tsx` | Thành phần dùng chung của R8 đã có |
 | Component | `src/admin/ui/DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |

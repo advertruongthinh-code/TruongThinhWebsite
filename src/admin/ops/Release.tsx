@@ -1,4 +1,4 @@
-// "Phát hành" (cms-editor-ops R2): the button of the top bar and of the Trạng thái panel, and the dialog that asks, sends and follows.
+// "Phát hành" (cms-editor-ops R2): the button of the top bar and of the panels Trạng thái and So sánh, and the dialog that asks, sends and follows.
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { call } from "../api.js";
@@ -8,23 +8,29 @@ import { kindOf, nameOf } from "../panels/content-records.ts";
 import { look, useBuildStatus } from "../panels/status-store.ts";
 import { blockText, stopText, upSince, type BuildStatus, type Scope } from "../panels/status-words.ts";
 import { Button } from "../ui/Button.tsx";
+import { Loading } from "../ui/Loading.tsx";
 
 const LIVE = "https://truongthinhads.vn";
 const SHOWN = 50;
-const KINDS = { new: "Mới", edit: "Sửa", delete: "Xóa" };
+export const KINDS = { new: "Mới", edit: "Sửa", delete: "Xóa" };
 /** The answer of `release-changes`. */
-type Changes = {
+export type Changes = {
   since: string | null; until: string | null; truncated: boolean; codeChanged: boolean;
-  items: { type: string; id: string; name: string | null; kind: keyof typeof KINDS; by: string; at: string }[];
+  items: { type: string; id: string; name: string | null; kind: keyof typeof KINDS; pending: boolean; by: string; at: string }[];
 };
 
-export function ReleaseButton({ size }: { size?: "s" }) {
-  const owner = useApp().user?.role === "owner";
+/** What this person may release, and why nothing can go now ("" when something can). */
+export function useRelease() {
+  const scopes: Scope[] = useApp().user?.role === "owner" ? ["all", "content"] : ["content"];
   const { status, failed } = useBuildStatus();
-  const [open, setOpen] = useState(false);
-  const scopes: Scope[] = owner ? ["all", "content"] : ["content"];
   const why = !status ? failed ? "Chưa đọc được trạng thái, thử lại sau" : "Đang đọc trạng thái"
     : scopes.every((scope) => status.releaseBlock[scope]) ? blockText(status.releaseBlock[scopes[0]]!, scopes[0]) : "";
+  return { scopes, why };
+}
+
+export function ReleaseButton({ size }: { size?: "s" }) {
+  const { scopes, why } = useRelease();
+  const [open, setOpen] = useState(false);
   return (
     <>
       <Button size={size} icon="upload" label="Phát hành" data-tip={why || "Phát hành"} aria-description={why || undefined} aria-disabled={why ? true : undefined} onClick={() => { if (!why) setOpen(true); }} />
@@ -99,7 +105,7 @@ function ReleaseDialog({ scopes, onClose }: { scopes: Scope[]; onClose: () => vo
             </fieldset>
           )}
           {scopes.length === 1 && block[scope] && !refused && <p className="warn" role="status">{blockText(block[scope], scope)}.</p>}
-          {asked ? <ChangeList changes={asked.changes} scope={scope} /> : <p className="note">Đang tải danh sách thay đổi</p>}
+          {asked ? <ChangeList changes={asked.changes} scope={scope} /> : <Loading />}
         </>}
         {refused && <p className="dialog__error" role="alert">{refused}</p>}
         <div className="dialog__actions">

@@ -183,6 +183,15 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .profiles__foot { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
 .profiles__foot > p { flex: 1; margin: 0; }
 .panel--settings > * { max-width: 760px; }
+/* So sánh (cms-layout R2): the changes, and the builds before beside them when there is room. */
+.panel--compare { container-type: inline-size; }
+.compare__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.compare__head h2 { flex: 1; margin: 0; }
+.compare .data-table th:nth-child(1), .compare td:first-child { width: 84px; }
+.compare .data-table :is(th, td) { overflow-wrap: anywhere; }
+.compare .data-table .link { text-align: left; }
+.compare .data-table small { display: block; color: var(--muted); font: var(--type-caption); }
+@container (width >= 900px) { .compare { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-6); } }
 
 /* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
 @media (forced-colors: active) {

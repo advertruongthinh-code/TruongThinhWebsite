@@ -2,10 +2,12 @@
 import { useRef, useState } from "react";
 import { call } from "../api.js";
 import { toast, useApp } from "../app/store.ts";
+import { focusPanel } from "../dock/controller.ts";
 import { time } from "../dom.js";
 import { ReleaseButton } from "../ops/Release.tsx";
 import { Paused, Rollback } from "../ops/Rollback.tsx";
 import { Button } from "../ui/Button.tsx";
+import { Loading } from "../ui/Loading.tsx";
 import { nameOf } from "./content-records.ts";
 import { useShown } from "./shown.ts";
 import { look, useBuildStatus } from "./status-store.ts";
@@ -32,7 +34,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
   return (
     <div ref={panel} className="drafts" role="group" aria-label="Trạng thái">
       {failed && <p className="group__note">Chưa tải được trạng thái. <button type="button" className="link" onClick={look}>Thử lại</button></p>}
-      {!status && !failed && <p className="group__note">Đang tải</p>}
+      {!status && !failed && <Loading />}
       {status && <>
         {!status.cmsLive && <p className="note">CMS chưa bật: staging và site chính còn dựng từ code, nội dung lưu ở đây chưa lên hai nơi đó.</p>}
         <dl className="status__sites">
@@ -48,6 +50,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
         <Paused status={status} owner={owner} />
         <div className="trash__does">
           <ReleaseButton size="s" />
+          <Button size="s" label="So sánh" onClick={() => focusPanel("compare")} />
           {origin && <Button size="s" label="Mở staging" onClick={() => window.open(origin, "_blank", "noopener")} />}
           {status.cmsLive && <Button size="s" label="Dựng lại" busy={asking} onClick={rebuild} />}
         </div>

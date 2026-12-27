@@ -223,8 +223,8 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `create` | `{ type, id, data }` | 201, bản ghi `draft` version 1 |
 | `save` | `{ type, id, version, data, draft? }` | 200 `{ version, status, missing, pending }` |
 | `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy`: `menu`, `home-projects` có công trình hay bài News đó |
-| `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi |
-| `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` (SVG không cần `width`, `height`) | 201, media và biến thể `pending` (SVG: `ready`) |
+| `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi. Id của media đã xóa hẳn không cấp lại cho file khác, nên phiên bản cũ của bài không trỏ nhầm ảnh |
+| `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` (SVG không cần `width`, `height`) | 201, media và biến thể `pending` (SVG: `ready`); file trùng từng byte với file có biến thể lỗi thì biến thể đó chạy lại, gắn với media vừa gửi |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
 | `account-add`, `account-update` | `{ email, role, status }` | 201, 200; 409 `one-owner` khi lệnh tạo owner thứ hai (CMS có đúng một owner); `account-add` xóa cài đặt, nháp còn sót của email và đặt mốc đá phiên ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |
 | `account-delete` | `{ email }`; chỉ owner, chỉ dòng nhân viên | 200 `{ email, accessSynced }`; 409 `owner`, 404 email lạ, 502 `access` ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |

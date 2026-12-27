@@ -103,9 +103,9 @@ export function cropTo(media: Pick<Media, "width" | "height">, ratio: number): C
   return media.width / media.height > ratio ? [Math.round((media.width - width) / 2), 0, width, media.height] : [0, Math.round((media.height - height) / 2), media.width, height];
 }
 
-const imagesOf = (block?: Block): MediaRef[] => (block?.image ? [block.image] : block?.images ?? []);
-/** The photo at a place of the page: its block and its number there. */
-export const photoAt = (page: Pick<PageData, "blocks">, block: number, nth: number): MediaRef | undefined => imagesOf(page.blocks?.[block])[nth];
+const refsOf = (block?: Block): MediaRef[] => (block?.image ? [block.image] : block?.video ? [block.video] : block?.images ?? []);
+/** The photo, or the video, at a place of the page: its block and its number there. */
+export const photoAt = (page: Pick<PageData, "blocks">, block: number, nth: number): MediaRef | undefined => refsOf(page.blocks?.[block])[nth];
 /** Writes the crop or the kept point of a photo; the media list keeps its own copy for the next layout. Mutates both. */
 export function setPhoto({ data, media }: Listed, block: number, nth: number, change: Pick<MediaRef, "crop" | "focal">) {
   Object.assign(photoAt(data, block, nth)!, change);
@@ -113,16 +113,25 @@ export function setPhoto({ data, media }: Listed, block: number, nth: number, ch
   if (listed) Object.assign(listed, change);
 }
 type Listed = { data: Pick<PageData, "blocks">; media: PageMedia[] | null };
-/** Where the photo of that place is in the media list; -1 while the blocks do not follow the list. */
+/** Where the photo, or the video, of that place is in the media list; -1 while the blocks do not follow the list. */
 export function listedAt({ data, media }: Listed, block: number, nth: number) {
   const ref = photoAt(data, block, nth);
-  const at = ref ? pageMedia(data).findIndex(({ image }) => image === ref) : -1;
-  return at >= 0 && media?.[at]?.image && mediaKey(media[at]) === ref!.mediaId ? at : -1;
+  const at = ref ? pageMedia(data).findIndex(({ image, video }) => (image ?? video) === ref) : -1;
+  return at >= 0 && media?.[at] && mediaKey(media[at]) === ref!.mediaId ? at : -1;
 }
 /** Another photo at that place, in the block and in the list; one that the page has at another place changes places with the photo here.
+ * A video comes and goes only at the frame of one media, so nothing changes places with it.
  * Needs `listedAt` >= 0; fitCrops gives them their crops. Mutates both. */
-export function swapPhoto({ data, media }: Listed, block: number, nth: number, mediaId: string) {
+export function swapPhoto({ data, media }: Listed, block: number, nth: number, mediaId: string, kind: "image" | "video" = "image") {
   const at = listedAt({ data, media }, block, nth);
+  const here = data.blocks![block];
+  if (kind === "video" || here.video) {
+    delete here.image;
+    delete here.video;
+    here[kind] = { mediaId };
+    media![at] = { [kind]: { mediaId } };
+    return;
+  }
   const places = pageMedia(data);
   const twin = media!.findIndex(({ image }, index) => index !== at && image && image.mediaId === mediaId && places[index]?.image?.mediaId === mediaId);
   const old = places[at].image!.mediaId;

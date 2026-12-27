@@ -47,7 +47,7 @@ Chi tiết đang mở ở lại khi ô tìm, bộ lọc hay ảnh vừa tải l�
 không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bản ghi đó nêu tên media.
 
 Kéo một ảnh từ panel Media hay Media chọn nhanh thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
-trang chuẩn là đổi ảnh đó (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào tab Media của bài là thêm vào cuối
+trang chuẩn là đổi ảnh đó, thả lên video của bài thì ảnh thay video (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào tab Media của bài là thêm vào cuối
 danh sách, thả vào card là thêm media cho card. Ảnh đang được chỗ khác dùng ghi "Đang dùng" ở lưới chọn ảnh. Còn nơi dùng thì nút "Đưa vào thùng rác" tắt và có câu "Gỡ media khỏi các
 chỗ này trước khi xóa."; nơi dùng vừa thêm ở chỗ khác thì lệnh `trash` trả 409 `in-use` và editor báo cùng ý đó.
 

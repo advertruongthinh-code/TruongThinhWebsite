@@ -13,6 +13,11 @@ kbd { height: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius
 .ui-spin { animation: ui-spin 1s linear infinite; }
 @keyframes ui-spin { to { transform: rotate(1turn); } }
 
+/* The outline is there for forced colours, which take the ground away. */
+.ui-loading { display: grid; gap: var(--space-1); }
+.ui-loading > span { height: var(--control); border-radius: var(--radius); outline: 1px solid transparent; outline-offset: -1px; background: var(--hover); }
+.ui-loading--tiles > span { height: auto; aspect-ratio: 1; }
+
 /* Buttons (R6). A container under 96px takes the text away; a toolbar that runs out of room earlier sets the same two properties at its
    own width: `@container (width < 900px) { .ui-btn--both { --pad: 0; --label: none; } }`. */
 .ui-btn {
