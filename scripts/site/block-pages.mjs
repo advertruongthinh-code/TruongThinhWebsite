@@ -80,9 +80,16 @@ export const renderBlockPage = (kind, template, page, ctx) => {
 };
 // A page built from the frame of another section takes the current mark of the navbar and the menu to its own section ("projects",
 // "news"). The menu is CMS content, so no count: a link that is not there, or is there twice, must not stop the build.
-export const moveMenuMark = (html, section) => html.replaceAll(' aria-current="page"', "").replaceAll('<li class="selected">', "<li>")
-  .replace(`<li><a href="/${section}/"`, `<li class="selected"><a href="/${section}/" aria-current="page"`)
-  .replace(new RegExp(`class="menu-(?:group__title|option)" href="/${section}/"`), '$& aria-current="page"');
+export const moveMenuMark = (html, section) => {
+  let marked = false;
+  return html.replaceAll(' aria-current="page"', "")
+    .replace(/<li(?: class="selected")?>(<a href="\/([^/"]*)\/")/g, (_match, link, page) => {
+      if (marked || page !== section) return `<li>${link}`;
+      marked = true;
+      return `<li class="selected">${link} aria-current="page"`;
+    })
+    .replace(new RegExp(`class="menu-(?:group__title|option)" href="/${section}/"`), '$& aria-current="page"');
+};
 export const renderProjectPage = (template, project, ctx) => renderBlockPage("projects", template, project, ctx);
 
 // News list page (news R2): newest first, 12 posts per page. The filter row is "Tất cả" plus each group that has posts (owner
