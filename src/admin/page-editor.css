@@ -14,13 +14,14 @@
 .block-fields > :is(h3, h4) { display: flex; align-items: center; gap: 4px; }
 
 .media-list, .problems, .drafts > ul { margin: 0 0 12px; padding: 0; list-style: none; }
-.media-row { display: grid; grid-template-columns: 20px 44px minmax(0, 1fr) repeat(3, 28px); align-items: center; column-gap: 4px; padding: 4px; border-radius: var(--radius); }
+.media-row { display: grid; grid-template-columns: 20px 44px minmax(0, 1fr) repeat(3, 28px) 24px; align-items: center; column-gap: 4px; padding: 4px; border-radius: var(--radius); }
 .media-row:hover { background: var(--hover); }
 .media-row--text > .media-row__name { grid-column: 2 / 4; }
 .media-row__up { grid-column: 4; }
 .media-row__down { grid-column: 5; }
 .media-row__remove { grid-column: 6; }
-.media-row[draggable="true"] { cursor: grab; }
+.media-row > .drag-handle { grid-column: 7; opacity: 0; }
+.media-row:is(:hover, :focus-within) > .drag-handle, [data-lifted] > .media-row > .drag-handle { opacity: 1; }
 .media-row__n { color: var(--muted); font: var(--type-caption); text-align: center; }
 .media-row__thumb { display: grid; place-items: center; width: 44px; height: 33px; border-radius: var(--radius-s); background: var(--hover); object-fit: cover; font: var(--type-caption); }
 .media-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

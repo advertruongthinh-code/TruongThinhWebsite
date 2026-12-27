@@ -3,6 +3,7 @@
 // of the layout changes before the release, so every box is read once, at the start. Only a row that is too long for its tabs scrolls
 // meanwhile, while the pointer is near one of its ends.
 import type { DockviewGroupPanel } from "dockview";
+import { clamp, MOVE, paceAt, still } from "../ui/motion.ts";
 import { HALF_SHARE, slotAt, type Half } from "./rules.ts";
 
 export type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
@@ -25,11 +26,7 @@ export interface DragRules {
 const FAR = 5; // a press that goes less far is a click
 const SLACK = 10; // the pointer may leave the row it slides in by this much
 const GAP = { row: 4, down: 2 }; // between two tabs, between two rows
-const MOVE = { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" }; // also --tab-move in dockview-theme.css
-const PULL = { near: 32, slow: 120, fast: 900 }; // px from an end where the row scrolls; px a second there and at the end itself
 const holds = ({ left, top, right, bottom }: Box, x: number, y: number, slack = 0) => x >= left - slack && x < right + slack && y >= top - slack && y < bottom + slack;
-const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let settle: (() => void) | null = null; // ends the way of the tab dragged last, at once
 
 /** The look of a tab: a copy of its own, or the icon and the name of a row of the left edge. */
@@ -149,10 +146,9 @@ export function dragTab(down: PointerEvent, source: HTMLElement, root: HTMLEleme
     /** Scrolls the row while the pointer stays near one of its ends. With a timer: Dockview writes the scroll it last heard of back in the
         animation frame, over one made there. */
     const pull = (row: Lane, x: number, low: number, high: number) => {
-      const past = Math.max(low + PULL.near - x, x - (high + width) + PULL.near);
+      const speed = paceAt(x, low, high + width);
       const list = row.list;
-      if (!list || row.pinned || past <= 0 || timer) return;
-      const speed = (PULL.slow + (PULL.fast - PULL.slow) * Math.min(1, past / PULL.near)) * (x < low + PULL.near ? -1 : 1);
+      if (!list || row.pinned || !speed || timer) return;
       const began = performance.now();
       timer = setTimeout(() => {
         timer = undefined;

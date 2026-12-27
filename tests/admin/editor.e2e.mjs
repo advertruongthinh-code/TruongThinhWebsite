@@ -34,6 +34,19 @@ const draftHere = (page, id) => page.evaluate((key) => localStorage.getItem(key)
 // The branches of Nội dung all start closed; the lists that most cases work in are open too.
 const FIRST = { workspace: { v: 1, dockview: "8.11", layout: {}, canvas: {}, edges: {}, tree: ["projects", "projects:residential", "projects:commercial", "news", "site", "cards:signage", "cards:displays-booths"] } };
 const LEFT_OPEN = { workspace: { ...FIRST.workspace, edges: { left: { state: "open", closed: "strip" } } } };
+/** Drags a row of a list by its handle to where another row or point is; `look` runs before the release. */
+async function dragRow(page, row, to, look, handle = row.locator(".drag-handle").first()) {
+  await row.scrollIntoViewIfNeeded();
+  await row.hover();
+  const [from, own] = [await handle.boundingBox(), await row.boundingBox()];
+  const goal = to.boundingBox ? await to.boundingBox().then(({ y }) => ({ x: from.x, y: from.y + from.height / 2 + y - own.y })) : to;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(goal.x, (from.y + goal.y) / 2, { steps: 4 });
+  await page.mouse.move(goal.x, goal.y, { steps: 4 });
+  await look?.();
+  await page.mouse.up();
+}
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = width < 1024 ? FIRST : LEFT_OPEN, chrome = browser } = {}) {
   if (!keepDrafts) await dropDrafts();
   const context = await chrome.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
@@ -218,7 +231,7 @@ try {
   // (d) Drag the second project above the first, move another with the keyboard, reload: the order stays.
   const before = await rowNames(page, "project");
   const rows = page.locator('.row[data-type="project"]');
-  await Promise.all([reordered(), rows.nth(1).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 4 } })]);
+  await Promise.all([reordered(), dragRow(page, rows.nth(1), rows.nth(0))]);
   const dragged = [before[1], before[0], ...before.slice(2)];
   assert.deepEqual(await rowNames(page, "project"), dragged);
   await rows.nth(2).focus();
@@ -231,7 +244,7 @@ try {
   await page.locator(NAME).filter({ hasText: /Bếp$/ }).waitFor();
   // A filter turns dragging off.
   await page.locator(".seg", { hasText: "Nháp" }).click();
-  assert.equal(await page.locator('.row[data-type="project"][draggable="true"]').count(), 0);
+  assert.equal(await page.locator('.row[data-type="project"] .drag-handle').count(), 0);
   await page.locator(".seg", { hasText: "Tất cả" }).click();
 
   // Cards by cluster then product: a product opens its own cards.
@@ -1227,6 +1240,56 @@ try {
       await page.locator('.row[data-type="project"]').first().waitFor();
       assert.deepEqual([await branch(page, "projects:residential").getAttribute("aria-expanded"), await branch(page, "projects:commercial").getAttribute("aria-expanded")], ["true", "false"]);
     },
+    // cms-ui-system R8
+    "a row follows its handle and the others make room; Esc takes it back, the rest of the row drags nothing, and the list scrolls at its end": async () => {
+      const inBranch = () => page.locator('.row[data-key="projects:residential"] ~ .row').evaluateAll((rows) => rows.slice(0, rows.findIndex(({ dataset }) => dataset.type !== "project")).map(({ dataset }) => dataset.key));
+      const before = await inBranch();
+      const [first, second, third] = before.map((key) => branch(page, key));
+      const top = async (row) => Math.round((await row.boundingBox()).y);
+      const [was, room] = [await top(first), await top(second) - await top(first)];
+      let sent = 0;
+      page.on("request", (request) => { if (request.url().includes("/api/admin/reorder")) sent += 1; });
+      await dragRow(page, third, first, async () => {
+        await page.waitForFunction(([key, y]) => Math.round(globalThis.document.querySelector(`[data-key="${key}"]`).getBoundingClientRect().y) === y, [before[0], was + room]);
+        assert.ok(Math.abs(await top(third) - was) <= 4, "it lies where it would go");
+        await shot(page, "keo-dong");
+        await page.keyboard.press("Escape");
+      });
+      await page.locator(".is-sorting").waitFor({ state: "detached" });
+      assert.deepEqual([await inBranch(), await top(first), sent], [before, was, 0]);
+      await dragRow(page, third, first, undefined, third.locator(".row__name"));
+      assert.deepEqual([await inBranch(), sent], [before, 0]);
+      const saved = page.waitForResponse("**/api/admin/reorder");
+      await dragRow(page, third, first);
+      assert.equal((await saved).status(), 200);
+      assert.deepEqual(await inBranch(), [before[2], before[0], before[1], ...before.slice(3)]);
+      assert.equal(await page.locator('.row[aria-current="true"]').getAttribute("data-type"), "page-copy", "a drag opens nothing");
+      // A list that is higher than the panel goes on under the pointer.
+      await page.setViewportSize({ width: 1440, height: 480 });
+      await settled(page);
+      const last = branch(page, before.at(-1));
+      const list = page.locator(".content__groups");
+      const box = await list.boundingBox();
+      const saves = page.waitForResponse("**/api/admin/reorder");
+      await dragRow(page, third, { x: box.x + 60, y: box.y + box.height - 2 }, () => page.waitForFunction((key) => {
+        const panel = globalThis.document.querySelector(".content__groups").getBoundingClientRect();
+        return globalThis.document.querySelector(`[data-key="${key}"]`).getBoundingClientRect().bottom < panel.bottom - 40;
+      }, before.at(-1)));
+      await saves;
+      assert.equal((await inBranch()).at(-1), before[2]);
+      await last.waitFor();
+    },
+    "a list in Thuộc tính is put in order by the same handle": async () => {
+      await openRow("home-projects");
+      const rows = page.locator('.panel--props [data-field^="ids."]');
+      const names = () => rows.locator(".media-row__name").allTextContents();
+      const before = await names();
+      await dragRow(page, rows.last(), rows.first(), () => shot(page, "keo-dong-thuoc-tinh"));
+      await page.locator(".is-sorting").waitFor({ state: "detached" });
+      assert.deepEqual(await names(), [before.at(-1), ...before.slice(0, -1)]);
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction((name) => globalThis.document.querySelector('.panel--props [data-field="ids.0"] .media-row__name').textContent === name, before[0]);
+    },
     "a row moved by keyboard keeps the focus; an order the server refuses goes back": async () => {
       const before = await rowNames(page, "project");
       const focused = () => page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent);
@@ -1269,7 +1332,7 @@ try {
       await settled(page);
       assert.equal(moves, 1);
       await list.fallback();
-      await page.locator('.row[data-type="project"][draggable="true"]').first().waitFor();
+      await page.locator('.row[data-type="project"]:has(.drag-handle)').first().waitFor();
     },
     "the search and the open branches outlive a layout change": async () => {
       await branch(page, "news").click();
@@ -1294,7 +1357,7 @@ try {
       assert.equal(await page.locator('.row[data-type="project"]').count(), 0);
       down = false;
       await retry.click();
-      await page.locator('.row[data-type="project"][draggable="true"]').first().waitFor();
+      await page.locator('.row[data-type="project"]:has(.drag-handle)').first().waitFor();
     },
     "a refused name says why at its field and lets the author go on": async () => {
       await page.locator('.row[data-key="news"] .ui-btn').click();
@@ -3758,7 +3821,7 @@ try {
     await panel.getByLabel("Tên (VI)").fill("Tên mới");
     await shot(page, "21-logo");
     await save();
-    await page.locator('.row[data-type="client-logo"][draggable="true"]', { hasText: "Tên mới" }).waitFor();
+    await page.locator('.row[data-type="client-logo"]:has(.drag-handle)', { hasText: "Tên mới" }).waitFor();
     const logos = await listed("client-logo").count();
     await panel.getByRole("button", { name: "Gỡ logo này" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Gỡ logo này" }).click();
