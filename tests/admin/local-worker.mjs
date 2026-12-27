@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import process from "node:process";
@@ -12,6 +12,7 @@ const CONFIG = "scripts/cms/wrangler.local.toml";
 export async function startLocalWorker(name) {
   const persist = path.resolve(`.wrangler/e2e-${process.pid}`);
   const seed = `.tmp/cms/${name}-seed.sql`;
+  const log = `.tmp/cms/${name}-worker.log`;
   const wrangler = (...args) => {
     const result = spawnSync("pnpm", ["-s", "demo:wrangler", ...args, "--config", CONFIG, "--persist-to", persist], { stdio: "inherit", shell: process.platform === "win32" });
     if (result.status !== 0) throw new Error(`wrangler ${args.join(" ")} failed`);
@@ -31,7 +32,7 @@ export async function startLocalWorker(name) {
   const startWorker = () => {
     workerExit = null;
     worker = spawn("pnpm", ["-s", "demo:wrangler", "dev", "--config", CONFIG, "--persist-to", persist, "--ip", "127.0.0.1", "--port", String(port)],
-      { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32" });
+      { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32", env: { ...process.env, WRANGLER_LOG_PATH: path.resolve(log) } });
     worker.on("exit", (code, signal) => { workerExit = `exit ${code ?? signal}`; });
   };
   // On POSIX the whole process group is killed even after the pnpm leader exited: wrangler and workerd can outlive it and hold
@@ -57,6 +58,7 @@ export async function startLocalWorker(name) {
   };
   try {
     mkdirSync(".tmp/cms", { recursive: true });
+    rmSync(log, { force: true });
     spawnSync("node", ["scripts/cms/seed.mjs", "--out", seed], { stdio: "inherit" });
     wrangler("d1", "migrations", "apply", "DB", "--local");
     wrangler("d1", "execute", "DB", "--local", "--file", seed);
@@ -82,7 +84,14 @@ export async function startLocalWorker(name) {
     // Why the Worker ended during the run, or null while it still runs.
     exited: () => workerExit,
     stop() {
-      if (workerExit) console.error(`[${name}] the local Worker ended during the run (${workerExit}); failures above may come from that`);
+      if (workerExit) {
+        console.error(`[${name}] the local Worker ended during the run (${workerExit}); failures above may come from that`);
+        try {
+          console.error(readFileSync(log, "utf8").slice(-6000)); // on screen wrangler may give an error without its text
+        } catch (error) {
+          console.error(`[${name}] no log of it: ${error.code}`);
+        }
+      }
       clean();
     },
   };
