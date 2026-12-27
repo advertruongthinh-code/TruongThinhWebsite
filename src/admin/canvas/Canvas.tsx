@@ -137,7 +137,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
             <div key={view.id} className="viewport" data-view={view.id} data-main={view.id === main || undefined} data-picked={canvas.picked.includes(view.id) || undefined} style={{ left: view.x, top: view.y, width: view.width, height: view.height }}>
               {canvas.apart.includes(view.id)
                 ? <div className="viewport__place" style={{ width: view.width * zoom, height: view.height * zoom, scale: 1 / zoom }}>
-                  <Icon name="monitor" /><p>Đang mở ở panel riêng</p><Button size="s" label="Đưa về đây" onClick={() => takeBack(at, view.id)} />
+                  <Icon name="monitor" /><p>Đang mở ở panel riêng</p><Button size="s" label={`Đưa về đây: ${nameOf(view)}`} short="Đưa về đây" onClick={() => { takeBack(at, view.id); root.current!.focus({ preventScroll: true }); }} />
                 </div>
                 : <ViewportFrame at={at} tab={tab} id={view.id} name={nameOf(view)} shown={seen && !empty} onWindow={onWindow} />}
             </div>

@@ -94,7 +94,7 @@ hiện đường gióng; giữ Alt khi kéo thì tắt bắt dính (owner 2026-1
 
 Lăn chuột trên nền canvas để pan; Ctrl+lăn chuột ở bất kỳ đâu trên canvas để zoom quanh con trỏ (R10). Kéo nền canvas là
 chọn (R4), không pan. Pan bằng một trong ba cách: giữ Space rồi kéo, kéo bằng chuột giữa, hoặc kéo khi đang ở công cụ
-kéo canvas. Canvas đi đúng bằng quãng đường của con trỏ, ở mọi mức zoom của trình duyệt. Zoom từ 8% tới 150%.
+kéo canvas. Canvas đi đúng bằng quãng đường của con trỏ, ở mọi mức zoom của trình duyệt. Zoom từ 8% tới 150%. Khi canvas có focus, mũi tên dời vùng nhìn mỗi lần 60 px, theo hướng của mũi tên.
 
 ```gherkin
 Given hai viewport trên canvas, mép trên lệch nhau 6 px màn hình
@@ -190,6 +190,7 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
   viện trong tab Media của bài; bấm một ảnh thì ảnh đó thay đúng chỗ ấy, trong khối và trong danh sách media, layout giữ nguyên.
   Khung một media rộng hết trang nhận cả ảnh lẫn video 16:9, nên ở đó đổi được qua lại giữa hai loại; khung khác chỉ có ảnh để chọn.
   "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở tab Media của bài, nơi ghi lý do.
+  Đổi xong thì nút đầu ở dòng của ảnh đó có focus; gỡ xong thì canvas hoặc panel dưới thanh nút có focus.
   Hai nút này mờ khi các khối chưa theo kịp danh sách media.
   Ở trang chuẩn, "Đổi media" mở thư viện ngay tại ô của ảnh đó trong Thuộc tính, "Gỡ khỏi khung" để slot hiện ảnh mẫu (editor R6).
   Ở trang card, hai nút này đổi và gỡ media của card ([editor media R6](cms-editor-media.md#r6-card-advertising)).
@@ -199,7 +200,7 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
 
 "Mở thành panel" đưa trang của viewport chính sang một panel "Viewport riêng" của
 [bố cục CMS R2](cms-layout.md#r2-panel-chính); viewport cuối cùng trên canvas cũng mở được. Trên canvas viewport đó còn khung
-giữ chỗ (owner 2026-12-27): cùng vị trí, cỡ và nhãn, viền đứt, chữ "Đang mở ở panel riêng" và nút "Đưa về đây"; khung quá nhỏ thì
+giữ chỗ (owner 2026-12-27): cùng vị trí, cỡ và nhãn, viền đứt, chữ "Đang mở ở panel riêng" và nút "Đưa về đây" (bấm xong thì canvas có focus); khung quá nhỏ thì
 chỉ còn icon. Khung giữ chỗ vẫn tính vào giới hạn 4 (R1), vẫn chọn, dời, xoay, đổi profile, tự xếp được và panel đổi theo; bỏ nó thì
 panel đóng theo. Bấm đúp nó, hoặc "Mở thành panel" lần nữa, thì tới panel. Bấm nút hoặc đóng panel thì trang hiện lại ở chỗ của khung. Panel gắn với bản ghi, không gắn với tab: panel trỏ tới viewport
 theo `{ bản ghi, id }` (R9); đóng tab cuối của bản ghi thì các panel Viewport riêng của bản ghi đó đóng theo; không còn
@@ -207,7 +208,7 @@ viewport đó thì panel đóng.
 
 - Panel có thanh viewport của riêng nó: nhóm Vùng chọn chỉ tác động lên viewport đó, nút "Đưa về canvas" thay "Mở thành
   panel" và nút bỏ; không có nhóm Cả canvas. Nhóm Ngữ cảnh hiện ở thanh của viewport có ảnh vừa bấm.
-- Panel zoom và pan được như canvas (owner 2026-12-27): Ctrl+lăn zoom quanh con trỏ, chuột giữa hoặc giữ Space rồi kéo để dời; lăn
+- Panel zoom và pan được như canvas (owner 2026-12-27): Ctrl+lăn zoom quanh con trỏ, chuột giữa hoặc giữ Space rồi kéo để dời, hoặc bấm mũi tên khi panel có focus; lăn
   thường trên trang thì trang cuộn. Góc dưới phải có hàng nút của R5 (zoom ra, mức zoom, zoom vào, vừa khung), không có minimap.
 - Mở ra ở "Vừa khung", không quá 100%, và đổi cỡ panel thì vẫn vừa. Tự zoom hoặc dời thì panel giữ đúng chỗ đó tới khi bấm "Vừa khung";
   mức zoom của panel không lưu và không đổi theo canvas.

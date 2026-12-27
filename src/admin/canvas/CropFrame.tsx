@@ -29,7 +29,9 @@ export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Poi
 
   useEffect(() => {
     const node = frame.current!;
-    const opener = node.ownerDocument.activeElement as HTMLElement | null;
+    const doc = node.ownerDocument;
+    const opener = doc.activeElement?.closest<HTMLElement>("button"); // none when it opens from a press on the page
+    const plane = node.closest<HTMLElement>(".canvas, .viewport-stage")!;
     node.focus({ preventScroll: true });
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -41,9 +43,9 @@ export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Poi
     node.addEventListener("wheel", wheel, { passive: false });
     return () => {
       node.removeEventListener("wheel", wheel);
-      if (onCard) opener?.focus({ preventScroll: true }); // the button in the panel
+      if (doc.activeElement === doc.body) (opener?.isConnected ? opener : plane).focus({ preventScroll: true }); // it was in the frame
     };
-  }, [media, onCard]);
+  }, [media]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const arrow = ARROWS[event.key];
@@ -78,7 +80,7 @@ export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Poi
       <div className="crop__shade" data-plain={plain || undefined} />
       {plain ? <div className="crop__ground" style={{ left: place.left, top: place.top, width: rect.width * zoom, height: rect.height * zoom }} />
         : <img {...image} className="crop__rest" style={{ ...size, left: place.left - crop[0] * scale, top: place.top - crop[1] * scale }} />}
-      <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh để dời, lăn chuột để phóng" data-moving={moving || undefined} style={place}
+      <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh hoặc bấm mũi tên để dời, lăn chuột hoặc bấm + và - để phóng" data-moving={moving || undefined} style={place}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => setMoving(false)} onPointerCancel={() => setMoving(false)}>
         <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
         {onCard && <i className="crop__edge" />}

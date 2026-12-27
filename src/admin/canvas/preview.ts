@@ -6,6 +6,8 @@ import { KINDS } from "../../../scripts/site/block-pages.mjs";
 import { shapeErrors, type PageData, type RecordData, type RecordType } from "../../cms/contract.ts";
 import { kindOf } from "../../cms/page-model.ts";
 import type { Place } from "../../cms/place.ts";
+import { textName } from "../../cms/errors-vi.ts";
+import { slotName } from "../../cms/site-model.ts";
 import { MISMATCH, evenSides, textsOf } from "../../cms/texts.ts";
 import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData, type Catalog } from "../../cms/preview-data.ts";
 import { sessionOf } from "../app/open-records.ts";
@@ -231,7 +233,7 @@ Object.assign(window, { TTPreview: {
     const own = id && (name === "title" ? frame.card!.mediaItems.find((item) => item.id === id)?.titleVi : frame.card!.mediaDescriptions?.[id]);
     if (!found || own) return null;
     typed = frame;
-    return { value: found.text[canvasOf(frame.at).locale as "vi" | "en"] ?? "", lines: found.lines };
+    return { value: found.text[canvasOf(frame.at).locale as "vi" | "en"] ?? "", lines: found.lines, label: record!.type === "page-copy" ? slotName(name) : name === "title" ? "Tên" : name === "description" ? "Mô tả" : textName(name.split(".").slice(2)) };
   },
   type: (win: Window, name: string, words: string) => {
     const { at } = frameOf(win)!;

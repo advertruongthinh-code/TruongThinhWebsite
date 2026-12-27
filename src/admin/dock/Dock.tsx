@@ -79,7 +79,10 @@ function PartView({ part }: { part: Part }) {
   return (
     <>
       {hidden.length > 0 && <MenuButton kind="ghost" size="s" label={`+${hidden.length} group đang ẩn`} short={`+${hidden.length}`}
-        items={hidden.map((group) => ({ label: group.panels.map(({ title }) => title).join(", "), run: () => maximizeInstead(group) }))} />}
+        items={hidden.map((group, index) => {
+          const names = hidden.map(({ panels }) => panels.map(({ title }) => title).join(", "));
+          return { label: names.filter((name) => name === names[index]).length > 1 ? `${names[index]} (${index + 1})` : names[index], run: () => maximizeInstead(group) };
+        })} />}
       <Button kind="ghost" size="s" icon={dock.maximized ? "minimize" : "maximize"} iconOnly label={dock.maximized ? "Hiện lại bố cục" : "Phóng to group"} keys={DOCK_KEYS.maximize} onClick={() => maximize(part.group.activePanel)} />
     </>
   );
