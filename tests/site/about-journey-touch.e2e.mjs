@@ -91,7 +91,7 @@ test("384x730: the timeline stays under the finger both ways, and rests on the n
 
 test("384x730: a fling passes several milestones and rests on one; a tap stops it and it rests on the nearest; the drawing gets its layers", () => onTimeline(384, 730, async ({ page, touch, start, place, shows, middle, drag, hold, letGo }) => {
   await start(2);
-  await drag(ART, [0, -0.35]);
+  await drag(ART, [0, -0.45]);
   await letGo();
   await shows(4);
   await quietFor(page, 2500);
@@ -117,6 +117,21 @@ test("384x730: a fling passes several milestones and rests on one; a tap stops i
   await letGo();
   await quietFor(page, 1200);
   near(await place(), 5, "at rest after a small drag during a jump", 0.02);
+}));
+
+// Owner 2026-12-27: "quán tính hơi nhạy", a flick of about 2cm went three milestones on.
+test("411x782: a flick of 2cm goes one milestone, on or back, fast or slow", () => onTimeline(411, 782, async ({ page, touch, start, restsOn, middle }) => {
+  for (const [from, way, moves] of [[4, 1, 4], [4, 1, 14], [5, -1, 4]]) {
+    await start(from);
+    const at = await middle(ART);
+    await touch("touchStart", at);
+    for (let i = 1; i <= moves; i++) {
+      touch("touchMove", { x: at.x, y: at.y - way * 118 * i / moves }).catch(() => {});
+      await quietFor(page, 16);
+    }
+    await touch("touchEnd");
+    await restsOn(from + way);
+  }
 }));
 
 test("320x568: a drag begun on the text scrolls the text, then the timeline, and back the same way; a fling on it coasts", () => onTimeline(320, 568, async ({ page, start, place, restsOn, drag, hold, letGo }) => {
@@ -183,6 +198,10 @@ test("384x730: one drag goes out past the last or the first milestone, and the p
   await letGo();
   await quietFor(page, 1800);
   assert(await place() > 9.5, `out below: ${await place()}`);
+  // From there the browser scrolls the page on.
+  await drag(ART, [0, -0.3]);
+  await letGo();
+  await quietFor(page, 1200);
   const ends = await page.evaluate(() => [".about-journey__list", ".about-journey"].map((name) => document.querySelector(name).getBoundingClientRect().bottom));
   near(ends[0], ends[1], "the stage leaves with its section", 1);
   await start(2);
