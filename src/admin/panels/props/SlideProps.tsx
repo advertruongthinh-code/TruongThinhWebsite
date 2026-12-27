@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import type { HeroSlideData, LogoData, Media } from "../../../cms/contract.ts";
+import { putMedia } from "../../../cms/replace-media.ts";
 import { motionOf, PAN_MIN, setMotion, type Motion, type Way } from "../../../cms/site-model.ts";
 import { takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -32,7 +33,7 @@ export function SlideProps({ slide: { record, data, mediaById, problems } }: { s
   const change = (next: Partial<Motion>, group?: string) => session.mutate((draft) => setMotion(draft.data as unknown as HeroSlideData, next), { group });
   const pick = (media: Media) => {
     session.addMediaRecord(media);
-    session.mutate((draft) => { draft.data = { id: data.id, page: data.page, focal: data.focal, phoneMove: data.phoneMove, mediaId: media.id } as unknown as typeof draft.data; });
+    session.mutate((draft) => putMedia(draft, [{}], media));
     setPicking(false);
   };
   const media = data.legacySrc ? undefined : mediaById.get(data.mediaId);

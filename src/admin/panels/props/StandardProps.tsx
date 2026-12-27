@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Media, SlotValue } from "../../../cms/contract.ts";
-import { cropTo } from "../../../cms/page-model.ts";
 import { sectionName, sectionOf } from "../../../cms/place-names.ts";
+import { putMedia } from "../../../cms/replace-media.ts";
 import { slotName } from "../../../cms/site-model.ts";
 import { SLOTS } from "../../../cms/slots.generated.ts";
 import { showPhoto } from "../../canvas/preview.ts";
@@ -66,7 +66,7 @@ export function StandardProps({ page: { record, data, mediaById, place, how, pro
                     const name = side === "en" ? `${id}.en` : id;
                     return <Field key={side} name={name} label={`${slotName(id)} (${side.toUpperCase()})`} rows={rows} value={value[side] ?? ""} error={errorAt(name)} onInput={(typed) => edit(["slots", id, side], typed)} />;
                   })
-                  : <Photo id={id} label={slotName(id)} value={value} ratio={kind.ratio ?? 1} picking={swap?.block === id} name={nameOfImage(value, mediaById)} media={mediaById.get(value.mediaId)} error={errorAt(id) ?? errorAt(`${id}.en`)} />}
+                  : <Photo id={id} label={slotName(id)} value={value} picking={swap?.block === id} name={nameOfImage(value, mediaById)} media={mediaById.get(value.mediaId)} error={errorAt(id) ?? errorAt(`${id}.en`)} />}
               </div>
             );
           })}
@@ -76,12 +76,12 @@ export function StandardProps({ page: { record, data, mediaById, place, how, pro
   );
 }
 
-function Photo({ id, label, value, ratio, picking, name, media, error }: { id: string; label: string; value: SlotValue; ratio: number; picking: boolean; name: string; media?: Media; error?: string }) {
+function Photo({ id, label, value, picking, name, media, error }: { id: string; label: string; value: SlotValue; picking: boolean; name: string; media?: Media; error?: string }) {
   const setPicking = (on: boolean) => setView({ swap: on ? { block: id, nth: 0 } : null });
   const put = (next: SlotValue) => session.mutate((draft) => { (draft.data as unknown as { slots: Slots }).slots[id] = next; });
   const pick = (record: Media) => {
     session.addMediaRecord(record);
-    put({ mediaId: record.id, crop: cropTo(record, ratio) });
+    session.mutate((draft) => putMedia(draft, [{ block: id }], record));
     endSwap(id);
   };
   const has = !isEmpty("media", value);
