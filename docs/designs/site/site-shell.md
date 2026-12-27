@@ -222,7 +222,11 @@ next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL b�
 đầu, kể cả F5, như Espacio (owner 2026-12-22: "xem họ làm thế nào thì mình làm như vậy"). Rời sang site khác rồi Back thì khác
 Espacio: về đúng vị trí lúc rời, cả khi trình duyệt không khôi phục bfcache (owner 2026-12-22: "Rời sang site khác rồi Back sẽ
 làm khác Espacio, trang mình sẽ giữ vị trí"); mỗi entry history mang vị trí của nó (`ttScroll`), nên Back tiếp về trang trước đó
-cũng đúng chỗ. Đổi ngôn ngữ khôi phục vị trí đã lưu, lưới masonry tự giữ vị trí cùng thứ tự card. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
+cũng đúng chỗ. Đổi ngôn ngữ khôi phục vị trí đã lưu, lưới masonry tự giữ vị trí cùng thứ tự card. 
+Xoay điện thoại hoặc tablet giữa trang: khối đang đọc ở giữa màn vẫn ở trên màn, xoay lại về đúng px cũ; trước đây trang giữ số px cuộn nên nhảy sang khối khác, trang chủ lệch khoảng 3 màn (card #1910).
+Trang nhớ khối ở giữa màn (cùng các khung chứa nó, và điểm giữa màn nằm ở phần nào của khối), rồi trong 3 giây sau khi bề ngang đổi đặt lại điểm đó về cùng tỷ lệ chiều cao màn mỗi lần trang dàn lại; khách chạm, lăn hoặc bấm phím thì thôi giữ.
+Đang ở đầu trang thì ở lại đầu trang. Lưới masonry giữ card đang đọc, các card quanh nó xếp lại theo số cột mới. Đang mở menu hoặc viewer ảnh thì đóng ra trang vẫn đúng chỗ. Timeline About giữ mốc theo cách riêng ([ba trang con R9](detail-pages.md#r9-about-dòng-thời-gian-chín-bản-vẽ)).
+`scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 
 ```gherkin
 Given / cuộn 1500px rồi sang /residential/ bằng route mềm
@@ -243,6 +247,13 @@ When Back, Back, Forward, Forward
 Then mỗi lần veil mở thì trang đã ở 2700, 1700, 2700, 1500px (lệch tối đa 60px), không tải lại document
 And header thu gọn theo vị trí đó
 And giữa hai trang đều đã cuộn quá 100px, kích thước navbar không đổi ở frame nào
+```
+
+```gherkin
+Given trang chủ trên điện thoại 411×782, thẻ địa điểm đầu tiên ở giữa màn
+When xoay ngang rồi xoay lại
+Then lúc nằm ngang thẻ đó vẫn ở trên màn
+And xoay lại thì trang ở đúng vị trí cũ, không cuộn ngang được
 ```
 
 ```gherkin
@@ -386,7 +397,7 @@ Then dưới navbar không còn ảnh, chữ hay thẻ nào của phần phía t
 | DOM hook | `[data-page-end]` | Lời mời cuối trang, mỗi trang tối đa một (R3, R14) |
 | DOM hook | `[data-header-tone="ink"]`, `[data-language-option]`, `data-en`, `data-vi`, `data-route-locale` | Trang khai báo tone (R2), đổi ngôn ngữ (R5) |
 | Class | `route-enter`, `motion-fallback`, `motion-enabled`, `motion-ready`, `menu-open`, `is-transitioning` | Trạng thái shell trên `html`, `body` |
-| Hàm public | `window.TruongThinhMotion` (`getLogicalScroll`, `setLogicalScroll`, `lockLogicalScroll`, `unlockLogicalScroll`, `getViewportMetrics`); `window.__ttMotionBoot` (`claim`, `release`, `fail`, `fallback`) | Advertising runtime, test; head script (R7) |
+| Hàm public | `window.TruongThinhMotion` (`getLogicalScroll`, `setLogicalScroll`, `lockLogicalScroll`, `unlockLogicalScroll`, `getViewportMetrics`, `keepPlace`); `window.__ttMotionBoot` (`claim`, `release`, `fail`, `fallback`) | Advertising runtime, test; head script (R7) |
 | Event, storage | Phát `site:scroll`, `site:menu-closed`, `languagechange`, nghe `site:layout`; `localStorage['tt-lang']`, `sessionStorage['tt-locale-scroll:<path><search>']` | Module trang đồng bộ shell; ngôn ngữ, cuộn fallback |
 | Token | `--site-layout-viewport-height`, `--header-row-height`, `--header-collapsed-height`, `--gutter`, `--footer-top-gap`; thời lượng và đường cong `--dur-*`, `--ease`, `--ease-*` ([bảng](../../../design-system/motion.md#token-motion)) | Layout shell; motion CSS |
 | Phụ thuộc | `window.TruongThinhDetail`, `window.TruongThinhMasonry` | Mount trang, adapter Advertising (spec trang) |
@@ -413,7 +424,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
 | R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs`, `first-load-parity.e2e.mjs` (file treo) |
-| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `back-forward.e2e.mjs` (bấm nhanh bỏ trang giữa, vị trí đúng px, Back một và hai lần khi đang tải, Back khi lưới chưa mount xong), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
+| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `back-forward.e2e.mjs` (bấm nhanh bỏ trang giữa, vị trí đúng px, Back một và hai lần khi đang tải, Back khi lưới chưa mount xong, xoay máy giữa trang rồi xoay lại ở điện thoại và tablet), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
 | R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY` (soft: khoảng cách, cỡ icon), `shared-header-menu-p7.test.mjs` |
 | R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |
