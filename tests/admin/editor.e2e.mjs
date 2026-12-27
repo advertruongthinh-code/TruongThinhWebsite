@@ -3903,6 +3903,7 @@ try {
     const [pageShot, heroShot] = [await upload("anh-trang-chu"), await upload("anh-hero-moi")];
     const tileOf = (scope, { id }) => scope.locator(".picker__tile", { has: page.locator(`img[src*="${id}"]`) });
     const choose = (scope, label) => scope.getByLabel("Link tới").selectOption({ label });
+    await page.locator('.row[data-type="project"]').first().waitFor(); // the branch above opens, and moves the row
     await page.locator('.row[data-type="menu"]').dblclick();
     await panel.getByRole("button", { name: /^Nhà ở · \d+ mục con$/ }).click();
     assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi menu" }).count(), await group(0).locator(".media-row__more > .media-list > li").count()); // the six groups stay
