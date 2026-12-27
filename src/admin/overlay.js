@@ -24,17 +24,19 @@
       event.preventDefault();
       event.stopPropagation();
       const block = blockOf(event);
-      parent.select(block ? idOf(block) : null);
-      if (block?.dataset.blockIndex !== undefined) photo(block, event);
+      parent.select(block ? idOf(block) : null, window);
+      if (block) photo(block, event);
     } else if (link && !link.getAttribute("href").startsWith("#")) {
       event.preventDefault();
       parent.blocked(link.getAttribute("href"), window);
     }
   }, true);
 
-  // The photos and the video of a block in reading order. A carousel repeats its slides: a source counts once.
+  // The photos and the video of a block in reading order; a slot of a standard page is its photo. A carousel repeats its slides: a source
+  // counts once.
   const MEDIA = "img, video";
-  const sourcesOf = (block) => [...new Set([...block.querySelectorAll(MEDIA)].map(({ src }) => src))];
+  const mediaOf = (block) => (block.matches(MEDIA) ? [block] : [...block.querySelectorAll(MEDIA)]);
+  const sourcesOf = (block) => [...new Set(mediaOf(block).map(({ src }) => src))];
   const mediaAt = (block, { clientX, clientY }) => document.elementsFromPoint(clientX, clientY).find((node) => node.matches(MEDIA) && block.contains(node));
   const photo = (block, event) => {
     const node = mediaAt(block, event);
@@ -74,8 +76,10 @@
   const tell = (block, img) => {
     const sources = sourcesOf(block);
     const { x, y, width, height } = img.getBoundingClientRect();
-    parent.photo(window, idOf(block), sources.indexOf(img.src), sources.length, { x, y, width, height });
+    const hold = window.getComputedStyle(img).objectPosition.split(" ").map(parseFloat);
+    parent.photo(window, idOf(block), sources.indexOf(img.src), sources.length, { x, y, width, height, hold });
   };
+  const nodeOf = (index) => document.querySelector(typeof index === "string" ? `[data-slot="${index}"]` : `[data-block-index="${index}"]`);
   const centre = (node) => {
     const { top, height } = node.getBoundingClientRect();
     window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
@@ -97,14 +101,14 @@
     },
     select(index, { scroll = false } = {}) {
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
-      const node = index === null ? null : document.querySelector(typeof index === "string" ? `[data-slot="${index}"]` : `[data-block-index="${index}"]`);
+      const node = index === null ? null : nodeOf(index);
       mark(node, "tt-selected", true);
       if (node && scroll) centre(node);
     },
     // Tells the editor about a photo as a click on it does. One that is out of sight comes to the middle first.
     photo(index, nth) {
-      const block = document.querySelector(`[data-block-index="${index}"]`);
-      const same = [...block.querySelectorAll(MEDIA)].filter(({ src }) => src === sourcesOf(block)[nth]);
+      const block = nodeOf(index);
+      const same = mediaOf(block).filter(({ src }) => src === sourcesOf(block)[nth]);
       const inSight = (img) => {
         const { top, bottom, left, right } = img.getBoundingClientRect();
         return right > 0 && left < window.innerWidth && bottom > 0 && top < window.innerHeight;

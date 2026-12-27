@@ -3,6 +3,7 @@ import type { Media, SlotValue } from "../../../cms/contract.ts";
 import { cropTo } from "../../../cms/page-model.ts";
 import { slotName } from "../../../cms/site-model.ts";
 import { SLOTS } from "../../../cms/slots.generated.ts";
+import { usePhoto } from "../../canvas/photo.ts";
 import { takesPhoto } from "../../media/drop.ts";
 import { selectBlock } from "../../state.js";
 import { Button } from "../../ui/Button.tsx";
@@ -10,7 +11,7 @@ import { Field } from "../../ui/Field.tsx";
 import { nameOf } from "../content-records.ts";
 import { Alt } from "./CardProps.tsx";
 import { nameOfImage, Picker, thumbOf } from "./MediaTab.tsx";
-import { edit, session, type Open } from "./page.ts";
+import { edit, session, setView, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
 type Slots = Record<string, SlotValue>;
@@ -23,8 +24,8 @@ const titleOf = (ids: string[], slots: Slots) => {
 };
 
 // Thuộc tính panel of a standard page (cms-editor R6): its slots by section, one section open at a time. A slot clicked on the preview opens
-// its section and takes the focus; a field with the focus shows its slot on the preview.
-export function StandardProps({ page: { record, data, mediaById, block, problems } }: { page: Open<"page-copy"> }) {
+// its section and takes the focus, which stays on the crop frame when that opened; a field with the focus shows its slot on the preview.
+export function StandardProps({ page: { record, data, mediaById, block, problems, swap } }: { page: Open<"page-copy"> }) {
   const slot = typeof block === "string" ? block : null;
   const [open, setOpen] = useState<string | null>(null);
   const [seen, setSeen] = useState(slot);
@@ -32,10 +33,17 @@ export function StandardProps({ page: { record, data, mediaById, block, problems
     setSeen(slot);
     if (slot) setOpen(sectionOf(slot));
   }
+  const [asked, setAsked] = useState(swap);
+  if (swap !== asked) {
+    setAsked(swap);
+    if (swap) setOpen(sectionOf(swap.block as string));
+  }
   const root = useRef<HTMLDivElement>(null);
+  const cropping = usePhoto() !== null;
   useEffect(() => {
     const at = slot && root.current!.querySelector(`[data-slot-field="${CSS.escape(slot)}"]`);
-    if (at && !at.contains(document.activeElement)) at.querySelector<HTMLElement>("textarea, button")?.focus();
+    if (at && cropping) at.scrollIntoView({ block: "nearest" });
+    else if (at && !at.contains(document.activeElement)) at.querySelector<HTMLElement>("textarea, button")?.focus();
   }, [slot]);
 
   const kinds = SLOTS[record.id];
@@ -69,7 +77,7 @@ export function StandardProps({ page: { record, data, mediaById, block, problems
                     const name = side === "en" ? `${id}.en` : id;
                     return <Field key={side} name={name} label={`${slotName(id)} (${side.toUpperCase()})`} rows={rows} value={value[side] ?? ""} error={errorAt(name)} onInput={(typed) => edit(["slots", id, side], typed)} />;
                   })
-                  : <Photo id={id} label={slotName(id)} value={value} ratio={kind.ratio ?? 1} name={nameOfImage(value, mediaById)} media={mediaById.get(value.mediaId)} error={errorAt(id) ?? errorAt(`${id}.en`)} />}
+                  : <Photo id={id} label={slotName(id)} value={value} ratio={kind.ratio ?? 1} picking={swap?.block === id} name={nameOfImage(value, mediaById)} media={mediaById.get(value.mediaId)} error={errorAt(id) ?? errorAt(`${id}.en`)} />}
               </div>
             );
           })}
@@ -79,8 +87,8 @@ export function StandardProps({ page: { record, data, mediaById, block, problems
   );
 }
 
-function Photo({ id, label, value, ratio, name, media, error }: { id: string; label: string; value: SlotValue; ratio: number; name: string; media?: Media; error?: string }) {
-  const [picking, setPicking] = useState(false);
+function Photo({ id, label, value, ratio, picking, name, media, error }: { id: string; label: string; value: SlotValue; ratio: number; picking: boolean; name: string; media?: Media; error?: string }) {
+  const setPicking = (on: boolean) => setView({ swap: on ? { block: id, nth: 0 } : null });
   const put = (next: SlotValue) => session.mutate((draft) => { (draft.data as unknown as { slots: Slots }).slots[id] = next; });
   const pick = (record: Media) => {
     session.addMediaRecord(record);
@@ -99,7 +107,7 @@ function Photo({ id, label, value, ratio, name, media, error }: { id: string; la
       </div>
       {error && <p className="field__error">{error}</p>}
       {media && !value.legacySrc && <Alt media={media} />}
-      {picking && <Picker onPick={pick} />}
+      {picking && <Picker autoFocus onPick={pick} />}
     </div>
   );
 }

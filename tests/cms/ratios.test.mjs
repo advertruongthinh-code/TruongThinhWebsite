@@ -1,8 +1,9 @@
 // Allowed crop ratios per placement (layout-library R7, cms-plan part 2 E10).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CARD_RATIOS, COVER_FRAMES, RATIOS, allowedRatios, keptPart, matchesRatio, ratioErrors } from "../../src/cms/ratios.ts";
+import { CARD_RATIOS, COVER_FRAMES, RATIOS, allowedRatios, keptPart, matchesRatio, ratioErrors, slotRatio } from "../../src/cms/ratios.ts";
 import { shapeErrors } from "../../src/cms/contract.ts";
+import { SLOTS } from "../../src/cms/slots.generated.ts";
 import { seed } from "./seed.mjs";
 
 const R = (w, h) => [w, h];
@@ -82,4 +83,11 @@ test("keptPart: the part of a covering photo that a screen shows moves with the 
   assert.deepEqual(shown([frames[384]], { x: 100, y: 50 }), [70, 0, 0, 0]);
   assert.deepEqual(shown([frames[1920]], { x: 50, y: 0 }), [0, 0, 0, 30], "a wide screen cuts top and bottom");
   assert.deepEqual(shown(Object.values(frames), { x: 50, y: 50 }), [35, 35, 15, 15]);
+});
+
+test("cms-editor-media R4: the crop of a standard page keeps the ratio of its slot, in small whole numbers", () => {
+  assert.deepEqual([1.5, 0.6667, 1.4002, 1.7809].map(slotRatio), [[3, 2], [2, 3], [7, 5], [16, 9]]);
+  for (const { ratio } of Object.values(SLOTS).flatMap(Object.values)) {
+    if (ratio) assert.ok(matchesRatio([0, 0, ratio, 1], slotRatio(ratio)), String(ratio));
+  }
 });

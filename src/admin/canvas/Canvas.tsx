@@ -19,8 +19,8 @@ const isCrossing = (points: Point[], lasso: boolean) => (lasso
 
 type Gesture = { kind: "pan" | "move" | "draw"; from: Point; last: Point; moved: boolean; id?: string; base?: Map<string, Viewport>; points: Point[] };
 
-// The plane with the viewports of one record (cms-viewports R1, R3, R4, R10). The main viewport takes the mouse like a page, but for its middle
-// button; a clear layer over the others, and over all of them during a gesture, keeps the pointer on the canvas.
+// The plane with the viewports of one record (cms-viewports R1, R3, R4, R10). Every viewport takes the mouse like a page, but for the middle
+// button, and the wheel over one that is not the main one; during a gesture none does (canvas.css), so the pointer stays on the canvas.
 // `tab`: the key of the canvas (store.ts).
 export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: string; canvas: State; empty: boolean; narrow: boolean }) {
   const mine = useRef(tab); // for what a frame or a listener keeps
@@ -47,6 +47,12 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
     const { left, top } = root.current!.getBoundingClientRect();
     return { x: event.clientX - left, y: event.clientY - top };
   };
+  const wheel = (event: WheelEvent, at: Point) => {
+    const box = boxOf(mine.current);
+    if (zooms(event)) zoomBy(wheelFactor(event, box), at, mine.current);
+    else if (event.shiftKey && !event.deltaX) change((now) => panned(now, box, -event.deltaY, 0));
+    else change((now) => panned(now, box, -event.deltaX, -event.deltaY));
+  };
 
   useEffect(() => {
     const node = root.current!;
@@ -55,10 +61,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
     // Not React's onWheel: that one is passive, and the browser would zoom the whole CMS.
     node.addEventListener("wheel", (event) => {
       event.preventDefault();
-      const box = boxOf(mine.current);
-      if (zooms(event)) zoomBy(wheelFactor(event, box), place(event), mine.current);
-      else if (event.shiftKey && !event.deltaX) change((now) => panned(now, box, -event.deltaY, 0));
-      else change((now) => panned(now, box, -event.deltaX, -event.deltaY));
+      wheel(event, place(event));
     }, { passive: false, signal });
     const spaceKey = (event: KeyboardEvent) => onSpace(event, setSpace);
     node.addEventListener("keydown", (event) => { if (event.target === node) spaceKey(event); }, { signal });
@@ -69,6 +72,9 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
 
   // Runs once per page a frame loads, so it reads nothing of a render but refs and setters.
   const onWindow = useRef((win: Window) => {
+    const { dataset } = win.frameElement!.parentElement!;
+    // The same press goes on into the page.
+    win.addEventListener("pointerdown", ({ button }) => { if (!button && !dataset.main) change((state) => pick(state, [dataset.view!])); }, true);
     const at = (event: MouseEvent): Point => {
       const { left, top, width } = win.frameElement!.getBoundingClientRect();
       const scale = width / win.innerWidth;
@@ -78,10 +84,10 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
     // zoom of the browser.
     let from: Point | null = null;
     win.addEventListener("wheel", (event) => {
-      if (!zooms(event) && !from) return; // the page scrolls
+      if (!zooms(event) && !from && dataset.main) return; // the page scrolls
       event.preventDefault();
       event.stopImmediatePropagation(); // the site's smooth scroll
-      if (zooms(event)) zoomBy(wheelFactor(event, boxOf(mine.current)), at(event), mine.current);
+      if (zooms(event) || !from) wheel(event, at(event));
     }, { passive: false, capture: true });
     win.addEventListener("keydown", (event) => {
       if (typing(event.target)) return;
@@ -169,7 +175,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   const guide = onScreen({ x: guides.x ?? 0, y: guides.y ?? 0 });
 
   return (
-    <div ref={root} className="canvas" tabIndex={0} role="group" aria-label="Canvas xem trước" data-cursor={busy === "pan" ? "grabbing" : hand ? "grab" : lasso ? "lasso" : undefined} data-busy={busy !== null || space || undefined}
+    <div ref={root} className="canvas" tabIndex={0} role="group" aria-label="Canvas xem trước" data-cursor={busy === "pan" ? "grabbing" : hand ? "grab" : lasso ? "lasso" : undefined} data-busy={busy !== null || hand || undefined}
       style={{ backgroundPosition: `${pan.x}px ${pan.y}px` }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
       <div className="canvas__world" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, "--px": `${1 / zoom}px` } as React.CSSProperties}>
@@ -177,9 +183,8 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
           const { x, y } = onScreen(view);
           const seen = x < box.width && y < box.height && x + view.width * zoom > 0 && y + view.height * zoom > 0;
           return (
-            <div key={view.id} className="viewport" data-main={view.id === main || undefined} data-picked={canvas.picked.includes(view.id) || undefined} style={{ left: view.x, top: view.y, width: view.width, height: view.height }}>
+            <div key={view.id} className="viewport" data-view={view.id} data-main={view.id === main || undefined} data-picked={canvas.picked.includes(view.id) || undefined} style={{ left: view.x, top: view.y, width: view.width, height: view.height }}>
               <ViewportFrame at={at} tab={tab} id={view.id} name={nameOf(view)} shown={seen && !empty} onWindow={onWindow} />
-              {(view.id !== main || hand) && <div className="viewport__shield" data-view={view.id} />}
             </div>
           );
         })}

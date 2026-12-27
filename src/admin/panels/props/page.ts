@@ -21,7 +21,7 @@ const copy = () => {
   const { record, data, media, mediaById } = session.state;
   return { record, data, media, mediaById, block: state.block };
 };
-let view = { ...copy(), tab: "info" as Tab, picking: false, swap: null as { block: number; nth: number } | null, problems: [] as Problem[] };
+let view = { ...copy(), tab: "info" as Tab, picking: false, swap: null as { block: number | string; nth: number } | null, problems: [] as Problem[] };
 export type View = typeof view;
 export type Page = View & { record: NonNullable<View["record"]>; data: PageData; media: PageMedia[] };
 
@@ -109,7 +109,7 @@ export function startPageProps({ onCount, reveal }: { onCount: (count: number) =
       reveal("props");
     },
     /** Asks for the media that takes the place of a photo of the page. */
-    swap({ block, nth }: { block: number; nth: number }) {
+    swap({ block, nth }: { block: number | string; nth: number }) {
       setView({ tab: "media", swap: { block, nth } });
       reveal("props");
     },

@@ -51,11 +51,11 @@ export function MediaTab({ page }: { page: Page }) {
   const lost = ((data as ProjectData).card?.media ?? []).filter((image) => !image.legacySrc && !here.has(image.mediaId));
   const swapped = swap ? media[listedAt(page, swap.block, swap.nth)] : undefined; // none: the page has changed since
   if (swapped) {
-    const { type, position } = data.blocks![swap!.block];
+    const { type, position } = data.blocks![swap!.block as number];
     const videos = type === "media-single" && position === "wide" ? RATIOS["media-single"].video : undefined;
     const put = async (record: Media) => {
       if (!await pick(record) || swapNow() !== swap) return;
-      replacePhoto(swap!.block, swap!.nth, record);
+      replacePhoto(swap!.block as number, swap!.nth, record);
       setView({ swap: null });
     };
     return (
