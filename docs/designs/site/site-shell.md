@@ -199,9 +199,11 @@ vị trí đã nhớ theo khóa riêng của từng entry history (`navigation.c
 gắn dưới veil còn phủ kín, nên veil mở ra là trang đã đứng đúng chỗ, như Espacio (owner 2026-12-21: "phải back và next ngay
 đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Đúng từng px: trong lúc
 chuyển trang, `body.is-transitioning` tắt scroll anchoring, vì chữ phía trên đổi chiều cao lúc mount kéo trang lệch 14-141px (card #1875).
-Back/Forward lúc transition còn chạy không tải native (Barba mặc định tải lại, về đầu trang), kể cả ở lưới masonry (Advertising, Công trình):
+Back/Forward lúc transition còn chạy không tải native (Barba mặc định tải lại, về đầu trang):
 veil giữ kín hoặc phủ lại từ độ mờ đang có, trang của route đang chạy bị bỏ qua, rồi đi route mềm tới entry cuối cùng và khôi phục vị trí
-như trên (owner 2026-12-27: "Đi thẳng tới trang cuối"). Back/Forward trước khi `motion.js` chạy xong: URL đã đổi mà trang chưa đổi, nên `motion.js`
+như trên (owner 2026-12-27: "Đi thẳng tới trang cuối"). Riêng khi lượt đó tới lưới masonry (Advertising, Công trình) vẫn tải native:
+entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (route mềm hoãn lại ở đây làm
+route đang chạy đứng hình trong test `projects-back-scroll`, card #1700); bấm tiếp khi đang tải thì tải thẳng trang của entry mới nhất. Back/Forward trước khi `motion.js` chạy xong: URL đã đổi mà trang chưa đổi, nên `motion.js`
 so URL với URL document đã tải, khác nhau thì tải trang của URL đó dưới veil; URL và nội dung luôn khớp.
 Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục, đổi tối đa một lần mỗi lượt và chỉ khi trạng thái hai trang
 khác nhau: lúc trang đích gắn, Locomotive không được phát vị trí 0 tạm (navbar bung rồi thu; owner 2026-12-22: "mỗi lần back /

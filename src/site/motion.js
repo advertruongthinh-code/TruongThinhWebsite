@@ -2754,6 +2754,8 @@
 
   // Back or Forward pressed again during a route: the page of the running route is not mounted, the last entry is (site-shell R8).
   const skippedByTraversal = (data) => {
+    // A native load is on its way: mounting this page would write into an entry that is not its own.
+    if (hardFallbackPending) return true;
     if (!pendingTraversal) return false;
     if (isAddressBarUrl(data.next.url.href)) {
       // Two entries of one URL: this page is the destination.
@@ -3334,7 +3336,7 @@
     }
     const event = pendingTraversal;
     pendingTraversal = undefined;
-    if (!event) return;
+    if (!event || hardFallbackPending) return;
     if (!isAddressBarUrl(barba.history.current.url)) barba.go(window.location.href, "popstate", event);
     // Back and Forward ended on the page of the route that just ran, which Barba ignores: open the veil again, or load a page that was skipped.
     else if (shownEntry === undefined) hardNavigate(window.location.href, "popstate");
@@ -3354,6 +3356,12 @@
       // Barba forces a native load (back to the top) for a traversal while a transition runs: hold the latest one, skip the page of
       // the running route and go straight to the last entry as a soft route (owner 2026-12-27, site-shell R8).
       event.stopImmediatePropagation();
+      // Grid pages (Projects, Advertising) keep the native load: they restore scroll and card order from history state, while a deferred
+      // soft route there can stall under the running mount (#1700 CI, projects-back-scroll). A press during that load replaces it.
+      if (hardFallbackPending || isMasonryHistoryEntry(location.pathname)) {
+        hardNavigate(nextHref, "popstate");
+        return;
+      }
       if (!pendingTraversal) requestAnimationFrame(replayTraversal);
       pendingTraversal = event;
       endReveal?.();

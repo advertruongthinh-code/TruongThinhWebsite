@@ -78,6 +78,19 @@ for (const device of ["phone", "desktop"]) {
     assert.equal(await position(page), 900);
   });
 
+  on("three quick Backs through both grids land on the page of the URL", async (page) => {
+    await open(page, "/");
+    await scrollTo(page, 900);
+    for (const path of ["/projects/", "/advertising-products/", "/news/"]) await follow(page, path);
+    await press(page, -1);
+    await pressWhile(page, "covering", "/advertising-products/", -1);
+    await page.waitForFunction(() => location.pathname === "/projects/");
+    await press(page, -1);
+    await idle(page, "/");
+    assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("[data-barba='container']")).dataset.barbaNamespace), "home");
+    assert.equal(await position(page), 900);
+  });
+
   on("Back pressed again while the veil opens still lands at the old position", async (page) => {
     await open(page, "/");
     await scrollTo(page, 900);
