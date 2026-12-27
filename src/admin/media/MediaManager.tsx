@@ -5,6 +5,7 @@ import { useShown } from "../panels/shown.ts";
 import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
+import { Loading } from "../ui/Loading.tsx";
 import { More } from "../ui/More.tsx";
 import { Detail } from "./Detail.tsx";
 import { drag } from "./drop.ts";
@@ -78,7 +79,7 @@ export function MediaManager() {
         void read("refresh");
       }} onClose={close} />}
       {failed && <p className="note">Chưa tải được thư viện. <button type="button" className="link" onClick={() => read("start")}>Thử lại</button></p>}
-      {!done && !failed && <p className="note">Đang tải</p>}
+      {!done && !failed && <Loading rows={12} className="library__list" />}
       {done && !failed && !shown.length && !next && <p className="note">Không có media phù hợp. Kéo ảnh hoặc video từ máy vào đây để tải lên.</p>}
       <ul className="library__list">
         {shown.map((item) => <Tile key={item.id} item={item} open={item.id === open?.id} onOpen={() => (item.id === open?.id ? close() : setOpen(item))} />)}

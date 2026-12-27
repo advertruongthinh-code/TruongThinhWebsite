@@ -8,6 +8,7 @@ import { kindOf, nameOf } from "../panels/content-records.ts";
 import { look, useBuildStatus } from "../panels/status-store.ts";
 import { blockText, stopText, upSince, type BuildStatus, type Scope } from "../panels/status-words.ts";
 import { Button } from "../ui/Button.tsx";
+import { Loading } from "../ui/Loading.tsx";
 
 const LIVE = "https://truongthinhads.vn";
 const SHOWN = 50;
@@ -99,7 +100,7 @@ function ReleaseDialog({ scopes, onClose }: { scopes: Scope[]; onClose: () => vo
             </fieldset>
           )}
           {scopes.length === 1 && block[scope] && !refused && <p className="warn" role="status">{blockText(block[scope], scope)}.</p>}
-          {asked ? <ChangeList changes={asked.changes} scope={scope} /> : <p className="note">Đang tải danh sách thay đổi</p>}
+          {asked ? <ChangeList changes={asked.changes} scope={scope} /> : <Loading />}
         </>}
         {refused && <p className="dialog__error" role="alert">{refused}</p>}
         <div className="dialog__actions">

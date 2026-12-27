@@ -32,12 +32,13 @@
     }
   }, true);
 
-  // The photos of a block in reading order. A carousel repeats its slides: a source counts once.
-  const sourcesOf = (block) => [...new Set([...block.querySelectorAll("img")].map(({ src }) => src))];
-  const imageAt = (block, { clientX, clientY }) => document.elementsFromPoint(clientX, clientY).find((node) => node instanceof HTMLImageElement && block.contains(node));
+  // The photos and the video of a block in reading order. A carousel repeats its slides: a source counts once.
+  const MEDIA = "img, video";
+  const sourcesOf = (block) => [...new Set([...block.querySelectorAll(MEDIA)].map(({ src }) => src))];
+  const mediaAt = (block, { clientX, clientY }) => document.elementsFromPoint(clientX, clientY).find((node) => node.matches(MEDIA) && block.contains(node));
   const photo = (block, event) => {
-    const img = imageAt(block, event);
-    if (img) tell(block, img);
+    const node = mediaAt(block, event);
+    if (node) tell(block, node);
   };
 
   // A photo dragged from the library (cms-editor-media R1): the photo under it is marked when it can take its place.
@@ -53,7 +54,7 @@
     // The words of a card lie on its photo: the first place under the pointer that takes a photo counts.
     const under = parent.editMode(window) ? [blockOf(event), ...document.elementsFromPoint(event.clientX, event.clientY).filter((node) => node.matches("[data-slot]"))] : [];
     aim(under.map((block) => {
-      const node = block && (block.dataset.slot === undefined ? imageAt(block, event) : block);
+      const node = block && (block.dataset.slot === undefined ? mediaAt(block, event) : block);
       const sources = node ? sourcesOf(block) : [];
       const place = node && [idOf(block), Math.max(0, sources.indexOf(node.src)), sources.length];
       return place && library.takes(window, ...place) ? { node, place } : null;
@@ -103,7 +104,7 @@
     // Tells the editor about a photo as a click on it does. One that is out of sight comes to the middle first.
     photo(index, nth) {
       const block = document.querySelector(`[data-block-index="${index}"]`);
-      const same = [...block.querySelectorAll("img")].filter(({ src }) => src === sourcesOf(block)[nth]);
+      const same = [...block.querySelectorAll(MEDIA)].filter(({ src }) => src === sourcesOf(block)[nth]);
       const inSight = (img) => {
         const { top, bottom, left, right } = img.getBoundingClientRect();
         return right > 0 && left < window.innerWidth && bottom > 0 && top < window.innerHeight;

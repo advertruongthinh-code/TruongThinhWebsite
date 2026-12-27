@@ -6,6 +6,7 @@ import { time } from "../dom.js";
 import { ReleaseButton } from "../ops/Release.tsx";
 import { Paused, Rollback } from "../ops/Rollback.tsx";
 import { Button } from "../ui/Button.tsx";
+import { Loading } from "../ui/Loading.tsx";
 import { nameOf } from "./content-records.ts";
 import { useShown } from "./shown.ts";
 import { look, useBuildStatus } from "./status-store.ts";
@@ -32,7 +33,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
   return (
     <div ref={panel} className="drafts" role="group" aria-label="Trạng thái">
       {failed && <p className="group__note">Chưa tải được trạng thái. <button type="button" className="link" onClick={look}>Thử lại</button></p>}
-      {!status && !failed && <p className="group__note">Đang tải</p>}
+      {!status && !failed && <Loading />}
       {status && <>
         {!status.cmsLive && <p className="note">CMS chưa bật: staging và site chính còn dựng từ code, nội dung lưu ở đây chưa lên hai nơi đó.</p>}
         <dl className="status__sites">

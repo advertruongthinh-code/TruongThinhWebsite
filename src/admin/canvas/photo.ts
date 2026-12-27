@@ -13,7 +13,7 @@ import { cameraOf, type Camera } from "./views.ts";
 
 /** `tab`: the canvas it is on (store.ts). `rect`: its frame in px of the page, in the viewport `view`; without one (a photo of a card) in px of the canvas on screen. */
 export interface Photo { at: string; tab: string; view?: string; rect: Rect; ref: MediaRef; media: Media; ratios: readonly Ratio[]; wide?: ReturnType<typeof wideFrame>; write: (view: CropView) => void }
-/** The photo that was pressed last, while its block stays the selected one (cms-viewports R7). */
+/** The photo or the video that was pressed last, while its block stays the selected one (cms-viewports R7). */
 export interface Picked { view: string; block: number; nth: number }
 type Open = { record: { type: RecordType } | null; data: { blocks: Block[] }; media: PageMedia[] | null; mediaById: Map<string | undefined, Media> };
 
@@ -47,7 +47,7 @@ export function openPhoto(view: string, block: number, nth: number, count: numbe
   const ratios = record && allowedRatios(record.type, data.blocks[block], nth);
   if (!ref || photoAt(data, block, count) || !photoAt(data, block, count - 1)) return;
   picked = { view, block, nth };
-  if (!media || !ratios) return show(null);
+  if (!media || media.kind === "video" || !ratios) return show(null); // a video is not cropped
   const canvas = canvasNow();
   const box = boxOf();
   const home = canvas.views.find(({ id }) => id === view); // none: it is in a panel of its own, which shows as much of it as it can

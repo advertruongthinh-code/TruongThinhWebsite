@@ -9,7 +9,7 @@ import { closePhoto, dropPicked, usePhoto, usePicked } from "./photo.ts";
 import { showPhoto } from "./preview.ts";
 import { canvasNow } from "./store.ts";
 
-// The group of the bar that is there only while a photo or the quote of the page is picked (cms-viewports R7). `apart`: the viewport of a
+// The group of the bar that is there only while a photo, a video or the quote of the page is picked (cms-viewports R7). `apart`: the viewport of a
 // panel of its own; a photo has its buttons over the viewport it was pressed in.
 export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   const inHand = useApp().at === of;
@@ -31,6 +31,7 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   }
   const ref = picked && photoAt(data, picked.block, picked.nth);
   if (!ref) return null;
+  const held = mediaById.get(ref.mediaId);
   const at = listedAt(view, picked.block, picked.nth);
   const change = () => {
     closePhoto();
@@ -45,7 +46,7 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   return (
     <>
       <hr />
-      {mediaById.has(ref.mediaId) && allowedRatios(record.type, block, picked.nth) && <Button kind="ghost" size="s" icon="crop" iconOnly label="Cắt ảnh" aria-pressed={cropping} onClick={() => (cropping ? closePhoto() : showPhoto(picked))} />}
+      {held && held.kind !== "video" && allowedRatios(record.type, block, picked.nth) && <Button kind="ghost" size="s" icon="crop" iconOnly label="Cắt ảnh" aria-pressed={cropping} onClick={() => (cropping ? closePhoto() : showPhoto(picked))} />}
       <Button kind="ghost" size="s" icon="replace" iconOnly label="Đổi media" disabled={at < 0} onClick={change} />
       <Button kind="ghost" size="s" icon="x" iconOnly label="Gỡ khỏi khung" disabled={at < 0} onClick={remove} />
     </>
