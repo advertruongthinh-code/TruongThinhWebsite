@@ -15,6 +15,19 @@ const onTab = (event: KeyboardEvent) => Boolean((event.target as Partial<Element
 // Keys that a button or a menu item shows too.
 export const KEYS = { save: "Ctrl+S", undo: "Ctrl+Z", undoLayout: "Ctrl+Alt+Z", redoLayout: "Ctrl+Alt+Y" };
 
+/** Keys of the preview canvas (cms-keymap R2), which its buttons and menus show too. They run while the canvas itself has the focus. */
+export const CANVAS_KEYS = {
+  zoomIn: "+", zoomOut: "-", fit: "Shift+1", fitPicked: "Shift+2", full: "Shift+0", rows: "Shift+H", columns: "Shift+V", next: "]", previous: "[", rotate: "R", add: "N",
+  nav: "M", frame: "V", lasso: "L", hand: "H", all: "Ctrl+A", remove: "Delete", none: "Esc",
+} as const;
+export type CanvasCommands = Record<keyof typeof CANVAS_KEYS, () => void>;
+const CANVAS_LABELS: Record<keyof typeof CANVAS_KEYS, string> = {
+  zoomIn: "Zoom vào", zoomOut: "Zoom ra", fit: "Vừa khung", fitPicked: "Vừa vùng chọn", full: "Zoom 100%", rows: "Xếp ngang theo nhóm thiết bị", columns: "Xếp dọc theo nhóm thiết bị",
+  next: "Viewport kế tiếp", previous: "Viewport trước", rotate: "Xoay các viewport trong vùng chọn", add: "Thêm viewport", nav: "Ẩn hoặc hiện cụm điều hướng và minimap",
+  frame: "Công cụ chọn bằng khung", lasso: "Công cụ chọn bằng lasso", hand: "Công cụ kéo canvas", all: "Chọn mọi viewport", remove: "Bỏ các viewport trong vùng chọn", none: "Bỏ chọn",
+};
+const onCanvas = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.(".canvas") ?? false;
+
 /** Keys of dock commands that tooltips, tab menus and the empty workspace show too. */
 export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", settings: "Ctrl+,", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M" } as const;
 
@@ -34,10 +47,15 @@ export function keymap(on: {
   findTab: () => void;
   moveTab: (target: EventTarget | null, step: 1 | -1) => void;
   rowMove: (target: EventTarget | null) => ((step: number) => void) | undefined; // what moves the focused row of the Nội dung panel
+  canvas: CanvasCommands & { picked: () => boolean };
 }): Key[] {
   return [
     { id: "dialog.close", keys: ["Esc"], label: "Đóng hộp thoại", enabled: on.dialogOpen, run: null }, // the browser closes a modal dialog
     { id: "peek.close", keys: ["Esc"], label: "Đóng thẻ nổi của dải", enabled: on.peek.isOpen, run: on.peek.close },
+    ...(Object.keys(CANVAS_KEYS) as (keyof typeof CANVAS_KEYS)[]).map((name) => ({
+      id: `canvas.${name}`, keys: name === "zoomIn" ? ["+", "Shift++", "="] : [CANVAS_KEYS[name]], label: CANVAS_LABELS[name],
+      enabled: (event: KeyboardEvent) => onCanvas(event) && (name !== "none" || on.canvas.picked()), run: on.canvas[name],
+    })),
     { id: "group.restore", keys: ["Esc"], label: "Trả group đang phóng to về cỡ cũ", enabled: (event) => !typing(event) && on.maximized.isOpen(), run: on.maximized.close },
     // Always taken, so the browser never offers to save the page; behind a dialog it does nothing.
     { id: "record.save", keys: [KEYS.save], label: "Lưu", enabled: always, run: () => { if (!on.dialogOpen()) on.save(); } },
@@ -58,8 +76,11 @@ export function keymap(on: {
   ];
 }
 
+// Shift with a digit, and the brackets, go by the place of the key: what they type changes with the keyboard and the input method (R1).
+const PLACES: Record<string, string> = { BracketLeft: "[", BracketRight: "]" };
 export function chordOf(event: KeyboardEvent) {
-  const name = event.key === "Escape" ? "Esc" : event.key.length === 1 ? event.key.toUpperCase() : event.key;
+  const placed = event.shiftKey && /^Digit\d$/.test(event.code) ? event.code.slice(5) : PLACES[event.code];
+  const name = placed ?? (event.key === "Escape" ? "Esc" : event.key.length === 1 ? event.key.toUpperCase() : event.key);
   return [(event.ctrlKey || event.metaKey) && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", name].filter(Boolean).join("+");
 }
 

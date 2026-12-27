@@ -1,12 +1,12 @@
 // Decisions of the canvas that need no DOM (cms-viewports R3 to R6): snapping, selection, arrange, fit, minimap. Lengths are canvas
 // units and y points down; a view's width and height are the ones shown, so a turned viewport comes in already swapped.
+import type { DeviceGroup } from "../../cms/viewport-profiles.ts";
 import type { Size } from "../dock/rules.ts";
 
 export interface Point { x: number; y: number }
 export type Rect = Point & Size;
 
-const GROUPS = ["mobile", "tablet", "desktop"] as const;
-export type DeviceGroup = (typeof GROUPS)[number];
+const GROUPS: readonly DeviceGroup[] = ["mobile", "tablet", "desktop"];
 
 function bounds(rects: readonly Rect[]): Rect {
   const x = Math.min(...rects.map((rect) => rect.x));
@@ -79,11 +79,12 @@ export function inLasso<T extends Rect>(points: readonly Point[], views: readonl
 
 // ---------- Arrange (R6) ----------
 
-const VIEW_GAP = 120;
+export const VIEW_GAP = 120;
 const GROUP_GAP = 320;
 /** `group` comes from the profile; a custom viewport has none and goes by its width. */
 export type View = Rect & { group?: DeviceGroup };
-const groupOf = ({ group, width }: View): DeviceGroup => group ?? (width < 600 ? "mobile" : width < 1200 ? "tablet" : "desktop");
+/** The device group of a viewport; a custom one goes by its width. */
+export const groupOf = ({ group, width }: { group?: DeviceGroup; width: number }): DeviceGroup => group ?? (width < 600 ? "mobile" : width < 1200 ? "tablet" : "desktop");
 const diagonal = ({ width, height }: Size): number => Math.hypot(width, height);
 
 /** The views in the same order at their new places: one row, or one column, per device group. */
@@ -107,6 +108,7 @@ export function arrange<T extends View>(views: readonly T[], kind: "rows" | "col
 // ---------- Fit and minimap (R3, R5) ----------
 
 export const ZOOM_MIN = 0.08;
+export const ZOOM_MAX = 1.5;
 /** Screen px kept free around the viewports: their labels above, the tool and navigation clusters below. */
 const FIT_MARGIN = { side: 30, top: 60, bottom: 50 };
 

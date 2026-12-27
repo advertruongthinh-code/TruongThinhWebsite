@@ -2,7 +2,7 @@
 title: CMS dock
 status: planned
 source:
-  - src/admin/panels/preview.js
+  - src/admin/panels/Record.tsx
 tests:
   - tests/admin/editor.e2e.mjs
 updated: 2026-12-26
@@ -165,4 +165,4 @@ Theo [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-do
 - R5: mới có một tab cho bản ghi đang mở, tên tab là tên bản ghi, kèm chấm trạng thái và chấm chưa lưu. Nhiều tab bản ghi, tab
   tạm, tab giữ và chia cùng một bản ghi chưa có code ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510));
   R5 bỏ cỡ, ngôn ngữ, zoom từng nhóm và thanh đáy, panel "Còn thiếu" thành "Kiểm tra hiển thị".
-- R6 thay bằng [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng).
+- R6 đã thay bằng [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng).

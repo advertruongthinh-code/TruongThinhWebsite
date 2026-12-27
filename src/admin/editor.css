@@ -3,6 +3,7 @@
 @import "./ui/tokens.css";
 @import "./ui/ui.css";
 @import "./ui/dockview-theme.css";
+@import "./canvas/canvas.css";
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -72,7 +73,6 @@ button.presence:focus-visible { outline-offset: -2px; }
 .empty { display: grid; place-content: center; gap: 4px; height: 100%; padding: 24px; color: var(--muted); text-align: center; }
 .empty p { max-width: 300px; margin: 0; }
 .empty__title { color: var(--ink); font: var(--type-title); }
-.panel--record { background: var(--stage); }
 
 /* Content panel (R2): search and filters, then the groups, which scroll by themselves so that nothing covers a row with the focus. */
 .panel--content { display: flex; flex-direction: column; padding: 0; overflow: hidden; }

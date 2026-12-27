@@ -107,7 +107,7 @@ async function bundleStyles() {
 const PREVIEW_SHELL = `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Xem trước</title>
 <script>
-  const html = window.parent.TTPreview?.html();
+  const html = window.parent.TTPreview?.html(window);
   if (html) {
     history.replaceState(null, "", new URLSearchParams(location.search).get("path") || "/");
     document.open();

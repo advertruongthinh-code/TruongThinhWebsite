@@ -2,10 +2,16 @@
 
 ## Overview
 
-Logic không cần DOM của canvas xem thử: bắt dính, chọn bằng khung và lasso, tự xếp, vừa khung, minimap. Chưa nối vào editor. Spec sở hữu: [cms-viewports.md](../../../docs/designs/cms/cms-viewports.md) (R3 tới R6).
+Canvas xem thử của panel Bài: một bản ghi hiện cùng lúc ở nhiều cỡ màn hình, kéo, zoom, chọn nhiều khung. Mỗi khung là một iframe cùng origin; mọi khung nhận trang từ cùng một lần dựng. Spec sở hữu: [cms-viewports.md](../../../docs/designs/cms/cms-viewports.md).
 
 ## Interface
 
+- `Canvas.tsx:Canvas({ canvas, narrow, empty })`: mặt canvas, chuột và lăn chuột. `ViewportFrame.tsx` (iframe), `ViewportBar.tsx` (thanh trên), `ToolCluster.tsx`, `NavCluster.tsx` (hai cụm nổi).
+- `views.ts`: trạng thái một canvas (`Canvas`) và mọi thao tác trên nó, hàm thuần trả trạng thái mới: chọn, thêm, bỏ, xoay, đổi profile, tự xếp, zoom, pan; `toSaved`, `fromSaved` cho phần lưu theo người. `camera: null` là đang "Vừa khung".
+- `store.ts:change(command)`, `useCanvas(at)`, `canvasNow`: canvas của từng bản ghi; đổi xong 250 ms thì lưu theo loại nội dung qua `../dock/controller.ts`. `box`: cỡ vùng nhìn.
+- `commands.ts:canvasCommands`: lệnh mà nút và bảng phím (`../app/keymap.ts:CANVAS_KEYS`) cùng gọi.
+- `preview.ts:startPreview`: theo bản ghi đang mở, dựng HTML 300 ms sau thay đổi cuối (chờ bộ gõ ghép chữ xong) rồi đưa vào mọi khung. `mountFrame`, `showFrame`: nhận và ẩn hiện một iframe. `usePreview`: trang đã dựng hay lời báo. `window.TTPreview`: cửa mà trang trong khung (`preview.html`, `../overlay.js`) gọi lên.
+- `patch.ts:changesOf(before, after)`: phần khác nhau của hai lần dựng, hoặc `null` khi phải tải lại (thêm, bớt phần tử, đổi script). `patch(doc, changes)`: ghi phần đó vào trang đang mở; `false` khi trang không còn khớp.
 - `geometry.ts:snap(rect, others, threshold)`: chỗ đặt viewport đang kéo và đường gióng (`null` khi không dính). Bất kỳ mép hay tâm nào cũng dính vào mép hay tâm của viewport khác; `threshold` là `SNAP_PX` chia cho zoom. Kéo cả vùng chọn thì người gọi dời cả nhóm theo cùng độ lệch và bỏ nhóm khỏi `others`.
 - `geometry.ts:inFrame(start, end, views)`, `inLasso(points, views)`: các viewport được chọn; hướng vẽ quyết định kiểu nằm trọn hay cắt ngang.
 - `geometry.ts:arrange(views, "rows" | "columns")`: viewport ở chỗ mới, giữ nguyên thứ tự đầu vào; viewport không có `group` vào nhóm theo bề rộng.
@@ -14,15 +20,18 @@ Logic không cần DOM của canvas xem thử: bắt dính, chọn bằng khung 
 
 ## Invariants
 
-- Không DOM, không React; chạy thẳng trong Node.
+- `geometry.ts`, `views.ts` và `changesOf` không cần DOM hay React, chạy thẳng trong Node.
+- Khung chỉ tải lại khi đổi bản ghi, đổi VI/EN hoặc `changesOf` trả `null`; đổi bố cục CMS không tải lại.
+- Cuộn trang trong khung qua `TTOverlay.scrollTo` và `TruongThinhMotion.getLogicalScroll`: site cuộn mượt bằng `transform` ở bề rộng máy tính, nên `scrollY` luôn là 0 ở đó.
 - Tọa độ là đơn vị canvas, trục y hướng xuống; `width`, `height` là cỡ đang hiện, nên viewport đã xoay đưa vào với hai số đã đổi chỗ.
 - `fit` và `minimap` cần ít nhất một viewport.
 - Viewport trải quá rộng để vừa ở zoom thấp nhất (`ZOOM_MIN`) thì `fit` dừng ở mức đó và phần thừa nằm ngoài khung.
 
 ## Side Effects
 
-- Không có.
+- Tải iframe `/admin/preview.html`; gọi lệnh `context` qua `src/cms/preview-data.ts`; đặt `window.TTPreview`.
+- Lưu khóa `canvas` của bố cục vào `account_prefs`.
 
 ## Verification
 
-- Run: `node --test tests/admin/canvas-geometry.test.mjs`.
+- Run: `node --test tests/admin/canvas-geometry.test.mjs tests/admin/canvas-views.test.mjs`; chuột, phím và tải khung ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).

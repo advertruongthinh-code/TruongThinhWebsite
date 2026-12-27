@@ -9,7 +9,8 @@ tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/preview-parity.test.mjs
   - tests/admin/canvas-geometry.test.mjs
-updated: 2026-12-25
+  - tests/admin/canvas-views.test.mjs
+updated: 2026-12-27
 ---
 
 # CMS canvas xem thử và profile màn hình
@@ -275,7 +276,7 @@ Then focus ở canvas và viewport "Điện thoại" xoay
 | Data | khóa `viewport-profiles` trong bảng `settings` | Mảng `{ id, name, group, width, height, open }` (R8) |
 | Lệnh | `viewport-profiles`, `viewport-profiles-set` | Đọc cho mọi người; ghi chỉ owner, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn (R8) |
 | Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profileId, width, height, rotated, x, y }], zoom, pan, tool, nav } }`; `profileId` rỗng khi profile đã bị xóa (R8, R9) |
-| File | `src/admin/canvas/geometry.ts` | Hàm thuần, đã có code, chưa nối vào giao diện: bắt dính, chọn bằng khung và lasso, tự xếp, vừa khung, tỷ lệ minimap |
+| File | `src/admin/canvas/` | Canvas đang chạy; từng file ở [README](../../../src/admin/canvas/README.md) |
 | DOM | canvas, khung viewport, lớp trong suốt, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
 
 ## UI
@@ -287,16 +288,17 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2 | `tests/admin/preview-parity.test.mjs` phải xanh với mọi profile mở sẵn; cần e2e: viewport thứ năm bị từ chối khi một viewport đang ở panel, tab bị che thì bỏ khung, kết quả dựng cũ bị bỏ |
-| R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` cho `geometry.ts` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); cần e2e kéo nhóm có và không giữ Alt |
-| R7 | chưa có test; cần e2e xoay nhiều viewport, mở thành panel rồi đóng panel, nhóm Ngữ cảnh hiện khi chọn khung ảnh, Chế độ xem cho link trong trang chạy |
+| R1, R2 | `tests/admin/preview-parity.test.mjs` (HTML); `tests/admin/editor.e2e.mjs`: ba khung mở sẵn tải mỗi khung một lần, gõ chữ thì cả ba đổi mà không tải lại, đổi VI/EN tải lại mỗi khung một lần, khung ra ngoài vùng nhìn rồi trở lại vẫn là trang cũ, viewport thứ năm bị từ chối. Cần: tab bị che thì bỏ khung, kết quả dựng cũ bị bỏ |
+| R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); `tests/admin/canvas-views.test.mjs` (vùng chọn, viewport chính, zoom quanh con trỏ); `tests/admin/editor.e2e.mjs`: kéo có và không giữ Alt, kéo cả vùng chọn, vẽ khung hai chiều, lasso, bấm minimap |
+| R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ); cần e2e mở thành panel rồi đóng panel, nhóm Ngữ cảnh hiện khi chọn khung ảnh |
 | R8 | chưa có test; cần `tests/worker/viewport-profiles.test.mjs` cho quyền owner, khoảng kích thước, giới hạn mở sẵn |
-| R9 | chưa có test; cần e2e mở bản ghi thứ hai cùng loại thì có bố cục đã lưu, kéo ở bản ghi này không dời bản ghi kia, "Chia phải" thì hai tab cùng viewport và thêm viewport thứ năm vẫn bị từ chối, tải lại khi có panel Viewport riêng thì viewport về canvas |
-| R10 | chưa có test; cần e2e lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, bấm viewport khác chọn nó, gõ chữ trong khung không chạy phím canvas, Ctrl+C trong khung giữ hành vi gốc, Esc trả focus về canvas |
+| R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia); cần e2e "Chia phải" thì hai tab cùng viewport và thêm viewport thứ năm vẫn bị từ chối, tải lại khi có panel Viewport riêng thì viewport về canvas |
+| R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm viewport khác chọn nó, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
 
 ## Gate còn mở
 
-- Chưa có code trừ `geometry.ts`: canvas, thanh viewport, cụm điều hướng và profile làm ở các bước canvas của card #1510.
+- Chưa có code, làm ở các bước sau của card [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510): "Mở thành panel" và nhóm Ngữ cảnh
+  (R7), quản lý profile (R8: nay là bảng cố định trong `src/cms/viewport-profiles.ts`), hai tab của một bản ghi (R9).
 - Thử tay trên Chrome thật khi làm canvas: Ctrl+lăn trong khung không làm trình duyệt zoom cả trang. Trình duyệt chạy tự động
   không tạo được zoom thật nên spike B0 không chứng minh được.
 - [Editor R5](cms-editor.md#r5-soạn-chữ) đặt nút định dạng chữ trên toolbar của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước),
