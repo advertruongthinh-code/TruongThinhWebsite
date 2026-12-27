@@ -95,6 +95,7 @@ export function CropFrame({ photo, page, zoom }: { photo: Photo; page: Point; zo
         <Button kind="ghost" size="s" label="Đặt lại" onClick={() => setView((old) => wholeView(media, old.ratio))} />
         <Button kind="ghost" size="s" label="Bỏ" onClick={closePhoto} />
         <Button kind="primary" size="s" label="Xong" onClick={() => savePhoto(view)} />
+        {ref.legacySrc && <p className="crop__note">Ảnh cắt cũ. Bấm Xong để cắt lại từ ảnh gốc.</p>}
         {small && <p className="crop__note" role="status">{`Ảnh có thể mờ trên màn hình rộng: vùng cắt ${crop[wide.side]} px, khung ${wide.px} px`}</p>}
       </div>
     </div>

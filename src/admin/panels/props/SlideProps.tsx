@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { HeroSlideData, LogoData, Media } from "../../../cms/contract.ts";
 import { motionOf, PAN_MIN, setMotion, type Motion, type Way } from "../../../cms/site-model.ts";
 import { trashRecord } from "../../app/record.ts";
@@ -7,16 +7,12 @@ import { Confirm } from "../../ui/Confirm.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf, pageName } from "../content-records.ts";
 import { Alt, Part } from "./CardProps.tsx";
+import { FocalPoint, Slider } from "./FocalPoint.tsx";
 import { Picker, thumbOf } from "./MediaTab.tsx";
 import { edit, session, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
 const MOVES: [Way, string][] = [["zoom-out", "Lùi ra từ từ"], ["right", "Lia sang phải"], ["left", "Lia sang trái"], ["down", "Lia xuống"], ["up", "Lia lên"]];
-
-function Slider({ label, value, min = 0, onInput }: { label: string; value: number; min?: number; onInput: (value: number) => void }) {
-  const id = useId();
-  return <div className="field"><label htmlFor={id}>{`${label}: ${Math.round(value)}%`}</label><input id={id} type="range" min={min} max={100} value={value} onChange={(event) => onInput(Number(event.target.value))} /></div>;
-}
 
 function Remove({ label, name, status, page }: { label: string; name: string; status: string; page: string }) {
   const [asking, setAsking] = useState(false);
@@ -41,20 +37,11 @@ export function SlideProps({ slide: { record, data, mediaById, problems } }: { s
     setPicking(false);
   };
   const media = data.legacySrc ? undefined : mediaById.get(data.mediaId);
-  const at = ({ x, y }: { x: number; y: number }) => ({ left: `${x}%`, top: `${y}%` });
   return (
     <>
       <Head title={`Ảnh hero, ${pageName(data.page)}`} missing={problems.length} help="Site xáo thứ tự ảnh hero mỗi lần mở trang. Xem trước chỉ hiện ảnh đang sửa." />
-      <Part title="Điểm giữ" name="focal" help="Bấm vào chỗ quan trọng nhất của ảnh. Khi màn hình cắt bớt ảnh, site giữ chỗ đó trong khung.">
-        <div className="focal" onClick={({ nativeEvent: { offsetX, offsetY }, currentTarget: { clientWidth, clientHeight } }) => change({ point: { x: Math.round((offsetX / clientWidth) * 100), y: Math.round((offsetY / clientHeight) * 100) } })}>
-          <img src={thumbOf(data)} alt="" />
-          {data.phoneMove?.to && <span className="focal__point focal__point--end" style={at(data.phoneMove.to)} />}
-          <span className="focal__point" style={at(point)} />
-        </div>
-        <div className="props__pair">
-          <Slider label="Ngang" value={point.x} onInput={(x) => change({ point: { ...point, x } }, "point")} />
-          <Slider label="Dọc" value={point.y} onInput={(y) => change({ point: { ...point, y } }, "point")} />
-        </div>
+      <Part title="Điểm giữ" name="focal" help="Bấm hoặc kéo tới chỗ quan trọng nhất của ảnh. Khi màn hình cắt bớt ảnh, site giữ chỗ đó trong khung.">
+        <FocalPoint image={data} point={point} end={data.phoneMove?.to} onPoint={(next) => change({ point: next }, "point")} />
       </Part>
       <Field label="Chuyển động trên điện thoại" options={MOVES} value={way} onInput={(value) => change({ way: value as Way })} />
       {way !== "zoom-out" && <Slider label="Quãng lia" min={PAN_MIN} value={length} onInput={(value) => change({ length: value }, "length")} />}
