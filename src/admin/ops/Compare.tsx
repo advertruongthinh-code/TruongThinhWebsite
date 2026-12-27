@@ -1,5 +1,5 @@
 // So sánh panel (cms-layout R2, cms-editor-ops R2, R3): what staging has and the live site does not, the release, and the ways back.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { call } from "../api.js";
 import { useApp } from "../app/store.ts";
 import { time } from "../dom.js";
@@ -16,7 +16,6 @@ import { Paused, Rollback } from "./Rollback.tsx";
 const TONES = { new: "ok", edit: "warn", delete: "danger" } as const;
 
 export function Compare({ open }: { open: (type: string, id: string) => void }) {
-  const panel = useRef<HTMLDivElement>(null);
   const { user } = useApp();
   const { status, failed } = useBuildStatus();
   const { why } = useRelease();
@@ -26,7 +25,7 @@ export function Compare({ open }: { open: (type: string, id: string) => void }) 
     void look();
     setAsked((times) => times + 1);
   };
-  useShown(panel, reload);
+  useShown("compare", reload);
   useEffect(() => { // "Làm mới" of its tab
     state.addEventListener("compare", reload);
     return () => state.removeEventListener("compare", reload);
@@ -40,7 +39,7 @@ export function Compare({ open }: { open: (type: string, id: string) => void }) 
   }, [asked, sides]);
 
   return (
-    <div ref={panel} className="compare" role="group" aria-label="So sánh">
+    <div className="compare" role="group" aria-label="So sánh">
       <section>
         <div className="compare__head">
           <h2>Staging khác site chính</h2>

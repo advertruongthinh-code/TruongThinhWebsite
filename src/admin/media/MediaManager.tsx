@@ -43,7 +43,7 @@ export function MediaManager() {
   const picker = useRef<HTMLInputElement>(null);
   const { items, next, done, failed, turn, read, put } = useLibrary(query, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
   const queue = useQueue(() => void read("refresh"));
-  useShown(panel, () => (seen ? void read("refresh") : setSeen(true)));
+  useShown("media-manager", () => (seen ? void read("refresh") : setSeen(true)));
   useEffect(() => { // "Làm mới" of its tab
     const load = () => void read("refresh");
     state.addEventListener("library", load);

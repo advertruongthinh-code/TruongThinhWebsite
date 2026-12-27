@@ -16,7 +16,6 @@ export function Log({ open, openTrash }: { open: (type: string, id: string) => v
   const [log, setLog] = useState(START);
   const [filter, setFilter] = useState({ email: "", command: "" });
   const [people, setPeople] = useState<string[]>([]);
-  const panel = useRef<HTMLDivElement>(null);
   const turn = useRef(0);
 
   // From the top, or the page after `from`. The rows on screen stay until the answer is here.
@@ -27,7 +26,7 @@ export function Log({ open, openTrash }: { open: (type: string, id: string) => v
     setLog((now) => (error ? { ...now, failed: { from } } : { items: from ? [...now.items, ...data.items] : data.items, next: data.next, done: true, failed: null }));
   }
   const shown = useRef(false);
-  useShown(panel, () => {
+  useShown("log", () => {
     shown.current = true;
     void load();
     if (owner && !people.length) void call("account-list").then(({ data }) => setPeople((data.items ?? []).map(({ email }: { email: string }) => email)));
@@ -36,7 +35,7 @@ export function Log({ open, openTrash }: { open: (type: string, id: string) => v
 
   const { items, next, done, failed } = log;
   return (
-    <div className="drafts" ref={panel} role="group" aria-label="Nhật ký">
+    <div className="drafts" role="group" aria-label="Nhật ký">
       {owner && <div className="log__filters">
         <Field label="Người" value={filter.email} options={[["", "Mọi người"], ...people.map((email): [string, string] => [email, email])]} onInput={(email) => setFilter({ ...filter, email })} />
         <Field label="Việc" value={filter.command} options={[["", "Mọi việc"], ...Object.entries(COMMANDS)]} onInput={(command) => setFilter({ ...filter, command })} />
