@@ -26,7 +26,7 @@ const browser = () => {
 };
 // The server of session.ts: one holder, alive until `sleeps`.
 const server = () => {
-  const held = { by: null, alive: false, calls: [] };
+  const held = { by: null, alive: false, calls: [], timeouts: [] };
   const active = (client) => ({ mine: held.by === client, free: !held.alive });
   held.answer = (command, client) => {
     held.calls.push(command);
@@ -39,7 +39,10 @@ const server = () => {
 function page({ remote = server(), channel = browser()(), lock = (run) => run(), tab = storage(), local = storage() } = {}) {
   const seen = { gate: "", went: null, reloads: 0, client: "", tab, local };
   seen.place = createPlace({
-    call: async (command) => remote.answer(command, seen.client),
+    call: async (command, { timeout } = {}) => {
+      remote.timeouts?.push(timeout);
+      return remote.answer(command, seen.client);
+    },
     setClient: (id) => { seen.client = id; },
     channel, lock, tab, local, origin: "https://cms.example",
     gate: (message) => { seen.gate = message; },
@@ -97,6 +100,13 @@ test("a CMS that does not open says why and claims nothing", async () => {
     assert.equal(await seen.start(), null);
     assert.deepEqual([seen.gate, remote.calls], [gateMessage(down), ["whoami"]]);
   }
+});
+
+test("the calls that open the CMS do not wait for ever", async () => {
+  const remote = server();
+  const first = page({ remote });
+  await first.start();
+  assert.deepEqual(remote.timeouts.map((ms) => ms > 0), [true, true]);
 });
 
 test("a claim that fails opens nothing and reloads nothing", async () => {

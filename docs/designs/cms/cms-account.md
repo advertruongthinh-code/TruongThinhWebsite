@@ -104,7 +104,7 @@ Có code: server ở `claim.ts`, `presence.ts`, kiểm ở `router.ts`; client �
 (`crypto.randomUUID()`) trong `sessionStorage` `tt-cms-client`, gửi bằng header `X-CMS-Client` ở mọi lệnh; tab nhân bản dò bằng
 `BroadcastChannel` và tạo id mới; cửa sổ tách ra (R4) dùng cùng id. Nơi đang giữ là `account_session.active_client`,
 còn sống khi `active_at` cách hiện tại dưới 180 giây. `whoami` trả `active: { mine, free, at }`; `mine` hoặc `free` thì
-trang gọi `claim` ngay, còn lại hỏi "CMS đang mở ở nơi khác. Dùng ở đây?" (bấm "Không" thì không mở dock, chỉ còn dòng
+trang gọi `claim` ngay (`whoami` và `claim` quá 20 giây không trả lời thì báo chưa kết nối được), còn lại hỏi "CMS đang mở ở nơi khác. Dùng ở đây?" (bấm "Không" thì không mở dock, chỉ còn dòng
 "CMS đang mở ở nơi khác" và nút "Dùng ở đây"). `claim` ghi nơi giữ, chỉ ghi nhật ký khi lấy chỗ từ nơi khác còn sống,
 rồi trang tải lại bản ghi, nháp và bố cục. Nơi đang giữ gọi `presence` mỗi 60 giây kể cả khi trang ẩn hoặc thu nhỏ, và khi
 cửa sổ được focus lại (có bản ghi đang mở thì theo [nhịp của báo người đang sửa](cms-presence.md#r2-nhịp-hỏi-và-thời-hạn-thông-báo)); trường `watch` theo [báo người đang sửa](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào), trường lạ khác trong body bị bỏ qua.
@@ -188,7 +188,7 @@ bản server; `dirty` và server còn đúng `rev` thì dùng bản trên máy v
 này" hay "Lấy bản trên server", không ghi đè mà không hỏi; chưa chọn thì không gửi nháp và không Lưu. Mỗi lần gửi kèm một mã `put`, nên bản server do chính máy này gửi mà mất câu trả lời thì không hỏi. Mỗi bản ghi chỉ một `draft-put` đang gửi; Lưu hủy lần chờ, đợi
 lần đang gửi xong rồi mới `save`. `save` thành công xóa nháp của người gọi trong cùng batch, 409 `version` thì giữ; `save` và `draft-delete` gửi kèm `draft` `{ rev, puts }` mà trang đang biết và chỉ xóa đúng nháp đó, nên lệnh tới muộn không xóa nháp mới hơn;
 `purge` xóa nháp của mọi người cho bản ghi đó. Bỏ nháp, Lấy bản mới, Hủy thay đổi gọi `draft-delete` hoặc `draft-put`
-tương ứng; "Bỏ nháp" gửi ngay, nhưng bỏ lúc mất mạng rồi tải lại trang trước khi gửi được thì nháp trên server hiện lại. Panel Nháp đọc `draft-list` cộng nháp chưa lên server của máy này. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3).
+tương ứng; "Bỏ nháp" gửi ngay; bỏ lúc mất mạng thì `localStorage` giữ dấu đã bỏ (chỉ `rev`, không có nội dung) và trang mở sau gửi tiếp, trừ khi nơi khác đã ghi nháp mới hơn: khi đó nháp mới hơn được giữ. Panel Nháp đọc `draft-list` cộng nháp chưa lên server của máy này. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3).
 
 ```gherkin
 Given owner sửa bài A, nháp đã lên server với rev 3
@@ -280,7 +280,7 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây thì nhận chỗ được mà chưa ghi được, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
 | R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, hai tab mở cùng lúc, `claim` lỗi, xóa thêm lần nữa khi trang rời đi, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa, "Đăng xuất khỏi mọi máy") |
 | R4 | `tests/admin/prefs.test.mjs` (đồng hồ giả: 3 giây, chỉ gửi giá trị đã đổi, gửi nốt và `keepalive`, lỗi thì gửi lại, hai lần gửi chồng nhau, mất chỗ thì thôi gửi); `tests/admin/layouts.test.mjs` (hai lần đổi bố cục có tên liền nhau); `tests/admin/dock-model.test.mjs` (khung của bố cục có tên); `tests/admin/editor.e2e.mjs` (bố cục và giao diện về từ server, lưu, ghi đè, áp, xóa bố cục có tên, lưu lỗi không hiện trang chặn, trang mất chỗ không ghi đè) |
-| R5 | `tests/admin/draft-sync.test.mjs` (đồng hồ và server giả: 3 giây, 30 giây, thử lại 10, 30, 60 giây, 413, `keepalive`; `put`, Lưu, Bỏ nháp, mở bài khác chồng nhau; hai bản nháp; mất câu trả lời; mất chỗ; đăng xuất; tài khoản khác và khóa cũ; 400 thứ tự ngẫu nhiên không mất chữ; một ca trên Worker thật); `tests/admin/editor.e2e.mjs` (trình duyệt mới cùng tài khoản thấy nháp, hộp hai bản nháp, focus sau "Bỏ nháp") |
+| R5 | `tests/admin/draft-sync.test.mjs` (đồng hồ và server giả: 3 giây, 30 giây, thử lại 10, 30, 60 giây, 413, `keepalive`; `put`, Lưu, Bỏ nháp, mở bài khác chồng nhau, bỏ nháp lúc mất mạng rồi tải lại; hai bản nháp; mất câu trả lời; mất chỗ; đăng xuất; tài khoản khác và khóa cũ; 400 thứ tự ngẫu nhiên không mất chữ; một ca trên Worker thật); `tests/admin/editor.e2e.mjs` (trình duyệt mới cùng tài khoản thấy nháp, hộp hai bản nháp, focus sau "Bỏ nháp") |
 | R4 tới R7 | cần: phím trên Chrome, tách cửa sổ |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 

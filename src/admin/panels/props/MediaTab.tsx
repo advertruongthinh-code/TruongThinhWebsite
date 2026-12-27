@@ -51,6 +51,14 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
     flushSync(() => move(index, to));
     if (!row.contains(document.activeElement)) row.querySelector("button")!.focus(); // the button that moved it to an end is gone
   };
+  const remove = (event: MouseEvent) => {
+    const rows = event.currentTarget.closest("ol")!;
+    flushSync(() => setList(list.toSpliced(index, 1)));
+    // The row that took its place, then the last one; a list that is empty now hands over to the button under it.
+    const row = rows.children[Math.min(index, list.length - 2)];
+    const next = row?.querySelector(".media-row__remove") ?? row?.querySelector("button") ?? rows.nextElementSibling;
+    if (!rows.contains(document.activeElement)) (next as HTMLElement | null)?.focus();
+  };
   const drop = (event: DragEvent) => {
     event.preventDefault();
     const text = event.dataTransfer.getData("text/plain"); // a Content row carries its record id, which may start with a digit
@@ -64,7 +72,7 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
         {onOpen ? <button type="button" className="media-row__name" aria-expanded={open} onClick={onOpen}>{name}</button> : <span className="media-row__name" title={name}>{name}</span>}
         {index > 0 && <Button className="media-row__up" size="s" kind="ghost" icon="chevron-up" iconOnly label="Lên" onClick={step(index - 1)} />}
         {index < list.length - 1 && <Button className="media-row__down" size="s" kind="ghost" icon="chevron-down" iconOnly label="Xuống" onClick={step(index + 1)} />}
-        {owner && <Button className="media-row__remove" size="s" kind="ghost" icon="x" iconOnly label={`Gỡ khỏi ${owner}`} onClick={() => setList(list.toSpliced(index, 1))} />}
+        {owner && <Button className="media-row__remove" size="s" kind="ghost" icon="x" iconOnly label={`Gỡ khỏi ${owner}`} onClick={remove} />}
       </div>
       {children}
     </li>

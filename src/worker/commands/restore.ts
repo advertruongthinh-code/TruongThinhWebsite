@@ -2,7 +2,7 @@
 import { ID, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
-import { contentRevStatement, FIXED_TYPES, guard, isUniqueSlug } from "../records.ts";
+import { contentRevStatement, FIXED_TYPES, guard, takenSlug } from "../records.ts";
 import type { Command } from "../command.ts";
 import type { RecordType } from "../../cms/contract.ts";
 import type { RecordRow } from "../rows.ts";
@@ -34,7 +34,8 @@ export default {
         auditStatement(env, actor, "restore", type, id, "ok", { guard: G }),
       ]);
     } catch (error) {
-      if (isUniqueSlug(error)) throw new HttpError(409, { error: "slug" }, target);
+      const locale = takenSlug(error);
+      if (locale) throw new HttpError(409, { error: "slug", locale }, target);
       throw error;
     }
     if (update.meta.changes === 0) throw new HttpError(404, { error: "not-found" }, target);

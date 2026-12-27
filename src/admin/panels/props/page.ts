@@ -91,6 +91,11 @@ export function startPageProps({ onCount, reveal }: { onCount: (count: number) =
   state.addEventListener("block", () => setView(isPage(view) ? { tab: "info" } : {}));
   return {
     showErrors,
+    /** The server refused a link (409): its input says so until the next edit is checked. */
+    linkTaken(text: string, field?: string) {
+      setView({ tab: "info", ...(field && { problems: [...view.problems, { text, block: null, field, chip: null, level: "shape" }] }) });
+      reveal("props");
+    },
     show(tab: Tab | "checks") {
       if (tab !== "checks") setView({ tab });
       reveal(tab === "checks" ? "checks" : "props");

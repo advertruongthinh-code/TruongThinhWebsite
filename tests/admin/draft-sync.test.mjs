@@ -333,7 +333,7 @@ test("Bỏ nháp while a put is out drops the draft on the server too, and no an
   await after(3000);
   session.discard();
   await open("a"); // this answer still has the draft
-  assert.deepEqual([title(), session.state.changes, sync("a"), local.keys()], ["Bài a", 0, null, []]);
+  assert.deepEqual([title(), session.state.changes, sync("a"), local.draft("a").data], ["Bài a", 0, null, undefined], "only the drop is still here, for the server");
   server.release("draft-put");
   await settle();
   server.hold.add("get");
@@ -343,6 +343,47 @@ test("Bỏ nháp while a put is out drops the draft on the server too, and no an
   server.release("get");
   await opening;
   assert.deepEqual([title(), session.state.changes], ["Bài a", 0]);
+});
+
+test("Bỏ nháp without a connection, then a reload: the draft stays gone, here and on the server", async () => {
+  const { server, local, drafts, session, type } = await editing();
+  type("Bỏ đi");
+  await after(3000);
+  Object.assign(server.fail, { "draft-delete": OFFLINE });
+  session.discard();
+  await drafts.flush();
+  drafts.stop();
+  server.fail = {};
+  const next = newPage(server, local);
+  await next.drafts.load();
+  assert.deepEqual(next.drafts.list().rows, []);
+  await next.open("a");
+  assert.deepEqual([next.title(), next.session.state.changes], ["Bài a", 0]);
+  await after(3000);
+  assert.deepEqual([server.draft("a"), local.keys()], [undefined, []]);
+});
+
+test("a drop from before a reload never takes the newer draft of another machine", async () => {
+  for (const opens of [true, false]) {
+    const { server, local, drafts, session, type } = await editing();
+    type("Bỏ đi");
+    await after(3000);
+    server.fail["draft-delete"] = OFFLINE;
+    session.discard();
+    await drafts.flush();
+    drafts.stop();
+    server.fail = {};
+    const other = await editing(server);
+    other.type("Sửa tiếp ở máy kia");
+    await after(3000);
+    other.drafts.stop();
+    const next = newPage(server, local);
+    if (opens) await next.open("a");
+    await after(3000);
+    assert.deepEqual([server.draft("a"), next.drafts.list().rows.map(({ id }) => id)], ["Sửa tiếp ở máy kia", ["a"]]);
+    if (opens) assert.equal(next.title(), "Sửa tiếp ở máy kia");
+    next.drafts.stop();
+  }
 });
 
 test("a delete that fails goes again, and text typed after it wins", async () => {
@@ -732,7 +773,7 @@ test("no order of events loses the last text of a record", async () => {
     const steps = [];
     // An undo back to the saved text leaves nothing unsaved to look for.
     const shown = () => { if (page.session.state.record) last[page.session.state.record.id] = page.session.state.changes ? page.title() : null; };
-    const places = (id) => [server.records.get(id).title, server.draft(id), local.draft(id)?.data.title.vi];
+    const places = (id) => [server.records.get(id).title, server.draft(id), local.draft(id)?.data?.title.vi];
     const commands = ["draft-put", "draft-delete", "save", "get"];
     const reload = async () => {
       page.closed = true;

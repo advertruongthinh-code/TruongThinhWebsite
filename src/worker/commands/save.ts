@@ -4,7 +4,7 @@ import { materialize } from "../../cms/media-ref.ts";
 import { cronStale, dispatchVariants, flushBuild, wantBuildStatement } from "../dispatch.ts";
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.ts";
 import { dropDraft } from "./draft-delete.ts";
-import { contentRevStatement, FIXED_TYPES, guard, isUniqueSlug, lastSlide, mediaUses, slugStatements, validationContext } from "../records.ts";
+import { contentRevStatement, FIXED_TYPES, guard, lastSlide, mediaUses, slugStatements, takenSlug, validationContext } from "../records.ts";
 import type { Command } from "../command.ts";
 import type { RecordData, RecordType } from "../../cms/contract.ts";
 import type { Loose } from "../../cms/media-ref.ts";
@@ -94,7 +94,8 @@ export default {
         env.DB.prepare("SELECT pending, (SELECT value FROM settings WHERE key = 'cron_at') AS cron_at FROM records WHERE type = ? AND id = ? AND write_id = ?").bind(type, id, writeId),
       ]);
     } catch (error) {
-      if (isUniqueSlug(error)) throw new HttpError(409, { error: "slug" }, target);
+      const locale = takenSlug(error);
+      if (locale) throw new HttpError(409, { error: "slug", locale }, target);
       throw error;
     }
     if (results[0].meta.changes !== 1) {
