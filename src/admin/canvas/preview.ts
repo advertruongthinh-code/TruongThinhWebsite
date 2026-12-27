@@ -244,6 +244,7 @@ Object.assign(window, { TTPreview: {
     const frame = frameOf(win);
     typed = null;
     if (!frame) return;
+    sessionOf(frame.at)?.endStep();
     if (changed) rebuild(frame.at);
     else sync(frame);
   },

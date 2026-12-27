@@ -220,7 +220,7 @@ Given viewport "Tablet" 768 x 1024 và "Laptop" đang trong vùng chọn
 When người dùng bấm nút xoay
 Then cả hai viewport đổi chỗ rộng và cao
 When người dùng bấm nhãn "Laptop" rồi bấm "Mở thành panel"
-Then workspace có thêm tab "Viewport: Laptop", ở chỗ của Laptop trên canvas có khung ghi "Đang mở ở panel riêng"
+Then workspace có thêm tab "Viewport: Laptop", chung tab group với tab của bài ([bố cục R9](cms-layout.md#r9-tab-group)), ở chỗ của Laptop trên canvas có khung ghi "Đang mở ở panel riêng"
 When người dùng dời khung đó rồi bấm "Đưa về đây"
 Then panel đóng và trang của Laptop hiện ở chỗ mới dời
 ```
