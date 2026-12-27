@@ -4,6 +4,7 @@ import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-page
 import type { NewsData, ProjectData } from "../../../cms/contract.ts";
 import { blockTexts, fitCrops, pageMedia, setPhoto } from "../../../cms/page-model.ts";
 import { textName } from "../../../cms/errors-vi.ts";
+import { BLOCK_NAMES } from "../../../cms/place-names.ts";
 import { COVER_FRAMES } from "../../../cms/ratios.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -28,7 +29,6 @@ const TABS = [
   { id: "layout", label: "Layout", Body: LayoutTab },
   { id: "card", label: "Card", Body: CardTab },
 ] as const;
-const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ", "media-single": "Một media", "media-pair": "Hai ảnh", "media-carousel": "Dải ảnh trượt", "project-slider": "Công trình khác", "news-cards": "Tin khác" };
 
 // Goes to the input of the selected place and marks it; the focus stays where it is unless it was asked for (cms-editor R11). A panel that is out
 // of sight goes there once it is back.

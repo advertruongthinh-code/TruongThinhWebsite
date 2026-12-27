@@ -42,7 +42,7 @@ const POLL_MS = 20_000;
 const START = { items: [] as Item[], next: null as string | null, done: false, failed: false, turn: 0 };
 
 /** Reads once `wanted`. `refresh` keeps what was scrolled in; it runs by itself while a media is being processed and the panel is in sight (`on`). */
-export function useLibrary(query: string, filter: string, wanted: boolean, on: () => boolean) {
+export function useLibrary(query: string, filter: string, within: string, wanted: boolean, on: () => boolean) {
   const [found, setFound] = useState(START);
   const turn = useRef(0);
   const refreshes = useRef(0);
@@ -50,7 +50,7 @@ export function useLibrary(query: string, filter: string, wanted: boolean, on: (
     // Only a new start makes the others late: the next page and a refresh may be under way at the same time.
     const mine = how === "start" ? turn.current += 1 : turn.current;
     const nth = how === "refresh" ? refreshes.current += 1 : refreshes.current;
-    const { error, data } = await call("media-list", { query: { q: query, filter, cursor: from }, quiet: how === "refresh" });
+    const { error, data } = await call("media-list", { query: { q: query, filter, in: within, cursor: from }, quiet: how === "refresh" });
     // A refresh that was asked for before a save would bring the old words back.
     if (mine !== turn.current || (how === "refresh" && nth !== refreshes.current)) return;
     if (error) return how === "refresh" ? undefined : setFound((now) => ({ ...now, failed: true }));
@@ -58,7 +58,7 @@ export function useLibrary(query: string, filter: string, wanted: boolean, on: (
       items: how === "start" ? data.items : how === "more" ? merged(now.items, data.items) : refreshed(data.items, data.next !== null, now.items),
       next: how === "refresh" && now.done && data.next ? now.next : data.next, done: true, failed: false, turn: mine,
     }));
-  }, [query, filter]);
+  }, [query, filter, within]);
   useEffect(() => {
     if (!wanted) return;
     const again = () => void read("start");

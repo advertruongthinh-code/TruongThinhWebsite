@@ -17,6 +17,8 @@ export type Node = {
   create?: Creatable;
   /** What the new record starts with (the page of a slide, the product of a card), and whose cards an order is sent for. */
   scope?: string;
+  /** The records in it as `media-list` names them (`in`), for a branch that does not hold them one by one. */
+  takes?: string;
 };
 export type Note = "loading" | "error" | "empty" | "more";
 export type Row = Partial<Node> & { key: string; name: string; level: number; parent?: Row; note?: Note; /** The list that a branch or a note is about. */ of?: string };
@@ -41,7 +43,7 @@ export function contentTree(lists: Lists): Node[] {
   const records = (type: string, takes: (item: Item) => boolean = () => true) => live(type).filter(takes).map((item) => record(type, item, type === "hero-slide" ? heroName(item) : undefined));
   // A fixed record is always there, so its row does not wait for the list.
   const fixed = (type: string, id = "main", name?: string) => record(type, live(type).find((item) => item.id === id) ?? { id, status: "published", pending: 0, variantError: false }, name);
-  const hero = (page: string) => branch(`hero:${page}`, "Ảnh hero", records("hero-slide", (item) => item.page === page), { icon: "image", list: "hero-slide", create: "hero-slide", scope: page });
+  const hero = (page: string) => branch(`hero:${page}`, "Ảnh hero", records("hero-slide", (item) => item.page === page), { icon: "image", list: "hero-slide", create: "hero-slide", scope: page, takes: `hero-slide@${page}` });
 
   const homeless = records("project", ({ sector }) => !SECTORS.some(({ id }) => id === sector));
   const cards = Map.groupBy(records("advertising-card"), ({ item }) => item!.product);
@@ -49,17 +51,17 @@ export function contentTree(lists: Lists): Node[] {
     { ...fixed("page-copy", "home"), children: [
       hero("home"),
       fixed("home-projects", "main", "Dải công trình"),
-      branch("logos", "Logo khách hàng", records("client-logo"), { icon: "image", list: "client-logo", create: "client-logo" }),
+      branch("logos", "Logo khách hàng", records("client-logo"), { icon: "image", list: "client-logo", create: "client-logo", takes: "client-logo" }),
     ] },
     { ...fixed("page-copy", "residential"), children: [hero("residential")] },
     { ...fixed("page-copy", "commercial"), children: [hero("commercial")] },
     branch("projects", "Công trình", [
-      ...SECTORS.map(({ id, label }) => branch(`projects:${id}`, label, records("project", ({ sector }) => sector === id))),
+      ...SECTORS.map(({ id, label }) => branch(`projects:${id}`, label, records("project", ({ sector }) => sector === id), { takes: `project@${id}` })),
       ...(homeless.length ? [branch("projects:none", "Chưa chọn mảng", homeless)] : []),
-    ], { list: "project", create: "project" }),
+    ], { list: "project", create: "project", takes: "project" }),
     branch("cards", "Quảng cáo", ADVERTISING_CLUSTERS.map((cluster) => branch(`cards:${cluster.id}`, cluster.labelVi, ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id)
-      .map(({ id, labelVi }) => branch(`cards:${id}`, labelVi, cards.get(id) ?? [], { create: "advertising-card", scope: id })))), { list: "advertising-card" }),
-    branch("news", "News", records("news"), { list: "news", create: "news" }),
+      .map(({ id, labelVi }) => branch(`cards:${id}`, labelVi, cards.get(id) ?? [], { create: "advertising-card", scope: id, takes: `advertising-card@${id}` })))), { list: "advertising-card", takes: "advertising-card" }),
+    branch("news", "News", records("news"), { list: "news", create: "news", takes: "news" }),
     fixed("page-copy", "about"),
     branch("site", "Chung cả site", [fixed("menu"), fixed("contact")]),
   ];
@@ -100,3 +102,18 @@ export function rowsOf(nodes: Node[], lists: Lists, isOpen: (key: string) => boo
 
 /** How many records are in a branch. */
 export const countOf = (nodes: Node[]): number => nodes.reduce((sum, { item, children = [] }) => sum + (item ? 1 : 0) + countOf(children), 0);
+
+const PHOTOLESS = ["home-projects", "menu", "contact"];
+const within = ({ takes, type, item, children = [] }: Node): string => takes ?? [...(item && !PHOTOLESS.includes(type!) ? [`${type}/${item.id}`] : []), ...children.map(within).filter(Boolean)].join();
+const flat = (nodes: Node[], level = 0): { key: string; name: string; level: number; at: string }[] => nodes.flatMap((node) => [{ key: node.key, name: node.name, level, at: within(node) }, ...flat(node.children ?? [], level + 1)]);
+const ALL = flat(contentTree({}));
+/** The pages and groups of the site that show media, whatever records there are: `at` is what `media-list` takes as `in`. */
+export const PAGES = ALL.filter(({ at }) => at);
+
+/** Where a record is in the tree: the names of the branches it is in, and its turn among records of any kind. */
+export function whereabouts(type: string, { id, page, sector, product }: Pick<Item, "id" | "page" | "sector" | "product">): { path: string[]; turn: number } {
+  const own = ALL.findIndex(({ key }) => key === `${type}:${id}`);
+  if (own >= 0) return { path: [], turn: own };
+  const path = ALL.filter(({ key }) => branchesTo(type, page ?? sector ?? product).includes(key));
+  return { path: path.map(({ name }) => name), turn: path.length ? ALL.indexOf(path.at(-1)!) : ALL.length };
+}

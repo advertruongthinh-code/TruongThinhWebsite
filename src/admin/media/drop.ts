@@ -13,13 +13,13 @@ import { select } from "../state.js";
 import { MOVE, still } from "../ui/motion.ts";
 
 let dragged: Media | null = null;
-let grip: { photo: HTMLImageElement; x: number; y: number } | null = null; // the small photo on its way, and where the pointer holds it; null once it is dropped
+let grip: { photo: HTMLElement; x: number; y: number } | null = null; // the small photo on its way, and where the pointer holds it; null once it is dropped
 
 /** For a tile of the library: its photo can be dragged, and only the photo. page-editor.css marks the fields that take it. */
 export const givesPhoto = (record: Media) => ({
   draggable: true,
   onDragStart(event: DragEvent) {
-    const photo = event.currentTarget.querySelector("img")!;
+    const photo = event.currentTarget.firstElementChild as HTMLElement;
     const { left, top, right, bottom } = photo.getBoundingClientRect();
     const { clientX: x, clientY: y } = event;
     if (x < left || x > right || y < top || y > bottom) return event.preventDefault();
@@ -41,7 +41,7 @@ function slide({ clientX, clientY }: { clientX: number; clientY: number }, besid
   const { photo, x, y } = grip!;
   grip = null;
   if (still()) return;
-  const copy = beside.ownerDocument.importNode(photo) as HTMLImageElement;
+  const copy = beside.ownerDocument.importNode(photo) as HTMLElement;
   copy.className = "photo-slide";
   beside.ownerDocument.body.append(copy);
   const boxOf = ({ left, top, width, height }: Box) => ({ left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });

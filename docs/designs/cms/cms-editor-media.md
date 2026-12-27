@@ -5,17 +5,19 @@ source:
   - src/admin/media/**
   - src/admin/canvas/CropFrame.tsx
   - src/admin/canvas/photo.ts
-  - src/admin/panels/MediaPicker.tsx
   - src/admin/panels/props/CardProps.tsx
   - src/admin/panels/props/CardTab.tsx
   - src/admin/panels/props/MediaTab.tsx
   - src/cms/card-model.ts
   - src/cms/crop.ts
+  - src/cms/place-names.ts
 tests:
   - tests/admin/editor.e2e.mjs
+  - tests/admin/content-tree.test.mjs
   - tests/admin/media-library.test.mjs
   - tests/cms/card-model.test.mjs
   - tests/cms/crop.test.mjs
+  - tests/cms/place-names.test.mjs
 updated: 2026-12-27
 ---
 
@@ -27,32 +29,39 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media chọn nhanh (cuối R1); panel Media (R1, R2, R8); upload video (R3). Chưa có: đặt video vào card công trình.
+và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media (R1, R2, R8); upload video (R3). Chưa có: đặt video vào card công trình.
 
 ## Hành vi
 
 ### R1. Thư viện media
 
-Panel Media mở từ link "Tải ảnh lên, sửa mô tả" ở Media chọn nhanh, hoặc từ workspace trống.
+Panel Media ở mép trái ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)) để quản lý media đang có trên site: tìm, sửa nhanh, tới đúng trang và đúng vị trí đang dùng.
 
 Panel Media là lưới mọi bản ghi media, đọc bằng lệnh `media-list`, tải thêm khi cuộn tới cuối. Mỗi ô có ảnh nhỏ (video
-hiện poster kèm biểu tượng phát và thời lượng), tên, số chỗ đang dùng (đếm từng vị trí: một bài đặt ảnh ở hai chỗ là hai) và nhãn trạng thái (R8). Ô tìm gửi `q` (tên, alt
-và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi, lọc trên cả thư viện. Bấm một ô mở chi tiết ở đầu panel:
-ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, alt VI và EN, tag, danh sách nơi dùng (bấm một dòng mở đúng
-bản ghi và tới đúng ảnh, [editor R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)), nút "Đưa vào thùng rác".
+hiện poster và thời lượng), tên, số chỗ đang dùng (đếm từng vị trí: một bài đặt ảnh ở hai chỗ là hai) và nhãn trạng thái (R8). Ô tìm gửi `q` (tên, alt
+và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi; ô "Theo trang" chọn một trang hoặc một nhóm trong cây của panel Nội dung. Mọi bộ lọc chạy trên cả thư viện. Bấm một ô mở chi tiết ở đầu panel:
+ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, chỗ đang dùng, alt VI và EN, tag, nút "Đưa vào thùng rác".
+
+Chỗ đang dùng xếp theo cây của panel Nội dung: mỗi bản ghi một nhóm, tên nhóm là đường trong cây ("Trang chủ", "Công trình › Nhà ở › Căn hộ
+gỗ sồi"), dưới nó mỗi vị trí một dòng (section, khối, tab Card hoặc Ảnh bìa). Bấm một dòng thì mở đúng bản ghi và tới đúng ảnh
+([editor R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)); nháp của mình đã đổi ảnh ở đó thì vẫn mở đúng khung và báo "Ảnh ở đây đã đổi trong nháp."
+Bản ghi có nháp có nhãn "Có nháp". Video dùng ảnh làm ảnh bìa và bản ghi trong thùng rác vẫn có trong danh sách, ghi rõ, không bấm được.
+
 Ảnh nhỏ trong mọi danh sách là bản 480px (`media-file` có `small`): lưới ảnh gốc 1.500 tới 3.000px làm panel giật khi đổi cỡ.
+Media chưa có bản đó thì ô để trống, lưới không tải ảnh gốc. Thanh "Cỡ ảnh nhỏ" đổi cỡ ô từ 72 tới 240px, nhớ theo tài khoản cùng bố cục. Lưới chỉ vẽ ô
+gần vùng nhìn: với 600 media, kéo mép trái từ 280 tới 560px thì 95% khung hình dưới 33 ms và không khung nào quá 100 ms.
 Chi tiết đang mở ở lại khi ô tìm, bộ lọc hay ảnh vừa tải lên làm danh sách đổi, vì chữ đang gõ trong đó chưa lưu.
 
 Ô tag nhận nhiều tag cách nhau bằng dấu phẩy, tối đa 20 tag, mỗi tag 40 ký tự. Sửa alt hay tag rồi bấm "Lưu alt" gọi `update-media`; vì alt mới được ghi vào mọi bản ghi đang dùng media, nút ghi rõ
 "Lưu alt cho n chỗ dùng". Media thiếu alt VI hoặc alt EN là bản ghi `draft`: đặt được vào nội dung nhưng bản ghi dùng nó
 không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bản ghi đó nêu tên media.
 
-Kéo một ảnh từ panel Media hay Media chọn nhanh thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
+Kéo một ảnh từ panel Media thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
 trang chuẩn là đổi ảnh đó, thả lên video của bài thì ảnh thay video (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào tab Media của bài là thêm vào cuối
 danh sách, thả vào card là thêm media cho card. Ảnh đang được chỗ khác dùng ghi "Đang dùng" ở lưới chọn ảnh. Còn nơi dùng thì nút "Đưa vào thùng rác" tắt và có câu "Gỡ media khỏi các
 chỗ này trước khi xóa."; nơi dùng vừa thêm ở chỗ khác thì lệnh `trash` trả 409 `in-use` và editor báo cùng ý đó.
 
-Panel Media chọn nhanh ở mép trái là lưới ảnh nhỏ có ô tìm, tải thêm khi cuộn tới cuối; chưa có video và SVG. Đang kéo một
+Chưa kéo được video và SVG. Đang kéo một
 ảnh thì mọi chỗ nhận ảnh ở Thuộc tính có viền: ô ảnh của trang chuẩn và ảnh hero (thả là đổi ảnh), tab Media của bài (thêm
 vào cuối, hoặc thay ảnh đang chọn đổi), Media của card quảng cáo (thêm; ảnh card đã có thì không nhận). Không dùng chuột
 kéo được thì chọn cùng ảnh đó bằng nút "Đổi ảnh", "Thêm media" ngay ở trường.
@@ -65,11 +74,17 @@ Given một ảnh đang được 3 bản ghi dùng
 When sửa alt VI trong chi tiết media
 Then nút ghi "Lưu alt cho 3 chỗ dùng"; bấm thì cả ba bản ghi nhận alt mới ở lần dựng sau
 And chi tiết liệt kê đủ ba nơi dùng, nút "Đưa vào thùng rác" tắt
+
+Given một ảnh ở section "Dịch vụ" của Trang chủ và ở ảnh hero của trang Kinh doanh
+When người dùng mở ảnh đó trong Media
+Then có hai chỗ dùng, ở "Trang chủ" và "Kinh doanh › Ảnh hero"
+When người dùng bấm chỗ ở Trang chủ
+Then Trang chủ mở, trang cuộn tới ảnh đó và viền nó
 ```
 
 ### R2. Upload ảnh
 
-Nút "Chọn ảnh, video từ máy" hoặc thả file từ máy vào panel Media mở hàng chờ upload. Trước khi gửi, trình duyệt kiểm từng file: loại
+Nút "Chọn từ máy" hoặc thả file từ máy vào panel Media mở hàng chờ upload. Trước khi gửi, trình duyệt kiểm từng file: loại
 JPEG, PNG, WebP, AVIF; tối đa 25 MB; đọc `width`, `height` bằng `createImageBitmap` (đã xoay theo EXIF). File sai loại
 hay quá cỡ ở lại hàng chờ với lý do bằng chữ, không gửi. Mỗi file có ô alt VI (bắt buộc để bấm "Tải lên") và alt EN
 (để trống được, khi đó media là `draft` theo R1). `slugBase` là slug của bản ghi đang mở, hoặc `thu-vien` khi không mở

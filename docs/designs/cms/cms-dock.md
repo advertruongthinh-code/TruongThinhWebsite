@@ -34,7 +34,7 @@ Dock có đúng hai loại vùng (owner 2026-11-28):
 | Vùng | Chứa | Chia, kéo |
 | --- | --- | --- |
 | Workspace (một vùng duy nhất ở giữa) | Panel chính: tab xem trước bản ghi ([R5](#r5-tab-bản-ghi-trong-workspace)) và Cài đặt | Chia thành nhiều nhóm con như Dockview: kéo tab ra cạnh một nhóm, hoặc chuột phải tab chọn "Chia phải", "Chia dưới" |
-| Nhóm mép trái, phải | Panel phụ: Nội dung, Media chọn nhanh, Nháp, Trạng thái, Nhật ký, Thùng rác ở mép trái; Thuộc tính, Kiểm tra hiển thị ở mép phải ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)); không có nút đóng và không có "Đóng tab" ở menu chuột phải (owner 2026-11-29) | Kéo để đổi thứ tự trong mép, không chuyển sang mép kia (owner 2026-12-26). Chỉ mép phải chia được, thành hai nhóm trên dưới ([bố cục R15](cms-layout.md#r15-chia-mép-phải-và-kéo-để-ẩn)) |
+| Nhóm mép trái, phải | Panel phụ: Nội dung, Media, Nháp, Trạng thái, Nhật ký, Thùng rác ở mép trái; Thuộc tính, Kiểm tra hiển thị ở mép phải ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)); không có nút đóng và không có "Đóng tab" ở menu chuột phải (owner 2026-11-29) | Kéo để đổi thứ tự trong mép, không chuyển sang mép kia (owner 2026-12-26). Chỉ mép phải chia được, thành hai nhóm trên dưới ([bố cục R15](cms-layout.md#r15-chia-mép-phải-và-kéo-để-ẩn)) |
 
 - Panel của nhóm mép không thả được vào workspace; tab của workspace không thả được vào nhóm mép. Khi kéo, chỉ những chỗ thả hợp lệ sáng lên.
 - Nhóm mép rỗng không chiếm chỗ; dải icon trái luôn còn vì có nút bánh răng và nút Đăng xuất ([editor R1](cms-editor.md#r1-khung-làm-việc)); Ctrl+B thu mép trái, không ẩn dải icon.

@@ -68,9 +68,6 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .picker__tile { display: grid; gap: 2px; width: 100%; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); background: none; text-align: left; }
 .picker__tile:hover { background: var(--hover); }
 .picker__tile img { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
-.panel--media-picker .picker { margin: 0; }
-.panel--media-picker .search { position: sticky; top: 0; }
-.panel--media-picker .picker__list { max-height: none; }
 .picker__tile[draggable="true"] > img { cursor: grab; }
 /* A dropped photo on its way to its frame, or back (media/drop.ts). */
 .photo-slide { position: fixed; z-index: 1003; border-radius: var(--radius-s); object-fit: cover; pointer-events: none; }
@@ -155,21 +152,25 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .library { min-height: 100%; }
 .library__bar { position: sticky; z-index: 1; top: -12px; display: flex; flex-wrap: wrap; gap: 8px; margin: -12px -12px 0; padding: 12px; background: var(--paper); }
 .library__bar > .search { flex: 1 1 180px; width: auto; }
+.library__bar > :is(select, [type="range"]) { flex: 1 1 100px; min-width: 0; }
 .library__bar > select { height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
-.library__list { display: grid; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.library__list { display: grid; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(var(--thumb, 120px), 100%), 1fr)); gap: 8px; }
+/* A tile out of sight is not drawn: the library has hundreds, and each change of the panel's width lays them all out. */
+.library__list > li { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.library__list .picker__tile:focus-visible { outline-offset: -2px; }
 .library__list .picker__tile { align-content: start; height: 100%; }
 .library__list .picker__tile[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
 :is(.library__list, .picker__list) small { color: var(--muted); font: var(--type-caption); }
 .library__list .ui-badge { justify-self: start; }
 .library__blank { display: grid; place-content: center; aspect-ratio: 4 / 3; border-radius: var(--radius-s); background: var(--hover); }
 .queue, .media-detail { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
-.queue ul, .media-detail__uses { margin: 0 0 8px; padding: 0; list-style: none; }
+.queue ul, .media-detail__uses, .media-detail__uses ul { margin: 0 0 8px; padding: 0; list-style: none; }
 .queue li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; padding-bottom: 12px; }
 .queue li > :is(img, video) { width: 96px; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
 .queue li > div { grid-column: 2; max-width: 480px; }
 .queue__name, .media-detail__name { overflow: hidden; margin: 0 0 4px; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
 .media-detail { display: flex; flex-wrap: wrap; gap: 16px; scroll-margin-top: 68px; }
-.media-detail > :is(img, video) { flex: 1 1 240px; min-width: 0; max-height: 360px; background: var(--hover); object-fit: contain; }
+.media-detail > :is(img, video) { flex: 1 1 240px; min-width: 0; max-height: 240px; background: var(--hover); object-fit: contain; }
 .media-detail > div { flex: 1 1 260px; min-width: 0; }
 .media-detail h3 { margin: 16px 0 4px; font: var(--type-title); }
 .media-detail__uses small { margin-left: 8px; color: var(--muted); }

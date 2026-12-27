@@ -194,7 +194,7 @@ test("get of a media names the records that place it, and of another record has 
   const { body } = await t.get(`get?type=media&id=${t.id}`);
   assert.deepEqual(body.usedBy.map(({ type, id }) => [type, id]), [["news", t.news], ["project", t.project]]);
   assert.equal(body.usedBy[0].name, t.row("news", t.news).name);
-  assert.deepEqual(body.usedBy.map(({ places }) => places), [[{ field: "cover" }, { block: 0, nth: 0 }], [{ field: "cover" }]]);
+  assert.deepEqual(body.usedBy.map(({ places }) => places), [[{ field: "cover", name: "Ảnh bìa" }, { block: 0, nth: 0, name: body.usedBy[0].places[1].name }], [{ field: "cover", name: "Ảnh bìa" }]]);
   assert.equal("usedBy" in (await t.get(`get?type=news&id=${t.news}`)).body, false);
 });
 
@@ -240,7 +240,9 @@ test("media-list pages media sharing one updated_at without gaps or repeats and 
   t.DB.sqlite.prepare("INSERT INTO variants (key, media_id, crop, status, error, created_at) VALUES (?, 'm-000', '0,0,4,3', 'error', 'size', 't')").run("a".repeat(32));
   t.DB.sqlite.prepare("INSERT INTO variants (key, media_id, crop, status, created_at) VALUES (?, 'm-000', '0,0,2,2', 'ready', 't')").run("b".repeat(32));
   const add = t.DB.sqlite.prepare("INSERT INTO records VALUES (?, ?, 'published', NULL, 1, 1, 0, 0, ?, NULL, NULL, ?, 'w', 't', 'u', 't', 'u', NULL, 0)");
-  add.run("news", "n1", "Bài", JSON.stringify({ cover: { mediaId: "m-000" }, blocks: [{ type: "paragraph" }, { type: "media-row", images: [{ mediaId: "m-001" }, { mediaId: "m-000" }] }] }));
+  add.run("news", "n1", "Bài", JSON.stringify({ cover: { mediaId: "m-000" }, blocks: [{ type: "paragraph" }, { type: "media-pair", images: [{ mediaId: "m-001" }, { mediaId: "m-000" }] }] }));
+  add.run("advertising-card", "c1", "Card", JSON.stringify({ media: { mediaId: "m-002" }, mediaItems: [{ mediaId: "m-002" }] }));
+  t.DB.sqlite.exec("INSERT INTO record_media VALUES ('advertising-card', 'c1', 'm-002', '')");
   add.run("media", "film", "Phim", JSON.stringify({ kind: "video", posterId: "m-000" })); // a poster has no place of its own on a page
   t.DB.sqlite.exec("UPDATE records SET status = 'trashed' WHERE id = 'film'");
   t.DB.sqlite.prepare("INSERT INTO record_media VALUES ('news', 'n1', 'm-000', ''), ('news', 'n1', 'm-000', 'k'), ('media', 'film', 'm-000', '')").run();
@@ -253,10 +255,12 @@ test("media-list pages media sharing one updated_at without gaps or repeats and 
   const [head] = first.body.items;
   assert.deepEqual(head.variant, { key: "a".repeat(32), status: "error", error: "size" });
   assert.deepEqual([head.usedByCount, head.usedBy], [3, [
-    { type: "media", id: "film", name: "Phim", status: "trashed", places: [{}] },
-    { type: "news", id: "n1", name: "Bài", status: "published", places: [{ field: "cover" }, { block: 1, nth: 1 }] },
+    { type: "media", id: "film", name: "Phim", status: "trashed", places: [{ name: "" }] },
+    { type: "news", id: "n1", name: "Bài", status: "published", places: [{ field: "cover", name: "Ảnh bìa" }, { block: 1, nth: 1, name: "Khối 2: Hai ảnh, ảnh 2" }] },
   ]]);
   assert.equal(first.body.items[1].variant, null);
+  // The cover of a card is written twice in it, and is one photo of the card.
+  assert.deepEqual([first.body.items[2].usedByCount, first.body.items[2].usedBy[0].places], [1, [{ block: "mediaItems", nth: 0, name: "Ảnh 1" }]]);
   assert.equal((await t.get("media-list?q=m-10")).body.items.length, 3);
   assert.equal((await t.get("media-list?q=M-10")).body.items.length, 3);
   assert.equal((await t.get("media-list?q=m_10")).body.items.length, 0, "_ and % are plain letters");
@@ -522,6 +526,7 @@ test("media-file with small answers the 480px copy of a photo, and the original 
   assert.equal((await small()).body.equals(WEBP), true, "its copies are not made yet");
   await t.env.MEDIA_PUBLIC.put(`v/${body.variant.key}/${body.id}-480.webp`, PNG);
   const copy = await small();
+  assert.match((await t.send(`media-file?id=${body.id}&small`)).headers.get("Cache-Control"), /immutable/, "the browser asks for it once");
   assert.deepEqual([copy.status, copy.headers.get("Content-Type"), copy.body.equals(PNG)], [200, "image/webp", true]);
   assert.equal((await t.get(`media-file?id=${body.id}`)).body.equals(WEBP), true, "the preview keeps the original");
   const repo = (wide) => t.DB.sqlite.prepare(`SELECT id, json_extract(data, '$.path') AS path FROM records WHERE type = 'media' AND json_extract(data, '$.source') = 'repo' AND ${wide} LIMIT 1`).get();

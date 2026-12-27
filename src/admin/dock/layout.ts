@@ -26,7 +26,12 @@ export interface Workspace {
   canvas: Record<string, unknown>;
   /** The open branches of the panel Nội dung (cms-editor R2). */
   tree: string[];
+  /** The width of a photo in the panel Media, in px (cms-editor-media R1). */
+  thumb: number;
 }
+/** What of it is not about the panels: a named layout leaves it as it is. */
+export type Own = Pick<Workspace, "canvas" | "tree" | "thumb">;
+export const THUMB = { min: 72, max: 240, first: 120 };
 
 type GroupState = SerializedDockview["grid"]["root"] extends SerializedGridObject<infer State> ? State : never;
 type Leaf = { type: "leaf"; data: GroupState; size: number; visible?: boolean };
@@ -144,7 +149,7 @@ function readOuter(dock: Json, size: Size) {
   const holdsWorkspace = (node: Node) => leavesOf(node).some(({ data }) => data.views.includes(WORKSPACE));
   const take = (edge: Edge, node: Node) => {
     for (const leaf of leavesOf(node)) {
-      const views = leaf.data.views.filter((id) => {
+      const views = leaf.data.views.map((id) => (id === "media-picker" ? "media" : id)).filter((id) => {
         const panel = panelOf(id);
         if (panel?.kind !== "edge") strays.push(id);
         return panel?.edge === edge && !seen.has(id) && seen.add(id);
@@ -217,6 +222,7 @@ function readEdges(value: unknown, windowWidth: number): Edges {
   return { left: read("left"), right: read("right") };
 }
 
+const readThumb = (value: unknown): number => Math.min(THUMB.max, Math.max(THUMB.min, lengthOf(value, THUMB.first)));
 const readTree = (value: unknown): string[] => (Array.isArray(value) ? value.filter((key) => typeof key === "string" && key.length <= 100).slice(0, 200) : []);
 
 // ---------- Read and write ----------
@@ -238,7 +244,7 @@ export function readWorkspace(value: unknown, dock: Size, windowWidth: number, a
   const shown = leavesOf(inner.grid.root as Branch).map(({ data }) => inner.panels[data.activeView!].contentComponent);
   const open = fitEdges(edges, sizes, dock.width, shown.some(showsRecord));
   if (!open.left && edges.left.state === "open") edges.left = { ...edges.left, state: FOLDED.left };
-  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas), tree: readTree(known.tree) };
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas), tree: readTree(known.tree), thumb: readThumb(known.thumb) };
 }
 
 export const defaultWorkspace = (dock: Size, windowWidth: number): Workspace => readWorkspace(null, dock, windowWidth);
@@ -264,10 +270,10 @@ export interface Frame { v: number; dockview: string; outer: { grid: SerializedD
 export const frameOf = ({ outer: { grid }, edges }: { outer: SerializedDockview; edges: Edges }): Frame => ({ v: VERSION, dockview: DOCKVIEW, outer: { grid }, edges });
 
 /** A frame around the tabs of `inner`, as a value for readWorkspace. null, or a frame of another version, is Mặc định. */
-export function framed(frame: unknown, inner: SerializedDockview, { canvas, tree }: Pick<Workspace, "canvas" | "tree">) {
+export function framed(frame: unknown, inner: SerializedDockview, own: Own) {
   const { v, dockview, outer, edges } = objectOf(frame);
   const known = v === VERSION;
-  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: known && dockview === DOCKVIEW ? outer : null, inner }, edges: known ? edges : null, canvas, tree };
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: known && dockview === DOCKVIEW ? outer : null, inner }, edges: known ? edges : null, ...own };
 }
 
 /** The workspace with the panels that are out in their own windows back in the places they left. */
@@ -283,7 +289,7 @@ export function putBack(inner: SerializedDockview, popouts: readonly Popout[]): 
 }
 
 /** The value to save, or null when the server would refuse its length. `outer` and `inner` are the `toJSON()` of the two docks. */
-export function writeWorkspace({ outer, inner, edges, canvas, tree, popouts = [] }: Workspace["layout"] & Pick<Workspace, "edges" | "canvas" | "tree"> & { popouts?: Popout[] }): Workspace | null {
-  const value: Workspace = { v: VERSION, dockview: DOCKVIEW, layout: { outer, inner: putBack(inner, popouts) }, edges, canvas, tree };
+export function writeWorkspace({ outer, inner, popouts = [], ...rest }: Workspace["layout"] & Pick<Workspace, "edges"> & Own & { popouts?: Popout[] }): Workspace | null {
+  const value: Workspace = { ...rest, v: VERSION, dockview: DOCKVIEW, layout: { outer, inner: putBack(inner, popouts) } };
   return JSON.stringify(value).length <= MAX_CHARS ? value : null;
 }
