@@ -87,7 +87,7 @@ Then cả hai viewport hiện tên mới 300 ms sau phím cuối và không khun
 
 ### R3. Kéo viewport, đường gióng, zoom và pan
 
-Kéo nhãn của một viewport để đổi chỗ; viewport không phải viewport chính kéo được cả ở khung (R10). Nếu viewport đang
+Kéo nhãn của một viewport để đổi chỗ; kéo trong khung là kéo trong trang (R10). Nếu viewport đang
 kéo nằm trong vùng chọn thì cả vùng chọn đi theo. Khi kéo, mép trái, tâm và mép phải (cũng như mép trên, tâm và mép
 dưới) của viewport đang kéo bắt dính vào các đường tương ứng của viewport không đi theo, trong khoảng 10 px màn hình, và
 hiện đường gióng; giữ Alt khi kéo thì tắt bắt dính (owner 2026-12-14).
@@ -117,11 +117,11 @@ chọn, kéo trên nền canvas vẽ vùng chọn; vùng chọn thay vùng cũ, 
 
 Lasso lấy một điểm mỗi 4 px màn hình; chọn cắt ngang kiểm góc viewport nằm trong lasso, điểm lasso nằm trong viewport và
 cạnh lasso cắt cạnh viewport. Hai kiểu có hình khác nhau trong lúc vẽ (nét liền hoặc nét đứt, theo dòng "Vùng chọn trên
-canvas" của [design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung)). Bấm một viewport thì chỉ chọn nó; Shift+bấm
-thêm hoặc bớt nó khỏi vùng chọn. Ctrl+A chọn mọi viewport; Esc bỏ chọn khi không có thứ gì đang nổi; bấm nền trống không
-giữ Shift cũng bỏ chọn. Khung của viewport chính nhận chuột (R10), nên bấm và Shift+bấm viewport chính đi qua nhãn của
-nó. Viewport bấm hoặc thêm vào vùng chọn sau cùng là viewport chính. Vùng chọn trống thì không có viewport
-chính: không khung nào nhận chuột, lăn chuột ở đâu cũng là pan (owner 2026-12-27). Mở một bài thì viewport cuối được
+canvas" của [design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung)). Bấm một viewport, ở nhãn hay ở khung, thì chỉ
+chọn nó; Shift+bấm nhãn thêm hoặc bớt nó khỏi vùng chọn. Ctrl+A chọn mọi viewport; Esc bỏ chọn khi không có thứ gì đang nổi; bấm nền trống không
+giữ Shift cũng bỏ chọn. Khung nào cũng nhận chuột (R10), nên bấm vào khung không bỏ được viewport khỏi vùng chọn.
+Viewport bấm hoặc thêm vào vùng chọn sau cùng là viewport chính. Vùng chọn trống thì không có viewport
+chính: lăn chuột ở đâu cũng là pan, bấm vào khung nào thì chọn viewport đó và cú bấm có tác dụng ngay (owner 2026-12-27). Mở một bài thì viewport cuối được
 chọn sẵn để sửa ngay.
 
 ```gherkin
@@ -191,6 +191,7 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
   Khung một media rộng hết trang nhận cả ảnh lẫn video 16:9, nên ở đó đổi được qua lại giữa hai loại; khung khác chỉ có ảnh để chọn.
   "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở tab Media của bài, nơi ghi lý do.
   Hai nút này mờ khi các khối chưa theo kịp danh sách media.
+  Ở trang chuẩn, "Đổi media" mở thư viện ngay tại ô của ảnh đó trong Thuộc tính, "Gỡ khỏi khung" để slot hiện ảnh mẫu (editor R6).
 - Ngôn ngữ và chế độ áp cho cả bản ghi, giữ trong bộ nhớ, không lưu; mở bản ghi thì là Tiếng Việt và Chế độ sửa. Hai
   chế độ làm đúng như editor R3.
 - Canvas luôn giữ ít nhất một viewport: lệnh bỏ không chạy nếu sau đó canvas trống.
@@ -270,19 +271,20 @@ Then canvas của card "A" không đổi
 
 ### R10. Chuột và phím trong viewport
 
-Viewport chính nhận chuột như một trang thật; các viewport khác là vật trên canvas.
+Mọi viewport nhận chuột như một trang thật (owner 2026-12-27).
 
-- Viewport chính: bấm, kéo và lăn chuột đi vào trang bên trong, để sửa tại chỗ (editor R4, R5) và cuộn trang. Kéo nhãn
-  phía trên khung thì dời viewport.
-- Viewport khác: một lớp trong suốt phủ trên khung. Bấm thì chọn viewport đó (nó thành viewport chính); kéo thì dời nó.
-- Kéo nhãn phía trên bất kỳ viewport nào luôn dời viewport đó.
-- Lăn chuột trên nền canvas hoặc trên lớp trong suốt của viewport khác thì pan. Ctrl+lăn chuột ở bất kỳ đâu trên
+- Bấm vào trang của một viewport thì viewport đó thành viewport chính và chính cú bấm đó có tác dụng: ở chế độ sửa thì chọn
+  chữ, mở khung cắt của ảnh (editor R4, R5, R6), ở chế độ xem thì như khách bấm. Chỉ chữ và ảnh của bản ghi đang mở có tác dụng.
+  Kéo trong khung là kéo trong trang. Trang vừa bấm không cuộn theo chỗ được chọn, để chỗ đó ở nguyên dưới con trỏ;
+  các viewport khác cuộn tới chỗ đó.
+- Kéo nhãn phía trên một viewport thì dời viewport đó.
+- Lăn chuột trên viewport chính thì cuộn trang của nó; trên nền canvas hoặc trên viewport khác thì pan. Ctrl+lăn chuột ở bất kỳ đâu trên
   canvas, kể cả trên viewport chính, thì zoom canvas quanh con trỏ; chụm hai ngón
-  trên touchpad cũng vậy. Khung của viewport chính bắt Ctrl+lăn, chặn trình duyệt zoom trang rồi chuyển lên canvas.
-- Chuột giữa luôn là của canvas, kể cả trên viewport chính và khi khung cắt ảnh đang mở: giữ và kéo thì pan. Trong lúc
+  trên touchpad cũng vậy. Khung bắt Ctrl+lăn, chặn trình duyệt zoom trang rồi chuyển lên canvas.
+- Chuột giữa luôn là của canvas, kể cả trên một viewport và khi khung cắt ảnh đang mở: giữ và kéo thì pan. Trong lúc
   kéo, trang không cuộn, không kéo thứ gì của nó và không mở link (owner 2026-12-27).
-- Đang kéo viewport, pan, vẽ vùng chọn hoặc kéo tab của Dockview thì lớp trong suốt phủ mọi khung, để con trỏ không rơi
-  vào trang bên trong.
+- Đang kéo viewport, pan, vẽ vùng chọn hoặc kéo tab của Dockview, hoặc đang ở công cụ kéo canvas, thì không khung nào nhận chuột,
+  để con trỏ không rơi vào trang bên trong.
 - Viewport trong panel Viewport riêng (R7) nhận chuột và phím như viewport chính.
 - Giữ Space trong khung khi focus không ở chỗ gõ chữ thì vẫn là kéo canvas (R3), không cuộn trang.
 - Phím khi focus ở trong khung đi vào trang; phím kèm Ctrl hoặc Alt chỉ chuyển lên CMS khi khớp một dòng của bảng phím
@@ -293,9 +295,9 @@ Viewport chính nhận chuột như một trang thật; các viewport khác là 
 Given canvas có viewport chính "Laptop" và viewport "Điện thoại"
 When người dùng lăn chuột trên khung "Laptop"
 Then trang trong "Laptop" cuộn và canvas không pan
-When người dùng bấm khung "Điện thoại"
-Then "Điện thoại" thành viewport chính và trang bên trong không nhận cú bấm đó
-When người dùng bấm vào trang trong "Điện thoại" rồi gõ "r"
+When người dùng bấm một ảnh trong "Điện thoại"
+Then "Điện thoại" thành viewport chính và khung cắt mở trên ảnh đó
+When người dùng nhấn Esc, bấm một chỗ trống của trang trong "Điện thoại" rồi gõ "r"
 Then viewport không xoay
 When người dùng nhấn Esc rồi gõ "r"
 Then focus ở canvas và viewport "Điện thoại" xoay
@@ -311,7 +313,7 @@ Then không viewport nào được chọn, canvas pan và trang bên trong khôn
 | Lệnh | `viewport-profiles-set`; trường `profiles` của `whoami` | Ghi chỉ owner, thay cả danh sách, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn; đọc cho mọi người, `null` khi chưa ai lưu (R8) |
 | Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profileId, width, height, rotated, x, y }], zoom, pan, tool, nav } }`; `profileId` rỗng khi profile đã bị xóa (R8, R9) |
 | File | `src/admin/canvas/` | Canvas đang chạy; từng file ở [README](../../../src/admin/canvas/README.md) |
-| DOM | canvas, khung viewport, lớp trong suốt, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
+| DOM | canvas, khung viewport, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
 
 ## UI
 
@@ -327,7 +329,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport; ra panel rồi về chỗ cũ), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh, của video và của khối trích dẫn, thanh không xê dịch; mở thành panel, đưa về canvas, cắt ảnh trong panel, đóng tab bài thì panel đóng theo) |
 | R8 | `tests/worker/viewport-profiles.test.mjs` (quyền owner, khoảng kích thước, giới hạn mở sẵn, danh sách sai dạng), `tests/admin/canvas-views.test.mjs` (viewport theo cỡ mới, profile bị xóa), `tests/admin/editor.e2e.mjs` (thêm, sửa, xóa, xếp, tìm, lọc, lưu; nhân viên chỉ xem) |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia; "Chia phải" thì hai tab cùng viewport, cùng vùng chọn, zoom riêng); cần e2e tải lại khi có panel Viewport riêng thì viewport về canvas |
-| R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm viewport khác chọn nó, bấm nền trống thì không khung nào nhận chuột, chuột giữa kéo canvas mà trang không cuộn và không mở link, cũng khi trình duyệt zoom 80%, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
+| R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm trong viewport khác chọn nó và mở khung cắt của ảnh vừa bấm, kéo trong khung không dời viewport, bấm nền trống thì bỏ chọn và lăn trên khung nào cũng là pan, chuột giữa kéo canvas mà trang không cuộn và không mở link, cũng khi trình duyệt zoom 80%, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
 
 ## Gate còn mở
 
@@ -341,7 +343,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 
 - **Canvas**: mặt phẳng rộng chứa các viewport, kéo, zoom và pan được.
 - **Viewport**: khung xem thử trang ở một cỡ màn hình.
-- **Viewport chính**: viewport bấm hoặc thêm vào vùng chọn sau cùng; viewport duy nhất trên canvas nhận chuột như trang thật.
+- **Viewport chính**: viewport bấm hoặc thêm vào vùng chọn sau cùng; thanh viewport tác động lên nó và lăn chuột trên nó thì trang cuộn.
 - **Vùng chọn**: tập các viewport đang được chọn.
 - **Đơn vị canvas**: 1 px CSS của viewport ở zoom 100%.
 - **Profile màn hình**: bộ tên, nhóm, rộng, cao mô tả một loại thiết bị.

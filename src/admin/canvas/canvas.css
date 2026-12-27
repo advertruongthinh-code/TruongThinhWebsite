@@ -19,8 +19,8 @@
 .canvas { position: relative; height: 100%; overflow: clip; background: var(--stage) radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 20px 20px; touch-action: none; user-select: none; }
 .canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .canvas[data-cursor="lasso"] { cursor: crosshair; }
-.canvas[data-cursor="grab"], .canvas[data-cursor="grab"] .viewport__shield { cursor: grab; }
-.canvas[data-cursor="grabbing"], .canvas[data-cursor="grabbing"] .viewport__shield { cursor: grabbing; }
+.canvas[data-cursor="grab"] { cursor: grab; }
+.canvas[data-cursor="grabbing"] { cursor: grabbing; }
 .canvas__world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 /* The page keeps the public site's white ground in both schemes (cms-editor R1). */
 .viewport { position: absolute; background: Canvas; color-scheme: light; outline: var(--px) solid var(--line-strong); }
@@ -28,8 +28,6 @@
 .viewport[data-main] { outline: calc(2 * var(--px)) solid var(--accent); }
 .viewport__frame { display: block; width: 100%; height: 100%; border: 0; background: Canvas; }
 .viewport__frame[hidden] { display: none; }
-.viewport__shield { position: absolute; inset: 0; cursor: grab; }
-.is-dragging-photo .viewport__shield { pointer-events: none; } /* every viewport takes the photo */
 .canvas[data-busy] .viewport__frame { pointer-events: none; }
 .viewport__label { position: absolute; display: flex; align-items: center; gap: var(--space-2); height: 24px; margin-top: -26px; overflow: clip; color: var(--muted); font: var(--type-caption); white-space: nowrap; cursor: grab; container-type: inline-size; }
 .viewport__label > b { flex: 0 1 auto; overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; }
@@ -55,7 +53,7 @@
 .canvas__map > .canvas__seen { border: 1px solid var(--ink); background: none; }
 
 /* Crop frame (cms-editor-media R4): the photo reaches out of its frame, dimmed; plain, there is only the frame on the page as it is. */
-.crop__shade, .crop__ground, .crop__rest, .crop__frame, .crop__frame > img, .crop__bar { position: absolute; }
+.crop__shade, .crop__ground, .crop__rest, .crop__frame, .crop__frame > img, .crop__seen, .crop__bar { position: absolute; }
 .crop__shade { inset: 0; background: var(--crop-shade); }
 .crop__shade[data-plain] { background: none; }
 /* The photo as the page has it, which a smaller frame would leave in sight. */
@@ -64,6 +62,8 @@
 .crop__frame { overflow: clip; outline: 2px solid var(--accent); cursor: grab; touch-action: none; }
 .crop__frame:focus-visible { outline-width: 3px; }
 .crop__frame > img { max-width: none; pointer-events: none; }
+/* What this viewport shows of the photo. */
+.crop__seen { outline: 1px dashed var(--accent); pointer-events: none; }
 .crop__edge { position: absolute; inset: 95% 0 0; background: var(--crop-shade); }
 .crop__frame[data-moving] { cursor: grabbing; }
 .crop__frame[data-moving]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%), linear-gradient(transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%); }

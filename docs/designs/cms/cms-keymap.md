@@ -193,7 +193,7 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 - **Vùng focus**: một trong các điều kiện cố định ở R1 mà mỗi phím gắn với.
 - **Canvas xem thử**: mặt phẳng rộng chứa các viewport, kéo, zoom và pan được.
 - **Viewport**: khung xem thử trang ở một cỡ màn hình.
-- **Viewport chính**: viewport bấm hoặc thêm vào vùng chọn sau cùng; viewport duy nhất trên canvas nhận chuột như trang thật.
+- **Viewport chính**: viewport bấm hoặc thêm vào vùng chọn sau cùng; thanh viewport tác động lên nó và lăn chuột trên nó thì trang cuộn.
 - **Group workspace**: group ở vùng giữa, chứa panel chính, chia được thành nhiều group.
 - **Chữ tắt**: một chữ ghi bên phải mục menu; nhấn chữ đó khi menu mở thì chạy mục.
 - **Roving focus**: cả danh sách là một chỗ dừng của phím Tab; mũi tên dời focus giữa các dòng bên trong.

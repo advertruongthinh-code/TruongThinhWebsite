@@ -1606,6 +1606,10 @@ try {
       const before = page.url();
       await page.mouse.click(...at(phone));
       assert.deepEqual([await mainName(), await pickedSays(), page.url()], ["Điện thoại", "Điện thoại", before]);
+      // A drag in the page is one of the page: only the label moves the viewport.
+      const [still] = await boxesNow();
+      await dragTo({ x: still.x + 20, y: still.y + 60 }, { x: still.x + 80, y: still.y + 120 });
+      assert.deepEqual((await boxesNow())[0], still);
       await page.mouse.move(...at(laptop));
       await page.mouse.wheel(0, 60);
       await page.waitForFunction((top) => globalThis.document.querySelectorAll(".viewport")[2].getBoundingClientRect().y < top - 50, laptop.y);
@@ -1955,6 +1959,52 @@ try {
       await frame.waitFor({ state: "detached" });
       await settled(page);
       assert.deepEqual(await cropNow(), [crop, other], "Esc writes nothing");
+    },
+    // cms-viewports R10, R7: one press reaches the page of any viewport. cms-editor-media R4: a photo of a standard page.
+    "a photo of a standard page is cropped with one press, in a viewport that was not the main one, and the bar replaces it": async () => {
+      await page.locator('.group[data-group="pages"] .row', { hasText: "Nhà ở" }).first().click();
+      await nameIs(page, "Nhà ở");
+      await pageReady();
+      const SLOT = "cong-trinh.image-2";
+      const phone = viewport(page, "Điện thoại");
+      const photo = phone.locator(`[data-slot="${SLOT}"]`);
+      const frame = page.locator(".crop__frame");
+      const now = () => page.evaluate((key) => JSON.parse(globalThis.localStorage.getItem(key) ?? "null"), `${DRAFTS}page-copy:residential`).then((draft) => draft?.data.slots[SLOT]);
+      await page.waitForFunction(() => {
+        const win = globalThis.document.querySelector('iframe[title="Xem trước Điện thoại"]').contentWindow;
+        return win.TTOverlay && !win.document.documentElement.classList.contains("route-enter");
+      });
+      assert.equal(await mainName(), "Laptop");
+      const old = await photo.getAttribute("src");
+      await photo.click();
+      await frame.waitFor();
+      assert.equal(await mainName(), "Điện thoại");
+      const [seen, box] = [await photo.boundingBox(), await frame.boundingBox()];
+      assert.ok(["x", "y", "width", "height"].every((side) => Math.abs(seen[side] - box[side]) < 3), "the frame lies on the photo");
+      await shot(page, "crop-slot");
+      await page.locator(".crop__frame:focus").waitFor(); // the panel shows the slot too, and leaves the keys to the frame
+      for (let press = 0; press < 3; press += 1) await page.keyboard.press("+");
+      await page.keyboard.press("Enter");
+      await frame.waitFor({ state: "detached" });
+      await settled(page);
+      const { mediaId, crop } = await now();
+      assert.ok(Math.abs(crop[2] / crop[3] - 2 / 3) < 0.01, `the crop has the shape of the slot: ${crop}`);
+      await page.waitForFunction(([title, slot, src]) => globalThis.document.querySelector(`iframe[title="Xem trước ${title}"]`).contentDocument.querySelector(`[data-slot="${slot}"]`).getAttribute("src") !== src, ["Laptop", SLOT, old]);
+
+      const tool = (label) => page.locator(".canvas-bar").getByRole("button", { name: label, exact: true });
+      await tool("Đổi media").click();
+      await page.locator(".slots .picker .search:focus").waitFor();
+      await page.locator("button.picker__tile").filter({ hasNotText: "anh-thu" }).first().click();
+      await page.locator(".picker").waitFor({ state: "detached" });
+      await settled(page);
+      assert.notEqual((await now()).mediaId, mediaId);
+      await photo.click();
+      await frame.waitFor();
+      await page.keyboard.press("Escape");
+      await tool("Gỡ khỏi khung").click();
+      await tool("Gỡ khỏi khung").waitFor({ state: "detached" });
+      await settled(page);
+      assert.deepEqual(await now(), {});
     },
     // cms-viewports R7, R10: a viewport in a panel of its own is a page like the main one.
     "a photo in a viewport of its own panel is cropped there; that panel closes with the tab of its record": async () => {

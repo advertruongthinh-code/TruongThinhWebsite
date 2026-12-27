@@ -12,7 +12,7 @@ const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 // The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: the corner of its viewport on screen; `zoom`: of that viewport; `room`: around it.
 // The site may cut the lowest 5% of a photo of a card (R5): the frame dims it.
 export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Point; zoom: number; room: Size }) {
-  const { media, ref, ratios, rect, wide } = photo;
+  const { media, ref, ratios, rect, seen, wide } = photo;
   const [view, setView] = useState(() => viewOf(media, ratios, ref.legacySrc ? undefined : ref.crop));
   const [moving, setMoving] = useState(false);
   const [plain, setPlain] = useState(() => localStorage.getItem(PLAIN) === "1");
@@ -83,6 +83,7 @@ export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Poi
         <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
         {onCard && <i className="crop__edge" />}
       </div>
+      {seen && <div className="crop__seen" style={{ left: page.x + seen.x * zoom, top: page.y + seen.y * zoom, width: seen.width * zoom, height: seen.height * zoom }} />}
       <div className="crop__bar" style={{ "--x": `${place.left + place.width / 2}px`, "--y": `${place.top + place.height + 12}px`, "--w": `${room.width}px`, "--h": `${room.height}px` } as React.CSSProperties}>
         {ratios.length > 1 && <div className="segs" role="group" aria-label="Tỷ lệ">
           {ratios.map((ratio) => <button key={ratioLabel(ratio)} type="button" className="seg" aria-pressed={ratioLabel(ratio) === ratioLabel(view.ratio)} onClick={() => setView((old) => withRatio(media, old, ratio))}>{ratioLabel(ratio)}</button>)}

@@ -117,7 +117,9 @@ kín khung, không méo, không vùng trống. Khung hẹp hơn 360 px trên mà
 về chỗ cũ. Phóng tối đa 8 lần. Cắt một ảnh có trước CMS lần đầu thì các viewport tải lại một lần, vì ảnh đổi sang bản gốc.
 
 Đã có code cho ảnh trong khối có tỷ lệ của bài News và công trình (`src/cms/crop.ts`, `src/admin/canvas/CropFrame.tsx`),
-kèm cảnh báo mờ của R5, và cho ảnh của card quảng cáo, card công trình: nút "Cắt ảnh" dưới mỗi ảnh ở panel Thuộc tính mở
+kèm cảnh báo mờ của R5; cho ảnh của trang chuẩn: bấm ảnh trên trang, tỷ lệ là của slot
+([editor R6](cms-editor.md#r6-trang-chuẩn)). Khung trên trang thường khác tỷ lệ của slot và khác nhau theo cỡ màn hình, nên khung cắt
+trùm ra ngoài khung trên trang và nét đứt ghi phần viewport đang bấm cho thấy; và cho ảnh của card quảng cáo, card công trình: nút "Cắt ảnh" dưới mỗi ảnh ở panel Thuộc tính mở
 khung giữa canvas, vì ảnh đó không có chỗ cố định trên trang đang xem; đóng khung thì focus về nút. Điểm giữ của khối phủ đặt
 ở panel Thuộc tính trên ảnh nguyên khung (bấm, kéo, hoặc hai thanh trượt), và các viewport cập nhật theo: ảnh của khối
 `hero-project` khi chọn khối đó, ảnh bìa ở nút "Điểm giữ của ảnh bìa" (dùng cho thẻ công trình và tin), ảnh hero ở bản
@@ -247,7 +249,7 @@ mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao t�
 | R1, R8 | `tests/admin/media-library.test.mjs`: nhãn, ghép danh sách khi hỏi lại; `tests/worker/media.test.mjs`: nơi dùng trong `get`, tìm bằng câu dài; `tests/admin/editor.e2e.mjs`: lọc, tìm, sửa alt, nơi dùng mở đúng bản ghi, thùng rác; cần: e2e đổi nhãn khi biến thể xong |
 | R2 | `tests/admin/media-library.test.mjs`: file sai loại, quá cỡ, 429; `tests/admin/editor.e2e.mjs`: hàng chờ, tải lên |
 | R3 | `node --test tests/admin/media-library.test.mjs` (loại, cỡ); `tests/admin/editor.e2e.mjs` (chọn khung làm poster, file hỏng, đặt vào bài và phát ở preview); `tests/cms/video-ref.test.mjs` (từ media tới bản dựng, khung sai bị từ chối) |
-| R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/admin/editor.e2e.mjs`: bấm ảnh, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại, kéo điểm giữ của ảnh đầu bài và ảnh bìa rồi lưu; `tests/cms/page-model.test.mjs` (`setPhoto`), `tests/cms/contract.test.mjs` (điểm giữ ngoài ảnh không đăng được) |
+| R4 | `tests/cms/crop.test.mjs`: phủ kín, dừng ở mép ảnh, phóng quanh con trỏ, đổi tỷ lệ giữ tâm, số nguyên trong ảnh; `tests/cms/ratios.test.mjs`: tỷ lệ của slot; `tests/admin/editor.e2e.mjs`: bấm ảnh, bấm ảnh trang chuẩn ở viewport chưa chọn rồi cắt, đổi, gỡ, đổi tỷ lệ, "Chỉ ô ảnh" và nhớ cho lần sau, phím, lăn chuột, hai ảnh của cặp cùng tỷ lệ, Esc không ghi, cắt lần sau không tải lại, kéo điểm giữ của ảnh đầu bài và ảnh bìa rồi lưu; `tests/cms/page-model.test.mjs` (`setPhoto`), `tests/cms/contract.test.mjs` (điểm giữ ngoài ảnh không đăng được) |
 | R5 | `tests/cms/ratios.test.mjs` (`keptPart`: phần còn thấy theo mốc và điểm giữ); `tests/admin/editor.e2e.mjs` (bấm mốc 384) |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/cms/video-ref.test.mjs`: video trong card; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt, card có video |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, cắt ảnh, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |

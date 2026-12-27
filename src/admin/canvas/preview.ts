@@ -13,9 +13,8 @@ import { h } from "../dom.js";
 import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
 import { blockOf, selectBlock, state } from "../state.js";
 import { failureOf } from "./failure.ts";
-import type { Rect } from "./geometry.ts";
 import { changesOf, patch } from "./patch.ts";
-import { closePhoto, dropPicked, openPhoto, type Picked } from "./photo.ts";
+import { closePhoto, dropPicked, openPhoto, type Picked, type Shown } from "./photo.ts";
 import { canvasOf, keyNow } from "./store.ts";
 
 const DELAY = 300; // R2: a build this long after the last change
@@ -23,12 +22,13 @@ const RETRY = 5000; // and this long after what it needs did not load
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; catalog?: (built: Catalog) => Catalog }
 interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; centre: boolean; page: Page | null; onWindow: (win: Window) => void }
-type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (index: number | string | null, options?: { scroll?: boolean }) => void; photo: (block: number, nth: number) => void } };
+type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (index: number | string | null, options?: { scroll?: boolean }) => void; photo: (block: number | string, nth: number) => void } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
 const scrolls = new Map<string, number>(); // by record and viewport: a frame that comes back is where it was (R1)
 let loads = 0;
 let composing = false;
+let pressed: Window | null = null; // the page a press selects in: what it pressed stays under the pointer
 
 // ---------- What the panel shows around the frames ----------
 
@@ -183,8 +183,12 @@ Object.assign(window, { TTPreview: {
   },
   catalog: (built: Catalog, win: Window) => frameOf(win)!.page!.catalog!(built),
   editMode: (win: Window) => canvasOf(frameOf(win)!.at).editing,
-  select: (index: number | string | null) => selectBlock(index),
-  photo: (win: Window, block: number, nth: number, count: number, rect: Rect) => openPhoto(frameOf(win)!.id, block, nth, count, rect),
+  select(index: number | string | null, win: Window) {
+    pressed = win;
+    selectBlock(index);
+    pressed = null;
+  },
+  photo: (win: Window, block: number | string, nth: number, count: number, rect: Shown) => openPhoto(frameOf(win)!.id, block, nth, count, rect),
   blocked: (href: string, win: Window) => say(previews.get(frameOf(win)!.at)!, `Link rời trang bị chặn trong xem trước: ${href}`),
   ready(win: Overlay) {
     const frame = frameOf(win);
@@ -220,4 +224,4 @@ export function startPreview(at: string) {
 document.addEventListener("compositionstart", () => { composing = true; }, true);
 document.addEventListener("compositionend", () => { composing = false; }, true);
 state.addEventListener("block", dropPicked);
-state.addEventListener("block", () => frames.forEach(({ at, node, loading }) => at !== store.get().at || loading || (node.contentWindow as Overlay | null)?.TTOverlay?.select(state.block, { scroll: true })));
+state.addEventListener("block", () => frames.forEach(({ at, node, loading }) => at !== store.get().at || loading || (node.contentWindow as Overlay | null)?.TTOverlay?.select(state.block, { scroll: node.contentWindow !== pressed })));

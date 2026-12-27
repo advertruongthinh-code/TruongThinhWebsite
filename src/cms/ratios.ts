@@ -48,6 +48,12 @@ export const ratioOf = (crop: readonly number[]) => crop[2] / crop[3];
 export const matchesRatio = (crop: readonly number[], [w, h]: Ratio) => Math.abs(ratioOf(crop) / (w / h) - 1) <= RATIO_TOLERANCE;
 /** A video is not cropped, and the build compares sizes exactly: it goes only where its own frame fits. */
 export const isFrameOf = ({ width, height }: { width: number; height: number }, ratios: readonly Ratio[]) => ratios.some(([w, h]) => width * h === height * w);
+/** The ratio (width / height) of a photo slot of a standard page, in whole numbers. */
+export function slotRatio(ratio: number): Ratio {
+  let h = 1;
+  while (!matchesRatio([0, 0, ratio, 1], [Math.round(ratio * h), h])) h += 1;
+  return [Math.round(ratio * h), h];
+}
 export const ratioLabel = ([w, h]: Ratio) => `${w}:${h}`;
 
 // Ratios allowed for one placement, or null when the placement has a free frame (cover, hero, slider card, logo, page slot)
