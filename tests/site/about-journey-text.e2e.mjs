@@ -57,14 +57,8 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
       // Until the entering veil has gone the page may refuse to scroll.
       await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
       // The place is read again at every look: what loads above the timeline late moves it.
-      await page.waitForFunction((settle) => {
-        const motion = /** @type {any} */ (window).TruongThinhMotion;
-        const now = motion?.getLogicalScroll?.() ?? scrollY;
-        const target = Math.round(document.querySelector(".about-journey").getBoundingClientRect().top + now + (0.5 + settle) * innerHeight);
-        if (Math.abs(now - target) < 2) return true;
-        if (!motion?.setLogicalScroll?.(target)) scrollTo({ top: target, behavior: "instant" });
-        return false;
-      }, SETTLE, { polling: 300 });
+      await logicalScroll(page, await stepAt(page, 2, SETTLE));
+      await logicalScroll(page, await stepAt(page, 2, SETTLE));
       await settledOn(page, 2);
       await watchText(page);
       for (const [act, n] of /** @type {[() => Promise<unknown>, number][]} */ ([

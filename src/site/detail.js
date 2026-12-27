@@ -280,7 +280,7 @@
   const journeyPlates = new WeakMap();
   // Locomotive marks its scrollbar thumb while it is held. No print layer is drawn then: rasterising the pieces (hundreds of paths
   // in one go) and, on a browser's first visit, compiling the dot screens' shaders freeze the screen for up to 200ms.
-  // On a phone the line of year marks is dragged the same way; mountAboutJourney says when.
+  // On a phone the line of year marks and the page under a finger are dragged the same way; mountAboutJourney says when.
   let railHeld = () => false;
   const thumbHeld = () => railHeld() || document.documentElement.classList.contains("has-scroll-dragging");
   const letGo = async () => {
@@ -747,9 +747,10 @@
    * }} */ (window);
 
   // About R9 journey. The list pins when every milestone fits the stage (always on phones with room for one) and the section
-  // grows to a scroll track, one screen per milestone. One wheel, swipe or Page Up / Page Down gesture plays one milestone in
-  // time, however long it runs (owner 2026-12-13); a year mark plays straight to its own. Dragging the scrollbar, or the line of
-  // marks on a phone, scrubs it like a video (owner 2026-12-22). A phone too short to pin gets a swipe strip with the marks
+  // grows to a scroll track, one screen per milestone, half a screen on phones and tablets. One wheel or Page Up / Page Down
+  // gesture plays one milestone in time, however long it runs (owner 2026-12-13); a year mark plays straight to its own. Dragging
+  // the scrollbar, or the line of marks on a phone, scrubs it like a video (owner 2026-12-22), and so does a finger, which also
+  // coasts and then rests on the nearest milestone (owner 2026-12-27). A phone too short to pin gets a swipe strip with the marks
   // above it. Otherwise each milestone rises and prints in from its position.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
@@ -758,6 +759,8 @@
     const desktop = journeyWindow.TruongThinhEnv.desktop;
     const landscape = window.matchMedia("(orientation: landscape)");
     const reduced = journeyWindow.TruongThinhEnv.reducedMotion;
+    // Its main pointer is a finger: phones and tablets.
+    const finger = journeyWindow.TruongThinhEnv.phone;
     const thumbs = [...journey.querySelectorAll(".about-journey__thumb")];
     const copies = [...journey.querySelectorAll(".about-journey__copy")];
     const items = [...journey.querySelectorAll(".about-journey__item")];
@@ -766,13 +769,23 @@
     const rail = journey.querySelector(".about-journey__rail");
     const fill = rail.querySelector(".about-journey__rail-fill");
     const list = journey.querySelector(".about-journey__list");
-    const pageY = () => journeyWindow.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
+    // Without smooth scroll (phones, tablets) the browser's own number: a tablet's logical one runs an event behind going back.
+    const smooth = () => document.documentElement.classList.contains("has-scroll-smooth");
+    const pageY = () => (smooth() ? journeyWindow.TruongThinhMotion?.getLogicalScroll?.() : undefined) ?? window.scrollY;
     const clamp = (n) => Math.max(0, Math.min(1, n));
     // Pinned track, in steps from a settled milestone: hold, the old one leaves, a short gap, the next one comes in. The two
     // parts never overlap, so no position holds two texts or two drawings.
-    const STEP = 1;
-    const LEAD = 0.5;
+    // STEP: screens of scroll per milestone; measure() halves it for a finger (owner 2026-12-27). The first milestone settles
+    // IN_VIEW of a screen after the stage pins, the stage leaves TAIL of a screen after the last one settles.
+    let STEP = 1;
     const SETTLE = 0.65;
+    const IN_VIEW = 0.15;
+    const TAIL = 0.35;
+    const lead = () => SETTLE * STEP - IN_VIEW;
+    const track = () => (items.length - 1) * STEP + IN_VIEW + TAIL + 1;
+    // Px per screen of the track: under a finger 100svh, which stays as the browser's bars slide away and back.
+    const screenHeight = () => (finger.matches && journeyWindow.TruongThinhMotion?.getViewportMetrics().layoutHeight) || window.innerHeight;
+    let unit = 0;
     // The change sits late, next to the mark ahead: the new milestone is whole as the bar touches its mark, and going back the
     // old one returns soon after the bar leaves it, so the lit mark and the milestone shown part for a third of a step at most.
     const HOLD = 0.1;
@@ -805,6 +818,7 @@
     let length = 0;
     let shown = -2;
     let onScreen = false;
+    let within = false;
     let touch = 0;
     let carousel = false;
     let lastStop = -1;
@@ -1088,8 +1102,9 @@
       const still = reduced.matches || document.body.classList.contains("motion-paused");
       const draws = !still && !!window.Path2D;
       if (pinned) {
-        const at = (y - start) / (height * STEP) - SETTLE;
+        const at = (y - start) / (unit * STEP) - SETTLE;
         const end = prints.length - 1;
+        within = at > 0 && at < end;
         // Before the first and after the last settled point the end milestone holds, whole.
         const place = Math.max(0, Math.min(end, at));
         const i = Math.min(end - 1, Math.floor(place));
@@ -1150,7 +1165,7 @@
     };
     const pin = (height, phone = false) => {
       journey.classList.add("is-pinned");
-      journey.style.setProperty("--about-journey-track", `${Math.round(height * (STEP * items.length + LEAD))}px`);
+      journey.style.setProperty("--about-journey-track", `${Math.round(unit * track())}px`);
       // Phones lay out their own stage; a title offset left by the strip (centred on a taller card) would push the landscape
       // milestone down onto the year marks.
       if (phone) {
@@ -1185,6 +1200,10 @@
       // Whether it was on screen comes from the last scroll update: by now the new size has already reflowed the page.
       const before = { pinned, carousel, at: Math.max(0, target), seen: onScreen, width: measuredWidth };
       measuredWidth = window.innerWidth;
+      unit = screenHeight();
+      STEP = finger.matches ? 0.5 : 1;
+      drag = null;
+      dropCoast();
       // Phones keep the header on screen: everything sticky in the timeline starts under it.
       const stripTop = !desktop.matches ? Math.ceil(journeyWindow.TruongThinhMotion?.headerBottom() ?? 0) : 0;
       // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
@@ -1256,7 +1275,7 @@
       shown = -2;
       const y = pageY();
       const box = list.getBoundingClientRect();
-      start = journey.getBoundingClientRect().top + y - height * LEAD;
+      start = journey.getBoundingClientRect().top + y - unit * lead();
       const boxes = years.map((year) => year.getBoundingClientRect());
       // Half a mark, in steps along the line.
       const [near, far] = [stops[0], stops.at(-1)].map((stop) => stop.getBoundingClientRect());
@@ -1312,7 +1331,7 @@
     };
 
     const { signal } = state.abort;
-    const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
+    const settleY = (i) => start + (i + SETTLE) * unit * STEP;
     // A gesture or a year mark: the page goes to the milestone at once under the pinned stage while the stage plays from the one
     // shown straight to it, so the milestones between never show (owner 2026-12-19).
     /** @type {{ from: number, to: number, u: number, tip: number, turn: number, base: { text: number, draw: number },
@@ -1320,14 +1339,17 @@
     let jump = null;
     let jumpFrame = 0;
     let busyUntil = 0;
-    // A scroll belongs to a wheel, finger or key until HAND_MS after its last event or the last scroll that followed from it
-    // (long enough for the frames of a slow phone); any other is a scrollbar drag (Locomotive marks its own thumb, a native
-    // scrollbar sends no event) or the page's return to a place.
+    // A scroll belongs to a wheel or key until HAND_MS after its last event or the last scroll that followed from it
+    // (long enough for the frames of a slow phone); any other is a finger, a scrollbar drag (Locomotive marks its own thumb, a
+    // native scrollbar sends no event) or the page's return to a place, and scrubs.
     const HAND_MS = 500;
     let handUntil = 0;
     let touching = false;
+    // The last input was a finger; it, or the coast after it, is scrolling the page.
+    let fingered = false;
+    let swiping = false;
     let held = false;
-    const byHand = () => !thumbHeld() && (touching || performance.now() < handUntil);
+    const byHand = () => !thumbHeld() && performance.now() < handUntil;
     const dropJump = () => {
       cancelAnimationFrame(jumpFrame);
       jump = null;
@@ -1340,10 +1362,12 @@
       const from = shown;
       const still = reduced.matches || document.body.classList.contains("motion-paused");
       dropJump();
+      dropCoast();
+      swiping = false;
       const top = settleY(to);
-      const at = (pageY() - start) / window.innerHeight;
+      const at = (pageY() - start) / unit - lead();
       // Off the pinned stretch the stage still moves with the page: glide there.
-      const adrift = at < LEAD || at > STEP * items.length;
+      const adrift = at < 0 || at > track() - 1;
       if (adrift || (from === to && !still)) glide(top);
       else scrollPage(top);
       if (from === to || from < 0 || still) {
@@ -1363,7 +1387,7 @@
         const t = Math.max(0, now - began);
         const k = PLAY.findIndex(([ms]) => ms > t);
         // Played out before a slow glide has brought the page there: hold the end until it has.
-        if (k < 0 && jump.adrift && t < 6000 && Math.abs(pageY() - top) > HOLD * window.innerHeight) Object.assign(jump, { u: 1, tip: to });
+        if (k < 0 && jump.adrift && t < 6000 && Math.abs(pageY() - top) > HOLD * STEP * unit) Object.assign(jump, { u: 1, tip: to });
         else if (k < 0) dropJump();
         else {
           jump.tip = from + steps * (1 - (1 - clamp(t / barMs)) ** 3);
@@ -1376,6 +1400,11 @@
       update();
       jumpFrame = requestAnimationFrame(play);
     };
+    let coast = 0;
+    const dropCoast = () => {
+      cancelAnimationFrame(coast);
+      coast = 0;
+    };
     let gliding = 0;
     const glide = (top) => {
       gliding = performance.now() + DUR.card + 60;
@@ -1386,13 +1415,17 @@
     // Once the scroll rests the page settles on a milestone, so it never stops on the gap. A held scrollbar or finger is not
     // a rest: native scroll reports scrollend on release, Locomotive marks its own thumb drag.
     let restTimer = 0;
+    // Baseline Newly available since 2025-12: without it a pause in the scroll events counts as the rest.
+    const ends = "onscrollend" in window;
     const rest = () => {
-      if (!pinned || jump || touching || (dragged && grab >= 0) || shown < 0 || performance.now() < gliding) return;
+      if (touching || coast) return;
+      swiping = false;
+      if (!pinned || jump || (dragged && grab >= 0) || shown < 0 || performance.now() < gliding) return;
       if (thumbHeld()) {
         restSoon();
         return;
       }
-      const at = (pageY() - start) / (window.innerHeight * STEP) - SETTLE;
+      const at = (pageY() - start) / (unit * STEP) - SETTLE;
       const end = items.length - 1;
       const near = Math.round(at);
       // Left past an end (Home, End): that end's milestone waits there.
@@ -1402,27 +1435,33 @@
       else if (held && Math.abs(at - shown) > REST && !(tabbed && list.contains(document.activeElement))) {
         go(at > shown ? Math.max(shown + 1, near) : Math.min(shown - 1, near));
       } else if (Math.abs(at - (held ? shown : near)) > REST) {
-        glide(settleY(shown));
+        // A finger leaves it at the nearest one, a dragged bar at the one shown.
+        glide(settleY(fingered ? near : shown));
         busyUntil = 0;
       }
     };
     const restSoon = () => {
       clearTimeout(restTimer);
-      restTimer = window.setTimeout(rest, 180);
+      // A slow phone's coast can pause longer than 180ms between two events; its scrollend comes on its own.
+      restTimer = window.setTimeout(rest, swiping && ends ? HAND_MS : 180);
     };
     let tabbed = false;
     const taken = (event) => {
       tabbed = event.key === "Tab";
+      fingered = swiping = false;
       handUntil = performance.now() + HAND_MS;
       gliding = 0;
+      dropCoast();
       restSoon();
     };
     window.addEventListener("wheel", taken, { capture: true, passive: true, signal });
     window.addEventListener("keydown", taken, { capture: true, signal });
     window.addEventListener("touchstart", (event) => {
+      dropCoast();
       if (onRail(event.target) || (dragged && grab >= 0)) return;
-      touching = true;
-      taken(event);
+      touching = fingered = true;
+      tabbed = false;
+      handUntil = gliding = 0;
     }, { capture: true, passive: true, signal });
     for (const type of ["touchend", "touchcancel"]) {
       window.addEventListener(type, (event) => {
@@ -1430,11 +1469,15 @@
         restSoon();
       }, { passive: true, signal });
     }
-    // Baseline Newly available since 2025-12: without it a pause in the scroll events counts as the rest.
-    const ends = "onscrollend" in window;
     window.addEventListener(ends ? "scrollend" : "scroll", ends ? rest : restSoon, { passive: true, signal });
     window.addEventListener("site:scroll", restSoon, { signal });
     const carry = () => {
+      if (touching || swiping) {
+        swiping = true;
+        dropJump();
+        restSoon();
+        return;
+      }
       if (!byHand()) return;
       handUntil = performance.now() + HAND_MS;
       // A fling is not at rest while it still scrolls.
@@ -1474,7 +1517,8 @@
     let grabbed = { x: 0, y: 0 };
     let dragged = false;
     const onRail = (target) => pinned && !desktop.matches && index.contains(target);
-    railHeld = () => dragged && grab >= 0 && !signal.aborted;
+    // A finger on the page counts only between the first and the last milestone: the one it brings in shows whole.
+    railHeld = () => ((dragged && grab >= 0) || (swiping && within)) && !signal.aborted;
     index.addEventListener("pointerdown", (event) => {
       if (grab >= 0 && index.hasPointerCapture(grab)) return;
       dragged = false;
@@ -1490,6 +1534,7 @@
         dragged = true;
         index.setPointerCapture(grab);
         dropJump();
+        fingered = false;
         handUntil = gliding = 0;
       }
       const across = journey.classList.contains("is-across");
@@ -1516,18 +1561,17 @@
       dragged = false;
     }, { capture: true, signal });
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
-    // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
+    // same gesture (wheel inertia) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
     let lastDelta = 0;
     let lastClaim = 0;
     let pace = 0;
     const step = (down) => {
       const y = pageY();
-      const height = window.innerHeight;
-      const top = start + LEAD * height;
-      if (down ? y >= settleY(items.length - 1) - 2 || y < top - height * 0.25
-        : y <= settleY(0) + 2 || y > start + STEP * items.length * height + height * 0.25) return false;
-      const at = (y - start) / (height * STEP) - SETTLE;
+      const top = start + lead() * unit;
+      if (down ? y >= settleY(items.length - 1) - 2 || y < top - unit * 0.25
+        : y <= settleY(0) + 2 || y > top + (track() - 0.75) * unit) return false;
+      const at = (y - start) / (unit * STEP) - SETTLE;
       // Count from the milestone shown.
       const near = shown >= 0 && Math.abs(at - shown) <= 1 ? shown : Math.round(at);
       const next = at < -HOLD && down ? 0 : at > items.length - 1 + HOLD && !down ? items.length - 1 : near + (down ? 1 : -1);
@@ -1575,62 +1619,84 @@
       }
     }, { capture: true, signal });
     // A gesture that starts in the shown milestone's text scrolls that text while it can go further that way; only the next
-    // gesture, once the text is at its end, steps the milestone (owner 2026-12-13). Elsewhere a gesture steps at once.
+    // gesture, once the text is at its end, steps the milestone (owner 2026-12-13). Elsewhere a gesture steps at once. A finger's
+    // drag goes on from the text to the timeline (owner 2026-12-27, below).
     const textCanScroll = (target, down) => {
       const copy = /** @type {HTMLElement | null} */ (target?.closest?.(".about-journey__item.is-shown .about-journey__copy"));
       if (!copy || copy.scrollHeight <= copy.clientHeight + 1) return false;
       return down ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 0;
     };
-    let finger;
-    let touchTarget;
-    let owner;
-    let lastFinger = 0;
-    let fingerX = 0;
-    window.addEventListener("touchstart", (event) => {
-      finger = event.touches.length === 1 && !onRail(event.target) ? event.touches[0].clientY : undefined;
-      fingerX = event.touches[0]?.clientX ?? 0;
-      lastFinger = finger ?? 0;
-      touchTarget = event.target;
-      owner = undefined;
+    // The browser scrolls and coasts under a finger, except in two drags it cannot carry through, which are driven here: one begun
+    // in the text's own scroll box goes on from the text's end to the timeline (even at that end a part of a pixel left keeps the
+    // browser in the box), and one sideways on a screen lying down, where half the screen's width is one milestone (owner
+    // 2026-12-27). Its first pixels decide; `at` is how far the drag has gone.
+    /** @type {{ x: number, y: number, target: Element, live?: boolean, far?: number, sideways?: boolean, copy?: HTMLElement, text?: number,
+     *   room?: number, page?: number, at?: number, moves?: { t: number, at: number }[] } | null} */
+    let drag = null;
+    const pull = (d, at) => {
+      const want = d.text + at;
+      const text = Math.max(0, Math.min(d.room, want));
+      if (d.copy) d.copy.scrollTop = text;
+      const top = d.page + want - text;
+      if (smooth()) scrollPage(top);
+      else window.scrollTo({ top, behavior: "instant" });
+      d.at = at;
+    };
+    list.addEventListener("touchstart", (event) => {
+      const [{ clientX: x, clientY: y }] = event.touches;
+      drag = pinned && event.touches.length === 1 && !onRail(event.target) ? { x, y, target: /** @type {Element} */ (event.target) } : null;
     }, { passive: true, signal });
-    window.addEventListener("touchmove", (event) => {
-      if (finger === undefined || owner === "text") return;
-      const y = event.touches[0].clientY;
-      // Past either end, a gesture that began on text stays latched to that text by the browser: move the page with the finger.
-      if (owner === "page") {
-        if (event.cancelable) event.preventDefault();
-        window.scrollBy(0, lastFinger - y);
-        lastFinger = y;
-        return;
-      }
-      // A move the browser already scrolls (a fling under way) cannot be cancelled: leave it alone.
-      if (!event.cancelable) return;
-      const dy = finger - y;
-      const dx = fingerX - event.touches[0].clientX;
-      // On the horizontal timeline a sideways swipe steps too: leftwards to the next milestone.
-      if (owner === undefined && pinned && journey.classList.contains("is-across") && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 12) {
-        claim(event, dx > 0);
-        owner = event.defaultPrevented ? "stepped" : "step";
-        return;
-      }
-      // One touch moves one milestone, however slowly its events come.
-      if (owner === "stepped") {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (Math.abs(dy) < 12) return;
-      if (owner === undefined) owner = pinned && textCanScroll(touchTarget, dy > 0) ? "text" : "step";
-      if (owner === "step") {
-        claim(event, dy > 0);
-        const onText = pinned && touchTarget?.closest?.(".about-journey__copy");
-        if (event.defaultPrevented) owner = "stepped";
-        else if (onText) {
-          owner = "page";
-          lastFinger = y;
+    list.addEventListener("touchmove", (event) => {
+      if (!drag) return;
+      const [{ clientX: x, clientY: y }] = event.touches;
+      const [dx, dy] = [drag.x - x, drag.y - y];
+      const far = Math.hypot(dx, dy);
+      const sideways = landscape.matches && Math.abs(dx) > Math.abs(dy);
+      if (!drag.live) {
+        // Safari reports the first pixel or two, which is noise.
+        if (far < 6) return;
+        const copy = sideways || desktop.matches ? undefined
+          : /** @type {HTMLElement | undefined} */ (drag.target.closest(".about-journey__item.is-shown .about-journey__copy") ?? undefined);
+        if (!sideways && !copy) {
+          drag = null;
+          return;
         }
+        // As in the browser's own drags the first 15px at most only tell a drag from a tap, so nothing jumps.
+        const slop = Math.min(1, 15 / far);
+        Object.assign(drag, { x: drag.x - dx * slop, y: drag.y - dy * slop, live: true, far: 0, copy, text: copy?.scrollTop ?? 0,
+          room: copy ? copy.scrollHeight - copy.clientHeight : 0, page: pageY(), at: 0, moves: [] });
       }
-    }, { capture: true, passive: false, signal });
+      // A finger lands slanted: over its first 48px the axis may still change.
+      if (drag.far < 48) Object.assign(drag, { sideways, far });
+      // A drag begun during a coast cannot be cancelled: the browser moves the text as well, to the same place.
+      if (event.cancelable) event.preventDefault();
+      pull(drag, drag.sideways ? (drag.x - x) * unit / window.innerWidth : drag.y - y);
+      drag.moves.push({ t: event.timeStamp, at: drag.at });
+    }, { passive: false, signal });
+    // Let go: on at the finger's speed over COAST_MS of it, then to rest on a milestone, in one slowing move.
+    const COAST_MS = 400;
+    const release = (event) => {
+      const d = drag;
+      drag = null;
+      if (!d?.live) return;
+      const from = d.at;
+      const recent = d.moves.find((move) => event.timeStamp - move.t < 100);
+      const speed = recent ? (from - recent.at) / Math.max(16, event.timeStamp - recent.t) : 0;
+      let to = from + speed * COAST_MS;
+      const over = d.text + to - Math.max(0, Math.min(d.room, d.text + to));
+      const place = (d.page + over - start) / (unit * STEP) - SETTLE;
+      if (over && place > 0 && place < items.length - 1) to += settleY(Math.round(place)) - d.page - over;
+      const ms = speed * (to - from) > 0 ? Math.max(DUR.card, Math.min(1500, 3 * (to - from) / speed)) : DUR.card;
+      const began = performance.now();
+      const step = (now) => {
+        const t = clamp((now - began) / ms);
+        pull(d, from + (to - from) * (1 - (1 - t) ** 3));
+        coast = t < 1 ? requestAnimationFrame(step) : 0;
+        if (!coast) rest();
+      };
+      coast = requestAnimationFrame(step);
+    };
+    for (const type of ["touchend", "touchcancel"]) list.addEventListener(type, release, { passive: true, signal });
     // The text boxes reuse the Primary description's scroll box (owner 2026-12-14): fading edges and a draggable bar on
     // hover. The module loads with the page's other masonry code; until then the boxes scroll plainly.
     const bars = copies.map((copy) => {
@@ -1672,7 +1738,11 @@
     pauseObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     state.observers.push(pauseObserver);
     desktop.addEventListener("change", measure, { signal });
-    window.addEventListener("resize", measure, { signal });
+    window.addEventListener("resize", () => {
+      // The browser's bars slid away or back: nothing in the pinned stage moved.
+      if (pinned && finger.matches && window.innerWidth === measuredWidth && screenHeight() === unit) return;
+      measure();
+    }, { signal });
     window.addEventListener("site:scroll", update, { signal });
     // legacy-scan-exempt scrollspy/js: page scroll drives the print mask, the text rise and the pinned steps, not only the marks; scroll-target-group is not Baseline.
     window.addEventListener("scroll", update, { passive: true, signal });
@@ -1694,6 +1764,7 @@
       clearTimeout(restTimer);
       clearTimeout(rawTimer);
       dropJump();
+      dropCoast();
       unscrub();
       setStrip(false);
       bars.forEach((bar) => bar.remove());

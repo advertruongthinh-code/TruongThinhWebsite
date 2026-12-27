@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BASE_URL, launchBrowser, openPage, viewportAt, MOTION } from "../harness.mjs";
+import { SETTLE, stepAt } from "../about-journey-helpers.mjs";
 
 for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
   test(`${width}x${height} landscape: the timeline pins under the header, the year strip at the stage bottom clear of the buttons`, async () => {
@@ -13,8 +14,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
-      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.65 * innerHeight), top);
+      await page.evaluate((y) => scrollTo(0, y), await stepAt(page, 2, SETTLE));
       await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
       const state = await page.evaluate(() => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right, bottom: r.bottom, left: r.left }; };
@@ -94,8 +94,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430], [390, 844], [
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
-      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.65 * innerHeight), top);
+      await page.evaluate((y) => scrollTo(0, y), await stepAt(page, 2, SETTLE));
       await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
       const gaps = await page.evaluate(() => {
         const marks = [...document.querySelectorAll(".about-journey__stop")].map((stop) => {
@@ -128,10 +127,7 @@ test("landscape phones: the band above the year equals the band below the year m
       const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true }, MOTION);
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
-      await page.evaluate(() => {
-        const top = document.querySelector(".about-journey").getBoundingClientRect().top + scrollY;
-        scrollTo(0, top - innerHeight * 0.5 + 2.65 * innerHeight);
-      });
+      await page.evaluate((y) => scrollTo(0, y), await stepAt(page, 3, SETTLE));
       await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[2].classList.contains("is-shown"));
       await page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer") && document.getAnimations().every((run) => run.playState !== "running"
         || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey__item.is-shown :is(.about-journey__year, .about-journey__copy)")));
