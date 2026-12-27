@@ -71,6 +71,20 @@ test("200 writes every projected file over a copy of the repo content and report
   } finally { await server.close(); }
 });
 
+// The key of a variant is made from the bytes and the crop, so two media of one photo share the files, which carry the first id.
+test("a photo uploaded twice is read from the files that are there", async () => {
+  const key = "ab".repeat(16);
+  const own = structuredClone(snapshot);
+  own.records.news[0].cover.src = `/v/${key}/bep-02.webp`;
+  const server = await serve({ snapshot: own, manifests: { [`/v/${key}/manifest.json`]: { mediaId: "bep-01", files: [{ name: "bep-01.webp" }] } } });
+  try {
+    const { out } = await run(server.origin, { CMS_MEDIA_ORIGIN: server.origin });
+    const news = readFileSync(path.join(out, "news.json"), "utf8");
+    assert.ok(news.includes(`${server.origin}/v/${key}/bep-01.webp`));
+    assert.ok(!news.includes("bep-02.webp"));
+  } finally { await server.close(); }
+});
+
 test("the manifests of the R2 media go into variants.json, asked without the Access token; a missing one fails the run", async () => {
   const key = "ab".repeat(16);
   const own = structuredClone(snapshot);
