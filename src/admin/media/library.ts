@@ -34,27 +34,32 @@ export function labelsOf({ data, variant }: Pick<Item, "data" | "variant">): { t
   ].filter((label) => !!label);
 }
 
-/** The first page read again, before what was loaded further down. */
+/** One list before the other, a media once: the first page read again before what was loaded, or that before the next page. */
 export const merged = (fresh: Item[], old: Item[]) => {
   const ids = new Set(fresh.map(({ id }) => id));
   return [...fresh, ...old.filter(({ id }) => !ids.has(id))];
 };
 
 const POLL_MS = 20_000;
-const START = { items: [] as Item[], next: null as string | null, done: false, failed: false };
+// `turn`: which reading from the top the list is of.
+const START = { items: [] as Item[], next: null as string | null, done: false, failed: false, turn: 0 };
 
 /** Reads once `wanted`. `refresh` keeps what was scrolled in; it runs by itself while a media is being processed and the panel is in sight (`on`). */
 export function useLibrary(query: string, wanted: boolean, on: () => boolean) {
   const [found, setFound] = useState(START);
   const turn = useRef(0);
+  const refreshes = useRef(0);
   const read = useCallback(async (how: "start" | "more" | "refresh", from: string | null = null) => {
-    const mine = how === "refresh" ? turn.current : turn.current += 1;
+    // Only a new start makes the others late: the next page and a refresh may be under way at the same time.
+    const mine = how === "start" ? turn.current += 1 : turn.current;
+    const nth = how === "refresh" ? refreshes.current += 1 : refreshes.current;
     const { error, data } = await call("media-list", { query: { q: query, cursor: from }, quiet: how === "refresh" });
-    if (mine !== turn.current) return;
+    // A refresh that was asked for before a save would bring the old words back.
+    if (mine !== turn.current || (how === "refresh" && nth !== refreshes.current)) return;
     if (error) return how === "refresh" ? undefined : setFound((now) => ({ ...now, failed: true }));
     setFound((now) => ({
-      items: how === "start" ? data.items : how === "more" ? [...now.items, ...data.items] : merged(data.items, now.items),
-      next: how === "refresh" ? now.next : data.next, done: true, failed: false,
+      items: how === "start" ? data.items : how === "more" ? merged(now.items, data.items) : merged(data.items, now.items),
+      next: how === "refresh" && now.done ? now.next : data.next, done: true, failed: false, turn: mine,
     }));
   }, [query]);
   useEffect(() => {
@@ -68,11 +73,13 @@ export function useLibrary(query: string, wanted: boolean, on: () => boolean) {
       turn.current += 1; // an answer to the old words is late
     };
   }, [read, wanted]);
+  /** What was just saved shows at once; the refresh after it brings the rest. */
+  const put = (id: string, data: Media) => setFound((now) => ({ ...now, items: now.items.map((item) => (item.id === id ? { ...item, data } : item)) }));
   const busy = found.items.some(({ variant }) => variant?.status === "pending");
   useEffect(() => {
     if (!busy) return;
     const timer = setInterval(() => { if (!document.hidden && on()) void read("refresh"); }, POLL_MS);
     return () => clearInterval(timer);
   }, [busy, read]);
-  return { ...found, read };
+  return { ...found, read, put };
 }

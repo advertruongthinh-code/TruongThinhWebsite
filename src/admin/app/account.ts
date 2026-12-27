@@ -2,6 +2,7 @@
 // prefs.ts, the drafts of draft-sync.ts and the rhythm of presence.ts on the real browser, and the ways to sign out.
 import { recordKey } from "../../cms/draft-session.ts";
 import { call, MESSAGES, SESSION_EVENT, setClient } from "../api.js";
+import { setProfiles } from "../canvas/views.ts";
 import { drafts, loadDrafts, session } from "../drafts.js";
 import { state } from "../state.js";
 import { createPrefs, type Layout } from "./prefs.ts";
@@ -70,6 +71,7 @@ export async function startAccount() {
   window.addEventListener("pageshow", ({ persisted }) => { if (persisted) location.reload(); });
   const user = await place.start();
   if (!user) return;
+  if (user.profiles) setProfiles(user.profiles);
   prefs.start(user.prefs);
   drafts.start(user.accountKey);
   void loadDrafts();

@@ -1,5 +1,5 @@
 /* Preview canvas (cms-viewports, cms-ui-system R8). `--px` is one px of the screen in canvas units. */
-.panel.panel--record { display: flex; flex-direction: column; padding: 0; overflow: clip; }
+.panel:is(.panel--record, .panel--viewport) { display: flex; flex-direction: column; padding: 0; overflow: clip; }
 .canvas-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: 44px; padding: 7px var(--space-4); border-bottom: 1px solid var(--line); background: var(--paper); }
 .canvas-bar > hr { width: 1px; height: 20px; margin: 0 var(--space-1); border: 0; background: var(--line); }
 .canvas-bar .seg { padding: 0 var(--space-3); }
@@ -11,6 +11,10 @@
 .preview__note[hidden] { display: none; }
 
 .canvas-stage { position: relative; flex: 1; min-height: 0; }
+.viewport-stage { overflow: clip; background: var(--stage); }
+.viewport-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.viewport-stage > .viewport { transform-origin: 0 0; }
+.viewport-stage > .viewport__label { cursor: default; }
 /* clip, not hidden: a hidden box still scrolls, and focus or a click inside a frame scrolls every box around it. */
 .canvas { position: relative; height: 100%; overflow: clip; background: var(--stage) radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 20px 20px; touch-action: none; user-select: none; }
 .canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -25,6 +29,7 @@
 .viewport__frame { display: block; width: 100%; height: 100%; border: 0; background: Canvas; }
 .viewport__frame[hidden] { display: none; }
 .viewport__shield { position: absolute; inset: 0; cursor: grab; }
+.is-dragging-photo .viewport__shield { pointer-events: none; } /* every viewport takes the photo */
 .canvas[data-busy] .viewport__frame { pointer-events: none; }
 .viewport__label { position: absolute; display: flex; align-items: center; gap: var(--space-2); height: 24px; margin-top: -26px; overflow: clip; color: var(--muted); font: var(--type-caption); white-space: nowrap; cursor: grab; container-type: inline-size; }
 .viewport__label > b { flex: 0 1 auto; overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; }
@@ -62,6 +67,7 @@
 .crop__edge { position: absolute; inset: 95% 0 0; background: var(--crop-shade); }
 .crop__frame[data-moving] { cursor: grabbing; }
 .crop__frame[data-moving]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%), linear-gradient(transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%); }
-.crop__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); width: max-content; max-width: 100%; padding: 6px var(--space-2); border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); transform: translateX(-50%); cursor: default; }
+/* Under the frame, always whole inside the room around it: here a percentage is of the bar. */
+.crop__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); width: max-content; max-width: calc(100% - 16px); padding: 6px var(--space-2); border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); inset: 0 auto auto 0; translate: clamp(8px, var(--x) - 50%, var(--w) - 100% - 8px) clamp(8px, var(--y), var(--h) - 100% - 8px); cursor: default; }
 .crop__bar .seg { padding: 0 var(--space-2); }
 .crop__note { flex-basis: 100%; margin: 0; color: var(--warn-text); font: var(--type-caption); text-align: center; }

@@ -11,7 +11,7 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 - Bản ghi: `list`, `get`, `create`, `save`, `trash`, `restore` (bản đã đăng không còn qua luật lúc lưu thì về nháp, trả `missing`), `purge` (owner), `reorder`, `context` (kèm nơi dùng media và card của nhóm Advertising).
 - Media: `upload-media` (upload), `update-media`, `media-list`, `media-file`, `media-original` (service), `retry-variant`.
 - Xuất bản: `build-status`, `rebuild`, `release` (nhân viên chỉ `scope: "content"`, lệnh tự kiểm), `release-changes`, `rollback` (owner), `resume-publish` (owner), `snapshot` (service, phân trang; `?part=changes` trả thay đổi giữa hai bản chụp cho HUD của staging).
-- Tài khoản và phiên: `whoami`, `account-list`, `account-add`, `account-update`, `account-delete` (đều owner), `account-signout` (`anyPlace`), `claim` và `presence` (`client`, `anyPlace`), `prefs-set`, `draft-put`, `draft-list`, `draft-delete`. `presence` nhận thêm `watch` (các bản ghi trang đang mở) và trả `editing` (người khác đang sửa, chỉ tên trước @) cùng `versions` ([cms-presence.md](../../../docs/designs/cms/cms-presence.md) R1).
+- Tài khoản và phiên: `whoami`, `account-list`, `account-add`, `account-update`, `account-delete` (đều owner), `account-signout` (`anyPlace`), `claim` và `presence` (`client`, `anyPlace`), `prefs-set`, `viewport-profiles-set` (owner; profile màn hình, đọc ở `whoami`), `draft-put`, `draft-list`, `draft-delete`. `presence` nhận thêm `watch` (các bản ghi trang đang mở) và trả `editing` (người khác đang sửa, chỉ tên trước @) cùng `versions` ([cms-presence.md](../../../docs/designs/cms/cms-presence.md) R1).
 - Nhật ký: `audit-log`.
 - Export dùng lại: `account-add.ts:EMAIL`, `ROLES`; `build-status.ts:readMarkers`; `draft-put.ts:draftTarget`; `draft-delete.ts:dropDraft`; `reorder.ts:REORDER_TYPES`; `save.ts:writeStatements`, `prepare`; `snapshot.ts:PAGE_SIZE`, `LIVE_DATA_SQL`.
 
@@ -29,7 +29,7 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 ## Side Effects
 
 - Đọc và ghi D1 (`records`, `versions`, `variants`, `record_media`, `slug_history`, `settings`, `accounts`, `account_session`, `account_prefs`, `drafts`, `audit_log`).
-- `upload-media` ghi vào bucket R2 `MEDIA_ORIGINALS`; `media-file`, `media-original` đọc từ đó.
+- `upload-media` ghi vào bucket R2 `MEDIA_ORIGINALS`, logo SVG ghi thêm bản public vào `MEDIA_PUBLIC`; `media-file`, `media-original` đọc từ đó.
 - `account-*` gọi API Cloudflare Access; `rebuild`, `resume-publish`, `rollback`, `release`, `retry-variant` kích hoạt workflow GitHub Actions; `build-status` đọc dấu từ bucket `MEDIA_PUBLIC` (tiền tố `deploys/`, `releases/`) và các lần chạy từ GitHub; `build-status`, `release`, `release-changes` đọc `build-info.json` của hai Worker site.
 
 ## Verification

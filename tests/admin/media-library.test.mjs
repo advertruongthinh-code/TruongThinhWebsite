@@ -9,7 +9,9 @@ test("the queue keeps back what the server would refuse, and says why", () => {
   assert.equal(refusalOf(file), "");
   assert.match(refusalOf({ name: "IMG_1.HEIC", type: "", size: 1 }), /HEIC/);
   assert.match(refusalOf({ ...file, type: "image/png", size: 30 * 1024 * 1024 }), /25 MB/);
-  for (const type of ["video/mp4", "image/svg+xml", "application/pdf", ""]) assert.notEqual(refusalOf({ ...file, type }), "", type);
+  assert.equal(refusalOf({ ...file, type: "video/mp4", size: 60e6 }), "");
+  assert.match(refusalOf({ ...file, type: "video/mp4", size: 96e6 }), /95 MB/);
+  for (const type of ["video/quicktime", "image/svg+xml", "application/pdf", ""]) assert.notEqual(refusalOf({ ...file, type }), "", type);
 });
 
 test("the new id starts with the open record, else with the library", () => {
@@ -29,14 +31,14 @@ test("a file waits while the server is busy, and stops at a refusal", async (t) 
   const file = new File(["x"], "bep.jpg", { type: "image/jpeg" });
   const words = { slugBase: "thu-vien", altVi: "Bếp gỗ", altEn: "" };
   answers([429, { error: "429" }], [409, { error: "retry" }], [201, { id: "thu-vien-01" }]);
-  assert.equal(await send(file, words, 0), "");
+  assert.equal(await send(file, words, { wait: 0 }), "");
   assert.equal(globalThis.fetch.mock.callCount(), 3);
   const sent = new URL(globalThis.fetch.mock.calls[0].arguments[0], "http://cms").searchParams;
   assert.deepEqual([sent.get("width"), sent.get("height"), sent.get("altVi"), sent.get("slugBase")], ["1500", "1000", "Bếp gỗ", "thu-vien"]);
   answers([400, { error: "bytes" }]);
-  assert.match(await send(file, words, 0), /không đúng loại/);
+  assert.match(await send(file, words, { wait: 0 }), /không đúng loại/);
   globalThis.createImageBitmap = async () => { throw new Error("broken"); };
-  assert.match(await send(file, words, 0), /Không đọc được/);
+  assert.match(await send(file, words, { wait: 0 }), /Không đọc được/);
   assert.equal(globalThis.fetch.mock.callCount(), 4);
 });
 

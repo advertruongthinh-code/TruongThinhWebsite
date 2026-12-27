@@ -1250,6 +1250,7 @@
   // and its parents, how far into each the point lies, and where on the screen it was.
   let place;
   let placeTimer;
+  let placeTries = 0;
   // The layout's own width and height: while a grid still has the width of the other way up, the browser zooms out and innerWidth grows.
   const layoutWidth = () => document.documentElement.clientWidth;
   let placeWidth = layoutWidth();
@@ -1264,6 +1265,7 @@
     for (let at = inGrid ? inGrid.grid : node; at; at = at.offsetParent) top += at.offsetTop;
     return { top, height: inGrid ? inGrid.height : node.offsetHeight };
   };
+  const cardId = (card) => card.dataset.masonryCard || card.dataset.masonryRelatedCard;
   const notePlace = () => {
     placeTimer = undefined;
     const y = getPageScroll();
@@ -1274,23 +1276,36 @@
     place = undefined;
     if (y <= 0) return;
     let hit;
-    for (const share of [0.5, 0.45, 0.55, 0.4, 0.6, 0.3, 0.7]) {
-      // Left of the middle: that is a gutter in a grid of two or four columns.
-      const node = document.elementsFromPoint(placeWidth * 0.3, layoutHeight * share).find((under) => pageState.container.contains(under));
+    let settling = false;
+    // Beside the middle, which is a gutter in a grid of two or four columns; on the right where the left column has ended.
+    for (const [across, share] of [0.3, 0.7].flatMap((x) => [0.5, 0.45, 0.55, 0.4, 0.6, 0.3, 0.7].map((y) => [x, y]))) {
+      const node = document.elementsFromPoint(placeWidth * across, layoutHeight * share).find((under) => pageState.container.contains(under));
       if (!node) continue;
-      hit ??= { share, node };
+      const card = node.closest("[data-masonry-card], [data-masonry-related-card]");
+      if (card) {
+        // A card still sliding in is seen where it will not stay.
+        const { top, height } = placeBox({ node: card, card: cardId(card) });
+        const into = y + layoutHeight * share - top;
+        if (into < 0 || into > height) {
+          settling = true;
+          continue;
+        }
+      }
+      hit ??= { share, node, card };
       // A gap between blocks says little about the place: the nearest box shorter than the screen counts.
       if (node.getBoundingClientRect().height >= layoutHeight) continue;
-      hit = { share, node };
+      hit = { share, node, card };
       break;
     }
+    // Back into the middle of a grid scrolls it before its cards are there, and its height alone names no card: look again until one is.
+    if (!hit?.card && (settling || hit?.node.closest(".masonry-grid")) && placeTries++ < 60) placeTimer = window.setTimeout(notePlace, 150);
     // The About journey keeps its own milestone (detail-pages R9).
     if (!hit || hit.node.closest(".about-journey")) return;
-    const card = hit.node.closest("[data-masonry-card], [data-masonry-related-card]");
+    const { card } = hit;
     const boxes = [];
     // Text lines are split again and cards unmount: the next parent still there stands in for them.
     for (let node = card || hit.node; node && pageState.container.contains(node); node = node.parentElement) {
-      const box = { node, card: node === card ? card.dataset.masonryCard || card.dataset.masonryRelatedCard : undefined };
+      const box = { node, card: node === card ? cardId(card) : undefined };
       const { top, height } = placeBox(box);
       // An SVG shape has no offset box: its parents do.
       if (height) boxes.push({ ...box, into: (y + layoutHeight * hit.share - top) / height });
@@ -3197,7 +3212,7 @@
     passive: true,
     signal: runtimeAbort.signal,
   });
-  window.addEventListener("scroll", () => { if (phoneQuery.matches) placeTimer ??= window.setTimeout(notePlace, 150); }, {
+  window.addEventListener("scroll", () => { placeTries = 0; if (phoneQuery.matches) placeTimer ??= window.setTimeout(notePlace, 150); }, {
     passive: true,
     signal: runtimeAbort.signal,
   });

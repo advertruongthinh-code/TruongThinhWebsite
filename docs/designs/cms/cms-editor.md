@@ -7,6 +7,7 @@ source:
 tests:
   - tests/admin/slug.test.mjs
   - tests/admin/preview-parity.test.mjs
+  - tests/admin/canvas-failure.test.mjs
   - tests/admin/theme.test.mjs
   - tests/admin/keymap.test.mjs
   - tests/admin/store.test.mjs
@@ -72,7 +73,7 @@ Panel xếp bản ghi theo nhóm; mỗi nhóm đọc bằng lệnh `list` của 
 | Công trình | `project` | Có | Kéo thả |
 | News | `news` | Có | Theo ngày đăng, mới trước |
 | Card Advertising, theo cụm rồi sản phẩm | `advertising-card` | Có | Kéo thả trong một sản phẩm |
-| Logo khách hàng | `client-logo` (R7) | Khi có upload SVG (E15) | Kéo thả |
+| Logo khách hàng | `client-logo` (R7) | Có, từ file SVG | Kéo thả |
 | Menu và liên hệ | `menu`, `contact` | Không | Không |
 
 Mỗi dòng ghi tên, email người sửa cuối (owner 2026-11-28) và giờ sửa, và các nhãn: "Nháp" (`draft`), "Đang xử lý media" (`pending > 0`), "Lỗi media" (có biến thể `error`), "Chưa lưu" (tài khoản có nháp, trên máy này hoặc trên server). Không có nhãn hay bộ lọc "Thiếu EN": EN bắt buộc ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ), owner 2026-11-29), bài thiếu EN là "Nháp". Ô tìm lọc theo tên, bỏ dấu; bộ lọc: Tất cả, Nháp, Có lỗi. Bấm một dòng mở bản ghi đó trong workspace theo [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace) (một lần bấm là tab tạm, bấm đúp là tab giữ); Thuộc tính theo tab đang chọn. Menu chuột phải của dòng: "Mở trên staging", "Đưa vào thùng rác" ([editor vận hành R4](cms-editor-ops.md#r4-thùng-rác)). Mục không áp dụng thì không có trong menu: bản Nháp chưa có trang trên staging nên không có "Mở trên staging", bản ghi cố định không có "Đưa vào thùng rác", và menu không còn mục nào thì không mở ([bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải)). Mở một dòng thì focus ở lại dòng đó. Chữ tìm, bộ lọc và nhóm đang mở giữ nguyên khi đổi bố cục.
@@ -99,7 +100,7 @@ Khung xem trước là một `iframe` cùng origin, chạy cùng CSS, JS và mot
 | Dữ liệu chung: menu, liên hệ, logo khách hàng, ảnh hero, dải công trình | Trang chuẩn đang dùng nó: ảnh hero hiện trên trang của nó, còn lại hiện trên trang chủ |
 | Card Advertising | Trang của card: khuôn trang Advertising (`admin/pages/advertising.json`), rồi `fillPageSource` và `renderCardPage` của `scripts/site/advertising-card-page.mjs` mà build dùng. Script của trang đọc catalog của lần dựng gần nhất, thay card đang mở bằng dữ liệu đang sửa; card mới xếp cuối lưới. Card chưa có ảnh thì chưa có trang: panel ghi "Card chưa có ảnh nên chưa xem trước được." |
 
-Dữ liệu của các bản ghi khác trên trang lấy từ lệnh `context`. Bài mới chưa có mô tả, ảnh bìa, ngày đăng hay khối nào vẫn xem được: chỗ thiếu để trống, ngày là hôm nay. Trang không dựng được thì khung không giữ trang của bản ghi mở trước đó. Trang nằm cùng origin với CMS, nên một bản ghi có thẻ HTML ở trường không cho phép, hoặc kích thước không phải số, thì xem trước dừng, dù bản ghi đó không phải bản đang mở.
+Dữ liệu của các bản ghi khác trên trang lấy từ lệnh `context`. Bài mới chưa có mô tả, ảnh bìa, ngày đăng hay khối nào vẫn xem được: chỗ thiếu để trống, ngày là hôm nay. Trang không dựng được thì khung không giữ trang của bản ghi mở trước đó. Trang nằm cùng origin với CMS, nên một bản ghi có thẻ HTML ở trường không cho phép, hoặc kích thước không phải số, thì xem trước dừng, dù bản ghi đó không phải bản đang mở. Mục thiếu EN (bản đang mở, hay một mục khác của trang như logo khách hàng) vẫn xem được, chỗ thiếu để trống ở bản English; chỉ lần dựng site mới dừng ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). Trang không dựng được thì dòng báo ghi lý do và nói đó là lỗi của CMS khi panel Kiểm tra hiển thị không có mục nào; dữ liệu của xem trước tải lỗi thì CMS tự thử lại sau 5 giây.
 
 Một bản ghi hiện cùng lúc ở nhiều cỡ màn hình trên một canvas; cỡ, zoom, thanh nút và nhịp cập nhật theo [canvas xem thử](cms-viewports.md) (owner 2026-12-14, duyệt 2026-12-27, thay thanh sáu mốc 384 tới 1920). Sửa chữ tại chỗ không dựng lại khung đang sửa (E14). Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản nháp chưa đủ EN vẫn xem được bản English, chỗ trống hiện trống và panel Còn thiếu ghi chip. "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
 
@@ -192,7 +193,7 @@ Các phần không nằm trong `<main>` hoặc là danh sách dữ liệu sửa 
 | Liên hệ | Zalo, hotline, văn phòng, mạng xã hội; kênh và chữ của từng nút CTA | Một nguồn `contact`, mọi nút trên site đọc từ đó; hotline và văn phòng gõ số như hiện trên site, link gọi tự theo số (số 0 đầu thành +84); nút dùng kênh chưa có link được ghi ở Kiểm tra hiển thị |
 | Ảnh hero của Trang chủ, Nhà ở, Kinh doanh | Thêm từ thư viện, đổi ảnh, gỡ, điểm giữ, chuyển động trên điện thoại (lùi ra, hoặc lia về một phía), alt | Mỗi trang còn ít nhất một ảnh; thứ tự do site xáo nên không xếp, và xem trước chỉ hiện ảnh đang sửa; lia bắt đầu từ điểm giữ; ảnh mới là nháp tới khi bấm Lưu; ảnh hero có sẵn của Trang chủ là ảnh trang trí nên không có ô alt |
 | Dải công trình trang chủ | Chọn công trình `published`, kéo thả thứ tự | Từ 3 tới 5 công trình; còn 3 thì không có nút gỡ, đủ 5 thì không thêm được |
-| Logo khách hàng | Thêm (file SVG), tên, gỡ, kéo thả thứ tự | SVG qua kiểm an toàn ([editor media R2](cms-editor-media.md#r2-upload-ảnh)); xếp thứ tự ở panel Nội dung |
+| Logo khách hàng | Thêm (nút "Tạo" ở nhóm Logo khách hàng: file SVG và tên VI, EN; bấm Lưu thì lên trang), tên, gỡ, kéo thả thứ tự | SVG qua kiểm an toàn ([editor media R2](cms-editor-media.md#r2-upload-ảnh)); xếp thứ tự ở panel Nội dung |
 
 ```gherkin
 Given menu có 6 mục lớn
@@ -275,7 +276,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | R | Test hoặc command |
 | --- | --- |
 | R8 | `tests/admin/editor.e2e.mjs`: lưu 400 giữ nháp và chỉ gửi `mediaId`, `crop`; 409 version với hộp thoại và "Giữ bản của tôi"; mất mạng giữ nháp; panel Nháp và tải lại; bộ nhớ trình duyệt đầy, nháp sửa ở tab thứ hai, bài mở đầu trả lời muộn không thay bài vừa bấm, nút Lưu tắt trong lúc lưu, link trùng báo ở đúng ô; `tests/cms/draft-session.test.mjs` (bảng R8, hoàn tác gộp, nháp cũ, câu trả lời lưu về khi đã mở bản ghi khác) |
-| R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, bốn trang chuẩn, trang card đại diện cho mỗi số ảnh, hai ngôn ngữ; dòng catalog của mọi card; sửa chưa lưu ở từng loại dữ liệu chung hiện trên trang); `tests/cms/preview-safety.test.mjs`; e2e: chữ chưa lưu hiện ở mọi viewport và còn sau khi đổi ngôn ngữ, trang chủ, menu và card hiện trong khung |
+| R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, bốn trang chuẩn, trang card đại diện cho mỗi số ảnh, hai ngôn ngữ; dòng catalog của mọi card; sửa chưa lưu ở từng loại dữ liệu chung hiện trên trang); `tests/cms/preview-safety.test.mjs`; e2e: chữ chưa lưu hiện ở mọi viewport và còn sau khi đổi ngôn ngữ, trang chủ, menu và card hiện trong khung; `tests/admin/preview-parity.test.mjs` (logo, chữ, alt thiếu EN vẫn xem được, bản English để trống); `tests/admin/canvas-failure.test.mjs` (câu báo ghi lý do, tải lỗi thì thử lại, hết phiên thì không) |
 | R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI; lưu xong khi đang gõ thì ô giữ con trỏ; phím mũi tên trên dãy tab, focus sau khi gỡ media); `tests/admin/page-props.test.mjs` (gõ giữ nguyên ô, giá trị đổi từ ngoài, lỗi ở ô EN, khoảng số ảnh của layout, khối đang chọn, công tắc trích dẫn); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
 | R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); cần thêm: e2e dán chữ thuần |
 | R6, R7 | `tests/site/slots.test.mjs` (`fillSlots`, `data-slot` duy nhất, chữ mẫu); `tests/site/contact-menu.test.mjs` (menu, CTA); `tests/cms/site-model.test.mjs` (tên tùy chọn, số điện thoại, lời báo thiếu của Menu, Liên hệ, slot và dải công trình; slot rỗng hợp lệ); `tests/admin/editor.e2e.mjs` (6 mục lớn không có nút gỡ, thêm mục con, đổi thứ tự, sửa số và link, lưu; bấm slot trên preview tới đúng ô mà khung quanh preview đứng yên, đổi và gỡ ảnh, ghi chú chữ mẫu; dải công trình gỡ tới 3, thêm; thêm ảnh hero, lia, lưu, gỡ ảnh cuối bị từ chối; sửa tên và gỡ logo) |

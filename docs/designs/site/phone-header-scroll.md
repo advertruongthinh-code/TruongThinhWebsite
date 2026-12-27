@@ -65,7 +65,7 @@ Then header và logo giữ nguyên chiều cao (412×915 và 915×412: header 80
 
 ### R5. Header không che khối nào
 
-Vì header cảm ứng luôn hiện, mọi ảnh, thẻ, khung và đoạn chữ trên trang không có masonry vừa phần màn dưới header, dọc hay ngang, nên luôn có một vị trí cuộn thấy trọn (owner 2026-12-14, B5). Màn ngang thấp (`max-height: 640px`) dùng `--header-room` = màn trừ header trừ 20px: khung portal, cam kết, closer, CTA (cao theo [khu cuối trang](site-shell.md#r14-khu-cuối-trang), không quá phần này), ảnh `detail-media`, ảnh gallery, ảnh thẻ địa điểm, ảnh quy trình, ảnh dải công trình co về phần này (thẻ có chữ chừa chỗ cho chữ); khung vuông cam kết không còn vuông khi bị co; tiêu đề CTA, câu dẫn thẻ portal About, Nhà ở, Kinh doanh và đoạn dẫn nhỏ lại thay vì viết lại chữ. Dọc: không khối nào cao hơn phần màn dưới header. Timeline About và lưới tin tức có bố cục riêng, không thuộc rule này.
+Vì header cảm ứng luôn hiện, mọi ảnh, thẻ, khung và đoạn chữ trên trang không có masonry vừa phần màn dưới header, dọc hay ngang, nên luôn có một vị trí cuộn thấy trọn (owner 2026-12-14, B5). Màn ngang thấp (`max-height: 640px`) dùng `--header-room` = màn trừ header trừ 20px: khung portal, cam kết, closer, CTA (cao theo [khu cuối trang](site-shell.md#r14-khu-cuối-trang), không quá phần này), ảnh `detail-media`, ảnh gallery, ảnh thẻ địa điểm, ảnh quy trình, ảnh dải công trình co về phần này (thẻ có chữ chừa chỗ cho chữ); khung vuông cam kết không còn vuông khi bị co; chữ trên thẻ cam kết xếp một cột (Nhà ở, Kinh doanh, Giới thiệu) nằm trọn trong thẻ, kể cả dòng nhãn đầu: lề trong 20px, dòng thân dài tới 48ch và không chừa sẵn năm dòng (card #1910); tiêu đề CTA, câu dẫn thẻ portal About, Nhà ở, Kinh doanh và đoạn dẫn nhỏ lại thay vì viết lại chữ. Dọc: không khối nào cao hơn phần màn dưới header. Timeline About và lưới tin tức có bố cục riêng, không thuộc rule này.
 
 ```gherkin
 Given điện thoại 844×390, 915×412, 667×375, 390×844 hoặc 360×780
@@ -78,3 +78,4 @@ Then không khối nào cao hơn chiều cao màn trừ header
 | R | Test hoặc command |
 | --- | --- |
 | R1–R4 | `tests/site/phone-header-scroll.e2e.mjs`: touch 412×915, 915×412 và 1194×834 trang Advertising: không có nút về đầu trang, header hiện đủ sau từng lần cuộn, chạm logo về đầu trang rồi về `/`, cỡ header và logo trên điện thoại trước sau 100px (soft); 1440px chuột theo Shell R3 (header ra, vào màn; soft: class ẩn, chiều cao thu gọn) |
+| R5 | `tests/site/phone-header-scroll.e2e.mjs`: 838×331, 568×320, 915×412, Nhà ở VI và EN: mọi thẻ cao vừa phần màn dưới header, chữ nằm trọn trong thẻ |

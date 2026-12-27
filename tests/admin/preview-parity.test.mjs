@@ -102,6 +102,38 @@ test("an unsaved change of a shared record is on its page", async () => {
   assert.notEqual(strip, await edited("home-projects", undefined, () => {}));
 });
 
+// Owner 2026-12-27: the client logos of the CMS were from before the EN name, and no page with them had a preview.
+test("a missing EN on a standard page leaves its place empty in the preview: a logo of another record, a text and an alt of the open one", async () => {
+  const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
+  const old = { ...context, shared: { ...context.shared, "client-logo": context.shared["client-logo"].map((logo) => ({ ...logo, nameEn: undefined })) } };
+  const [logo] = old.shared["client-logo"];
+  for (const type of SHARED) for (const data of old.shared[type]) {
+    const view = await viewData(type, data, ctx.mediaById);
+    const page = readShellSource(SLOT_PAGES[standardPageOf(type, view)]);
+    if (!page.includes("client-logo-marquee")) continue;
+    for (const [locale, alt] of [["vi", logo.name], ["en", ""]]) {
+      const html = renderStandardPreview(type, page, view, old, { locale, orderScript, finish });
+      assert.ok(html.match(/<img class="client-logo-image"[^>]*>/)[0].includes(` alt="${alt}"`), `${type} ${data.id ?? "main"} ${locale}`);
+    }
+  }
+  const home = structuredClone(context.shared["page-copy"].find(({ id }) => id === "home"));
+  const text = "ChữVừaGõ";
+  const slots = Object.entries(home.slots);
+  const [label, label2] = slots.filter(([, slot]) => slot.vi).map(([id]) => id);
+  const [photo] = slots.find(([, slot]) => slot.altVi);
+  home.slots[label] = { vi: text, en: "" };
+  home.slots[label2] = { vi: text };
+  Object.assign(home.slots[photo], { altVi: text, altEn: "" });
+  const slotOf = (html, id) => html.match(new RegExp(`<([a-z0-9]+)[^>]*data-slot="${id}"[^>]*>(?:[^<]*</\\1>)?`))[0];
+  const [vi, en] = [await standard("page-copy", home, finish), await standard("page-copy", home, finish, "en")];
+  for (const id of [label, label2]) {
+    assert.ok(slotOf(vi, id).includes(`>${text}</`), id);
+    assert.ok(slotOf(en, id).includes("></"), `${id} shows no VI on the EN page`);
+  }
+  assert.ok(slotOf(vi, photo).includes(` alt="${text}"`));
+  assert.ok(slotOf(en, photo).includes(' alt=""'));
+});
+
 const artifact = buildAdvertisingArtifact();
 const advertising = { ...renderAdvertisingTemplate(readShellSource("advertising-products/index.html")), pages: artifact.pages };
 const cardPreview = async (data, options) => renderCardPreview(await viewData("advertising-card", data, ctx.mediaById), advertising, context, options);

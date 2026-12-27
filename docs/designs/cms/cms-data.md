@@ -52,7 +52,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 `records.type` là một trong `media`, `news`, `project`, `advertising-card`, `hero-slide`, `client-logo`,
 `home-projects`, `menu`, `contact`, `page-copy`; kiểu đơn có đúng một dòng `id = 'main'`, không tạo, không xóa.
 `page-copy` có bốn bản ghi cố định `home`, `residential`, `commercial`, `about`, không tạo thêm, không xóa
-([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.ts`); riêng `client-logo` chưa có lệnh upload SVG (xem R5).
+([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.ts`).
 Media là một kiểu bản ghi, cùng trạng thái, phiên bản và thùng rác; media là `published` khi có đủ `altVi`, `altEn`
 ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
 các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409; `create`, `save` cũng vậy (409 `slug` kèm `locale` là `vi` hoặc `en`). `save` ghi bằng một câu
@@ -139,8 +139,8 @@ Then không trả 200
 
 Media có hai nguồn: `repo` (file `.webp` trong `src/site/assets/content/`, trường `path`) và `r2` (bản gốc ở bucket
 private, key `originals/<mediaId>/<writeId>.<ext>`, ghi ở `data.originalKey`; mỗi lần upload một key nên hai upload chạy đua không ghi đè nhau). Bản gốc giữ nguyên byte, không bao giờ phát ra ngoài; ảnh upload
-là JPEG, PNG, WebP, AVIF, tối đa 25 MB. Logo SVG (tối đa 200 KB, qua bộ kiểm an toàn `isSafeSvg`) không cắt, không sinh biến thể; `upload-media` chưa nhận SVG (trả 415), logo hiện là media `repo`.
-Phần 2 ghi file thẳng `v/<key>/<mediaId>.svg` ở bucket public kèm manifest, kích thước lấy từ `viewBox` làm tròn. Kích thước media là kích thước sau khi xoay theo EXIF; job
+là JPEG, PNG, WebP, AVIF, tối đa 25 MB. Logo SVG (tối đa 200 KB, qua bộ kiểm an toàn `isSafeSvg`) không cắt, không cần job biến thể: `upload-media` kiểm
+xong thì ghi luôn `v/<key>/<mediaId>.svg` ở bucket public kèm manifest và đặt biến thể `ready`, kích thước lấy từ `viewBox` làm tròn; có script, link ngoài hay khai mã chữ khác UTF-8 thì 400 `svg`. Kích thước media là kích thước sau khi xoay theo EXIF; job
 biến thể xoay trước khi cắt. Chỗ đặt media trong nội dung là `{ mediaId, crop: [x, y, w, h] }`, ảnh phủ có thêm điểm giữ `focal` ([layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối)); Worker tự ghi `src`,
 `width`, `height`, `altVi`, `altEn`, không tin giá trị client gửi. Chỗ đặt có `legacySrc` (chỉ dữ liệu seed, ví dụ file
 cắt riêng của card công trình) giữ nguyên `src` và alt cho tới khi người soạn đặt lại crop: chỗ đặt gửi lên có cả
@@ -159,9 +159,12 @@ Video upload là MP4 tối đa 95 MB qua cùng lệnh upload (Cloudflare gói Fr
 `duration` và `posterId`: một media ảnh cùng tỷ lệ, lệch không quá 1%, không xóa được khi video còn. Video không cắt
 nên có đúng một biến thể: job chạy `build-video-ladder.mjs` ([tải video R1](../site/video-delivery.md#r1-thang-chất-lượng-cho-mỗi-video)),
 bỏ metadata của bản gốc, ghi `v/<key>/master.m3u8`, `<bậc>.m3u8`, `<bậc>.mp4` rồi `manifest.json`. Mỗi video một lần gọi
-job; hạn `pending` của video là 90 phút. Chỗ đặt media video (khối `media-single` có ô video, media của card
-Advertising) được Worker ghi `hlsSrc`, kích thước, alt, thời lượng và poster; build chọn bậc MP4 (`src` tối đa 960,
-`cardSrc` tối đa 480) và `hasAudio` từ manifest của biến thể.
+job; hạn `pending` của video là 90 phút. Chỗ đặt media video (khối `media-single` có ô video, media của card Advertising) chỉ gửi `mediaId`, không có crop;
+Worker ghi `hlsSrc`, kích thước, alt và poster (trong bài là `poster`; trong card là `posterSrc`, `posterWidth`, `posterHeight`, kèm `durationSeconds`), và bản ghi chờ cả biến thể của video lẫn của ảnh poster rồi mới lên. Build chọn
+bậc MP4 (`src` tối đa 960, `cardSrc` tối đa 480) và `hasAudio` từ manifest của biến thể. Video sai khung là lỗi `video-ratio`: trong bài chỉ 16:9, trong card đúng từng pixel một trong 8 khung card.
+
+Lần dựng từ bản chụp (`fetch-snapshot.mjs`) đọc `manifest.json` của mọi biến thể có trong nội dung từ gốc media công khai (không gửi token
+Access) và ghi vào `variants.json`; thiếu một manifest thì lần dựng lỗi và nêu key.
 
 ```gherkin
 Given bài published có một media vừa upload, biến thể còn pending
@@ -221,7 +224,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `save` | `{ type, id, version, data, draft? }` | 200 `{ version, status, missing, pending }` |
 | `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy`: `menu`, `home-projects` có công trình hay bài News đó |
 | `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi |
-| `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` | 201, media và biến thể `pending` |
+| `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` (SVG không cần `width`, `height`) | 201, media và biến thể `pending` (SVG: `ready`) |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
 | `account-add`, `account-update` | `{ email, role, status }` | 201, 200; 409 `one-owner` khi lệnh tạo owner thứ hai (CMS có đúng một owner); `account-add` xóa cài đặt, nháp còn sót của email và đặt mốc đá phiên ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |
 | `account-delete` | `{ email }`; chỉ owner, chỉ dòng nhân viên | 200 `{ email, accessSynced }`; 409 `owner`, 404 email lạ, 502 `access` ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |
@@ -229,6 +232,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `claim` | `{}`; header `X-CMS-Client` bắt buộc | 200 `{ active }`; 400 `client` ([tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) |
 | `presence` | `{ watch? }`, `watch` là `[{ type, id }]`; header `X-CMS-Client` bắt buộc; bỏ qua trường lạ khác | 200 `{ active, editing, versions }` ([báo người đang sửa R1](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào)); 400 `client`, 400 `shape` |
 | `prefs-set` | `{ theme?, workspace?, layouts? }`, khóa có mặt thì thay nguyên | 200; 400 kèm tên trường, 400 `empty` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) |
+| `viewport-profiles-set` | `{ profiles }`, cả danh sách; chỉ owner | 200 `{ profiles }`; 400 `profiles` (sai dạng), `name`, `side`, `open` (quá 4 mở sẵn), `none-open` ([profile màn hình](cms-viewports.md#r8-profile-màn-hình)) |
 | `draft-put` | Thân là JSON nháp (tối đa 600.000 byte); query `type`, `id`, `rev`, `baseVersion`, `changes` | 200 `{ rev }`; 404 bản ghi không có hoặc trong thùng rác, 409 `stale` kèm `rev`, 409 `limit`, 413 ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)) |
 | `draft-delete` | `{ type, id, draft? }` | 200 cả khi không có nháp; có `draft` `{ rev, puts }` thì chỉ xóa đúng nháp đó, `save` cũng vậy |
 | `rollback` | `{ versionId, target }`; `target` là `staging` (mặc định) hoặc `production`; `versionId` là một trong 10 dấu gần nhất của đích đó, trừ dấu mới nhất (staging) hoặc bản đang chạy (site chính) | 202; đích `staging` thì tự đăng tạm dừng. 400 `version`; đích `production` dùng khóa `live_job` nên 409 `release-running` khi một việc khác của site chính chưa xong, kể cả `Release site` chạy tay; 502 `dispatch` |
@@ -237,7 +241,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `retry-variant` | `{ key }` của một biến thể `error` | 202, biến thể về `pending` |
 | `resume-publish`, `rebuild` | `{}` | 200, 202 |
 | `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status`, `draft-list` | query | 200; `draft-list` trả `[{ type, id, name, changes, updatedAt }]` nháp của người gọi; `account-list` kèm `revokePending` và `drafts` (số nháp của dòng); `get` kèm `draft` (`{ baseVersion, rev, body, updatedAt }` của người gọi hoặc `null`), `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp), riêng `type=media` thêm `usedBy` (`type`, `id`, `name`, `page` của từng bản ghi đang dùng media); `build-status` trả `paused`, `dispatchError`, `lastSaveAt`, `stagingBehind`, `held`, `cronAt`, `cronStale`, `deployments` (10 dấu staging), `cmsLive`, `staging`, `live`, `releaseBlock`, `releases` (10 dấu phát hành), `liveJob` (xem dưới), `runs`, `rollbackRuns`, `tokenExpiresAt`, `backupAt`, và `accessDrift` (chỉ owner) |
-| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `{ news, projects, shared, uses, pool }` cho preview và panel Kiểm tra hiển thị: `data` của mọi News và công trình `published`; `shared` là `data` của trang chuẩn, menu, liên hệ, logo khách hàng, ảnh hero, dải công trình `published`; `uses` là `[media, kiểu, id]` của các bản ghi `published`, `pool` là khung và media của mọi card `published`; `release-changes` trả `{ since, until, truncated, items, codeChanged }` (xem dưới) |
+| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, profiles, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `{ news, projects, shared, uses, pool }` cho preview và panel Kiểm tra hiển thị: `data` của mọi News và công trình `published`; `shared` là `data` của trang chuẩn, menu, liên hệ, logo khách hàng, ảnh hero, dải công trình `published`; `uses` là `[media, kiểu, id]` của các bản ghi `published`, `pool` là khung và media của mọi card `published`; `release-changes` trả `{ since, until, truncated, items, codeChanged }` (xem dưới) |
 | `media-file` | `?id=` | Byte bản gốc cho người đã đăng nhập, dùng cho xem trước; kèm `nosniff` và CSP `sandbox` |
 | `snapshot`, `media-original` | chỉ service token | R2; byte bản gốc kèm `X-Hash` |
 
@@ -312,7 +316,7 @@ Trang tạm có style riêng, không theo [hệ giao diện CMS](cms-ui-system.m
 | R1 | `node --test tests/worker/schema.test.mjs` (đủ bảng của mọi migration); seed: `node --test tests/cms/seed.test.mjs`; `tests/worker/records.test.mjs` (lệnh ghi) |
 | R2, R3 | `node --test tests/cms/projection.test.mjs` (khứ hồi, `snapshotId`), `tests/worker/snapshot.test.mjs`; redirect: `tests/worker/records.test.mjs` (lịch sử slug) |
 | R4 | `node --test tests/tooling/wrangler-config.test.mjs` |
-| R5 | `node --test tests/cms/build-variants.test.mjs tests/worker/variants.test.mjs tests/worker/media.test.mjs` |
+| R5 | `node --test tests/cms/build-variants.test.mjs tests/worker/variants.test.mjs tests/worker/media.test.mjs tests/cms/video-ref.test.mjs` |
 | R6 | `tests/tooling/fetch-snapshot.test.mjs` (bản chụp chia trang, 423, 500, bỏ qua bản trùng), `tests/tooling/deploy-marker.test.mjs` (khóa dấu deployment, dấu phát hành), `tests/tooling/wrangler-config.test.mjs` (khi nào lấy bản chụp, ghi dấu), `tests/tooling/release-workflow.test.mjs` (từng bước dừng của lần phát hành), `tests/tooling/content-rules-hash.test.mjs` (`contract`); còn một lần đo thật trên CI |
 | R7 | `pnpm qa:worker` (`node --test tests/worker/*.test.mjs`; phát hành: `tests/worker/release.test.mjs`); lệnh của [tài khoản CMS](cms-account.md) theo bảng Kiểm tra của spec đó |
 
@@ -320,4 +324,4 @@ Trang tạm có style riêng, không theo [hệ giao diện CMS](cms-ui-system.m
 
 Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
 biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
-Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.
+Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối của bài và card Advertising dùng được video đó, card công trình chưa.

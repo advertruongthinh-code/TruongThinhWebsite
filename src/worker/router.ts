@@ -39,6 +39,7 @@ import snapshot from "./commands/snapshot.ts";
 import trash from "./commands/trash.ts";
 import updateMedia from "./commands/update-media.ts";
 import uploadMedia from "./commands/upload-media.ts";
+import viewportProfilesSet from "./commands/viewport-profiles-set.ts";
 import whoami from "./commands/whoami.ts";
 
 // Every command of the API; the flags the router reads are in command.ts.
@@ -77,6 +78,7 @@ export const COMMANDS: Record<string, Command> = {
   trash,
   "update-media": updateMedia,
   "upload-media": uploadMedia,
+  "viewport-profiles-set": viewportProfilesSet,
   whoami,
 };
 

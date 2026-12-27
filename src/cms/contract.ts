@@ -11,7 +11,7 @@ import { layoutErrors } from "./layouts.ts";
 import { isLegacy, mediaRefs } from "./media-ref.ts";
 import { SLOTS } from "./slots.generated.ts";
 import { marksErrors } from "./inline-marks.ts";
-import { ratioErrors } from "./ratios.ts";
+import { CARD_RATIOS, isFrameOf, ratioErrors, RATIOS } from "./ratios.ts";
 import { crossErrors } from "./rules.ts";
 import { CONTACT_CHANNELS, CTA_KEYS, SLOT_PAGES } from "../../scripts/site/slots.mjs";
 import { CONTACT_HREF } from "./links.ts";
@@ -48,13 +48,12 @@ export interface Media {
   altEn: string;
   tags: string[];
 }
-export interface BlockVideo { src: string; poster: string; width: number; height: number }
 export interface Block {
   id: string;
   type: string;
   image?: MediaRef;
   images?: MediaRef[];
-  video?: BlockVideo;
+  video?: MediaRef;
   position?: string;
   layout?: string;
   text?: Text;
@@ -79,7 +78,7 @@ export interface PageData {
 }
 export interface NewsData extends PageData { group?: string; published?: string; homeNews?: boolean }
 export interface ProjectData extends PageData { sector?: string; type?: string; card?: { width?: number; height?: number; media?: MediaRef[] } }
-export interface CardMedia extends MediaRef { id?: string; kind?: "image" | "video"; sourceId?: string; source?: string; sha256?: string; provenance?: string }
+export interface CardMedia extends MediaRef { id?: string; kind?: "image" | "video"; sourceId?: string; source?: string; sha256?: string; provenance?: string; posterId?: string }
 export interface CardData {
   id: string;
   category?: string;
@@ -261,14 +260,15 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
   // Menu (cms-content R7): 6 groups, item and link shape; a deleted group is a 400.
   if (type === "menu") errors.push(...menuShapeErrors(data, "menu").map((message: string) => shape(message, "menu-shape")));
   const mediaById = ctx.mediaById ?? new Map();
+  const videos = new Set(Array.isArray(data.blocks) ? data.blocks.map((block) => block?.video) : []);
   for (const ref of mediaRefs(type, data)) {
-    // A video's poster is written into the card page as it is; no media record gives it yet.
+    // A seeded video keeps its poster, which goes into the card page as it is; every other one gets it from its media record.
     const { kind, posterSrc, posterWidth, posterHeight }: Loose = ref;
-    if (kind === "video" && !(typeof posterSrc === "string" && IMAGE_SRC.test(posterSrc) && isSize(posterWidth) && isSize(posterHeight))) {
+    if (kind === "video" && isLegacy(ref) && !(typeof posterSrc === "string" && IMAGE_SRC.test(posterSrc) && isSize(posterWidth) && isSize(posterHeight))) {
       errors.push(shape(`${at}: posterSrc must be a repo image path with its size`, "poster-src"));
     }
     // legacySrc keeps seeded fields as is, so it must not let a client keep its own src (Q6: legacySrc equals the seeded src).
-    if (isLegacy(ref)) {
+    if (isLegacy(ref) && !videos.has(ref)) {
       if (typeof ref.legacySrc !== "string" || ref.src !== ref.legacySrc || !IMAGE_SRC.test(ref.src)) errors.push(shape(`${at}: legacySrc must equal src and be a repo image path`, "legacy-src"));
       // The Worker keeps these as sent and the build writes them into the page as they are.
       if (!isSize(ref.width) || !isSize(ref.height)) errors.push(shape(`${at}: a legacy placement needs its width and height`, "legacy-size"));
@@ -278,8 +278,9 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
     const media = mediaById.get(ref.mediaId);
     if (!media) errors.push(shape(`${at}: media ${ref.mediaId} does not exist`, "media-unknown"));
     // SVG media go only into client logos, and a logo takes only SVG (K9).
-    // Video media go nowhere in part 1 (cms-plan Q6 "Video"); part 2 opens them to the same renderer.
-    else if (media.kind === "video" || (media.mime === SVG) !== (type === "client-logo")) errors.push(shape(`${at}: media ${ref.mediaId} (${media.mime}) cannot be placed in ${type}`, "media-kind"));
+    // A video goes only into the video field of a block, whole and 16:9 (cms-content R5), or into a card whose frame it has.
+    else if ((media.kind === "video") !== (videos.has(ref) || (type === "advertising-card" && kind === "video")) || (media.mime === SVG) !== (type === "client-logo")) errors.push(shape(`${at}: media ${ref.mediaId} (${media.mime}) cannot be placed in ${type}`, "media-kind"));
+    else if (media.kind === "video" && !isFrameOf(media, videos.has(ref) ? RATIOS["media-single"].video : CARD_RATIOS)) errors.push(shape(`${at}: video ${ref.mediaId} has none of the frames of its place`, "video-ratio"));
     else errors.push(...cropErrors(ref.crop, media, `${at}: media ${ref.mediaId}`));
   }
   // crop-ratio (K10): only once every crop is a valid rectangle.
@@ -336,7 +337,9 @@ export async function fullErrors(type: RecordType, data: RecordData, ctx: FullCo
   } else if (type === "home-projects") messages = validateHomeProjects(data.ids, projects);
   else if (type === "advertising-card") {
     // A variant gets the media origin in snapshotToFiles; the validator tells a media of the library by it.
-    const served = <M extends MediaRef | undefined>(media: M): M => (media?.src?.startsWith("/v/") ? { ...media, src: `https://media${media.src}` } : media);
+    // The build finds out whether a video has sound.
+    const served = <M extends MediaRef | undefined>(media: M): M => (media?.hlsSrc?.startsWith("/v/") ? { ...media, src: `https://media${media.hlsSrc}`, hasAudio: false }
+      : media?.src?.startsWith("/v/") ? { ...media, src: `https://media${media.src}` } : media);
     const card = deriveCard({ ...data, media: served(data.media), mediaItems: data.mediaItems?.map(served) });
     // Title and description in both languages (cms-content R2): the build's card check needs them too.
     for (const field of ["title", "description"]) for (const [side, lang] of [["Vi", "VI"], ["En", "EN"]]) if (!isText((data as Loose)[`${field}${side}`])) messages.push(`${at}.${field}: missing ${lang} text`);

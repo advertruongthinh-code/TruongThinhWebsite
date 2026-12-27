@@ -1,13 +1,14 @@
 import { useState, type ComponentProps } from "react";
 import type { HeroSlideData, LogoData, Media } from "../../../cms/contract.ts";
 import { motionOf, PAN_MIN, setMotion, type Motion, type Way } from "../../../cms/site-model.ts";
+import { takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf, pageName } from "../content-records.ts";
 import { TrashConfirm } from "../TrashConfirm.tsx";
 import { Alt, Part } from "./CardProps.tsx";
 import { FocalPoint, Slider } from "./FocalPoint.tsx";
-import { Picker, takesPhoto, thumbOf } from "./MediaTab.tsx";
+import { Picker, thumbOf } from "./MediaTab.tsx";
 import { edit, session, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
@@ -56,7 +57,7 @@ export function SlideProps({ slide: { record, data, mediaById, problems } }: { s
   );
 }
 
-// Thuộc tính panel of a client logo (cms-editor R7). A new logo is an SVG file: it comes with the upload of the library (E15).
+// Thuộc tính panel of a client logo (cms-editor R7). A new one comes from LogoCreate.tsx.
 export function LogoProps({ logo: { record, data, problems } }: { logo: Open<"client-logo"> }) {
   const errorAt = (name: string) => problems.find(({ field }) => field === name)?.text;
   const input = (key: keyof LogoData) => (value: string) => edit([key], value);

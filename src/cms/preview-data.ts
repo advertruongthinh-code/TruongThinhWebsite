@@ -39,11 +39,19 @@ export function unsafeFields(node: unknown, path = ""): string[] {
 // Mutates `data`. `ready`: set of ready variant keys. Without `mediaOrigin` every variant falls back.
 export interface PreviewSrcOptions { mediaOrigin?: string; ready?: ReadonlySet<string> }
 export function previewSrcs<T extends RecordData>(type: RecordType, data: T, { mediaOrigin = "", ready = new Set() }: PreviewSrcOptions = {}): T {
+  const file = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
   for (const ref of mediaRefs(type, data)) {
+    // The rungs of a video are known only to the build: the preview plays the original.
+    if (ref.hlsSrc) {
+      const [, key, posterId] = /^\/v\/([0-9a-f]{32})\/(.+)\.webp$/.exec(ref.poster ?? ref.posterSrc ?? "") ?? [];
+      ref.src = file(ref.mediaId as string);
+      if (key) ref[ref.poster ? "poster" : "posterSrc"] = mediaOrigin && ready.has(key) ? `${mediaOrigin}/v/${key}/${posterId}.webp` : file(posterId);
+      continue;
+    }
     const key = VARIANT_SRC.exec(ref.src ?? "")?.[1];
     if (!key) continue;
     // Only materialize writes a /v/ src, and only on a placement with a mediaId.
-    ref.src = mediaOrigin && ready.has(key) ? `${mediaOrigin}${ref.src}` : `/api/admin/media-file?id=${encodeURIComponent(ref.mediaId as string)}${ref.crop ? `#crop=${ref.crop.join(",")}` : ""}`;
+    ref.src = mediaOrigin && ready.has(key) ? `${mediaOrigin}${ref.src}` : `${file(ref.mediaId as string)}${ref.crop ? `#crop=${ref.crop.join(",")}` : ""}`;
   }
   return data;
 }
@@ -90,7 +98,8 @@ export function standardPageOf(type: RecordType, data: RecordData): string | nul
 export interface PublishedContext { news: PageData[]; projects: PageData[]; shared: Snapshot["records"] }
 export interface StandardOptions { locale?: string; orderScript: string; finish: Record<string, unknown>; srcs?: PreviewSrcOptions }
 
-// The content files and links of the build, from the published records with the open one put in its place.
+// The content files and links of the build, from the published records with the open one put in its place. `draft`: a record without EN,
+// the open one or another of the page, stops the build but not the preview.
 function pageFiles(type: RecordType, view: RecordData, context: PublishedContext, srcs?: PreviewSrcOptions) {
   const records = structuredClone({ news: context.news, project: context.projects, ...context.shared }) as Partial<Record<RecordType, RecordData[]>>;
   const rows = records[type] ?? [];
@@ -99,14 +108,14 @@ function pageFiles(type: RecordType, view: RecordData, context: PublishedContext
   for (const [rowType, list] of Object.entries(records) as [RecordType, RecordData[]][]) for (const row of list) previewSrcs(rowType, row, srcs);
   const files = snapshotToFiles({ records: records as Snapshot["records"] });
   const links = linkContext({ news: files["news.json"], projects: files["projects.json"] }, files["contact.json"]);
-  return { files, links, fill: (shell: string, page: string): string => fillPageSource(shell, page, { menu: files["menu.json"], clientLogos: files["client-logos.json"], links }) };
+  return { files, links, fill: (shell: string, page: string): string => fillPageSource(shell, page, { menu: files["menu.json"], clientLogos: files["client-logos.json"], links, draft: true }) };
 }
 
 // The standard page of the open record. shell: HTML of the page before any record fills it (readShellSource).
 export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs }: StandardOptions): string {
   const id = standardPageOf(type, view) as string;
   const { files, links, fill } = pageFiles(type, view, context, srcs);
-  const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined });
+  const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined, draft: true });
   return localeHtml(finishPage(html, { file: id, ...finish }), locale);
 }
 

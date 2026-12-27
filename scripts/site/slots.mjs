@@ -173,7 +173,7 @@ const placeholderText = (source) => {
 
 // Fills the slots of a standard page from its page-copy record ({ slots }); a slot whose value equals what the HTML already
 // has stays byte for byte, so an untouched page builds as before. A record without slots leaves the HTML as is.
-// ctx.warn(message) hears about record keys the page no longer has.
+// ctx.warn(message) hears about record keys the page no longer has. ctx.draft: the CMS preview, where a missing EN is an empty text.
 export function fillSlots(html, record, ctx = {}) {
   const slots = record?.slots;
   if (!slots || !Object.keys(slots).length) return html;
@@ -188,17 +188,17 @@ export function fillSlots(html, record, ctx = {}) {
     if (!Object.hasOwn(slots, id)) continue;
     if (element.name === "img") {
       const value = isEmptyMedia(slots[id]) ? { ...PLACEHOLDER_IMAGES[ratioOf(element) >= 1 ? "landscape" : "portrait"], altVi: "", altEn: "" } : slots[id];
-      if (String(value.altVi ?? "").trim() && !String(value.altEn ?? "").trim()) throw new Error(`page-copy slot ${id} has no EN alt`);
+      if (!ctx.draft && String(value.altVi ?? "").trim() && !String(value.altEn ?? "").trim()) throw new Error(`page-copy slot ${id} has no EN alt`);
       if (sameMedia(value, source[id])) continue;
       let tag = setAttr(setAttr(setAttr(setAttr(element.tag, "src", escapeHtml(value.src)), "width", value.width), "height", value.height), "alt", escapeHtml(value.altVi ?? ""));
-      tag = value.altEn ? setAttr(tag, "data-en-alt", escapeHtml(value.altEn)) : dropAttr(tag, "data-en-alt");
+      tag = value.altEn || ctx.draft ? setAttr(tag, "data-en-alt", escapeHtml(value.altEn ?? "")) : dropAttr(tag, "data-en-alt");
       edits.push({ start: element.start, end: element.contentStart, text: tag });
       continue;
     }
     const value = isEmptyText(slots[id]) ? { vi: placeholderText(source[id].vi), en: placeholderText(source[id].en) } : slots[id];
     // Every text slot needs EN (cms-content R2): no VI fallback; the CMS refuses such a save, so only a hand-edited file gets here.
-    if (!String(value.en ?? "").trim()) throw new Error(`page-copy slot ${id} has no EN text`);
-    const { en } = value;
+    if (!ctx.draft && !String(value.en ?? "").trim()) throw new Error(`page-copy slot ${id} has no EN text`);
+    const { en = "" } = value;
     if (value.vi === source[id].vi && en === source[id].en) continue;
     const segments = markedInner(value.vi, en);
     const tag = segments === null ? setAttr(element.tag, "data-en", escapeHtml(en)) : dropAttr(element.tag, "data-en");

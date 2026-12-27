@@ -16,6 +16,7 @@ import { Help } from "../ui/Tooltip.tsx";
 import { NOTHING, useLists } from "./content-lists.ts";
 import { CREATE_TITLE, FILTERS, fold, GROUPS, inOrder, isFixed, nameOf, stagingUrl, type Creatable, type Group, type Item } from "./content-records.ts";
 import { CreateDialog, CreateSlide } from "./ContentCreate.tsx";
+import { CreateLogo } from "./LogoCreate.tsx";
 import { TrashConfirm } from "./TrashConfirm.tsx";
 
 type Open = (type: string, id: string) => void;
@@ -193,7 +194,8 @@ export const Content = memo(function Content({ open }: { open: Open }) {
       {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={menu.items} />}
       {trashing && <TrashConfirm record={{ ...trashing.item, type: trashing.type }} name={nameOf(trashing.type, trashing.item)} onClose={() => { leaving.current = trashing; setTrashing(null); }} />}
       {creating === "hero-slide" && <CreateSlide onClose={() => setCreating(null)} onCreated={(id) => created(creating, id)} />}
-      {creating && creating !== "hero-slide" && <CreateDialog type={creating} onClose={() => setCreating(null)} onCreated={(id, product) => created(creating, id, product)} />}
+      {creating === "client-logo" && <CreateLogo onClose={() => setCreating(null)} onCreated={(id) => created(creating, id)} />}
+      {creating && creating !== "hero-slide" && creating !== "client-logo" && <CreateDialog type={creating} onClose={() => setCreating(null)} onCreated={(id, product) => created(creating, id, product)} />}
     </>
   );
 });

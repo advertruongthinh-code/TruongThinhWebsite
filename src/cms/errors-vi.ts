@@ -14,6 +14,7 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
   "layout-unknown": () => "Chưa chọn layout.",
   "crop-ratio": () => "Khung cắt ảnh chưa đúng tỉ lệ của chỗ đặt.",
   "media-unknown": () => "Có media không còn trong thư viện.",
+  "video-ratio": () => "Video không cắt được nên phải đúng khung sẵn: 16:9 trong bài, một trong 8 khung card trong card.",
   "media-kind": () => "Loại media này không đặt được ở đây.",
   "media-reuse": (error) => {
     const [, media, where] = /media (\S+) is already used by (.+?) \(/.exec(error.message) ?? [];
@@ -142,5 +143,5 @@ export function explain(error: RecordError): { text: string; block: number | nul
 
 // Why the layout cannot hold the media list (relayout error code or "stale"), for the Save block and the Media tab.
 export const fitMessage = (code: string) => (code === "video-slot"
-  ? "Video chỉ đặt được ở khung một media. Đổi thứ tự hoặc layout để video vào khung đó."
+  ? "Video chỉ đặt được ở khung một media rộng hết trang. Đổi thứ tự hoặc layout để video vào khung đó."
   : "Số media chưa khớp layout. Chọn layout ở tab Layout.");

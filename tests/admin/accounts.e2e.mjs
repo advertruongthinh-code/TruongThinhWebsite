@@ -62,13 +62,13 @@ try {
 
   // Add a staff member.
   await panel.getByLabel("Email Google").fill("New.Person@Example.com");
-  await panel.getByRole("button", { name: "Thêm" }).click();
+  await panel.getByRole("button", { name: "Thêm", exact: true }).click();
   await panel.locator(".acc-row", { hasText: "new.person@example.com" }).waitFor();
 
   // Access down: add answers 502, the list does not change.
   accessDown = true;
   await panel.getByLabel("Email Google").fill("late@example.com");
-  await panel.getByRole("button", { name: "Thêm" }).click();
+  await panel.getByRole("button", { name: "Thêm", exact: true }).click();
   await panel.getByText("Chưa đổi được quyền đăng nhập, thử lại sau.").waitFor();
   assert.equal(await panel.locator(".acc-row").count(), 4);
 

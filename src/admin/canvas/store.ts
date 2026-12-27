@@ -1,10 +1,11 @@
 // The canvas of each record opened since the CMS started, and what the account keeps of it for the record's type (cms-viewports R9).
 import { useSyncExternalStore } from "react";
+import type { Profile } from "../../cms/viewport-profiles.ts";
 import { store } from "../app/store.ts";
 import { canvasLayout, setCanvasLayout } from "../dock/controller.ts";
 import type { Size } from "../dock/rules.ts";
 import type { Point } from "./geometry.ts";
-import { cameraOf, fromSaved, toSaved, zoomed, type Canvas } from "./views.ts";
+import { cameraOf, followed, fromSaved, setProfiles, toSaved, zoomed, type Canvas } from "./views.ts";
 
 const canvases = new Map<string, Canvas>(); // by recordKey
 const listeners = new Set<() => void>();
@@ -29,6 +30,13 @@ export function change(command: (canvas: Canvas) => Canvas) {
   listeners.forEach((listener) => listener());
   clearTimeout(timer);
   timer = setTimeout(() => setCanvasLayout(typeOf(at), toSaved(next)), 250); // a wheel or a drag is many changes
+}
+
+/** The owner saved another list of profiles: every open canvas shows it at once (cms-viewports R8). */
+export function changeProfiles(list: readonly Profile[]) {
+  setProfiles(list);
+  for (const [at, canvas] of canvases) canvases.set(at, followed(canvas));
+  listeners.forEach((listener) => listener());
 }
 
 export const useCanvas = (at: string): Canvas => useSyncExternalStore((listener) => {

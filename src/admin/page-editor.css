@@ -42,10 +42,12 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 /* A hero slide and a client logo (cms-editor R7). The photo shows the point it keeps, and where a pan ends. */
 .focal { position: relative; margin-bottom: 12px; border-radius: var(--radius-s); overflow: clip; cursor: crosshair; touch-action: none; }
 .focal > img { display: block; width: 100%; height: auto; }
+.focal__kept { position: absolute; box-shadow: 0 0 0 100vmax var(--crop-shade); pointer-events: none; }
 .focal__point { position: absolute; width: 18px; height: 18px; margin: -9px; border: 2px solid Canvas; border-radius: 50%; background: var(--resize); box-shadow: 0 0 0 1px CanvasText; color-scheme: light; pointer-events: none; }
 .focal__point--end { background: none; }
 .slide__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .logo-thumb { display: block; width: 100%; height: 96px; margin-bottom: 12px; padding: 12px; border-radius: var(--radius-s); object-fit: contain; background: Canvas; color-scheme: light; }
+.dialog__form > .ui-btn { margin-bottom: 12px; }
 .field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--resize); }
 /* An Advertising card (cms-editor-media R6): its products and tags, and the frame. */
 .picks { margin: 0 0 8px; padding: 0; list-style: none; }
@@ -152,13 +154,13 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .library__list { display: grid; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .library__list .picker__tile { align-content: start; height: 100%; }
 .library__list .picker__tile[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
-.library__list small { color: var(--muted); font: var(--type-caption); }
+:is(.library__list, .picker__list) small { color: var(--muted); font: var(--type-caption); }
 .library__list .ui-badge { justify-self: start; }
 .library__blank { display: grid; place-content: center; aspect-ratio: 4 / 3; border-radius: var(--radius-s); background: var(--hover); }
 .queue, .media-detail { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .queue ul, .media-detail__uses { margin: 0 0 8px; padding: 0; list-style: none; }
 .queue li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; padding-bottom: 12px; }
-.queue li > img { width: 96px; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
+.queue li > :is(img, video) { width: 96px; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
 .queue li > div { grid-column: 2; max-width: 480px; }
 .queue__name, .media-detail__name { overflow: hidden; margin: 0 0 4px; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
 .media-detail { display: flex; flex-wrap: wrap; gap: 16px; scroll-margin-top: 68px; }

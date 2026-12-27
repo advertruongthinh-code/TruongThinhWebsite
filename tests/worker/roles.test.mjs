@@ -6,7 +6,7 @@ import { COMMANDS } from "../../src/worker/router.ts";
 import { createR2 } from "./r2-fake.mjs";
 import { seededEnv } from "./worker-env.mjs";
 
-const OWNER = ["account-add", "account-delete", "account-list", "account-update", "purge", "resume-publish", "rollback"];
+const OWNER = ["account-add", "account-delete", "account-list", "account-update", "purge", "resume-publish", "rollback", "viewport-profiles-set"];
 const SERVICE = ["media-original", "snapshot"];
 const STAFF = [
   "account-signout", "audit-log", "build-status", "claim", "context", "create", "draft-delete", "draft-list", "draft-put", "get", "list",

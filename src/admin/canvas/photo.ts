@@ -48,9 +48,9 @@ export function openPhoto(view: string, block: number, nth: number, count: numbe
   picked = { view, block, nth };
   if (!media || !ratios) return show(null);
   const canvas = canvasNow();
-  const home = canvas.views.find(({ id }) => id === view)!;
+  const home = canvas.views.find(({ id }) => id === view); // none: it is in a panel of its own, which shows as much of it as it can
   before = null;
-  if (rect.width * cameraOf(canvas, box).zoom < SMALL) {
+  if (home && rect.width * cameraOf(canvas, box).zoom < SMALL) {
     before = { camera: canvas.camera };
     change((now) => ({ ...now, camera: fit([{ ...rect, x: home.x + rect.x, y: home.y + rect.y }], { width: box.width, height: box.height - BAR }) }));
   }

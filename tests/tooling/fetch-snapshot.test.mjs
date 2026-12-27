@@ -20,18 +20,19 @@ snapshot.held = [{ type: "project", id: "nha-moi" }];
 const counts = Object.fromEntries(Object.entries(snapshot.records).map(([type, rows]) => [type, rows.length]));
 
 // Serves the snapshot the way src/worker/commands/snapshot.ts pages it; `status` overrides every snapshot answer.
-async function serve({ status = 200, buildInfo = null } = {}) {
+async function serve({ status = 200, buildInfo = null, snapshot: served = snapshot, manifests = {} } = {}) {
   const requests = [];
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://x");
     requests.push({ path: url.pathname, query: url.search, id: request.headers["cf-access-client-id"], agent: request.headers["user-agent"] });
     const reply = (code, body) => response.writeHead(code, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+    if (url.pathname.startsWith("/v/")) return url.pathname in manifests ? reply(200, manifests[url.pathname]) : reply(404, {});
     if (url.pathname === "/build-info.json") return buildInfo ? reply(200, buildInfo) : reply(404, {});
     if (status !== 200) return reply(status, { error: status === 423 ? "publish paused" : "boom" });
     const type = url.searchParams.get("type");
     if (type === null) return reply(200, { schema: 1, takenAt: snapshot.takenAt, stamp: "1", pageSize: PAGE_SIZE, types: counts, redirects: snapshot.redirects, held: snapshot.held });
     const page = Number(url.searchParams.get("page"));
-    return reply(200, { stamp: "1", type, page, records: snapshot.records[type].slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) });
+    return reply(200, { stamp: "1", type, page, records: served.records[type].slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   return { origin: `http://127.0.0.1:${server.address().port}`, requests, close: () => new Promise((resolve) => server.close(resolve)) };
@@ -68,6 +69,23 @@ test("200 writes every projected file over a copy of the repo content and report
     assert.ok(server.requests.every(({ id, agent }) => id === "test-id" && agent === "tt-cms-ci"));
     assert.ok(!server.requests.some(({ path: url }) => url === "/build-info.json"), "no STAGING_ORIGIN, no build-info call");
   } finally { await server.close(); }
+});
+
+test("the manifests of the R2 media go into variants.json, asked without the Access token; a missing one fails the run", async () => {
+  const key = "ab".repeat(16);
+  const own = structuredClone(snapshot);
+  own.records.news[0].cover.src = `/v/${key}/bep-01.webp`;
+  const manifest = { width: 1200, height: 800, files: [{ name: "bep-01.webp" }] };
+  for (const [manifests, code] of [[{ [`/v/${key}/manifest.json`]: manifest }, 0], [{}, 1]]) {
+    const server = await serve({ snapshot: own, manifests });
+    try {
+      const result = await run(server.origin, { CMS_MEDIA_ORIGIN: server.origin });
+      assert.equal(result.code, code, result.stderr);
+      assert.deepEqual(server.requests.filter(({ path: url }) => url.startsWith("/v/")).map(({ id }) => id), [undefined]);
+      if (code) assert.match(result.stderr, new RegExp(`variant ${key}: HTTP 404`));
+      else assert.deepEqual(JSON.parse(readFileSync(path.join(result.out, "variants.json"), "utf8")), { [key]: manifest });
+    } finally { await server.close(); }
+  }
 });
 
 for (const [status, message] of [[423, /publish paused/], [500, /HTTP 500/]]) {

@@ -29,10 +29,11 @@ export async function loadContext(env: Env) {
   return { projects, news, homeNews: results.filter(({ type, home }) => type === "news" && home).map(({ id }) => id) };
 }
 
+// The media records of these ids, with the poster of each video among them.
 export async function loadMedia(env: Env, ids: string[]): Promise<Map<string, Media>> {
   if (!ids.length) return new Map();
   const { results } = await env.DB
-    .prepare("SELECT id, data FROM records WHERE type = 'media' AND status != 'trashed' AND id IN (SELECT value FROM json_each(?))")
+    .prepare("WITH ids AS (SELECT value AS id FROM json_each(?)) SELECT id, data FROM records WHERE type = 'media' AND status != 'trashed' AND (id IN ids OR id IN (SELECT json_extract(data, '$.posterId') FROM records WHERE type = 'media' AND id IN ids))")
     .bind(JSON.stringify(ids))
     .all<Pick<RecordRow, "id" | "data">>();
   return new Map(results.map((row) => [row.id, JSON.parse(row.data)]));
