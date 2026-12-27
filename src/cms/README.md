@@ -7,7 +7,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 ## Interface
 
 - `contract.ts`: `TYPES`, `SINGLETON_TYPES`, `OPEN_TYPES`, `ID`, `recordName`, `recordSlugs`, `mediaErrors`, `deriveCard`, `shapeErrors`, `fullErrors` (hai mức lỗi mà Worker và bản dựng cùng dùng).
-- `rules.ts`: luật chéo giữa bản ghi (`crossErrors`, `altErrors`, `altDuplicate`, `poolEntry`, `poolLoss`, `mayShare`).
+- `rules.ts`: luật chéo giữa bản ghi (`crossErrors`, `altErrors`, `altDuplicate`, `poolEntry`, `poolLoss`, `mayShare`, `homeNewsErrors`: News trang chủ từ 3 tới 9 bài).
 - `layouts.ts`, `legacy-layouts.ts`, `page-model.ts`: `LAYOUTS`, `expandLayout`, `layoutErrors`, `layoutChoices`, `relayout`, `fitCrops`, `cropTo`; `LEGACY_LAYOUTS` là chuỗi block cũ đã đóng băng.
 - `card-model.ts`: `setCardMedia`, `addCardMedia`, `setCardFrame`, `setCardCrop`, `setCardProducts`, `frameOf`, `centredCrop` (sửa card quảng cáo), `projectFrame`, `addProjectMedia`, `setProjectFrame`, `setProjectCrop` (sửa card công trình).
 - `site-model.ts`: `setPair`, `setPhone`, `namesItself` (sửa Menu và Liên hệ), `motionOf`, `setMotion` (điểm giữ và chuyển động của ảnh hero), `CHANNEL_NAMES`, `CTA_NAMES`, `slotName` (tên kênh, nút và slot trong CMS).

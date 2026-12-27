@@ -24,7 +24,7 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 - `session.ts`: `clientOf`, `alive`, `activeOf`, `readSession`, `retryRevokes`, `LEASE_SECONDS`.
 - `http.ts`: `json`, `HttpError`, `readJson`, `isPlainObject`, `auditStatement`; kiểu `Target`, `Guard`.
 - Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột D1 mà Worker đọc).
-- `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`.
+- `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`. `usage` và `homeNews` của `validationContext` chỉ tính bản ghi `published`: nháp không giữ ảnh, không chặn bài đã đăng.
 - `media.ts`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`.
 - `release.ts`: `readBuildInfo`, `readSettings`, `readRun`, `releaseState`, `releaseBlock`, `startLiveJob`, `isStagingBehind` (bản đang chạy của staging và site chính, lý do chặn phát hành); `changes.ts:changesSince` (thay đổi nội dung giữa hai bản chụp, từ nhật ký).
 - `dispatch.ts`: `githubGet`, `dispatchWorkflow` (trả id của run), `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.

@@ -118,7 +118,7 @@ Panel Thuộc tính của một bài có ba tab, làm từ trái sang phải; b�
 
 | Tab | Trường |
 | --- | --- |
-| Thông tin | Tên VI, EN; mô tả VI, EN; tiêu đề SEO (công trình); slug VI, EN; phân loại; ngày đăng (News); ảnh bìa, chọn trong media của bài |
+| Thông tin | Tên VI, EN; mô tả VI, EN; tiêu đề SEO (công trình); slug VI, EN; phân loại; ngày đăng và ô "Hiện ở trang chủ" (News, [News R4](../site/news.md#r4-news-trên-các-trang-khác)); ảnh bìa, chọn trong media của bài |
 | Media của bài | Danh sách media có thứ tự: thêm từ thư viện hoặc upload, kéo thả đổi thứ tự, gỡ; đầu tab ghi tổng số |
 | Layout | Hình thu nhỏ của từng layout thuộc kiểu ([News R3](../site/news.md#r3-trang-bài), [công trình R4](../site/projects.md#r4-ảnh-và-video-công-trình)) |
 
