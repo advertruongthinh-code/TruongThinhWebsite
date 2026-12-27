@@ -164,7 +164,7 @@ Worker ghi `hlsSrc`, kích thước, alt và poster (trong bài là `poster`; tr
 bậc MP4 (`src` tối đa 960, `cardSrc` tối đa 480) và `hasAudio` từ manifest của biến thể. Video sai khung là lỗi `video-ratio`: trong bài chỉ 16:9, trong card đúng từng pixel một trong 8 khung card.
 
 Lần dựng từ bản chụp (`fetch-snapshot.mjs`) đọc `manifest.json` của mọi biến thể có trong nội dung từ gốc media công khai (không gửi token
-Access) và ghi vào `variants.json`; thiếu một manifest thì lần dựng lỗi và nêu key.
+Access) và ghi vào `variants.json`; thiếu một manifest thì lần dựng lỗi và nêu key. Hai media cùng một ảnh (cùng byte) chung key, nên chung bộ file mang id của media được xử lý; lần dựng lấy tên file theo `mediaId` của manifest.
 
 ```gherkin
 Given bài published có một media vừa upload, biến thể còn pending
