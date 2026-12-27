@@ -6,12 +6,15 @@ import { KINDS } from "../../../scripts/site/block-pages.mjs";
 import { shapeErrors, type PageData, type RecordData, type RecordType } from "../../cms/contract.ts";
 import { kindOf } from "../../cms/page-model.ts";
 import type { Place } from "../../cms/place.ts";
+import { MISMATCH, evenSides, textsOf } from "../../cms/texts.ts";
 import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData, type Catalog } from "../../cms/preview-data.ts";
 import { sessionOf } from "../app/open-records.ts";
 import { store } from "../app/store.ts";
 import { workIn } from "../dock/controller.ts";
+import { pages } from "../dock/popout.ts";
 import { h } from "../dom.js";
 import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
+import { edit } from "../panels/props/page.ts";
 import { placeAt, select, state, type How } from "../state.js";
 import { failureOf } from "./failure.ts";
 import { changesOf, patch } from "./patch.ts";
@@ -23,11 +26,12 @@ const RETRY = 5000; // and this long after what it needs did not load
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; catalog?: (built: Catalog) => Catalog }
 interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; page: Page | null; onWindow: (win: Window) => void }
-type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; photo: (block: number | string, nth: number) => void } };
+type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; stopTyping: () => void; settle: () => void; refuse: () => void; photo: (block: number | string, nth: number) => void } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
 const scrolls = new Map<string, number>(); // by record and viewport: a frame that comes back is where it was (R1)
 const seen = new Map<string, Place | null>(); // the same way: the place it has gone to
+let typed: Frame | null = null; // the one a text is being typed in (cms-editor R5): it takes no build until that ends
 let loads = 0;
 let composing = false;
 
@@ -74,10 +78,12 @@ async function build(at: string) {
     if (unsafe.length) throw new Error(`context ${unsafe[0]}`);
     const now = await viewData(type, data, mediaById);
     // A draft with a shape error or markup in a bare field is not rendered: the frames are same-origin, the old page stays.
-    if (unsafeFields(now).length || (await shapeErrors(type, now, await validationContext(record, mediaById))).length) {
-      if (mine === preview.turn) say(preview, `${preview.page ? "Xem trước giữ bản cũ" : "Chưa xem trước được"} vì bài có chỗ chưa hợp lệ. Xem panel Kiểm tra hiển thị.`, !preview.page);
-      return;
+    if (unsafeFields(now).length || (await shapeErrors(type, now, await validationContext(record, mediaById))).some(({ code }) => !MISMATCH.has(code))) {
+      if (mine !== preview.turn) return;
+      frames.forEach((frame) => frame.at === at && (frame.node.contentWindow as Overlay).TTOverlay?.refuse());
+      return say(preview, `${preview.page ? "Xem trước giữ bản cũ" : "Chưa xem trước được"} vì bài có chỗ chưa hợp lệ. Xem panel Kiểm tra hiển thị.`, !preview.page);
     }
+    evenSides(type, now, locale);
     const options = { locale, finish: { hasFile: (url: string) => files.has(url), mediaOrigin: "", headInline } };
     const standard = standardPageOf(type, now);
     const card = type === "advertising-card" ? renderCardPreview(now as any, await loadAdvertising(), context, options) : undefined;
@@ -128,10 +134,11 @@ function show(frame: Frame, by?: unknown) {
 }
 function sync(frame: Frame) {
   const page = pageOf(frame);
-  if (!page || !frame.shown || frame.page === page) return; // a record that just opened has no page yet
+  if (!page || !frame.shown || frame.page === page || frame === typed) return; // a record that just opened has no page yet
   const same = frame.page?.at === page.at && frame.page.locale === page.locale;
   if (same && frame.loading) return; // `ready` comes back here
   const changes = same ? between(frame.page!, page) : null;
+  (frame.node.contentWindow as Overlay).TTOverlay?.settle();
   if (!changes || !patch(frame.node.contentDocument!, changes)) return load(frame, page);
   frame.page = page;
   show(frame);
@@ -145,8 +152,10 @@ function load(frame: Frame, page: Page) {
 function attach(frame: Frame) {
   const doc = frame.node.contentDocument;
   if (!doc?.body || !frame.loading) return;
+  if (frame === typed) typed = null; // the browser loaded it again
   frame.onWindow(frame.node.contentWindow!);
   frame.node.contentWindow!.addEventListener("pointerdown", () => workIn(frame.node), true); // before the page hears it
+  for (const type of ["compositionstart", "compositionend"]) doc.addEventListener(type, () => document.dispatchEvent(new Event(type)));
   doc.head.append(h("link", { rel: "stylesheet", href: "/admin/overlay.css" }));
   doc.body.append(h("script", { src: "/admin/overlay.js" }));
 }
@@ -158,6 +167,7 @@ export function mountFrame({ node, ...of }: Pick<Frame, "at" | "tab" | "id" | "n
   const listen = () => attach(frame);
   node.addEventListener("load", listen);
   return () => {
+    if (frame === typed) typed = null;
     frames.delete(node);
     node.removeEventListener("load", listen);
   };
@@ -165,6 +175,7 @@ export function mountFrame({ node, ...of }: Pick<Frame, "at" | "tab" | "id" | "n
 /** A frame out of sight keeps its page as it is, and takes the changes over when it is back (R1). */
 export function showFrame(node: HTMLIFrameElement, shown: boolean) {
   const frame = frames.get(node)!;
+  if (!shown && frame === typed) (node.contentWindow as Overlay).TTOverlay!.stopTyping();
   frame.shown = shown;
   sync(frame);
   show(frame);
@@ -195,14 +206,36 @@ Object.assign(window, { TTPreview: {
   },
   catalog: (built: Catalog, win: Window) => frameOf(win)!.page!.catalog!(built),
   editMode: (win: Window) => canvasOf(frameOf(win)!.at).editing,
-  /** `photo`: the one under the pointer, as `photo` below takes it. */
-  select(win: Window, block: number | string | null, ...photo: [] | [nth: number, count: number, rect: Shown]) {
+  /** `text`: the name of the one under the pointer, `photo`: the photo, as `photo` below takes it. */
+  select(win: Window, block: number | string | null, text?: string, ...photo: [] | [nth: number, count: number, rect: Shown]) {
     const { at, id } = frameOf(win)!;
     const [nth, count] = photo;
-    select(block === null ? null : { block, ...(nth !== undefined && knows(sessionOf(at)!.state.data as PageData, block, nth, count!) && { nth }) }, { by: win });
+    select(block === null ? null : { block, ...(text && { field: canvasOf(at).locale === "en" ? `${text}.en` : text }), ...(nth !== undefined && knows(sessionOf(at)!.state.data as PageData, block, nth, count!) && { nth }) }, { by: win });
     if (block !== null && photo.length) openPhoto(id, block, ...photo);
   },
   photo: (win: Window, block: number | string, nth: number, count: number, rect: Shown) => openPhoto(frameOf(win)!.id, block, nth, count, rect),
+  /** The words of a text of the page as they are stored, in the language on show, for typing them there; none for a text of another record. */
+  text(win: Window, name: string) {
+    const frame = frameOf(win)!;
+    const { record, data } = sessionOf(frame.at)!.state;
+    const found = textsOf(record!.type, data!).find((text) => text.name === name);
+    if (!found) return null;
+    typed = frame;
+    return { value: found.text[canvasOf(frame.at).locale as "vi" | "en"] ?? "", lines: found.lines };
+  },
+  type: (win: Window, name: string, words: string) => {
+    const { at } = frameOf(win)!;
+    const { record, data } = sessionOf(at)!.state;
+    edit([...textsOf(record!.type, data!).find((text) => text.name === name)!.path, canvasOf(at).locale], words, sessionOf(at));
+  },
+  typed(win: Window, changed: boolean) {
+    const frame = frameOf(win);
+    typed = null;
+    if (!frame) return;
+    if (changed) rebuild(frame.at);
+    else sync(frame);
+  },
+  inUse: () => pages().some((page) => page.hasFocus()),
   blocked: (href: string, win: Window) => say(previews.get(frameOf(win)!.at)!, `Link rời trang bị chặn trong xem trước: ${href}`),
   ready(win: Overlay) {
     const frame = frameOf(win);

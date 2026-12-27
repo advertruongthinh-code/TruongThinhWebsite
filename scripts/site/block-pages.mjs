@@ -1,6 +1,6 @@
 // Block-built pages (projects R3, news R3, layout-library R4): header, menu and footer frame come from an existing page,
 // the <main> body is the block list from src/site/content/<kind>.json. Routes use VI and EN slugs, one shared source file.
-import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
+import { NEWS_GROUPS, newsTeaser, renderBlocks, textMark } from "./blocks.mjs";
 import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, descriptionPatch, escapeHtml, groupSlug, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, replaceCounted, titleTag } from "./lib-pure.mjs";
@@ -42,7 +42,7 @@ const jsonLd = (kind, page) => localizedLd((locale) => {
 
 // News article head (news R3) like an Espacio article (measured 2026-11-11): white, centred "Tin tức / group" crumb, large left title,
 // centred date matching the JSON-LD datePublished.
-const articleHead = (page) => {
+const articleHead = (page, ctx) => {
   const group = NEWS_GROUPS[page.group];
   const [year, month, day] = page.published.split("-");
   return [
@@ -50,7 +50,7 @@ const articleHead = (page) => {
     // Opening motion like Espacio (owner 2026-11-14): the crumb rises line by line at once, the title 0.3s later, the date fades word by word at 0.9s.
     // The group label links to the group page: group pages have no filter chip on the list page (news R2, owner 2026-11-09).
     `  <p class="blk-article-head__crumb" data-motion-lines>${localized("a", { vi: "Tin tức", en: "News" }, ' class="blk-article-head__news" href="/news/" data-en-href="/en/news/"')}<span class="blk-article-head__slash" aria-hidden="true">/</span>${localized("a", group, ` class="blk-article-head__group" href="/news/${page.group}/" data-en-href="/en/news/${groupSlug(page.group, "en")}/"`)}</p>`,
-    `  ${localized("h1", page.title, ' class="blk-article-head__title" data-motion-lines data-motion-delay="0.3"')}`,
+    `  ${localized("h1", page.title, ' class="blk-article-head__title" data-motion-lines data-motion-delay="0.3"' + textMark(ctx, page.title))}`,
     `  <p class="blk-article-head__date" data-motion-words data-motion-delay="0.9"><time datetime="${page.published}">${day}/${month}/${year}</time></p>`,
     "</header>\n",
   ].join("\n");
@@ -75,7 +75,7 @@ export const renderBlockPage = (kind, template, page, ctx) => {
     // A project page belongs to Projects, not to its sector frame: move the navbar mark and the menu mark to Projects;
     // like an advertising card detail, the underline stays hidden until hover (owner 2026-11-13, detail.css `is-project-detail`).
     ...(kind === "projects" ? [['class="detail-page"', 'class="detail-page is-project-detail"', "body project detail"]] : []),
-    [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${kind === "news" ? articleHead(page) : ""}${renderBlocks(page, ctx)}\n      </main>`, "main"],
+    [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${kind === "news" ? articleHead(page, ctx) : ""}${renderBlocks(page, ctx)}\n      </main>`, "main"],
   ].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), moveMenuMark(template, kind));
 };
 // A page built from the frame of another section takes the current mark of the navbar and the menu to its own section ("projects",

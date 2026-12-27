@@ -26,6 +26,7 @@ test("every photo of a record is given with its place", () => {
 test("an input leads to its place on the page, its English half to the same one", () => {
   assert.deepEqual(placeOf("news", "blocks.12.items.0.text.en"), { block: 12, field: "blocks.12.items.0.text.en" });
   assert.deepEqual(placeOf("news", "description.en"), { field: "description.en" });
+  assert.deepEqual(placeOf("project", "title.en"), { block: "title", field: "title.en" });
   assert.deepEqual(placeOf("page-copy", "hero.title.en"), { block: "hero.title", field: "hero.title.en" });
   assert.deepEqual(placeOf("contact", "cta.home-1"), { block: "cta.home-1", field: "cta.home-1" });
   assert.deepEqual(placeOf("client-logo", "en"), { block: "logo", field: "en" });
