@@ -4216,7 +4216,7 @@ async function runLanguageScrollRetentionCheck() {
       const switchLocale = async (expectedUrl) => {
         const expectedLanguage = expectedUrl.startsWith("/en/") ? "en" : "vi";
         const before = await page.evaluate(() => ({
-          historyLength: history.length,
+          historyIndex: navigation.currentEntry.index,
           scrollY: window.scrollY,
           timeOrigin: performance.timeOrigin,
         }));
@@ -4245,7 +4245,7 @@ async function runLanguageScrollRetentionCheck() {
           { timeout: 8_000 },
         );
         const after = await page.evaluate(() => ({
-          historyLength: history.length,
+          historyIndex: navigation.currentEntry.index,
           language: document.documentElement.lang,
           scrollY: window.TruongThinhMotion.getLogicalScroll(),
           stored: localStorage.getItem("tt-lang"),
@@ -4253,7 +4253,7 @@ async function runLanguageScrollRetentionCheck() {
         }));
         assert(
           after.timeOrigin !== before.timeOrigin &&
-            after.historyLength === before.historyLength &&
+            after.historyIndex === before.historyIndex &&
             after.language === expectedLanguage &&
             after.stored === expectedLanguage &&
             after.scrollY <= 1 &&
@@ -4330,7 +4330,7 @@ async function runLocaleResponsivePreferenceChecks() {
           await page.waitForTimeout(120);
         }
         const before = await page.evaluate(() => ({
-          historyLength: history.length,
+          historyIndex: navigation.currentEntry.index,
           scrollY: window.TruongThinhMotion.getLogicalScroll(),
           timeOrigin: performance.timeOrigin,
         }));
@@ -4357,14 +4357,14 @@ async function runLocaleResponsivePreferenceChecks() {
           { timeout: 8_000 },
         );
         const after = await page.evaluate(() => ({
-          historyLength: history.length,
+          historyIndex: navigation.currentEntry.index,
           scrollY: window.TruongThinhMotion.getLogicalScroll(),
           search: location.search,
           timeOrigin: performance.timeOrigin,
         }));
         assert(
           after.timeOrigin !== before.timeOrigin &&
-            after.historyLength === before.historyLength &&
+            after.historyIndex === before.historyIndex &&
             after.search === "?qa=locale-mode" &&
             before.scrollY > 20 &&
             after.scrollY <= 1,
@@ -9235,7 +9235,7 @@ async function runSlowMotionBootCheck() {
         `Runtime takeover did not settle once: ${JSON.stringify(takeover.slice(0, 8))}`,
       );
       await waitForNavigationCleanup(page);
-      const historyLength = await page.evaluate(() => history.length);
+      const historyIndex = await page.evaluate(() => navigation.currentEntry.index);
       const targetRequests = [];
       page.on("request", (request) => {
         const url = new URL(request.url());
@@ -9263,7 +9263,7 @@ async function runSlowMotionBootCheck() {
       await page.waitForFunction(() => document.body, null, { timeout: 4_000 });
       await page.waitForTimeout(1_000);
       const reloaded = await page.evaluate(() => ({
-        historyLength: history.length,
+        historyIndex: navigation.currentEntry.index,
         lang: document.documentElement.lang,
         fallback: window.__ttMotionBoot?.fallback,
         fallbackClass: document.documentElement.classList.contains("motion-fallback"),
@@ -9271,11 +9271,11 @@ async function runSlowMotionBootCheck() {
       assert(
         targetRequests.length === 1 &&
           targetRequests[0] === "document" &&
-          reloaded.historyLength === historyLength &&
+          reloaded.historyIndex === historyIndex &&
           reloaded.lang === "en" &&
           reloaded.fallback !== true &&
           !reloaded.fallbackClass,
-        `Locale switch after claim did not reload in place of the entry: ${JSON.stringify({ targetRequests, historyLength, reloaded })}`,
+        `Locale switch after claim did not reload in place of the entry: ${JSON.stringify({ targetRequests, historyIndex, reloaded })}`,
       );
       // motion.js is still delayed on the reloaded page: it waits for the runtime again instead of failing open.
       await page.waitForFunction(

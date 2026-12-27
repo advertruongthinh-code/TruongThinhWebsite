@@ -2277,9 +2277,39 @@
       setPageScroll(pageState, scrollY);
     }
   };
-  const returnFocus = (restoreFocus) => {
-    if (restoreFocus && !routeInFlight) openButton.focus({ preventScroll: true });
+  // After a touch nothing holds focus, so browsers draw the keyboard ring on whatever a script focuses next. The mark hides that ring and
+  // passes on with the menu's focus until a key is pressed (owner 2026-12-27).
+  const focusIsQuiet = () => document.activeElement === document.body || document.activeElement?.matches("[data-focus-quiet]") === true;
+  const moveFocus = (element, quiet = focusIsQuiet()) => {
+    element.focus({ preventScroll: true });
+    if (!quiet) return;
+    element.setAttribute("data-focus-quiet", "");
+    ["blur", "keydown"].forEach((type) => element.addEventListener(type, () => element.removeAttribute("data-focus-quiet"), { once: true }));
+  };
+  const returnFocus = (restoreFocus, quiet) => {
+    if (restoreFocus && !routeInFlight) moveFocus(openButton, quiet);
     window.dispatchEvent(new CustomEvent("site:menu-closed"));
+  };
+
+  // Back with the menu open closes the menu first, like the photo viewer (owner 2026-12-27): the open menu holds a history entry of its
+  // own. A menu closed any other way drops that entry, so `menuPop` runs when its popstate arrives.
+  let menuEntry = false;
+  let menuHref = "";
+  let menuPop;
+  const addMenuEntry = () => {
+    if (menuPop) {
+      menuPop = addMenuEntry;
+      return;
+    }
+    window.history.pushState(window.history.state, "");
+    menuEntry = true;
+    menuHref = window.location.href;
+  };
+  const dropMenuEntry = (then = () => {}) => {
+    if (!menuEntry && !menuPop) return;
+    if (menuEntry) window.history.back();
+    menuEntry = false;
+    menuPop = then;
   };
 
   // The visitor closed the menu: the page takes input at once, like Espacio (owner 2026-12-24), while the menu plays out above it as an
@@ -2287,18 +2317,20 @@
   const releasePage = () => {
     const menuNav = dialog.querySelector(".menu-nav");
     const { scrollTop } = menuNav;
+    const quiet = focusIsQuiet();
     dialog.close();
     dialog.inert = true;
     dialog.show();
     menuNav.scrollTop = scrollTop;
     resumePage();
-    returnFocus(true);
+    returnFocus(true, quiet);
   };
 
   const finishClose = (restoreFocus = true) => {
     window.clearTimeout(menuCloseTimer);
     menuCloseTimer = undefined;
     const released = dialog.inert;
+    const quiet = focusIsQuiet();
     dialog.inert = false;
     if (dialog.open) dialog.close();
     dialog.classList.remove("is-active");
@@ -2320,12 +2352,13 @@
     resolveMenuClose = undefined;
     menuClosePromise = undefined;
     resolve?.();
-    if (!released) returnFocus(restoreFocus);
+    if (!released) returnFocus(restoreFocus, quiet);
   };
 
   const closeMenu = (restoreFocus = true) => {
     if (!dialog.open) return Promise.resolve();
     if (menuClosePromise) return menuClosePromise;
+    dropMenuEntry();
     ({ promise: menuClosePromise, resolve: resolveMenuClose } = Promise.withResolvers());
     document.body.classList.remove("menu-open");
     dialog.classList.remove("is-active");
@@ -2375,7 +2408,7 @@
     ];
     const timeline = window.gsap.timeline({
       paused: true,
-      onComplete: () => closeButton.focus({ preventScroll: true }),
+      onComplete: () => moveFocus(closeButton),
     });
     const steps = [];
     const fromTo = (targets, from, { stagger = 0, ...to }, position) => {
@@ -2430,9 +2463,11 @@
       resolveMenuClose();
       resolveMenuClose = menuClosePromise = undefined;
     }
+    const quiet = focusIsQuiet();
     dialog.showModal();
+    addMenuEntry();
     // The open timeline moves focus to the close button when it ends; reopened before its first reverse frame it never ends again.
-    (reopening ? closeButton : dialog).focus({ preventScroll: true });
+    moveFocus(reopening ? closeButton : dialog, quiet);
     document.body.classList.add("menu-open");
     window.requestAnimationFrame(() => {
       if (dialog.open && document.body.classList.contains("menu-open")) {
@@ -2448,7 +2483,7 @@
       });
       dialog.querySelector(".menu-nav")?.style.setProperty("opacity", "1");
       setReducedMenuState(true);
-      closeButton.focus();
+      moveFocus(closeButton);
       return;
     }
     menuPageTween?.kill();
@@ -3008,6 +3043,21 @@
     { signal: runtimeAbort.signal },
   );
 
+  // A link in the menu leaves from the page's own entry, never from the menu's: drop that one first, then follow the link.
+  window.addEventListener(
+    "click",
+    (event) => {
+      const link = event.target instanceof Element && event.target.closest("#site-menu a[href]");
+      if (!(link instanceof HTMLAnchorElement) || (!menuEntry && !menuPop)) return;
+      if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (link.target || link.hasAttribute("download") || link.getAttribute("aria-disabled") === "true") return;
+      if (link.origin !== window.location.origin || isExactCurrentUrl(link)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dropMenuEntry(() => link.click());
+    },
+    { capture: true, signal: runtimeAbort.signal },
+  );
   openButton.addEventListener("click", openMenu, {
     signal: runtimeAbort.signal,
   });
@@ -3354,6 +3404,19 @@
       event.stopImmediatePropagation();
       return;
     }
+    if (menuPop || (menuEntry && isAddressBarUrl(menuHref))) {
+      event.stopImmediatePropagation();
+      const then = menuPop || closeMenu;
+      menuPop = undefined;
+      menuEntry = false;
+      void then();
+      return;
+    }
+    // Back held down and sent further than the menu's own entry: that page opens and the menu closes with it.
+    if (menuEntry) {
+      menuEntry = false;
+      void closeMenu(false);
+    }
     const previousHref = advertising?.getCurrentHref?.() || window.barba?.history?.current?.url;
     const nextHref = window.location.href;
     const running = window.barba?.transitions?.isRunning;
@@ -3531,6 +3594,7 @@
         hardFallbackPending = false;
         routeInFlight = false;
         if (dialog.hasAttribute("open") || document.body.classList.contains("menu-open")) finishClose(false);
+        dropMenuEntry();
         clearRouteEntry();
       }
       // No forced showHeader() (also inside finishClose without a menu): updateHeader (via requestLayoutUpdate) restores the header

@@ -195,6 +195,11 @@ a {
   outline-offset: 4px;
 }
 
+/* Focus moved by the menu script after a touch, not by a key (motion.js moveFocus). */
+[data-focus-quiet]:focus-visible {
+  outline: none;
+}
+
 ::selection {
   background: var(--blue);
   color: white;
@@ -632,13 +637,13 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
 
 .menu-button:hover .top,
 .menu-button:hover .bottom,
-.menu-button:focus-visible .top,
-.menu-button:focus-visible .bottom {
+.menu-button:focus-visible:not([data-focus-quiet]) .top,
+.menu-button:focus-visible:not([data-focus-quiet]) .bottom {
   transform: scaleX(0.5);
 }
 
 .menu-button:hover .middle,
-.menu-button:focus-visible .middle {
+.menu-button:focus-visible:not([data-focus-quiet]) .middle {
   transform: scaleX(2);
 }
 

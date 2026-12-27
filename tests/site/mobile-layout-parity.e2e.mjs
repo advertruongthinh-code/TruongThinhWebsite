@@ -476,14 +476,14 @@ async function runStates(browser,engine) {
     try {
       await page.goto(base+route,{waitUntil:'networkidle'});await recordState(page,engine,`history direct ${route}`);
       await page.reload({waitUntil:'networkidle'});await recordState(page,engine,`history reload ${route}`);
-      const original=new URL(page.url()),historyBefore=await page.evaluate(()=>({length:history.length,timeOrigin:performance.timeOrigin,index:window.barba?.history?.current?.index??window.barba?.history?.i??null}));
+      const original=new URL(page.url()),historyBefore=await page.evaluate(()=>({entry:navigation.currentEntry.index,timeOrigin:performance.timeOrigin,index:window.barba?.history?.current?.index??window.barba?.history?.i??null}));
       await page.locator('[data-menu-open]').click();await page.waitForFunction(()=>document.querySelector('#site-menu').open);
       const locale=route.startsWith('/')?'en':'vi';await page.locator(`#site-menu [data-language-option="${locale}"]`).click();
       await page.waitForURL(url=>url.pathname===route.replace(/^\/(?:en\/)?/,`${locale === "en" ? "/en" : ""}/`));await recordState(page,engine,`history locale ${route}`);
       assert.equal(new URL(page.url()).search,original.search,'locale preserves search');assert.equal(new URL(page.url()).hash,'','locale clears hash');assert.equal(await page.evaluate(()=>document.documentElement.lang),locale,'DOM locale updates');
       // Changing language reloads the target page like F5 (site-shell R5): new document, no extra history entry.
-      const historyAfter=await page.evaluate(()=>({length:history.length,timeOrigin:performance.timeOrigin}));
-      assert.equal(historyAfter.length,historyBefore.length,'locale replaces the current history entry');assert.notEqual(historyAfter.timeOrigin,historyBefore.timeOrigin,'locale reloads the page like F5');
+      const historyAfter=await page.evaluate(()=>({entry:navigation.currentEntry.index,timeOrigin:performance.timeOrigin}));
+      assert.equal(historyAfter.entry,historyBefore.entry,'locale replaces the current history entry');assert.notEqual(historyAfter.timeOrigin,historyBefore.timeOrigin,'locale reloads the page like F5');
       await page.waitForFunction(()=>!document.querySelector('#site-menu').open);
       const localized=page.url(),destination=`${locale === "en" ? "/en" : ""}/${route.includes('/residential/')?'commercial':'residential'}/`;
       await page.locator('[data-menu-open]').click();await page.waitForFunction(()=>document.querySelector('#site-menu').open);

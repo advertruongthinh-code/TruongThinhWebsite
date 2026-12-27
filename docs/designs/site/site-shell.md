@@ -122,10 +122,20 @@ Nav dựng lúc build (`page-source.mjs`, `fillPageSource`; `sync-site-menu.mjs`
 cùng veil phủ, đóng khi veil kín và chữ menu hết, đi route. Dialog đóng dùng `display: none` mặc định của `dialog` để Layout đầu trang bỏ qua menu (`content-visibility: hidden`
 làm Chromium crash khi đóng menu lúc `motion.js` lỗi).
 
+Menu mở giữ một entry history riêng cùng URL, như viewer ảnh, nên Back đóng menu trước và trang đứng yên; Back lần nữa mới rời trang (owner 2026-12-27).
+Đóng bằng cách khác, bấm link hay đổi ngôn ngữ thì entry đó được gỡ trước (`dropMenuEntry`), link đi từ entry của trang, nên không lượt Back nào bị trống;
+entry đã gỡ còn nằm phía Forward tới khi khách đi trang khác, như viewer ảnh.
+Mở bằng tay thì nút đóng nhận focus nhưng không vẽ vòng focus (`data-focus-quiet`); bấm một phím là vòng trở lại, mở bằng bàn phím vẫn có vòng (owner 2026-12-27).
+
 ```gherkin
 Given trang 390px đã cuộn tới giữa
 When mở menu, vuốt trong vùng link, rồi nhấn Escape
 Then nền không cuộn theo, Tab chỉ đi trong menu; đóng xong vị trí cuộn giữ, focus về nút mở
+
+Given từ / sang /privacy/ bằng route mềm, điện thoại hoặc PC, menu đang mở
+When nhấn Back, rồi Back lần nữa
+Then lần đầu menu đóng, trang và vị trí cuộn giữ nguyên; lần hai về /
+And mở menu rồi bấm link Nhà ở thì Back về /privacy/, Back nữa về /
 ```
 
 ### R5. Đổi ngôn ngữ và ghi nhớ
@@ -140,7 +150,7 @@ thiếu thì theo `tt-lang`. Fallback (R7) đổi ngôn ngữ bằng `location.a
 ```gherkin
 Given /residential/ đã cuộn 1200px
 When mở menu và chọn EN
-Then URL thành /en/residential/, history không thêm entry, trang tải lại ở đầu với intro như F5, reload vẫn là EN
+Then URL thành /en/residential/, vị trí trong history không đổi (Back về trang trước đó), trang tải lại ở đầu với intro như F5, reload vẫn là EN
 ```
 
 ### R6. Route mềm và click trong shell
