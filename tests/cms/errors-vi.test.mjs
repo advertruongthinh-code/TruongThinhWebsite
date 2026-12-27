@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explain } from "../../src/cms/errors-vi.ts";
+import { explain, textName } from "../../src/cms/errors-vi.ts";
 
 test("explain words an error and says where it is", () => {
   assert.deepEqual(explain({ message: "chon: blocks[3].text: missing VI text", level: "missing" }), { text: "Chưa có chữ tiếng Việt.", block: 3, field: null, chip: "VI: Khối 4, chữ" });
@@ -31,4 +31,8 @@ test("explain gives a chip naming each empty VI or EN field", () => {
 test("explain names the media and the record of a reused photo", () => {
   const message = "tu-ao: media backdrop is already used by advertising-card kiosk-1 (one photo, one page)";
   assert.equal(explain({ message, code: "media-reuse" }).text, "Ảnh backdrop đã dùng ở advertising-card kiosk-1. Mỗi ảnh chỉ đặt ở một trang.");
+});
+
+test("textName names a text of a block for its input", () => {
+  assert.deepEqual([["text"], ["tagline", "1"], ["items", "0", "label"]].map(textName), ["Chữ", "Dòng 2", "Mục 1, nhãn"]);
 });

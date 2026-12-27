@@ -173,13 +173,18 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
 | --- | --- | --- |
 | Vùng chọn | Chọn profile (menu chia nhóm), rộng x cao, xoay ngang hoặc dọc, mở thành panel, bỏ | Xoay, đổi profile, bỏ: mọi viewport trong vùng chọn. Mở thành panel: viewport chính |
 | Cả canvas | Thêm viewport, Tự xếp (R6) | Mọi viewport |
-| Ngữ cảnh | Chỉ hiện khi có chỗ đang chọn trong viewport chính: Crop, Đổi media, Gỡ khỏi khung khi đang chọn khung ảnh hay video ([editor R4](cms-editor.md#r4-soạn-bài-news-và-công-trình)); công tắc "Có trích dẫn" khi đang chọn khối trích dẫn | Viewport chính |
+| Ngữ cảnh | Chỉ hiện khi có chỗ đang chọn trong viewport chính: Cắt ảnh, Đổi media, Gỡ khỏi khung khi đang chọn khung ảnh ([editor R4](cms-editor.md#r4-soạn-bài-news-và-công-trình)); công tắc "Có trích dẫn" khi đang chọn khối trích dẫn | Viewport chính |
 | Cả bản ghi, canh phải | Tiếng Việt/English, Chế độ sửa/Chế độ xem, Mở trên staging ([editor R3](cms-editor.md#r3-xem-trước)) | Mọi viewport của bản ghi, kể cả viewport ở panel Viewport riêng |
 
 - Chọn một viewport thì nút profile ghi tên profile và hiện rộng x cao; chọn từ hai thì ghi "n viewport" và ẩn rộng x
   cao; vùng chọn trống thì ghi "Chưa chọn viewport" và các nút của nhóm Vùng chọn mờ đi. Điều hướng không nằm trên
   thanh này (R5).
-- Nhóm Ngữ cảnh nằm giữa nhóm Cả canvas và nhóm Cả bản ghi, nên hiện hay ẩn không đẩy nút nào khác.
+- Nhóm Ngữ cảnh nằm giữa nhóm Cả canvas và nhóm Cả bản ghi, nên hiện hay ẩn không đẩy nút nào khác. Ảnh vừa bấm trên trang
+  còn được chọn sau khi đóng khung cắt, tới khi chọn chỗ khác.
+  "Cắt ảnh" mở lại khung cắt (ảnh đã cuộn khỏi màn hình thì trang cuộn về ảnh), bấm lần nữa thì đóng. "Đổi media" mở thư
+  viện trong tab Media của bài; bấm một ảnh thì ảnh đó thay đúng chỗ ấy, trong khối và trong danh sách media, layout giữ nguyên.
+  "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở tab Media của bài, nơi ghi lý do.
+  Hai nút này mờ khi các khối chưa theo kịp danh sách media.
 - Ngôn ngữ và chế độ áp cho cả bản ghi, giữ trong bộ nhớ, không lưu; mở bản ghi thì là Tiếng Việt và Chế độ sửa. Hai
   chế độ làm đúng như editor R3.
 - Canvas luôn giữ ít nhất một viewport: lệnh bỏ không chạy nếu sau đó canvas trống.
@@ -297,7 +302,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | --- | --- |
 | R1, R2 | `tests/admin/preview-parity.test.mjs` (HTML); `tests/admin/editor.e2e.mjs`: ba khung mở sẵn tải mỗi khung một lần, gõ chữ thì cả ba đổi mà không tải lại, đổi VI/EN tải lại mỗi khung một lần, khung ra ngoài vùng nhìn rồi trở lại vẫn là trang cũ, viewport thứ năm bị từ chối. Cần: tab bị che thì bỏ khung, kết quả dựng cũ bị bỏ |
 | R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); `tests/admin/canvas-views.test.mjs` (vùng chọn, viewport chính, zoom quanh con trỏ); `tests/admin/editor.e2e.mjs`: kéo có và không giữ Alt, kéo cả vùng chọn, vẽ khung hai chiều, lasso, bấm minimap |
-| R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ); cần e2e mở thành panel rồi đóng panel, nhóm Ngữ cảnh hiện khi chọn khung ảnh |
+| R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh và của khối trích dẫn, thanh không xê dịch); cần e2e mở thành panel rồi đóng panel |
 | R8 | chưa có test; cần `tests/worker/viewport-profiles.test.mjs` cho quyền owner, khoảng kích thước, giới hạn mở sẵn |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia); cần e2e "Chia phải" thì hai tab cùng viewport và thêm viewport thứ năm vẫn bị từ chối, tải lại khi có panel Viewport riêng thì viewport về canvas |
 | R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm viewport khác chọn nó, bấm nền trống thì không khung nào nhận chuột, chuột giữa kéo canvas mà trang không cuộn và không mở link, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
@@ -305,7 +310,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 ## Gate còn mở
 
 - Chưa có code, làm ở các bước sau của card [#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510): "Mở thành panel" và nhóm Ngữ cảnh
-  (R7), quản lý profile (R8: nay là bảng cố định trong `src/cms/viewport-profiles.ts`), hai tab của một bản ghi (R9).
+  của khung video (R7), quản lý profile (R8: nay là bảng cố định trong `src/cms/viewport-profiles.ts`), hai tab của một bản ghi (R9).
 - Thử tay trên Chrome thật khi làm canvas: Ctrl+lăn trong khung không làm trình duyệt zoom cả trang. Trình duyệt chạy tự động
   không tạo được zoom thật nên spike B0 không chứng minh được.
 - [Editor R5](cms-editor.md#r5-soạn-chữ) đặt nút định dạng chữ trên toolbar của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước),

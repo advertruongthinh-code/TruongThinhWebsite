@@ -14,14 +14,14 @@ import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder,
 import { selectBlock, state } from "../state.js";
 import type { Rect } from "./geometry.ts";
 import { changesOf, patch } from "./patch.ts";
-import { closePhoto, openPhoto } from "./photo.ts";
+import { closePhoto, dropPicked, openPhoto, type Picked } from "./photo.ts";
 import { canvasOf } from "./store.ts";
 
 const DELAY = 300; // R2: a build this long after the last change
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; catalog?: (built: Catalog) => Catalog }
 interface Frame { id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; centre: boolean; page: Page | null; onWindow: (win: Window) => void }
-type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (index: number | string | null, options?: { scroll?: boolean }) => void } };
+type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (index: number | string | null, options?: { scroll?: boolean }) => void; photo: (block: number, nth: number) => void } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
 const scrolls = new Map<string, number>(); // by record and viewport: a frame that comes back is where it was (R1)
@@ -144,6 +144,11 @@ export function showFrame(node: HTMLIFrameElement, shown: boolean) {
   sync(frame);
 }
 
+/** Opens the crop frame of a photo again, as a click on it does. */
+export function showPhoto({ view, block, nth }: Picked) {
+  for (const { id, node } of frames.values()) if (id === view) (node.contentWindow as Overlay).TTOverlay?.photo(block, nth);
+}
+
 const frameOf = (win: Window) => frames.get(win.frameElement as HTMLIFrameElement);
 Object.assign(window, { TTPreview: {
   // The browser loads a frame again by itself when its element moves in the page, so the page is the one of this moment.
@@ -175,6 +180,7 @@ export function startPreview() {
   const { signal } = gone;
   session.events.addEventListener("open", () => rebuild(), { signal });
   session.events.addEventListener("change", () => rebuild(DELAY), { signal });
+  state.addEventListener("block", dropPicked, { signal });
   state.addEventListener("block", () => frames.forEach(({ node, loading }) => loading || (node.contentWindow as Overlay | null)?.TTOverlay?.select(state.block, { scroll: true })), { signal });
   document.addEventListener("compositionstart", () => {
     composing = true;

@@ -111,6 +111,7 @@ test("the chosen block shows its texts in both languages; a problem in a block c
   root().querySelector(".chip").click();
   await settle();
   assert.match(root().querySelector(".block-fields h3").textContent, /^Khối 1: Đoạn chữ/);
+  assert.deepEqual([...root().querySelectorAll(".block-fields label")].map(({ textContent }) => textContent), ["Chữ (VI)", "Chữ (EN)"]);
   const [vi, en] = root().querySelectorAll(".block-fields textarea");
   assert.deepEqual([vi, en].map((area) => area.closest(".field").dataset.field), ["blocks.0.text", "blocks.0.text.en"]);
   await type(en, "New text");

@@ -2,6 +2,7 @@ import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
 import type { ProjectData } from "../../../cms/contract.ts";
 import { blockTexts, fitCrops, pageMedia } from "../../../cms/page-model.ts";
+import { textName } from "../../../cms/errors-vi.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Field, type FieldProps } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
@@ -21,7 +22,7 @@ const TABS = [
   { id: "layout", label: "Layout", Body: LayoutTab },
   { id: "card", label: "Card", Body: CardTab },
 ] as const;
-const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ" };
+const BLOCK_NAMES: Record<string, string> = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ", "media-single": "Một media", "media-pair": "Hai ảnh", "media-carousel": "Dải ảnh trượt", "project-slider": "Công trình khác", "news-cards": "Tin khác" };
 
 // Thuộc tính panel of a News post or project page (cms-editor R4).
 export function PageProps() {
@@ -125,7 +126,7 @@ function BlockTexts({ page }: { page: Page }) {
   return (
     <section key={index} className="block-fields">
       <h3>{`Khối ${index + 1}: ${BLOCK_NAMES[block.type] ?? block.type}`}{help}</h3>
-      {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={path.filter((key) => Number.isNaN(Number(key))).join(" ")} path={["blocks", index, ...path]} rows={3} />)}
+      {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={textName(path)} path={["blocks", index, ...path]} rows={3} />)}
       {!texts.length && <p className="note">Khối này không có chữ để sửa.</p>}
     </section>
   );

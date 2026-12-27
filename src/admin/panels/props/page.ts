@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
 import { fullErrors, shapeErrors, type PageData, type RecordDataMap, type RecordError, type RecordType } from "../../../cms/contract.ts";
 import { explain } from "../../../cms/errors-vi.ts";
 import type { Loose } from "../../../cms/media-ref.ts";
-import type { PageMedia } from "../../../cms/page-model.ts";
+import { expandLayout, LAYOUTS } from "../../../cms/layouts.ts";
+import { kindOf, relayout, type PageMedia } from "../../../cms/page-model.ts";
 import { viewData } from "../../../cms/preview-data.ts";
 import type { Session } from "../../app/store.ts";
 import { session as draftSession } from "../../drafts.js";
@@ -20,13 +21,13 @@ const copy = () => {
   const { record, data, media, mediaById } = session.state;
   return { record, data, media, mediaById, block: state.block };
 };
-let view = { ...copy(), tab: "info" as Tab, picking: false, problems: [] as Problem[] };
+let view = { ...copy(), tab: "info" as Tab, picking: false, swap: null as { block: number; nth: number } | null, problems: [] as Problem[] };
 export type View = typeof view;
 export type Page = View & { record: NonNullable<View["record"]>; data: PageData; media: PageMedia[] };
 
 let count = (_problems: number) => {};
 const listeners = new Set<() => void>();
-export function setView(patch: Partial<Pick<View, "tab" | "picking" | "problems">> = {}) {
+export function setView(patch: Partial<Pick<View, "tab" | "picking" | "swap" | "problems">> = {}) {
   view = { ...view, ...copy(), ...patch };
   if (patch.problems) count(patch.problems.length);
   listeners.forEach((listener) => listener());
@@ -49,6 +50,15 @@ export const edit = (path: Path, value: string) => session.mutate((draft) => {
   const parent = path.slice(0, -1).reduce<Loose>((node, key) => (node[key] ??= {}) as Loose, draft.data as unknown as Loose);
   parent[path.at(-1)!] = value;
 }, { group: path.join(".") });
+
+/** Whether the layout of the page has a place for a quote (R4). */
+export const takesQuote = ({ data, media }: Page) => Boolean(LAYOUTS[data.layout]?.chain.some(({ optional }) => optional)) && !expandLayout(data.layout, media.length).error;
+export const setQuote = (on: boolean) => session.mutate((draft) => {
+  const blocks = (draft.data.blocks ?? []).filter(({ type }) => type !== "quote");
+  const page = { ...draft.data, blocks: on ? [...blocks, { id: "quote-1", type: "quote", text: { vi: "", en: "" } }] : blocks };
+  const result = relayout(kindOf(draft.record.type), page, draft.data.layout, draft.media!);
+  if (!result.error) draft.data.blocks = result.blocks;
+});
 
 // The input a problem belongs to, as its data-field: the English half of a text is "<field>.en".
 export const inputOf = ({ field, chip }: Problem) => (chip?.startsWith("EN") && ["title", "description", "seoTitle"].includes(field!) ? `${field}.en` : field);
@@ -88,12 +98,17 @@ export function startPageProps({ onCount, reveal }: { onCount: (count: number) =
     setView();
     validate();
   });
-  state.addEventListener("block", () => setView(isPage(view) ? { tab: "info" } : {}));
+  state.addEventListener("block", () => setView({ swap: null, ...(isPage(view) && { tab: "info" }) }));
   return {
     showErrors,
     /** The server refused a link (409): its input says so until the next edit is checked. */
     linkTaken(text: string, field?: string) {
       setView({ tab: "info", ...(field && { problems: [...view.problems, { text, block: null, field, chip: null, level: "shape" }] }) });
+      reveal("props");
+    },
+    /** Asks for the media that takes the place of a photo of the page. */
+    swap({ block, nth }: { block: number; nth: number }) {
+      setView({ tab: "media", swap: { block, nth } });
       reveal("props");
     },
     show(tab: Tab | "checks") {

@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import type { Media, PageData, ProjectData } from "../../../cms/contract.ts";
 import { fitMessage } from "../../../cms/errors-vi.ts";
 import type { MediaRef } from "../../../cms/media-ref.ts";
-import type { PageMedia } from "../../../cms/page-model.ts";
+import { fitCrops, listedAt, swapPhoto, type PageMedia } from "../../../cms/page-model.ts";
 import { call } from "../../api.js";
 import { Button } from "../../ui/Button.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
@@ -17,7 +17,8 @@ export const nameOfImage = (image: MediaRef, mediaById: Page["mediaById"]) => im
 export const onPage = ({ data, media }: { data: PageData; media: PageMedia[] | null }) => new Set([data.cover, ...(media ?? []).map(({ image }) => image)].map((image) => image?.mediaId));
 
 // Media của bài: the ordered media of the page; the layout takes them in this order.
-export function MediaTab({ page: { data, media, mediaById, picking } }: { page: Page }) {
+export function MediaTab({ page }: { page: Page }) {
+  const { data, media, mediaById, picking, swap } = page;
   const fit = session.fit();
   const add = (record: Media) => {
     session.addMediaRecord(record);
@@ -29,6 +30,23 @@ export function MediaTab({ page: { data, media, mediaById, picking } }: { page: 
   const setMedia = (list: PageMedia[]) => session.setMedia(list);
   const here = onPage({ data, media });
   const lost = ((data as ProjectData).card?.media ?? []).filter((image) => !image.legacySrc && !here.has(image.mediaId));
+  const swapped = swap ? media[listedAt(page, swap.block, swap.nth)]?.image : undefined; // none: the page has changed since
+  if (swapped) {
+    return (
+      <>
+        <p className="props__line">{`Chọn ảnh thay cho "${nameOfImage(swapped, mediaById)}"`}</p>
+        <Button label="Bỏ" icon="x" onClick={() => setView({ swap: null })} />
+        <Picker autoFocus onPick={(record) => {
+          session.addMediaRecord(record);
+          session.mutate((draft) => {
+            swapPhoto(draft, swap!.block, swap!.nth, record.id);
+            fitCrops(draft.record.type, draft.data, draft.mediaById);
+          });
+          setView({ swap: null });
+        }} />
+      </>
+    );
+  }
   return (
     <>
       <p className="props__line">{`${media.length} media`}<Help about="thứ tự media">Thứ tự ở đây là thứ tự layout đặt media vào các khối. Kéo để đổi.</Help></p>
@@ -80,7 +98,7 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
 }
 
 // The library: it stays open while media are added one after another. Upload comes with the library panel (E15).
-export function Picker({ onPick, used }: { onPick: (record: Media) => void; used?: Set<string | undefined> }) {
+export function Picker({ onPick, used, autoFocus }: { onPick: (record: Media) => void; used?: Set<string | undefined>; autoFocus?: boolean }) {
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Media[] | null>([]); // null: the library did not answer
   const [loading, setLoading] = useState(true);
@@ -100,7 +118,7 @@ export function Picker({ onPick, used }: { onPick: (record: Media) => void; used
   }, [query]);
   return (
     <div className="picker">
-      <input className="search" type="search" placeholder="Tìm media" aria-label="Tìm media" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <input className="search" type="search" autoFocus={autoFocus} placeholder="Tìm media" aria-label="Tìm media" value={query} onChange={(event) => setQuery(event.target.value)} />
       {!found && <p className="note">Chưa tải được thư viện. Thử lại sau.</p>}
       {found?.length === 0 && !loading && <p className="note">Không có media phù hợp.</p>}
       <Tiles records={found ?? []} used={used} onPick={onPick} />

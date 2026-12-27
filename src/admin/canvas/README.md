@@ -6,11 +6,12 @@ Canvas xem thử của panel Bài: một bản ghi hiện cùng lúc ở nhiều
 
 ## Interface
 
-- `Canvas.tsx:Canvas({ canvas, narrow, empty })`: mặt canvas, chuột và lăn chuột. `ViewportFrame.tsx` (iframe), `ViewportBar.tsx` (thanh trên), `ToolCluster.tsx`, `NavCluster.tsx` (hai cụm nổi).
+- `Canvas.tsx:Canvas({ canvas, narrow, empty })`: mặt canvas, chuột và lăn chuột. `ViewportFrame.tsx` (iframe), `ViewportBar.tsx` (thanh trên; `ContextGroup.tsx` là nhóm chỉ hiện khi đang chọn một ảnh hay khối trích dẫn), `ToolCluster.tsx`, `NavCluster.tsx` (hai cụm nổi).
 - `views.ts`: trạng thái một canvas (`Canvas`) và mọi thao tác trên nó, hàm thuần trả trạng thái mới: chọn, thêm, bỏ, xoay, đổi profile, tự xếp, zoom, pan; `toSaved`, `fromSaved` cho phần lưu theo người. `camera: null` là đang "Vừa khung".
 - `store.ts:change(command)`, `useCanvas(at)`, `canvasNow`: canvas của từng bản ghi; đổi xong 250 ms thì lưu theo loại nội dung qua `../dock/controller.ts`. `box`: cỡ vùng nhìn.
 - `commands.ts:canvasCommands`: lệnh mà nút và bảng phím (`../app/keymap.ts:CANVAS_KEYS`) cùng gọi.
 - `preview.ts:startPreview`: theo bản ghi đang mở, dựng HTML 300 ms sau thay đổi cuối (chờ bộ gõ ghép chữ xong) rồi đưa vào mọi khung. `mountFrame`, `showFrame`: nhận và ẩn hiện một iframe. `usePreview`: trang đã dựng hay lời báo. `window.TTPreview`: cửa mà trang trong khung (`preview.html`, `../overlay.js`) gọi lên.
+- `photo.ts:usePicked`, `dropPicked`: ảnh vừa bấm, còn chọn khi khối của nó còn chọn. `preview.ts:showPhoto(picked)`: mở lại khung cắt của ảnh đó.
 - `photo.ts:openPhoto`, `closePhoto`, `savePhoto`, `usePhoto`: ảnh đang cắt (`CropFrame.tsx`, spec [cms-editor-media R4](../../../docs/designs/cms/cms-editor-media.md#r4-khung-crop)). `overlay.js` báo khối, thứ tự và khung của ảnh vừa bấm; mỗi lần dựng lại trang thì khung cắt đóng.
 - `patch.ts:changesOf(before, after)`: phần khác nhau của hai lần dựng, hoặc `null` khi phải tải lại (thêm, bớt phần tử, đổi script). `patch(doc, changes)`: ghi phần đó vào trang đang mở; `false` khi trang không còn khớp.
 - `geometry.ts:snap(rect, others, threshold)`: chỗ đặt viewport đang kéo và đường gióng (`null` khi không dính). Bất kỳ mép hay tâm nào cũng dính vào mép hay tâm của viewport khác; `threshold` là `SNAP_PX` chia cho zoom. Kéo cả vùng chọn thì người gọi dời cả nhóm theo cùng độ lệch và bỏ nhóm khỏi `others`.

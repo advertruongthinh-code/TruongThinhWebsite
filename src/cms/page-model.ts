@@ -108,10 +108,24 @@ const imagesOf = (block?: Block): MediaRef[] => (block?.image ? [block.image] : 
 export const photoAt = (page: Pick<PageData, "blocks">, block: number, nth: number): MediaRef | undefined => imagesOf(page.blocks?.[block])[nth];
 /** Writes the crop of a photo; the media list keeps its own copy for the next layout. Mutates both. */
 export function setCrop({ data, media }: { data: Pick<PageData, "blocks">; media: PageMedia[] | null }, block: number, nth: number, crop: Crop) {
-  const ref = photoAt(data, block, nth)!;
-  const listed = media?.[pageMedia(data).findIndex(({ image }) => image === ref)]?.image;
-  ref.crop = crop;
-  if (listed?.mediaId === ref.mediaId) listed!.crop = crop;
+  photoAt(data, block, nth)!.crop = crop;
+  const listed = media?.[listedAt({ data, media }, block, nth)]?.image;
+  if (listed) listed.crop = crop;
+}
+type Listed = { data: Pick<PageData, "blocks">; media: PageMedia[] | null };
+/** Where the photo of that place is in the media list; -1 while the blocks do not follow the list. */
+export function listedAt({ data, media }: Listed, block: number, nth: number) {
+  const ref = photoAt(data, block, nth);
+  const at = ref ? pageMedia(data).findIndex(({ image }) => image === ref) : -1;
+  return at >= 0 && media?.[at]?.image && mediaKey(media[at]) === ref!.mediaId ? at : -1;
+}
+/** Another media at that place, in the block and in the list. Needs `listedAt` >= 0; fitCrops gives it its crop. Mutates both. */
+export function swapPhoto({ data, media }: Listed, block: number, nth: number, mediaId: string) {
+  const at = listedAt({ data, media }, block, nth);
+  const place = data.blocks![block];
+  if (place.image) place.image = { mediaId };
+  else place.images![nth] = { mediaId };
+  media![at] = { image: { mediaId } };
 }
 
 // Placements the page just got (no crop that fits their frame) get the largest centred crop at the allowed ratio nearest to the

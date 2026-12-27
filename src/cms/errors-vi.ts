@@ -90,6 +90,12 @@ const CARD_FIELDS: [RegExp, string][] = [[/main product/, "productIds"], [/tagId
 // Chip of an empty field: language from the message, place from the field path (top-level field, or block, item and field).
 const PLACES: Record<string, string> = { title: "Tên", description: "Mô tả", seoTitle: "Tiêu đề SEO" };
 const BLOCK_FIELDS: Record<string, string> = { text: "chữ", title: "tiêu đề", caption: "chú thích", label: "nhãn", author: "tác giả", tagline: "dòng", hrefVi: "link", hrefEn: "link", image: "ảnh" };
+/** The name of a text of a block, from its path in the block (blockTexts): "Chữ", "Mục 2, nhãn", "Dòng 1". */
+export function textName(path: readonly string[]) {
+  const [, item, name, line] = /^(?:items\.(\d+)\.)?(\w+)(?:\.(\d+))?/.exec(path.join(".")) as RegExpExecArray;
+  const words = `${item ? `mục ${Number(item) + 1}, ` : ""}${BLOCK_FIELDS[name] ?? name}${line ? ` ${Number(line) + 1}` : ""}`;
+  return words[0].toUpperCase() + words.slice(1);
+}
 function chipOf(message: string) {
   const slot = SLOT.exec(message);
   const side = slot && /missing (?:alt)?(vi|en)\b/i.exec(message);

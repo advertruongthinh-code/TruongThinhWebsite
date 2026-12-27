@@ -121,7 +121,7 @@ trạng thái thu dùng chung cho mọi tab xem trước, lưu cùng bố cục.
 | --- | --- |
 | Cố định | Mốc cỡ (384, 768, 1024, 1280, 1440, 1920), Tiếng Việt/English, Chế độ sửa/Chế độ xem, zoom, Mở trên staging ([editor R3](cms-editor.md#r3-xem-trước)) |
 | Ngữ cảnh: đang sửa chữ | Nút định dạng chỗ đó cho phép ([editor R5](cms-editor.md#r5-soạn-chữ)) |
-| Ngữ cảnh: đang chọn khung ảnh hay video | Crop, Đổi media, Gỡ khỏi khung |
+| Ngữ cảnh: đang chọn khung ảnh hay video | Cắt ảnh, Đổi media, Gỡ khỏi khung ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)) |
 | Ngữ cảnh: đang chọn khối trích dẫn | Công tắc "Có trích dẫn" |
 | Ngữ cảnh: không chọn gì | Trống |
 

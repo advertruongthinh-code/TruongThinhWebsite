@@ -14,7 +14,7 @@ tests:
   - tests/tooling/release-workflow.test.mjs
   - tests/tooling/content-rules-hash.test.mjs
   - tests/worker/schema.test.mjs
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Dữ liệu và đường xuất bản của CMS
@@ -55,7 +55,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 ([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.ts`); riêng `client-logo` chưa có lệnh upload SVG (xem R5).
 Media là một kiểu bản ghi, cùng trạng thái, phiên bản và thùng rác; media là `published` khi có đủ `altVi`, `altEn`
 ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
-các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409. `save` ghi bằng một câu
+các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409; `create`, `save` cũng vậy (409 `slug` kèm `locale` là `vi` hoặc `en`). `save` ghi bằng một câu
 `UPDATE ... WHERE version = ?`; mọi câu khác của cùng `batch` chỉ chạy khi câu đó đã ghi (so `write_id`).
 `live_version` là phiên bản `published` gần nhất có đủ biến thể; `pending` là số biến thể của phiên bản mới nhất chưa
 `ready`. `record_media` có một dòng cho mỗi cặp media và biến thể, dù bản ghi dùng cặp đó nhiều lần. File seed chỉ
