@@ -143,6 +143,8 @@ Then nhân viên nhận 409 kèm bản version 5, bài vẫn là bản của own
 API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`, `whoami`, `context`, `release-changes`, `draft-list`, `media-list`, `media-file`, `account-list`, `audit-log`, `build-status`, `snapshot`, `media-original` (thân, query, mã trả về ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)); mỗi lệnh validate bằng module dùng chung ở
 [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu), kiểm quyền theo R2, ghi nhật ký theo R4.
 
+Media đang dùng ở đâu chỉ do server tính, từ bản đã lưu: `get`, `media-list` trả từng bản ghi kèm từng vị trí ([media R1](cms-editor-media.md#r1-thư-viện-media)), bộ lọc của `media-list` áp lên cả thư viện.
+
 | Lệnh | Kết quả | Lỗi |
 | --- | --- | --- |
 | `create` | Bản ghi `draft` | 400 dữ liệu sai, 409 id hoặc slug trùng |
