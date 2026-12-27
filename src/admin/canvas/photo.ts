@@ -1,4 +1,4 @@
-// The photo being cropped on the canvas (cms-editor-media R4): which one, and what its crop writes into the draft.
+// The photo of the page that is picked, and the crop frame on it (cms-editor-media R4): which one, and what its crop writes into the draft.
 import { useSyncExternalStore } from "react";
 import type { Block, Media, RecordType } from "../../cms/contract.ts";
 import { cropOf, viewOf, withRatio, type CropView } from "../../cms/crop.ts";
@@ -12,22 +12,31 @@ import { cameraOf, type Camera } from "./views.ts";
 
 /** `rect`: its frame in px of the page, in the viewport `view`. */
 export interface Photo { view: string; block: number; nth: number; rect: Rect; ref: MediaRef; media: Media; ratios: Ratio[]; wide: ReturnType<typeof wideFrame> }
+/** The photo that was pressed last, while its block stays the selected one (cms-viewports R7). */
+export type Picked = Pick<Photo, "view" | "block" | "nth">;
 type Open = { record: { type: RecordType } | null; data: { blocks: Block[] }; media: PageMedia[] | null; mediaById: Map<string | undefined, Media> };
 
 const SMALL = 360; // px on screen: under it the canvas comes closer
 const BAR = 72; // room for the bar under the frame
 
 let photo: Photo | null = null;
+let picked: Picked | null = null;
 let before: { camera: Camera | null } | null = null;
 const listeners = new Set<() => void>();
 const show = (next: Photo | null) => {
   photo = next;
   listeners.forEach((listener) => listener());
 };
-export const usePhoto = () => useSyncExternalStore((listener) => {
+const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
-}, () => photo);
+};
+export const usePhoto = () => useSyncExternalStore(subscribe, () => photo);
+export const usePicked = () => useSyncExternalStore(subscribe, () => picked);
+export function dropPicked() {
+  picked = null;
+  show(photo);
+}
 
 /** `count`: photos the page shows in that block; another number than the draft has means that they cannot be told apart. */
 export function openPhoto(view: string, block: number, nth: number, count: number, rect: Rect) {
@@ -35,7 +44,9 @@ export function openPhoto(view: string, block: number, nth: number, count: numbe
   const ref = photoAt(data, block, nth);
   const media = mediaById.get(ref?.mediaId);
   const ratios = record && allowedRatios(record.type, data.blocks[block], nth);
-  if (!ref || !media || !ratios || photoAt(data, block, count) || !photoAt(data, block, count - 1)) return;
+  if (!ref || photoAt(data, block, count) || !photoAt(data, block, count - 1)) return;
+  picked = { view, block, nth };
+  if (!media || !ratios) return show(null);
   const canvas = canvasNow();
   const home = canvas.views.find(({ id }) => id === view)!;
   before = null;

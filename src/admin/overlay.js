@@ -33,12 +33,19 @@
   }, true);
 
   // The photos of a block in reading order. A carousel repeats its slides: a source counts once.
+  const sourcesOf = (block) => [...new Set([...block.querySelectorAll("img")].map(({ src }) => src))];
   const photo = (block, { clientX, clientY }) => {
     const img = document.elementsFromPoint(clientX, clientY).find((node) => node instanceof HTMLImageElement && block.contains(node));
-    if (!img) return;
-    const sources = [...new Set([...block.querySelectorAll("img")].map(({ src }) => src))];
+    if (img) tell(block, img);
+  };
+  const tell = (block, img) => {
+    const sources = sourcesOf(block);
     const { x, y, width, height } = img.getBoundingClientRect();
     parent.photo(window, idOf(block), sources.indexOf(img.src), sources.length, { x, y, width, height });
+  };
+  const centre = (node) => {
+    const { top, height } = node.getBoundingClientRect();
+    window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
   };
 
   // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt go to its key table, and
@@ -59,9 +66,21 @@
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
       const node = index === null ? null : document.querySelector(typeof index === "string" ? `[data-slot="${index}"]` : `[data-block-index="${index}"]`);
       mark(node, "tt-selected", true);
-      if (!node || !scroll) return;
-      const { top, height } = node.getBoundingClientRect();
-      window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
+      if (node && scroll) centre(node);
+    },
+    // Tells the editor about a photo as a click on it does. One that is out of sight comes to the middle first.
+    photo(index, nth) {
+      const block = document.querySelector(`[data-block-index="${index}"]`);
+      const same = [...block.querySelectorAll("img")].filter(({ src }) => src === sourcesOf(block)[nth]);
+      const inSight = (img) => {
+        const { top, bottom, left, right } = img.getBoundingClientRect();
+        return right > 0 && left < window.innerWidth && bottom > 0 && top < window.innerHeight;
+      };
+      const img = same.find(inSight) ?? same[0];
+      if (!img) return;
+      if (inSight(img)) return tell(block, img);
+      centre(img);
+      window.requestAnimationFrame(() => tell(block, img));
     },
   };
 

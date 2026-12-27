@@ -295,6 +295,15 @@ try {
   const without = await blocks();
   await quote.check();
   await frame.locator("[data-block-index]").nth(without).waitFor();
+  await tabOf(page, "checks").click();
+  const quoteBlock = Number(await frame.locator("[data-block-index]:has(blockquote)").getAttribute("data-block-index"));
+  await page.locator(".chip", { hasText: `Khối ${quoteBlock + 1}, chữ` }).first().click(); // an empty quote has no place to press
+  await page.locator(".canvas-bar .switch", { hasText: "Có trích dẫn" }).locator("input").click();
+  await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
+  await page.locator(".canvas-bar .switch").waitFor({ state: "detached" });
+  await tabs("Layout").click();
+  await quote.check();
+  await frame.locator("[data-block-index]").nth(without).waitFor();
   await quote.uncheck();
   await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
   await shot(page, "5-bai-news");
@@ -1740,6 +1749,55 @@ try {
       await frame.waitFor({ state: "detached" });
       await settled(page);
       assert.deepEqual(await cropNow(), [crop, other], "Esc writes nothing");
+    },
+    // cms-viewports R7
+    "a photo of the page that is picked can be cropped again, replaced and taken out from the bar; the bar does not move": async () => {
+      const { type, id, name, at } = await pairPage();
+      await page.locator(`.group[data-group="${type === "news" ? type : "projects"}"] .row`, { hasText: name }).first().click();
+      await nameIs(page, name);
+      await pageReady();
+      const main = page.frameLocator(MAIN);
+      const bar = page.locator(".canvas-bar");
+      const tool = (label) => bar.getByRole("button", { name: label, exact: true });
+      const frame = page.locator(".crop__frame");
+      const pair = () => page.evaluate((key) => JSON.parse(globalThis.localStorage.getItem(key) ?? "null"), `tt-cms-draft:${WHOAMI.accountKey}:${type}:${id}`).then((draft) => draft.data.blocks[at].images);
+      const before = await bar.boundingBox();
+      assert.equal(await tool("Cắt ảnh").count(), 0);
+      const old = (await api(page, `get?type=${type}&id=${id}`)).data.blocks[at].images.map(({ mediaId }) => mediaId);
+      await main.locator(`[data-block-index="${at}"] img`).nth(1).click();
+      await frame.waitFor();
+      await page.keyboard.press("Escape");
+      await frame.waitFor({ state: "detached" });
+      await shot(page, "bar-photo");
+      assert.deepEqual(await bar.boundingBox(), before);
+      // Out of sight, the photo comes back into sight first.
+      await page.evaluate((selector) => globalThis.document.querySelector(selector).contentWindow.TTOverlay.scrollTo(0), MAIN);
+      await tool("Cắt ảnh").click();
+      await frame.waitFor();
+      const [stage, shown] = [await page.locator(".canvas").boundingBox(), await frame.boundingBox()];
+      assert.ok(shown.y >= stage.y && shown.y < stage.y + stage.height, "the crop frame is on screen");
+      await tool("Cắt ảnh").click();
+      await frame.waitFor({ state: "detached" });
+
+      await tool("Đổi media").click();
+      await page.getByText(/^Chọn ảnh thay cho/).waitFor();
+      await page.locator(".picker .search:focus").waitFor();
+      const tile = page.locator(".picker__tile").first();
+      await tile.waitFor();
+      await shot(page, "bar-swap");
+      await tile.click();
+      await page.locator(".media-row").first().waitFor();
+      await settled(page);
+      const [first, second] = await pair();
+      assert.equal(first.mediaId, old[0]);
+      assert.notEqual(second.mediaId, old[1]);
+      await page.waitForFunction(([selector, block, wanted]) => [...globalThis.document.querySelector(selector).contentDocument.querySelectorAll(`[data-block-index="${block}"] img`)].some(({ src }) => src.includes(wanted)), [MAIN, at, encodeURIComponent(second.mediaId)]);
+
+      const count = await page.locator(".media-row").count();
+      await tool("Gỡ khỏi khung").click();
+      await tool("Gỡ khỏi khung").waitFor({ state: "detached" });
+      await page.locator(".media-row").nth(count - 1).waitFor({ state: "detached" });
+      assert.equal(await page.locator(".media-row").count(), count - 1);
     },
   };
   for (const [name, run] of Object.entries(cropCases)) {

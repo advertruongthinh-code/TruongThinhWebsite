@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LAYOUTS, layoutErrors } from "../../src/cms/layouts.ts";
 import { ratioErrors } from "../../src/cms/ratios.ts";
-import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, pageMedia, relayout } from "../../src/cms/page-model.ts";
+import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, listedAt, pageMedia, relayout, swapPhoto } from "../../src/cms/page-model.ts";
 
 const item = (n) => ({ image: { mediaId: `m${n}`, crop: [0, 0, 1200, 800] } });
 const media = (count) => Array.from({ length: count }, (_, n) => item(n));
@@ -67,6 +67,19 @@ test("fitCrops gives a new placement a centred crop at the nearest allowed ratio
   assert.deepEqual(one.crop, [0, 0, 3000, 2000]);
   assert.equal(two.crop[2] / two.crop[3] > 1.4, true, "the second image follows the pair's 3:2");
   assert.deepEqual(ratioErrors("news", data, mediaById, "p"), []);
+});
+
+test("swapPhoto puts another media at one place of the page and of its list; blocks that do not follow the list have no such place", () => {
+  const photos = ["a", "b", "c"].map((mediaId) => ({ mediaId, crop: [0, 0, 3, 4] }));
+  const data = { blocks: [{ type: "media-text", image: photos[0] }, { type: "media-pair", images: [photos[1], photos[2]] }] };
+  const media = photos.map((image) => ({ image: { ...image } }));
+  assert.equal(listedAt({ data, media }, 1, 1), 2);
+  assert.equal(listedAt({ data, media: media.slice(1) }, 1, 1), -1);
+  swapPhoto({ data, media }, 1, 1, "d");
+  swapPhoto({ data, media }, 0, 0, "e");
+  const ids = (list) => list.map(({ image }) => image.mediaId);
+  assert.deepEqual([ids(pageMedia(data)), ids(media)], [["e", "b", "d"], ["e", "b", "d"]]);
+  assert.deepEqual(data.blocks[1].images[1], { mediaId: "d" }, "without the crop of the photo before it");
 });
 
 test("blockTexts lists every vi/en text of a block and skips images", () => {

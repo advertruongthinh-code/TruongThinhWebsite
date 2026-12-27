@@ -1,7 +1,7 @@
-import { LAYOUTS, expandLayout } from "../../../cms/layouts.ts";
-import { kindOf, layoutChoices, layoutSketch, relayout } from "../../../cms/page-model.ts";
+import { LAYOUTS } from "../../../cms/layouts.ts";
+import { kindOf, layoutChoices, layoutSketch } from "../../../cms/page-model.ts";
 import { Help } from "../../ui/Tooltip.tsx";
-import { session, type Page } from "./page.ts";
+import { session, setQuote, takesQuote, type Page } from "./page.ts";
 
 // "4–6": the fewest and the most frames of a layout over every media count it takes, those of its sliders or all the others.
 function rangeOf(id: string, slider: boolean) {
@@ -12,17 +12,10 @@ function rangeOf(id: string, slider: boolean) {
 }
 const nameOf = (id: string) => `${LAYOUTS[id].min} tới ${LAYOUTS[id].max} media${/-[ab]$/.test(id) ? `, kiểu ${id.at(-1)!.toUpperCase()}` : ""}`;
 
-const setQuote = (on: boolean) => session.mutate((draft) => {
-  const blocks = (draft.data.blocks ?? []).filter(({ type }) => type !== "quote");
-  const page = { ...draft.data, blocks: on ? [...blocks, { id: "quote-1", type: "quote", text: { vi: "", en: "" } }] : blocks };
-  const result = relayout(kindOf(draft.record.type), page, draft.data.layout, draft.media!);
-  if (!result.error) draft.data.blocks = result.blocks;
-});
-
 // Layout tab (cms-editor R4, owner 2026-12-14): one row per layout, its page in small at the left, what it takes at the right.
-export function LayoutTab({ page: { record, data, media } }: { page: Page }) {
+export function LayoutTab({ page }: { page: Page }) {
+  const { record, data, media } = page;
   const withQuote = Boolean(data.blocks?.some(({ type }) => type === "quote"));
-  const quotable = LAYOUTS[data.layout]?.chain.some(({ optional }) => optional) && !expandLayout(data.layout, media.length).error;
   return (
     <>
       <p className="props__line">{`Bài có ${media.length} media`}
@@ -46,7 +39,7 @@ export function LayoutTab({ page: { record, data, media } }: { page: Page }) {
           </button>
         );
       })}
-      {quotable && <label className="switch"><input type="checkbox" checked={withQuote} onChange={(event) => setQuote(event.target.checked)} />Có trích dẫn</label>}
+      {takesQuote(page) && <label className="switch"><input type="checkbox" checked={withQuote} onChange={(event) => setQuote(event.target.checked)} />Có trích dẫn</label>}
     </>
   );
 }

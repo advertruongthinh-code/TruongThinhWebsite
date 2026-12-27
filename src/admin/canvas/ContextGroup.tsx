@@ -1,0 +1,49 @@
+import { listedAt, photoAt } from "../../cms/page-model.ts";
+import { allowedRatios } from "../../cms/ratios.ts";
+import { pageProps } from "../app/panel-hosts.ts";
+import { isPage, session, setQuote, takesQuote, useView } from "../panels/props/page.ts";
+import { selectBlock } from "../state.js";
+import { Button } from "../ui/Button.tsx";
+import { closePhoto, dropPicked, usePhoto, usePicked } from "./photo.ts";
+import { showPhoto } from "./preview.ts";
+
+// The group of the bar that is there only while a photo or the quote of the page is picked (cms-viewports R7).
+export function ContextGroup() {
+  const view = useView();
+  const picked = usePicked();
+  const cropping = usePhoto() !== null;
+  if (!isPage(view) || view.block === null) return null;
+  const { record, data, media, mediaById } = view;
+  const block = data.blocks?.[Number(view.block)];
+  if (block?.type === "quote" && takesQuote(view)) {
+    const off = () => {
+      selectBlock(null); // its number is another block's now
+      setQuote(false);
+      toCanvas();
+    };
+    return <><hr /><label className="switch"><input type="checkbox" checked onChange={off} />Có trích dẫn</label></>;
+  }
+  const ref = picked && photoAt(data, picked.block, picked.nth);
+  if (!ref) return null;
+  const at = listedAt(view, picked.block, picked.nth);
+  const change = () => {
+    closePhoto();
+    pageProps!.swap(picked);
+  };
+  const remove = () => {
+    dropPicked();
+    session.setMedia(media.toSpliced(at, 1));
+    if (session.fit()) pageProps!.show("media"); // it says what the layout misses
+    toCanvas();
+  };
+  return (
+    <>
+      <hr />
+      {mediaById.has(ref.mediaId) && allowedRatios(record.type, block, picked.nth) && <Button kind="ghost" size="s" icon="crop" iconOnly label="Cắt ảnh" aria-pressed={cropping} onClick={() => (cropping ? closePhoto() : showPhoto(picked))} />}
+      <Button kind="ghost" size="s" icon="replace" iconOnly label="Đổi media" disabled={at < 0} onClick={change} />
+      <Button kind="ghost" size="s" icon="x" iconOnly label="Gỡ khỏi khung" disabled={at < 0} onClick={remove} />
+    </>
+  );
+}
+// The button that had the focus is gone.
+const toCanvas = () => document.querySelector<HTMLElement>(".canvas")?.focus({ preventScroll: true });
