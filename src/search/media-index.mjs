@@ -17,7 +17,11 @@ export function encodeMedia(items) {
   return file;
 }
 
-/** The items; none when another model made them. */
+/**
+ * The items; none when another model made them.
+ * @param {ArrayBuffer} buffer
+ * @returns {{ key: string, s: number, q: Int8Array }[]}
+ */
 export function decodeMedia(buffer) {
   const start = 4 + new DataView(buffer).getUint32(0);
   const { model, dims, items } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, start - 4)));

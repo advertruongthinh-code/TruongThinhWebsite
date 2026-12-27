@@ -15,6 +15,7 @@ interface Flags {
   upload?: boolean;
   quiet?: boolean; // no audit row on 429
   anyPlace?: boolean; // runs even when another place holds the account
+  asks?: boolean; // a POST that only asks, counted apart from the writes
 }
 type Run<A> = (request: Request, env: Env, ctx: Ctx, actor: A, url: URL) => Response | Promise<Response>;
 // The router checks X-CMS-Client on writes only, and auth.ts lets the service token read only.

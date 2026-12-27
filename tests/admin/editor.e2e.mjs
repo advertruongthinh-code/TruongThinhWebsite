@@ -2902,6 +2902,73 @@ try {
       await drop(0);
       await save(slide.data);
     },
+    "the library is searched by what its photos show, with words or a photo, and by words alone when the model fails": async () => {
+      const [{ id: shown, data: { altVi } }, { id: other }] = (await api(page, "media-list?filter=image")).items;
+      const asked = [];
+      const model = /\/media-search$/;
+      const answers = async (reply) => {
+        await page.unroute(model);
+        await page.route(model, (route) => { asked.push(route.request().postDataJSON()); return route.fulfill(reply); });
+      };
+      const urls = [];
+      page.on("request", (request) => urls.push(decodeURIComponent(request.url())));
+      await edgeTab(page, "Media").click();
+      const library = page.getByRole("group", { name: "Media", exact: true });
+      const words = library.getByLabel("Tìm media");
+      const tile = (id) => library.locator(`.picker__tile:has(img[src*="id=${id}&"])`);
+      const only = async (id) => {
+        await library.locator(".library__list > li").nth(1).waitFor({ state: "detached" });
+        await tile(id).waitFor();
+      };
+      await answers({ json: { ids: [other] } });
+      let arrive;
+      const held = new Promise((done) => { arrive = done; });
+      await page.route(/media-list\?.*ids=/, (route) => held.then(() => route.continue()));
+      const listed = page.waitForRequest(/media-list\?.*ids=/);
+      await words.fill("con meo mun");
+      await words.press("Enter");
+      await listed;
+      const says = library.locator(".library__says");
+      await says.getByText("Đang tìm theo nghĩa.").waitFor({ state: "detached" });
+      assert.equal(await says.textContent(), "", "nothing is said of a list that is still on its way");
+      arrive();
+      await only(other);
+      await says.getByText("1 media phù hợp.").waitFor();
+      await library.getByLabel("Lọc media").selectOption({ label: "Video" }); // the filters hold for what was found
+      await tile(other).waitFor({ state: "detached" });
+      await library.getByLabel("Lọc media").selectOption({ label: "Tất cả" });
+      await tile(other).waitFor();
+
+      await answers({ status: 503, json: { error: "search" } });
+      await words.fill(altVi);
+      await library.getByText("Tìm theo nghĩa đang lỗi, chỉ có kết quả theo tên, alt, tag.").waitFor();
+      await tile(shown).waitFor();
+
+      // A photo in place of the words: dropped on the box it is looked for, not uploaded.
+      await answers({ json: { ids: [shown] } });
+      await words.evaluate((box, bytes) => {
+        const dataTransfer = new globalThis.DataTransfer();
+        dataTransfer.items.add(new globalThis.File([new Uint8Array(bytes)], "bep.png", { type: "image/png" }));
+        box.dispatchEvent(new globalThis.DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+      }, [...png]);
+      const mine = library.getByAltText("Ảnh đang dùng để tìm");
+      await mine.waitFor();
+      await only(shown);
+      assert.equal(await words.inputValue(), "");
+      assert.equal(await library.getByRole("region", { name: "Hàng chờ tải lên" }).count(), 0);
+      await shot(page, "media-tim-bang-anh");
+      await library.getByLabel("Ảnh để tìm").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("x") });
+      await library.getByText("Không đọc được ảnh này", { exact: false }).waitFor();
+      await library.getByRole("button", { name: "Bỏ ảnh tìm" }).click();
+      await mine.waitFor({ state: "detached" });
+      await library.locator(".library__list > li").nth(1).waitFor();
+      assert.equal(await words.evaluate((input) => input === input.ownerDocument.activeElement), true);
+
+      assert.equal(asked[0].text, "con meo mun");
+      assert.ok(asked.some(({ images }) => images?.length === 1));
+      assert.ok(!urls.some((url) => url.includes("con meo mun")), "an address is logged");
+      await page.unroute(model);
+    },
     "a use of a photo opens its record at that photo, in a page that was not there yet": async () => {
       const { cover, blocks } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
       const at = blocks.findLastIndex(({ images }) => images?.length);
@@ -2910,7 +2977,7 @@ try {
       const library = page.getByRole("group", { name: "Media", exact: true });
       await library.getByLabel("Tìm media").fill(mediaId);
       await library.locator(".library__list > li > button").nth(1).waitFor({ state: "detached" });
-      await library.locator(".library__list > li > button").first().click();
+      await library.locator(`.picker__tile:has(img[src*="id=${mediaId}&"])`).click();
       await library.locator(".media-detail__uses li", { hasText: "Công trình › Nhà ở › Căn hộ gỗ sồi ấm" }).getByRole("button", { name: new RegExp(`^Khối ${at + 1}:`) }).last().click();
       await nameIs(page, "Căn hộ gỗ sồi ấm");
       await goesTo(ALL, `[data-block-index="${at}"] img`);
