@@ -140,9 +140,9 @@
   document.addEventListener("drop", (event) => {
     if (target || hasFiles(event)) event.preventDefault();
     if (!target) return;
-    const { place } = target;
+    const { node, place } = target;
     aim(null);
-    library.drop(window, ...place);
+    library.drop(window, ...place, node.getBoundingClientRect(), event);
   });
   // Which photo of the block it is, of how many, and its frame on the page.
   const shownAs = (block, img) => {

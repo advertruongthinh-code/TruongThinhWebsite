@@ -71,7 +71,9 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .panel--media-picker .picker { margin: 0; }
 .panel--media-picker .search { position: sticky; top: 0; }
 .panel--media-picker .picker__list { max-height: none; }
-.panel--media-picker .picker__tile { cursor: grab; }
+.picker__tile[draggable="true"] > img { cursor: grab; }
+/* A dropped photo on its way to its frame, or back (media/drop.ts). */
+.photo-slide { position: fixed; z-index: 1003; border-radius: var(--radius-s); object-fit: cover; pointer-events: none; }
 .is-dragging-photo [data-takes-photo] { outline: 2px dashed var(--accent); outline-offset: 4px; }
 .picker__tile span { overflow: hidden; font: var(--type-caption); text-overflow: ellipsis; white-space: nowrap; }
 

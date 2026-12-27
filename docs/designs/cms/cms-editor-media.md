@@ -57,6 +57,9 @@ Panel Media chọn nhanh ở mép trái là lưới ảnh nhỏ có ô tìm, t�
 vào cuối, hoặc thay ảnh đang chọn đổi), Media của card quảng cáo (thêm; ảnh card đã có thì không nhận). Không dùng chuột
 kéo được thì chọn cùng ảnh đó bằng nút "Đổi ảnh", "Thêm media" ngay ở trường.
 
+Chỉ kéo được từ chính ảnh trong ô, không từ dòng chữ dưới ảnh; theo con trỏ là ảnh nhỏ đó. Thả trúng thì ảnh trượt vào khung nhận nó, thả
+trượt hay nhấn Esc thì ảnh trượt về ô cũ và không có gì đổi. Bật giảm chuyển động thì không trượt.
+
 ```gherkin
 Given một ảnh đang được 3 bản ghi dùng
 When sửa alt VI trong chi tiết media

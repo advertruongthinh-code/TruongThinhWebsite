@@ -10,13 +10,45 @@ import { workIn } from "../dock/controller.ts";
 import { pages } from "../dock/popout.ts";
 import { session } from "../drafts.js";
 import { select } from "../state.js";
+import { MOVE, still } from "../ui/motion.ts";
 
 let dragged: Media | null = null;
-/** page-editor.css marks the fields that take the photo. */
-export const drag = (record: Media | null) => {
+let grip: { photo: HTMLImageElement; x: number; y: number } | null = null; // the small photo on its way, and where the pointer holds it; null once it is dropped
+
+/** For a tile of the library: its photo can be dragged, and only the photo. page-editor.css marks the fields that take it. */
+export const givesPhoto = (record: Media) => ({
+  draggable: true,
+  onDragStart(event: DragEvent) {
+    const photo = event.currentTarget.querySelector("img")!;
+    const { left, top, right, bottom } = photo.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    if (x < left || x > right || y < top || y > bottom) return event.preventDefault();
+    grip = { photo, x: x - left, y: y - top };
+    event.dataTransfer.setDragImage(photo, grip.x, grip.y);
+    mark(record);
+  },
+  onDragEnd(event: DragEvent) {
+    if (grip) slide(event, grip.photo, grip.photo.getBoundingClientRect()); // nothing took it: it goes back
+    mark(null);
+  },
+});
+const mark = (record: Media | null) => {
   dragged = record;
   for (const { documentElement } of pages()) documentElement.classList.toggle("is-dragging-photo", record !== null);
 };
+/** The photo goes from the pointer to `to`, a box in the window that `beside` is in. */
+function slide({ clientX, clientY }: { clientX: number; clientY: number }, beside: Element, to: Box) {
+  const { photo, x, y } = grip!;
+  grip = null;
+  if (still()) return;
+  const copy = beside.ownerDocument.importNode(photo) as HTMLImageElement;
+  copy.className = "photo-slide";
+  beside.ownerDocument.body.append(copy);
+  const boxOf = ({ left, top, width, height }: Box) => ({ left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  const done = () => copy.remove();
+  copy.animate([boxOf({ left: clientX - x, top: clientY - y, width: photo.clientWidth, height: photo.clientHeight }), boxOf(to)], MOVE).finished.then(done, done);
+}
+type Box = Pick<DOMRect, "left" | "top" | "width" | "height">;
 
 /** For a photo field: a photo dropped on it counts as picked. */
 export const takesPhoto = (onPick: (record: Media) => void, used?: Set<string | undefined>) => ({
@@ -27,6 +59,8 @@ export const takesPhoto = (onPick: (record: Media) => void, used?: Set<string | 
   onDrop(event: DragEvent) {
     if (!dragged || used?.has(dragged.id)) return;
     event.preventDefault();
+    const field = event.currentTarget;
+    slide(event, field, (field.querySelector(".media-row--slot > .media-row__thumb") ?? field).getBoundingClientRect());
     onPick(dragged);
   },
 });
@@ -65,7 +99,11 @@ function dropAt(win: Window, at: string | number, nth: number, count: number) {
 // overlay.js asks from inside the page.
 Object.assign(window, { TTDrop: {
   takes: (win: Window, at: string | number, nth: number, count: number) => Boolean(dropAt(win, at, nth, count)),
-  drop(win: Window, at: string | number, nth: number, count: number) {
+  /** `to`: the frame of the photo on the page, `event`: the drop there. */
+  drop(win: Window, at: string | number, nth: number, count: number, to: Box, event: DragEvent["nativeEvent"]) {
+    const { left, top, width } = win.frameElement!.getBoundingClientRect();
+    const zoom = width / win.innerWidth;
+    slide({ clientX: left + event.clientX * zoom, clientY: top + event.clientY * zoom }, win.frameElement!, { left: left + to.left * zoom, top: top + to.top * zoom, width: to.width * zoom, height: to.height * zoom });
     workIn(win.frameElement!); // now its record is the one in hand
     dropAt(win, at, nth, count)?.();
     select({ block: at, nth }, { by: win });
