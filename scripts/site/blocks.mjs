@@ -22,7 +22,14 @@ const SAFE_HREF = /^(?:\/[a-z0-9/-]*|https:\/\/zalo\.me\/\d+)$/;
 // Text without marks or breaks keeps the plain path, so existing data renders the same HTML.
 const marked = (tag, text, attributes, ctx) => {
   const inner = markedInner(text.vi, text.en, ctx);
-  return inner === null ? localized(tag, text, attributes) : `<${tag}${attributes}>${inner}</${tag}>`;
+  const all = attributes + textMark(ctx, text);
+  return inner === null ? localized(tag, text, all) : `<${tag}${all}>${inner}</${tag}>`;
+};
+// The CMS preview names the element of every text that is typed on the page (cms-editor R5); a build has no ctx.texts. The name of the page is a
+// place of its own (R11).
+export const textMark = (ctx, text) => {
+  const name = ctx?.texts?.get(text);
+  return name ? `${name === "title" ? ' data-place="title"' : ""} data-text="${name}"` : "";
 };
 // hero-typography R7: the orphan tie keeps the last two words on one line; at the 40px phone title a pair over 15 characters
 // ("wardrobe measured?") is wider than the 354px column, so such a title gets a smaller phone size instead.
@@ -32,7 +39,8 @@ const hasLongTail = (text) => [text.vi, text.en ?? ""].some((value) => plainText
 const localizedParagraphs = (text, ctx, { lists = false } = {}) => {
   const vi = paragraphs(text.vi);
   const en = paragraphs(text.en);
-  return vi.map((part, index) => (lists && listOf(part) ? listHtml(part, en[index] ?? "", ctx) : marked("p", { vi: part, en: en[index] ?? "" }, "", ctx))).join("\n");
+  const mark = textMark(ctx, text);
+  return vi.map((part, index) => (lists && listOf(part) ? listHtml(part, en[index] ?? "", ctx).replace(/^<\w+/, `$&${mark}`) : marked("p", { vi: part, en: en[index] ?? "" }, mark, ctx))).join("\n");
 };
 // Classes are written out in full so the orphan-selectors test sees where each CSS variant is generated.
 const IMAGE_POSITION = { wide: "blk-image--wide", "left-2-3": "blk-image--left-2-3", "right-2-3": "blk-image--right-2-3", "left-1-2": "blk-image--left-1-2", "right-1-2": "blk-image--right-1-2" };
@@ -231,9 +239,9 @@ const BLOCKS = {
       `  <figure class="hero-photo">${image(block.image, 'fetchpriority="high" data-motion-hero-media')}</figure>`,
       '  <div class="hero-shade" aria-hidden="true"></div>',
       '  <div class="hero-content">',
-      `    ${localized("h1", page.title, ' class="hero-kicker" id="project-title" data-motion-hero-kicker')}`,
+      `    ${localized("h1", page.title, ' class="hero-kicker" id="project-title" data-motion-hero-kicker' + textMark(ctx, page.title))}`,
       '    <p class="hero-title" id="page-title" data-motion-words data-motion-hero-title>',
-      ...block.tagline.map((line) => `      <span class="detail-hero-line-mask"><span class="detail-title__quiet" data-motion-word-source>${taglineLine(line)}</span></span>`),
+      ...block.tagline.map((line) => `      <span class="detail-hero-line-mask"><span class="detail-title__quiet" data-motion-word-source${textMark(ctx, line)}>${taglineLine(line)}</span></span>`),
       "    </p>",
       page.blocks.some((item) => item.type === "contact-quick")
         ? `    <a class="hero-cta" href="#${CONTACT_ID}" data-scroll-to data-motion-hero-fade data-en="Design your own space">Thiết kế không gian của bạn</a>`
@@ -356,13 +364,13 @@ const BLOCKS = {
   "cta-arrow": {
     text: ["text"],
     href: ["hrefVi", "hrefEn"],
-    render: (block) => `<section class="blk blk-cta section-gap" data-header-tone="ink"><a class="blk-cta__link" href="${block.hrefVi}" data-en-href="${block.hrefEn}">${localized("span", block.text)}<span class="blk-cta__arrow" aria-hidden="true"></span></a></section>`,
+    render: (block, ctx) => `<section class="blk blk-cta section-gap" data-header-tone="ink"><a class="blk-cta__link" href="${block.hrefVi}" data-en-href="${block.hrefEn}">${localized("span", block.text, textMark(ctx, block.text))}<span class="blk-cta__arrow" aria-hidden="true"></span></a></section>`,
   },
   quote: {
     text: ["text"],
     optionalText: ["author"],
     marks: { text: "quote" },
-    render: (block, ctx) => `<section class="blk blk-quote section-gap" data-header-tone="ink"><blockquote>${localizedParagraphs(block.text, ctx)}${block.author ? localized("cite", block.author) : ""}</blockquote></section>`,
+    render: (block, ctx) => `<section class="blk blk-quote section-gap" data-header-tone="ink"><blockquote>${localizedParagraphs(block.text, ctx)}${block.author ? localized("cite", block.author, textMark(ctx, block.author)) : ""}</blockquote></section>`,
   },
   "news-cards": {
     ids: "news",

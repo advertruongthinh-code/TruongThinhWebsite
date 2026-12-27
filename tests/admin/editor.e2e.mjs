@@ -2480,8 +2480,8 @@ try {
       await page.locator('[data-field="media.0"] button').first().focus();
       await goesTo(ALL, '[data-block-index="0"] img');
       await page.getByRole("tab", { name: "Media của bài", selected: true }).waitFor();
-      await viewport(page, "Laptop").locator('[data-block-index="0"] h1').click();
-      await fieldInSight("blocks.0");
+      await viewport(page, "Laptop").locator('[data-block-index="0"] .hero-title').click();
+      await fieldInSight("blocks.0.tagline.0");
     },
     "the records of every page lead both ways too": async () => {
       await openRow("site", "Liên hệ");
@@ -2526,7 +2526,134 @@ try {
       assert.equal(await scrollOf("Laptop"), 0);
     },
   };
-  for (const [name, run] of Object.entries(placeCases)) {
+  // cms-editor R5: words typed on the page.
+  const box = (name) => viewport(page, name).getByRole("textbox", { name: "Chữ trên trang" });
+  const stay = () => Promise.all(ALL.map((name) => viewport(page, name).locator("body").evaluate(() => { globalThis.stayed = true; })));
+  const samePages = async () => assert.deepEqual(await Promise.all(ALL.map((name) => viewport(page, name).locator("body").evaluate(() => globalThis.stayed === true))), [true, true, true], "no page loaded again");
+  const reads = (names, place, words) => Promise.all(names.map((name) => page.waitForFunction(([title, css, want]) => {
+    const nodes = [...globalThis.document.querySelector(`iframe[title="Xem trước ${title}"]`).contentDocument.querySelectorAll(css)];
+    return nodes.map(({ textContent }) => textContent.replace(/\s+/g, " ").trim()).join("|") === want;
+  }, [name, place, words])));
+  const input = (name) => page.locator(`.panel--props [data-field="${name}"] :is(input, textarea)`);
+  const words = async (locator) => (await locator.textContent()).replace(/\s+/g, " ").trim();
+  const typeInto = async (name, place) => {
+    const node = viewport(page, name).locator(place).first();
+    await node.scrollIntoViewIfNeeded();
+    await node.click();
+    await box(name).waitFor();
+  };
+  const typeCases = {
+    "a press on a text of any viewport types into it; every viewport and Thuộc tính follow, and no page loads again": async () => {
+      await openRow("pages", "Nhà ở");
+      await stay();
+      const place = '[data-slot="note-2.body"]';
+      const before = await words(viewport(page, "Laptop").locator(place));
+      await typeInto("Tablet", place);
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type(" them");
+      assert.equal(await words(box("Tablet")), `${before} them`);
+      assert.equal((await input("note-2.body").inputValue()).replace(/\s+/g, " "), `${before} them`);
+      await reads(["Điện thoại", "Laptop"], place, `${before} them`);
+      assert.equal(await box("Tablet").count(), 1, "the page that is typed in takes no build meanwhile");
+      // An undo there is the one of the text.
+      await page.keyboard.press("Control+z");
+      await reads(["Điện thoại", "Laptop"], place, before);
+      await page.keyboard.press("Control+Shift+z");
+      await reads(["Điện thoại", "Laptop"], place, `${before} them`);
+      await shot(page, "typing");
+      await page.keyboard.press("Escape");
+      await box("Tablet").waitFor({ state: "detached" });
+      await reads(ALL, place, `${before} them`);
+      await samePages();
+
+      // A press outside ends it as well; the button of the bar undoes what was typed before it.
+      await typeInto("Laptop", place);
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type(" nua");
+      await reads(["Tablet"], place, `${before} them nua`);
+      await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
+      await box("Laptop").waitFor({ state: "detached" });
+      await reads(ALL, place, `${before} them`);
+      // Opened and left without a key: no draft step.
+      await typeInto("Laptop", place);
+      await page.keyboard.press("Escape");
+      await box("Laptop").waitFor({ state: "detached" });
+      await reads(ALL, place, `${before} them`);
+      await samePages();
+    },
+    "a title that the site splits into lines keeps what was typed when its viewport gets another width": async () => {
+      await openRow("pages", "Nhà ở");
+      const place = '[data-motion-lines][data-slot], [data-motion-words][data-slot]';
+      const name = await viewport(page, "Tablet").locator(place).first().getAttribute("data-slot");
+      await typeInto("Tablet", `[data-slot="${name}"]`);
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type("Nhà *gỗ* *sồi*");
+      await page.keyboard.press("Escape");
+      // The other side has one mark fewer: the page shows the words, and Kiểm tra hiển thị tells.
+      await reads(ALL, `[data-slot="${name}"]`, "Nhà gỗ sồi");
+      await page.locator(".panel--props").getByText("Dấu định dạng tiếng Việt và tiếng Anh không khớp.").first().waitFor();
+      await input(`${name}.en`).fill("An *oak* *home*");
+      await viewport(page, "Tablet").locator(`[data-slot="${name}"] em, [data-slot="${name}"] i`).first().waitFor();
+      const line = await viewport(page, "Tablet").locator(`[data-slot="${name}"] .motion-line`).first().elementHandle();
+      await page.getByRole("button", { name: "Xoay ngang hoặc dọc" }).click();
+      await line.waitForElementState("hidden"); // the site has split the title for the new width
+      await reads(ALL, `[data-slot="${name}"]`, "Nhà gỗ sồi");
+    },
+    "the paragraphs of a block are one box, the English page takes English, and a mark that is left open stays as typed": async () => {
+      await openRow("projects", "Căn hộ gỗ sồi ấm");
+      const { blocks, title } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
+      const at = blocks.findIndex(({ type }) => type === "paragraph");
+      const name = `blocks.${at}.text`;
+      const place = `[data-text="${name}"]`;
+      await typeInto("Laptop", place);
+      await fieldInSight(name);
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type("Một");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Hai");
+      await page.keyboard.press("Escape");
+      await reads(ALL, place, "Một|Hai");
+      assert.equal(await input(name).inputValue(), "Một\n\nHai");
+      await viewport(page, "Laptop").locator(place).nth(1).click();
+      assert.equal(await words(box("Laptop")), "Một Hai");
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type(" *ba");
+      await page.keyboard.press("Escape");
+      await page.getByText("Xem trước giữ bản cũ").waitFor();
+      await reads(["Laptop"], place, "Một Hai *ba|Hai");
+      await viewport(page, "Laptop").locator(place).first().click();
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type("*");
+      await page.keyboard.press("Escape");
+      await reads(ALL, place, "Một|Hai ba");
+
+      // One line: Enter ends it. The name of the project is on the photo of the hero.
+      await page.getByRole("button", { name: "English" }).click();
+      await reads(ALL, "h1", title.en);
+      await typeInto("Điện thoại", "h1");
+      await fieldInSight("title.en");
+      await page.keyboard.press("End");
+      await page.keyboard.type(" 2");
+      await page.keyboard.press("Enter");
+      await reads(ALL, "h1", `${title.en} 2`);
+      assert.equal(await input("title.en").inputValue(), `${title.en} 2`);
+      assert.equal(await input("title").inputValue(), title.vi);
+    },
+    "the words of a button and of a link are typed, with their spaces, and nothing is opened": async () => {
+      await openRow("pages", "Trang chủ");
+      await stay();
+      const place = '[data-slot="hero.link"]';
+      await typeInto("Laptop", place);
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type("Xem thêm nhé");
+      assert.equal(await input("hero.link").inputValue(), "Xem thêm nhé");
+      await page.keyboard.press("Enter");
+      await reads(ALL, place, "Xem thêm nhé");
+      await samePages();
+    },
+  };
+  for (const [name, run] of Object.entries({ ...placeCases, ...typeCases })) {
     await ready();
     await run().catch((error) => { throw new Error(name, { cause: error }); });
     await page.context().close();

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { textsOf } from "../../src/cms/texts.ts";
 import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, viewData } from "../../src/cms/preview-data.ts";
 import { KINDS, pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
@@ -39,15 +40,17 @@ test("the preview HTML equals the built HTML of every post and project", { skip:
   assert.ok(compared > 20, `${compared} pages compared`);
 });
 
-test("editor mode only adds data-block-index to block roots", { skip: !existsSync(path.join(out, "index.html")) && "site not built" }, () => {
+test("editor mode only adds the marks of the blocks and of their texts", { skip: !existsSync(path.join(out, "index.html")) && "site not built" }, () => {
   const content = loadBlockContent(siteRoot);
   const page = content.news[0];
   const frame = readFrameSource(KINDS.news.frame(page));
   const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
   const plain = renderPreview("news", frame, page, previewContext(content, contact, "news", page), { finish });
   const marked = renderPreview("news", frame, page, previewContext(content, contact, "news", page, { editor: true }), { finish });
-  assert.equal(marked.replace(/ data-block-index="\d+"/g, ""), plain);
+  assert.equal(marked.replace(/ data-(block-index|text|place)="[^"]*"/g, ""), plain);
   assert.equal((marked.match(/data-block-index="/g) ?? []).length, page.blocks.length);
+  const names = new Set([...marked.matchAll(/ data-text="([^"]*)"/g)].map(([, name]) => name));
+  assert.deepEqual([...names].toSorted(), textsOf("news", page).map(({ name }) => name).toSorted());
 });
 
 // The published records as the `context` command answers them, from the seed.

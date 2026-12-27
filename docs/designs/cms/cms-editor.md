@@ -30,7 +30,7 @@ Giao diện ở gốc `cms.truongthinhads.vn/` (owner 2026-11-28: không có `/a
 
 Ý định owner (2026-10-31): nhân viên dùng nhiều nhất, chỉ trên máy tính; owner 2026-11-28: chỉ máy tính mở được, tablet và điện thoại không. Thêm về sau: giao diện phải trực quan, sửa ngay trên bản xem trước, bấm chữ để sửa, bấm khung ảnh để kéo và phóng (owner 2026-11-15); lưu là lên staging ngay, thấy ổn thì bấm "Phát hành" để lên site chính (owner 2026-11-22).
 
-Đã chạy trên dữ liệu thật: khung R1, panel Nội dung R2, Xem trước R3, panel Thuộc tính R4, R6, R7 (bài News, công trình, card Advertising, trang chuẩn, dữ liệu chung), panel Kiểm tra hiển thị và Nháp, lưu và xung đột R8, thư viện media, upload ảnh, video và SVG, [khung crop](cms-editor-media.md#r4-khung-crop), thả ảnh vào khung trên trang, thêm logo khách hàng. Khung theo triết lý IDE (owner 2026-11-28: workspace, nhóm mép, tab bản ghi, toolbar, thanh đáy) đã có code theo [bố cục CMS](cms-layout.md) và [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng), thanh đáy đã bỏ ([dock](cms-dock.md#gate-còn-mở)); mỗi panel chính mở được thành cửa sổ trình duyệt riêng ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)). Chưa có code: sửa chữ tại chỗ (R5), gồm khối `facts-grid`; nay sửa ở panel Thuộc tính khi chọn khối. Card [#1921](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1921) giữ việc này. Trong panel Nội dung, nhóm Trang chuẩn hiện bốn bản ghi `page-copy` và Dải công trình trang chủ; ảnh hero và logo khách hàng là hai nhóm riêng.
+Đã chạy trên dữ liệu thật: khung R1, panel Nội dung R2, Xem trước R3, panel Thuộc tính R4, R6, R7 (bài News, công trình, card Advertising, trang chuẩn, dữ liệu chung), panel Kiểm tra hiển thị và Nháp, lưu và xung đột R8, thư viện media, upload ảnh, video và SVG, [khung crop](cms-editor-media.md#r4-khung-crop), thả ảnh vào khung trên trang, thêm logo khách hàng. Khung theo triết lý IDE (owner 2026-11-28: workspace, nhóm mép, tab bản ghi, toolbar, thanh đáy) đã có code theo [bố cục CMS](cms-layout.md) và [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng), thanh đáy đã bỏ ([dock](cms-dock.md#gate-còn-mở)); mỗi panel chính mở được thành cửa sổ trình duyệt riêng ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)). Sửa chữ tại chỗ (R5) đã có trên bốn trang chuẩn, bài News và công trình. Chưa có code: nút định dạng chữ của R5 và gạch chân vàng của bộ kiểm chữ; card [#1921](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1921) giữ hai việc này. Trang card sửa chữ ở Thuộc tính. Trong panel Nội dung, nhóm Trang chuẩn hiện bốn bản ghi `page-copy` và Dải công trình trang chủ; ảnh hero và logo khách hàng là hai nhóm riêng.
 
 Trang tạm (2026-11-23, owner cần CRUD trước editor E12): `/admin/records.html` liệt kê bản ghi theo kiểu và trạng thái, sửa `data` dạng JSON rồi gọi `save`, `create`, `trash`, `restore`, `purge`, xem `audit-log`; `/admin/status.html` là trang vận hành của plan P1 (in `build-status`, nút "Lưu thử" đo CPU). Hai trang không dùng Design System, bị editor E12 tới E19 thay.
 
@@ -102,7 +102,7 @@ Khung xem trước là một `iframe` cùng origin, chạy cùng CSS, JS và mot
 
 Dữ liệu của các bản ghi khác trên trang lấy từ lệnh `context`. Bài mới chưa có mô tả, ảnh bìa, ngày đăng hay khối nào vẫn xem được: chỗ thiếu để trống, ngày là hôm nay. Trang không dựng được thì khung không giữ trang của bản ghi mở trước đó. Trang nằm cùng origin với CMS, nên một bản ghi có thẻ HTML ở trường không cho phép, hoặc kích thước không phải số, thì xem trước dừng, dù bản ghi đó không phải bản đang mở. Mục thiếu EN (bản đang mở, hay một mục khác của trang như logo khách hàng) vẫn xem được, chỗ thiếu để trống ở bản English; chỉ lần dựng site mới dừng ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). Trang không dựng được thì dòng báo ghi lý do và nói đó là lỗi của CMS khi panel Kiểm tra hiển thị không có mục nào; dữ liệu của xem trước tải lỗi thì CMS tự thử lại sau 5 giây.
 
-Một bản ghi hiện cùng lúc ở nhiều cỡ màn hình trên một canvas; cỡ, zoom, thanh nút và nhịp cập nhật theo [canvas xem thử](cms-viewports.md) (owner 2026-12-14, duyệt 2026-12-27, thay thanh sáu mốc 384 tới 1920). Sửa chữ tại chỗ không dựng lại khung đang sửa (E14). Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản nháp chưa đủ EN vẫn xem được bản English, chỗ trống hiện trống và panel Còn thiếu ghi chip. "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
+Một bản ghi hiện cùng lúc ở nhiều cỡ màn hình trên một canvas; cỡ, zoom, thanh nút và nhịp cập nhật theo [canvas xem thử](cms-viewports.md) (owner 2026-12-14, duyệt 2026-12-27, thay thanh sáu mốc 384 tới 1920). Khung đang có chữ sửa tại chỗ thì đứng yên tới khi sửa xong (R5); các viewport khác vẫn theo. Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản nháp chưa đủ EN vẫn xem được bản English, chỗ trống hiện trống và panel Còn thiếu ghi chip. "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
 
 Media chưa có biến thể hiện bằng bản gốc qua lệnh `media-file`, với vùng crop áp bằng CSS, và góc khung ghi "bản xem trước". Lưới dưới trang card xếp như ở site thật: trang card trên site cũng không có thứ tự dựng sẵn cho điện thoại; thứ tự đó chỉ có ở trang danh sách.
 
@@ -139,7 +139,16 @@ Then preview dựng lại với chuỗi khối của layout đó, media đặt t
 
 ### R5. Soạn chữ
 
-Bấm một chữ trên preview thì chữ đó thành ô sửa tại chỗ (`contentEditable="plaintext-only"`); Enter kết thúc ở chữ một dòng, Esc luôn kết thúc; dán chỉ nhận chữ thuần. Ô Thuộc tính hiện cùng chữ đó ở hai ô VI và EN. Khi đang sửa chữ, cụm ngữ cảnh của toolbar xem trước ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)) hiện đúng các nút chỗ đó cho phép ([nội dung CMS R8](cms-content.md#r8-soạn-chữ)); không có thanh nổi cạnh chữ (owner 2026-11-28):
+Bấm một chữ trên preview thì chữ đó thành ô sửa tại chỗ (`contentEditable="plaintext-only"`), ở mọi viewport của canvas và ở panel Viewport riêng, không cần chọn trước (owner 2026-12-27). Chữ sửa được là slot chữ của bốn trang chuẩn, chữ trong khối và tên của bài News, công trình; Menu, Liên hệ, Logo, Dải công trình sửa ở Thuộc tính. Ô Thuộc tính hiện cùng chữ đó ở hai ô VI và EN.
+
+- Ô sửa hiện chữ của ngôn ngữ đang xem, kèm dấu như lúc lưu (`Nội thất *gỗ*`); xong thì chữ trở lại chữ nghiêng, chữ đậm. Đoạn văn nhiều đoạn là một ô, cách nhau một dòng trống. Dán chỉ nhận chữ thuần.
+- Mỗi phím vào nháp ngay như gõ ở Thuộc tính; các viewport khác theo sau 300 ms, viewport đang gõ đứng yên tới khi sửa xong. Bấm vào rồi ra mà không gõ thì nháp không đổi.
+- Kết thúc bằng Esc, bấm ra ngoài, hoặc Enter ở chữ một dòng. Chữ nhiều dòng thì Enter xuống dòng. Enter và Esc khi bộ gõ đang ghép chữ là của bộ gõ. Sang cửa sổ của chương trình khác thì ô sửa còn nguyên.
+- Ctrl+Z trong ô là hoàn tác chữ của ô. Nút Hoàn tác kết thúc ô sửa trước rồi hoàn tác bước của nháp.
+- Bấm chữ của link hoặc nút thì sửa chữ, không mở link.
+- Chữ đã gõ không mất khi sửa xong. VI và EN chưa cùng dãy dấu thì trang tạm hiện chữ không dấu, Kiểm tra hiển thị vẫn báo. Lỗi khác, như dấu mở thiếu dấu đóng, thì trang chưa dựng được: chữ vừa gõ ở lại chỗ của nó với viền đỏ.
+- Số đoạn đổi thì các khung tải lại và giữ vị trí cuộn.
+Khi đang sửa chữ, cụm ngữ cảnh của toolbar xem trước ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)) hiện đúng các nút chỗ đó cho phép ([nội dung CMS R8](cms-content.md#r8-soạn-chữ)); không có thanh nổi cạnh chữ (owner 2026-11-28):
 
 | Nút | Dữ liệu lưu | Hiện trên site |
 | --- | --- | --- |
@@ -167,6 +176,16 @@ When bôi "25 m2", sửa thành "25 m" rồi gõ 2 và bấm Chỉ số trên
 Then dữ liệu lưu "25 m^2^", preview hiện m² bằng thẻ sup
 When dán một đoạn có thẻ <b> từ trang web khác
 Then chỉ chữ thuần được dán, không thẻ nào vào dữ liệu
+```
+
+```gherkin
+Given trang Nhà ở mở ở ba viewport, bản tiếng Việt
+When bấm một đoạn chữ ở viewport Tablet rồi gõ thêm " mới"
+Then ô VI của Thuộc tính và hai viewport kia có chữ mới, không khung nào tải lại
+When nhấn Esc
+Then viewport Tablet hiện đoạn chữ như trên site
+When gõ "Nhà *gỗ" vào một tiêu đề rồi bấm ra ngoài
+Then tiêu đề giữ chữ vừa gõ với viền đỏ, Kiểm tra hiển thị báo dấu mở thiếu dấu đóng
 ```
 
 ### R6. Trang chuẩn
@@ -260,7 +279,7 @@ Trang đang xem và Thuộc tính luôn chỉ cùng một chỗ của bản ghi 
 
 | Người dùng làm | Kết quả |
 | --- | --- |
-| Bấm chữ hoặc ảnh trên trang, ở canvas hay ở panel Viewport riêng | Thuộc tính mở đúng tab, cuộn tới ô của chỗ đó và viền ô. Focus ở lại trang. Các viewport khác cuộn tới và viền chỗ đó, viewport vừa bấm không cuộn. Bấm chữ nằm trên ảnh thì không tính là bấm ảnh |
+| Bấm chữ hoặc ảnh trên trang, ở canvas hay ở panel Viewport riêng | Thuộc tính mở đúng tab, cuộn tới ô của chỗ đó và viền ô. Focus ở lại trang, chữ thành ô sửa (R5). Các viewport khác cuộn tới và viền chỗ đó, viewport vừa bấm không cuộn. Bấm chữ nằm trên ảnh thì không tính là bấm ảnh |
 | Đặt con trỏ vào một ô ở Thuộc tính | Mọi viewport của bản ghi cuộn tới và viền chỗ đó. Ô vẫn giữ con trỏ |
 | Bấm một mục ở Kiểm tra hiển thị | Như trên, Thuộc tính mở ra và ô nhận con trỏ |
 | Bấm một dòng chỗ dùng ở chi tiết của Media | Mở bản ghi, chọn tab Bài của nó, tới đúng ảnh ở cả trang và Thuộc tính. Bản ghi dùng ảnh nhiều lần thì tới lần đầu có mặt trên trang |
@@ -285,9 +304,9 @@ Then cả ba viewport cuộn tới khối cuối
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | File | `src/admin/` ([README](../../../src/admin/README.md)) | Khung, panel, overlay (R1 tới R8, R11), giao diện sáng tối (R10) |
-| Module thuần | `src/cms/page-model.ts`, `draft-session.ts`, `preview-data.ts`, `errors-vi.ts`, `place.ts` | Chia media vào khối theo layout, phiên nháp và lưu, dữ liệu và HTML preview, câu lỗi tiếng Việt (R3, R4, R8), chỗ của một ô trên trang (R11) |
+| Module thuần | `src/cms/page-model.ts`, `draft-session.ts`, `preview-data.ts`, `errors-vi.ts`, `place.ts`, `texts.ts` | Chia media vào khối theo layout, phiên nháp và lưu, dữ liệu và HTML preview, câu lỗi tiếng Việt (R3, R4, R8), chỗ của một ô trên trang (R11), chữ sửa được tại chỗ và dấu của hai ngôn ngữ (R5) |
 | Hàm | `renderBlockPage`, `fillSlots`, `inlineMarks`, `assignMedia`, `shapeErrors`, `fullErrors` | Module thuần dùng chung với build và Worker (R3 tới R6) |
-| DOM hook | `data-slot` trên bốn trang chuẩn; `data-place` chỉ có trong preview của dữ liệu chung; `data-field` ở ô của Thuộc tính; iframe `data-cms-preview` | Khóa slot (R6); mốc của một chỗ và ô của nó (R11); khung preview |
+| DOM hook | `data-slot` trên bốn trang chuẩn; `data-place`, `data-text` chỉ có trong preview; `data-field` ở ô của Thuộc tính; iframe `data-cms-preview` | Khóa slot (R6); mốc của một chỗ và ô của nó (R11); mốc của một chữ sửa tại chỗ (R5); khung preview |
 | Lệnh | `list`, `get`, `context`, `media-list`, `create`, `save`, `reorder`, `media-file`; `whoami`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Storage | `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>`, `tt-cms-open`, `tt-cms-preview`, `tt-cms-theme` | Nháp (R8), bản ghi mở lần cuối (R1), mốc cỡ và ngôn ngữ xem trước (R3), giao diện (R10); theo [tài khoản CMS](cms-account.md) bố cục và giao diện nằm trên server, `tt-cms-theme` là bộ đệm; `tt-cms-open` sẽ bỏ |
 | Thư viện | `dockview` (gói ESM, gom vào bundle) | Dock (R1) |
@@ -304,7 +323,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | R8 | `tests/admin/editor.e2e.mjs`: lưu 400 giữ nháp và chỉ gửi `mediaId`, `crop`; 409 version với hộp thoại và "Giữ bản của tôi"; mất mạng giữ nháp; panel Nháp và tải lại; bộ nhớ trình duyệt đầy, nháp sửa ở tab thứ hai, bài mở đầu trả lời muộn không thay bài vừa bấm, nút Lưu tắt trong lúc lưu, link trùng báo ở đúng ô; `tests/cms/draft-session.test.mjs` (bảng R8, hoàn tác gộp, nháp cũ, câu trả lời lưu về khi đã mở bản ghi khác) |
 | R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, bốn trang chuẩn, trang card đại diện cho mỗi số ảnh, hai ngôn ngữ; dòng catalog của mọi card; sửa chưa lưu ở từng loại dữ liệu chung hiện trên trang); `tests/cms/preview-safety.test.mjs`; e2e: chữ chưa lưu hiện ở mọi viewport và còn sau khi đổi ngôn ngữ, trang chủ, menu và card hiện trong khung; `tests/admin/preview-parity.test.mjs` (logo, chữ, alt thiếu EN vẫn xem được, bản English để trống); `tests/admin/canvas-failure.test.mjs` (câu báo ghi lý do, tải lỗi thì thử lại, hết phiên thì không) |
 | R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI; lưu xong khi đang gõ thì ô giữ con trỏ; phím mũi tên trên dãy tab, focus sau khi gỡ media); `tests/admin/page-props.test.mjs` (gõ giữ nguyên ô, giá trị đổi từ ngoài, lỗi ở ô EN, khoảng số ảnh của layout, khối đang chọn, công tắc trích dẫn); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
-| R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); cần thêm: e2e dán chữ thuần |
+| R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); `tests/cms/texts.test.mjs` (tên và đường dẫn của từng chữ, hai bên lệch dấu); `tests/admin/preview-parity.test.mjs` (mốc `data-text` chỉ có ở chế độ sửa); `tests/admin/editor.e2e.mjs` (gõ ở viewport bất kỳ, Ctrl+Z, Esc, bấm ra ngoài, tiêu đề tách dòng, nhiều đoạn, bản English, dấu thiếu, chữ của nút); cần thêm: e2e dán chữ thuần |
 | R6, R7 | `tests/site/slots.test.mjs` (`fillSlots`, `data-slot` duy nhất, chữ mẫu); `tests/site/contact-menu.test.mjs` (menu, CTA); `tests/cms/site-model.test.mjs` (tên tùy chọn, số điện thoại, lời báo thiếu của Menu, Liên hệ, slot và dải công trình; slot rỗng hợp lệ); `tests/admin/editor.e2e.mjs` (6 mục lớn không có nút gỡ, thêm mục con, đổi thứ tự, sửa số và link, lưu; bấm slot trên preview tới đúng ô mà khung quanh preview đứng yên, đổi và gỡ ảnh, ghi chú chữ mẫu; dải công trình gỡ tới 3, thêm; thêm ảnh hero, lia, lưu, gỡ ảnh cuối bị từ chối; sửa tên và gỡ logo) |
 | R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, panel theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, xếp thứ tự bị từ chối, danh sách tải lỗi rồi thử lại, chữ tìm và nhóm đang mở sau khi đổi bố cục, focus của dòng, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px, thứ tự Esc, phím khi gõ bộ gõ, Ctrl+S (từ ô nhập, từ khung xem trước, lúc đang lưu, lúc có hộp thoại), thanh trên đứng yên với tên dài và rút nút về icon ở 1024px, panel giữ phần tử sau hoàn tác bố cục, số lần tải khung xem trước; `tests/admin/slug.test.mjs`; `tests/admin/keymap.test.mjs`, `tests/admin/store.test.mjs`, `tests/admin/panel.test.mjs` (panel React lỗi không kéo theo panel khác) |
 | R11 | `tests/cms/place.test.mjs`, `tests/cms/media-ref.test.mjs` (chỗ của ô, của ảnh); `tests/admin/preview-parity.test.mjs` (mốc `data-place`, HTML build không có mốc); `tests/admin/page-props.test.mjs` (ô được viền, focus chỉ khi được yêu cầu); `tests/admin/editor.e2e.mjs`: bấm trên trang, đặt con trỏ vào ô, chỗ của dữ liệu chung, Kiểm tra hiển thị khi mép phải đang ẩn, chỗ dùng của Media ở trang chưa mở |
@@ -317,4 +336,4 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 - Số mục của các cụm trên trang chuẩn (ảnh gallery, mốc thời gian, cam kết) cố định ở bản đầu; thêm, bớt mục cần đổi `page-copy` thành danh sách và là việc sau bản đầu.
 - Motion trong bản xem trước giữ nguyên (owner 2026-10-31): preview chạy cùng JS và motion của site; sửa chữ tại chỗ gộp dòng đã tách rồi tách lại.
 - Editor trên điện thoại: ngoài phạm vi.
-- Nút định dạng chữ của R5: chỗ đặt quyết ở đợt sửa chữ tại chỗ ([canvas xem thử](cms-viewports.md#gate-còn-mở)).
+- Nút định dạng chữ của R5: chỗ đặt chưa quyết ([canvas xem thử](cms-viewports.md#gate-còn-mở)).

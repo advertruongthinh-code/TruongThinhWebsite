@@ -10,13 +10,15 @@
   // A slot may lie under the link of its card: then the one below the pointer counts.
   const blockOf = ({ target, clientX, clientY }) => target.closest?.(PLACES) ?? document.elementsFromPoint(clientX, clientY).find((node) => node.matches(NAMED));
   const idOf = ({ dataset }) => (dataset.blockIndex === undefined ? dataset.place ?? dataset.slot : Number(dataset.blockIndex));
+  // The element of a text that can be typed on the page: blocks.mjs names those of a block, a slot of a standard page is named already.
+  const textOf = (event) => event.target.closest?.("[data-text]") ?? [blockOf(event)].find((node) => node?.matches("[data-slot]:not(img)"));
   let hovered = null;
 
   const mark = (node, name, on) => node?.classList.toggle(name, on);
   document.addEventListener("pointerover", (event) => {
     if (!parent.editMode(window)) return;
     mark(hovered, "tt-hover", false);
-    hovered = blockOf(event);
+    hovered = textOf(event) ?? blockOf(event);
     mark(hovered, "tt-hover", true);
   });
   // Capture phase: in edit mode a click selects and never navigates; in view mode only links that leave the page are stopped.
@@ -25,15 +27,79 @@
     if (parent.editMode(window)) {
       event.preventDefault();
       event.stopPropagation();
+      if (typing && (!event.detail || typing.box.contains(event.target))) return; // no detail: Space in the text of a button presses it
+      stopTyping();
       const block = blockOf(event);
+      const text = textOf(event);
+      const name = text?.dataset.text ?? text?.dataset.slot;
       // The words of a hero lie on its photo: a press on them is not about the photo.
-      const words = [...event.target.childNodes].some(({ nodeType, data }) => nodeType === Node.TEXT_NODE && data.trim());
+      const words = text || [...event.target.childNodes].some(({ nodeType, data }) => nodeType === Node.TEXT_NODE && data.trim());
       const media = block && !words && mediaAt(block, event);
-      parent.select(window, block ? idOf(block) : null, ...(media ? shownAs(block, media) : []));
+      parent.select(window, block ? idOf(block) : null, name, ...(media ? shownAs(block, media) : []));
+      const stored = name && parent.text(window, name);
+      if (stored) type(name, stored, event);
     } else if (link && !link.getAttribute("href").startsWith("#")) {
       event.preventDefault();
       parent.blocked(link.getAttribute("href"), window);
     }
+  }, true);
+
+  // ---------- Words typed on the page (cms-editor R5) ----------
+  // The text is one box while it is being typed, as Thuộc tính shows it: with its marks, and all its paragraphs in the place of the first.
+  // The nodes of the site come back (`settle`) when the page takes the next build over; until then what was typed stays.
+  const SPLIT = "[data-motion-lines], [data-motion-words]";
+  let typing = null; // { box, lines, changed }
+  let left = null; // { box, back }: the box, also after the typing, and what puts the nodes of the site back
+  const nodesOf = (name) => [...document.querySelectorAll(`[data-text="${name}"], [data-slot="${name}"]`)];
+  function type(name, { value, lines }, { clientX, clientY }) {
+    settle();
+    // The site splits a title into its lines, and splits it again when its width changes: not while the words change.
+    const split = nodesOf(name).some((node) => node.closest(SPLIT) ?? node.querySelector(SPLIT));
+    if (split) window.TruongThinhDetail?.revertSplitText();
+    const [first, ...others] = nodesOf(name);
+    const own = [...first.childNodes];
+    const box = Object.assign(document.createElement("span"), { className: "tt-typing", contentEditable: "plaintext-only", role: "textbox", ariaLabel: "Chữ trên trang", ariaMultiLine: String(lines), textContent: value });
+    if (window.getComputedStyle(first).display !== "inline") box.style.display = "block";
+    first.replaceChildren(box);
+    for (const node of others) node.style.setProperty("display", "none", "important");
+    left = { box, back() {
+      first.replaceChildren(...own);
+      for (const node of others) node.style.removeProperty("display");
+      if (split) window.TruongThinhDetail?.rebuildSplitText();
+    } };
+    typing = { box, lines, changed: false };
+    box.addEventListener("input", () => {
+      typing.changed = true;
+      const words = box.textContent.replace(/\n$/, ""); // the browser keeps one at the end for the caret
+      parent.type(window, name, lines ? words : words.replace(/\s*\n\s*/g, " "));
+    });
+    box.addEventListener("blur", () => { if (parent.inUse()) stopTyping(); }); // not when the user goes to another program for a while
+    for (const kind of ["pointerdown", "mousedown", "dragstart"]) box.addEventListener(kind, (event) => event.stopPropagation()); // a rail that is dragged
+    box.focus({ preventScroll: true });
+    const caret = document.caretPositionFromPoint(clientX, clientY);
+    if (box.contains(caret?.offsetNode)) window.getSelection().collapse(caret.offsetNode, caret.offset);
+    else window.getSelection().selectAllChildren(box), window.getSelection().collapseToEnd();
+  }
+  function stopTyping() {
+    if (!typing) return;
+    const { box, changed } = typing;
+    typing = null;
+    for (const name of ["contenteditable", "role", "aria-label", "aria-multiline"]) box.removeAttribute(name);
+    if (!changed) settle();
+    parent.typed(window, changed);
+  }
+  function settle() {
+    left?.back();
+    left = null;
+  }
+  window.addEventListener("keydown", (event) => {
+    if (!typing?.box.contains(event.target)) return;
+    event.stopPropagation(); // the page has keys of its own, as the arrows of a gallery
+    if (event.isComposing || event.keyCode === 229) return; // the input method's
+    if (event.key === "Escape" || (event.key === "Enter" && !typing.lines)) {
+      event.preventDefault();
+      stopTyping();
+    } else if (!((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key))) toEditor(event); // an undo is the one of the text
   }, true);
 
   // The photos and the video of a block in reading order; a slot of a standard page is its photo. A carousel repeats its slides: a source
@@ -102,10 +168,11 @@
 
   // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt, and F6, go to its key table, and
   // one that the table takes does nothing here.
-  document.addEventListener("keydown", (event) => {
+  function toEditor(event) {
     if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key !== "F6") return;
     if (!window.parent.document.dispatchEvent(new window.parent.KeyboardEvent("keydown", event))) event.preventDefault();
-  });
+  }
+  document.addEventListener("keydown", toEditor);
 
   // Selected block: outline it, and scroll it to the middle when the editor asks. Only this page scrolls: scrollIntoView goes on into the
   // editor around the frame, whose clipped boxes it moves too (the dock lost its tab row that way).
@@ -119,13 +186,17 @@
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
       const block = nodeOf(place?.block);
       if (!block) return false;
-      const node = photoOf(block, place.nth) ?? block;
+      const node = photoOf(block, place.nth) ?? document.querySelector(`[data-text="${place.field?.replace(/\.en$/, "")}"]`) ?? block;
       mark(node, "tt-selected", true);
       if (!scroll || !isDrawn(node)) return false;
       const { top, bottom } = node.getBoundingClientRect();
       if (top < 0 || bottom > window.innerHeight) centre(node);
       return true;
     },
+    stopTyping,
+    settle,
+    // No build takes over what was typed: it stays, marked as wrong.
+    refuse: () => mark(left?.box, "tt-wrong", !typing),
     // Tells the editor about a photo as a click on it does. One that is out of sight comes to the middle first.
     photo(index, nth) {
       const block = nodeOf(index);

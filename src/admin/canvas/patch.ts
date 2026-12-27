@@ -45,8 +45,20 @@ export function changesOf(before: Document, after: Document): Change[] | null {
   return before.body && after.body && walk(before.body, after.body) ? changes : null;
 }
 
+// The titles that the site splits into lines and words (src/site/detail.js). It puts its first copy of the text back when it splits again, as for
+// another width, so it has to split the new one.
+const SPLIT = "[data-motion-lines], [data-motion-words]";
+type Site = Window & { TruongThinhDetail?: { revertSplitText: () => void; rebuildSplitText: () => void } };
+
 /** Writes the changes into a live page. False: a script has made something else of one of the places, so the page has to load again. */
 export function patch(page: Document, changes: readonly Change[]): boolean {
+  const site = changes.some(({ from, name }) => !name && (from.closest(SPLIT) ?? from.querySelector(SPLIT))) ? (page.defaultView as Site | null)?.TruongThinhDetail : null;
+  site?.revertSplitText();
+  const done = write(page, changes);
+  site?.rebuildSplitText();
+  return done;
+}
+function write(page: Document, changes: readonly Change[]): boolean {
   const places = changes.map(({ selector, from, name }) => {
     const found = page.querySelectorAll(selector);
     const same = found.length === 1 && (name ? found[0].getAttribute(name) === from.getAttribute(name) : squash(found[0].textContent) === squash(from.textContent));

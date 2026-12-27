@@ -11,6 +11,7 @@ import { scheduleRank } from "../site/masonry/layout.mjs";
 import { deriveCard } from "./contract.ts";
 import { materialize, mediaRefs } from "./media-ref.ts";
 import { snapshotToFiles } from "./projection.ts";
+import { textsOf } from "./texts.ts";
 import type { CardData, ContactData, NewsData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
 import type { MediaById } from "./media-ref.ts";
 
@@ -74,7 +75,7 @@ export function previewContext({ news, projects }: { news: PageData[]; projects:
   const maps = { news: new Map(news.map(prepare("news"))), projects: new Map(projects.map(prepare("project"))) };
   const [id, entry] = prepare(type)(withBlanks(type, page));
   maps[type === "project" ? "projects" : "news"].set(id, entry);
-  return { ...linkContext({ news: [], projects: [] }, contact), ...maps, editor };
+  return { ...linkContext({ news: [], projects: [] }, contact), ...maps, editor, ...(editor && { texts: new Map(textsOf(type, entry).map(({ name, text }) => [text, name])) }) };
 }
 
 // The page of the open record as the visitor sees it. frame: HTML of the kind's frame page; page: the view data (placements

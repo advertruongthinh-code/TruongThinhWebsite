@@ -50,7 +50,7 @@ export const nounOf = ({ record }: View): string | undefined => NOUNS[record?.ty
 
 type Path = (string | number)[];
 export const valueAt = (data: PageData, path: Path) => (path.reduce<unknown>((node, key) => (node as Loose | undefined)?.[key], data) ?? "") as string;
-export const edit = (path: Path, value: string | boolean) => session.mutate((draft) => {
+export const edit = (path: Path, value: string | boolean, of: Pick<typeof session, "mutate"> = session) => of.mutate((draft) => {
   const parent = path.slice(0, -1).reduce<Loose>((node, key) => (node[key] ??= {}) as Loose, draft.data as unknown as Loose);
   parent[path.at(-1)!] = value;
 }, { group: path.join(".") });
