@@ -24,8 +24,9 @@ export async function startLocalWorker(name) {
       server.close(() => resolve(free));
     });
   });
-  // `wrangler dev` 4.124 ends when a request is cut inside its body (a page that reloads or closes while it saves a draft), and so does
-  // the run. This server in front of it takes each request whole and passes on only a complete one, to the end of its answer.
+  // `wrangler dev` 4.124 ends when a connection inside it is lost: a request cut inside its body (a page that reloads or closes while it
+  // saves a draft), or an idle connection of its own that closes as it is used again. This server in front of it takes each request whole,
+  // passes on only a complete one, to the end of its answer, and starts wrangler again when it is gone: the data is on disk.
   const front = http.createServer(async (request, response) => {
     const body = [];
     try {
@@ -33,27 +34,60 @@ export async function startLocalWorker(name) {
     } catch {
       return;
     }
-    const passed = http.request({ host: "127.0.0.1", port, path: request.url, method: request.method, headers: request.headers }, (answer) => {
-      response.on("close", () => answer.resume());
-      response.writeHead(answer.statusCode ?? 502, answer.rawHeaders);
-      answer.pipe(response);
+    /** @returns {Promise<http.IncomingMessage | null>} null: no answer */
+    const ask = () => new Promise((resolve) => {
+      http.request({ host: "127.0.0.1", port, path: request.url, method: request.method, headers: request.headers }, resolve)
+        .on("error", () => resolve(null)).end(Buffer.concat(body));
     });
-    passed.on("error", () => response.destroy());
-    passed.end(Buffer.concat(body));
+    await starting;
+    const asked = worker;
+    let answer = await ask();
+    if (ready && (!answer || (answer.statusCode ?? 500) >= 500) && await ended(asked)) {
+      answer?.resume();
+      await (asked === worker ? again() : starting);
+      answer = await ask();
+    }
+    if (!answer) return response.destroy();
+    response.on("close", () => answer.resume());
+    response.writeHead(answer.statusCode ?? 502, answer.rawHeaders);
+    answer.pipe(response);
   });
   await new Promise((resolve) => front.listen(0, "127.0.0.1", () => resolve(undefined)));
   const baseUrl = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (front.address()).port}`;
 
   // `wrangler dev` sometimes exits during start-up on CI (#1303): a Worker that dies before it answers is started once more.
-  // One that dies later fails the run with that cause, instead of a later assertion or a kill on a process that is gone.
+  // One that dies later is started by the next request (`again`), and says so.
   let worker;
   let workerExit = null;
+  let ready = false;
+  // The request that ends wrangler fails a moment before the process is gone.
+  const ended = async (child) => {
+    const gone = () => child.exitCode !== null || child.signalCode !== null;
+    for (let i = 0; i < 20 && !gone(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+    return gone();
+  };
   const startWorker = () => {
     workerExit = null;
     worker = spawn("pnpm", ["-s", "demo:wrangler", "dev", "--config", CONFIG, "--persist-to", persist, "--ip", "127.0.0.1", "--port", String(port)],
       { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32", env: { ...process.env, WRANGLER_LOG_PATH: path.resolve(log) } });
     worker.on("exit", (code, signal) => { workerExit = `exit ${code ?? signal}`; });
   };
+  const answers = async () => {
+    for (let i = 0; i <= 60 && !workerExit; i++) {
+      if (await fetch(`http://127.0.0.1:${port}/api/admin/whoami`).then((r) => r.ok, () => false)) return true;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return false;
+  };
+  // One start for all the requests that wait for it.
+  let starting = null;
+  const again = () => (starting ??= (async () => {
+    console.warn(`[${name}] wrangler dev ended during the run (${workerExit}); starting it again`);
+    stopWorker();
+    startWorker();
+    await answers();
+    starting = null;
+  })());
   // On POSIX the whole process group is killed even after the pnpm leader exited: wrangler and workerd can outlive it and hold
   // the port. Cleanup never throws, so it cannot hide the test's own error.
   const stopWorker = () => {
@@ -85,11 +119,7 @@ export async function startLocalWorker(name) {
     wrangler("d1", "execute", "DB", "--local", "--file", seed);
     for (let attempt = 1; ; attempt++) {
       startWorker();
-      let ready = false;
-      for (let i = 0; i <= 60 && !workerExit; i++) {
-        if (await fetch(`${baseUrl}/api/admin/whoami`).then((r) => r.ok, () => false)) { ready = true; break; }
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-      }
+      ready = await answers();
       if (ready) break;
       stopWorker();
       if (attempt === 2 || !workerExit) throw new Error(`local Worker did not start on ${baseUrl} (${workerExit ?? "timeout"}, attempt ${attempt})`);

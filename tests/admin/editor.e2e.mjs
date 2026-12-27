@@ -69,13 +69,18 @@ const edgeSize = async (page, edge) => (await boxOf(page, edge)).width;
 const inWorkspace = (page) => page.locator(".dock-inner").evaluate((node) => Math.round(node.getBoundingClientRect().width));
 // A panel of the left edge: its row, or its icon on the strip. One of the right edge: its tab.
 // Drags a photo of the library onto a place of the page in a viewport.
-const dropPhoto = async (page, photo, place) => {
+// `taken`: the page may be drawing itself again after the last change, and takes the photo only once it has.
+const dropPhoto = async (page, photo, place, taken = true) => {
   await place.scrollIntoViewIfNeeded();
   await photo.hover();
   await page.mouse.down();
   await place.hover({ force: true });
   await place.hover({ force: true }); // the page hears of the drag from the second move on
   await page.locator(".is-dragging-photo").waitFor();
+  for (let i = 0; taken && i < 60 && !await page.frameLocator(MAIN).locator(".tt-drop").count(); i += 1) {
+    await place.hover({ force: true });
+    await page.frameLocator(MAIN).locator(".tt-drop").waitFor({ timeout: 250 }).catch(() => {});
+  }
   await page.mouse.up();
   await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
 };
@@ -2897,7 +2902,8 @@ try {
 
     // Media chọn nhanh (cms-editor-media R1): a photo of the library dropped on a photo field takes the place of the one there.
     // The server sends 100 a page; here the first page ends after two.
-    await page.route(/\/media-list\??$/, async (route) => {
+    const whole = /\/media-list\??$/;
+    await page.route(whole, async (route) => {
       const { items } = await (await route.fetch()).json();
       await route.fulfill({ json: { items: items.slice(0, 2), next: `${items[1].updatedAt}|${items[1].id}` } });
     });
@@ -2926,7 +2932,7 @@ try {
     const laptop = page.frameLocator(MAIN);
     const text = panel.locator('[data-slot-field="dich-vu.text-1"] textarea').first();
     const words = await text.inputValue();
-    await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.text-1"]'));
+    await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.text-1"]'), false);
     await dropPhoto(page, other, laptop.locator('[data-slot="dich-vu.image-1"]'));
     await panel.locator('[data-field="dich-vu.image-1"]').getByTitle(otherName).waitFor();
     assert.equal(await text.inputValue(), words);
@@ -2935,7 +2941,7 @@ try {
 
     // Media (cms-editor-media R1, R2, R8): a file that cannot go says why, a photo goes in and gets its other description, where one is
     // used leads to that record, and one that nothing uses goes to the trash.
-    await page.unroute(/\/media-list$/);
+    await page.unroute(whole);
     await quick.getByRole("button", { name: "Tải ảnh lên, sửa mô tả" }).click();
     const library = page.getByRole("group", { name: "Media", exact: true });
     const shelf = library.locator(".library__list > li > button");
@@ -2985,7 +2991,6 @@ try {
     // What was saved stays on screen while the list is read again.
     let letGo;
     const held = new Promise((resolve) => { letGo = resolve; });
-    const whole = /\/media-list\??$/;
     await page.route(whole, async (route) => {
       await held;
       await route.continue();
