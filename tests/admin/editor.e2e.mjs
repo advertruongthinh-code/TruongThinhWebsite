@@ -1832,6 +1832,7 @@ try {
       await tab.waitFor();
       await bar.getByRole("button", { name: "Đưa về canvas" }).click();
       await tab.waitFor({ state: "detached" });
+      await settled(page); // the canvas takes the room of the panel a frame later
       await page.locator(".canvas").focus();
       await page.keyboard.press("Shift+Digit1");
       const after = await boxesNow();
