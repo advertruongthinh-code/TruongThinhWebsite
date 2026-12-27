@@ -5,7 +5,7 @@
     const b=window.__ttMotionBoot={claimed:false,fallback:false,claim(){this.claimed=true;return this.fallback},release(){close?.(false);a.abort();r.classList.remove("motion-fallback");this.fallback=false}};
     const fail=()=>{
       if(b.claimed||b.fallback)return;if(!document.body)return document.addEventListener("DOMContentLoaded",fail,{once:true});
-      b.fallback=true;r.classList.add("motion-fallback");r.classList.remove("route-enter");document.body.classList.remove("is-transitioning","menu-open","motion-paused");
+      b.fallback=true;r.classList.add("motion-fallback");r.classList.remove("route-enter");r.removeAttribute("data-content-first");document.body.classList.remove("is-transitioning","menu-open","motion-paused");
       const c=document.querySelector("[data-barba=container]");if(c)c.hidden=false;window.TruongThinhDetail?.mount(c,{settled:true});
       try{const u=new URL(location.href),s=sessionStorage.getItem(k(u));sessionStorage.removeItem(k(u));if(s!==null){const restore=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,+s||0)));document.readyState==="complete"?restore():addEventListener("load",restore,{once:true,signal:a.signal})}}catch{}
       const d=document.querySelector("#site-menu"),o=document.querySelector("[data-menu-open]");

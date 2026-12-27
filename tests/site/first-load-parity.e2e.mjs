@@ -1,4 +1,5 @@
 // progressive-loading R4: the veil waits for fonts, not for the hero image, and a request that never answers cannot hold it.
+// site-shell R7: a page with a masonry shows its text before any script file, without a veil.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
@@ -47,7 +48,7 @@ const recordDelayed = async (viewport, route, pattern, delay) => {
 // A request that never answers (owner 2026-12-24): the veil still opens on a readable page, and the late file still completes the page.
 // Both classes go when the veil has fully opened (motion.js clearRouteEntry, boot.html fail).
 const veilOpen = () => Boolean(document.body) && !document.documentElement.classList.contains("route-enter") && !document.body.classList.contains("is-transitioning");
-const recordHung = async ({ name, route, pattern, from, shows, late, fails = false, width = 390 }) => {
+const recordHung = async ({ name, route, pattern, from, shows, late, fails = false, width = 390, within = 2_000 }) => {
   const context = await browser.newContext({ viewport: { width, height: 844 } });
   const page = await context.newPage();
   const held = [];
@@ -61,7 +62,7 @@ const recordHung = async ({ name, route, pattern, from, shows, late, fails = fal
     else await page.goto(`${origin}${route}`, { waitUntil: "commit" });
     if (from) await page.waitForFunction(() => document.body.classList.contains("is-transitioning"));
     await page.waitForFunction(veilOpen, null, { timeout: 25_000 });
-    await page.locator(shows).first().waitFor({ state: "visible", timeout: 2_000 });
+    await page.locator(shows).first().waitFor({ state: "visible", timeout: within });
     if (!held.length) throw new Error("nothing was held, the case proves nothing");
     if (fails) await page.route(pattern, (request) => request.abort());
     else await page.unroute(pattern);
@@ -82,16 +83,71 @@ const recordHung = async ({ name, route, pattern, from, shows, late, fails = fal
     await context.close();
   }
 };
+// A product page has no veil to wait for: its text is there at once, the photos of the static block join when the wait is given up (15s at most).
+const GIVE_UP = 17_000;
 const HUNG = [
   { name: "hung font", route: "/about/", pattern: "**/*.woff2", shows: "main h1" },
   { name: "hung vendor script", route: "/residential/", pattern: "**/gsap-*.js", shows: "main h1", late: "html:not(.motion-fallback) main h1" },
-  { name: "hung vendor script, product page", route: "/advertising-products/p/print-decals-31/", pattern: "**/gsap-*.js", shows: "[data-masonry-card-static] h1", late: "[data-detail-description]" },
+  { name: "hung vendor script, product page", route: "/advertising-products/p/print-decals-31/", pattern: "**/gsap-*.js", within: GIVE_UP, shows: "[data-masonry-card-static] h1", late: "[data-detail-description]" },
   { name: "hung grid runtime", route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main .hero-title, main h1", late: "[data-project-grid] .masonry-card" },
   { name: "hung grid runtime, PC", width: 1440, route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main h1", late: "[data-project-grid] .masonry-card" },
   { name: "grid runtime that fails late", fails: true, route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main h1", late: "[data-masonry-fallback=failed] main h1" },
-  { name: "product runtime that fails late", fails: true, route: "/advertising-products/p/print-decals-31/", pattern: "**/masonry/runtime.mjs", shows: "[data-masonry-card-static] h1", late: "[data-masonry-fallback=failed] [data-masonry-card-static] h1" },
-  { name: "hung grid runtime, product page", route: "/advertising-products/p/print-decals-31/", pattern: "**/masonry/runtime.mjs", shows: "[data-masonry-card-static] h1", late: "[data-detail-description]" },
+  { name: "product runtime that fails late", fails: true, route: "/advertising-products/p/print-decals-31/", pattern: "**/masonry/runtime.mjs", within: GIVE_UP, shows: "[data-masonry-card-static] h1", late: "[data-masonry-fallback=failed] [data-masonry-card-static] h1" },
+  { name: "hung grid runtime, product page", route: "/advertising-products/p/print-decals-31/", pattern: "**/masonry/runtime.mjs", within: GIVE_UP, shows: "[data-masonry-card-static] h1", late: "[data-detail-description]" },
   { name: "hung grid runtime, soft route", from: "/about/", route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main h1", late: "[data-project-grid] .masonry-card" },
+];
+
+// Pages with a masonry (owner 2026-12-27): the text takes a click while every script file is still on its way, and from then on nothing covers it or
+// takes it away, nor moves the reader, while the page mounts.
+const recordFirstText = async ({ route, text, mounted }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const held = [];
+  let holding = true;
+  await page.route(/\.m?js(\?|$)/, (request) => (holding ? held.push(request) : request.continue()));
+  const shown = (selector) => {
+    const node = document.querySelector(selector);
+    if (!node?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const { left, top, width, height } = node.getBoundingClientRect();
+    // The parent: the middle of a breadcrumb or title may fall between its words.
+    return node.parentElement.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  };
+  try {
+    await page.goto(`${origin}${route}`, { waitUntil: "commit" });
+    await page.waitForFunction(shown, text, { timeout: 5_000 });
+    if (!held.length) throw new Error("nothing was held, the case proves nothing");
+    await page.evaluate(([source, selector]) => {
+      const visible = new Function(`return (${source})`)();
+      scrollTo(0, 40);
+      window.__lostFrames = 0;
+      const tick = () => {
+        if (!visible(selector)) window.__lostFrames += 1;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, [shown.toString(), text]);
+    holding = false;
+    await Promise.all(held.map((request) => request.continue()));
+    await page.locator(mounted).first().waitFor({ state: "attached", timeout: 15_000 });
+    await page.waitForTimeout(1_000);
+    const { lost, scroll } = await page.evaluate(() => ({ lost: window.__lostFrames, scroll: scrollY }));
+    if (lost) throw new Error(`text gone for ${lost} frames while the page mounted`);
+    if (scroll !== 40) throw new Error(`the reader was moved to ${scroll}`);
+    return undefined;
+  } catch (error) {
+    return `first text ${route}: ${String(error.message).split("\n")[0]}`;
+  } finally {
+    await Promise.all(held.map((request) => request.abort().catch(() => {})));
+    await context.close();
+  }
+};
+const CARD = "[data-project-grid] .masonry-card";
+const FIRST_TEXT = [
+  { route: "/advertising-products/", text: "#page-title", mounted: CARD },
+  { route: "/en/advertising-products/signage/", text: ".hero-kicker", mounted: CARD },
+  { route: "/projects/", text: "#page-title", mounted: CARD },
+  { route: "/advertising-products/p/print-decals-31/", text: "[data-detail-description]", mounted: '[data-masonry-detail-ready="true"]' },
+  { route: "/en/advertising-products/p/print-decals-31/", text: "[data-detail-category]", mounted: '[data-masonry-detail-ready="true"]' },
 ];
 
 const failures = [];
@@ -106,7 +162,7 @@ try {
   const lateHero = await recordDelayed(desktop, "/residential/", "**/assets/content/**", 3000);
   console.log("late hero", JSON.stringify(lateHero));
   if (!(lateHero.reveal - base.reveal < 1500)) failures.push(`hero image delayed 3s: veil opened at ${lateHero.reveal}ms, ${lateHero.reveal - base.reveal}ms after the undelayed ${base.reveal}ms, waiting for the image`);
-  failures.push(...(await Promise.all(HUNG.map(recordHung))).filter(Boolean));
+  failures.push(...(await Promise.all([...HUNG.map(recordHung), ...FIRST_TEXT.map(recordFirstText)])).filter(Boolean));
 } finally {
   await browser.close();
 }

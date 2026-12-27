@@ -10,6 +10,8 @@ source:
   - scripts/site/shell.mjs
   - src/site/partials/**
   - src/site/head-inline.js
+  - src/site/masonry/first-paint.mjs
+  - src/site/masonry/detail-frame.mjs
 tests:
   - tests/site/site.e2e.cjs
   - tests/site/shared-header-*.mjs
@@ -174,7 +176,7 @@ Then veil phủ rồi gỡ, URL thành /residential/ không tải lại document
 ### R7. Veil khi tải trực tiếp, fallback và bfcache
 
 Head script thêm `html.route-enter` khi không reduced motion: veil trắng phủ từ khung đầu ở mọi lần
-tải trực tiếp (link, reload, Back/Forward không qua bfcache). `motion.js` mount trang rồi gỡ veil;
+tải trực tiếp (link, reload, Back/Forward không qua bfcache), trừ trang có masonry ở dưới. `motion.js` mount trang rồi gỡ veil;
 mount không xong thì gỡ ngay; mount lỗi thì trang khác Advertising tải lại, Advertising báo lỗi riêng.
 `window.__ttMotionBoot`: `motion.js` gọi `claim()`, `release()` sau hai khung; script lỗi hoặc chưa
 claim tại `DOMContentLoaded` thì `fail()`: thêm `motion-fallback`, bỏ `route-enter`, mount nội dung
@@ -186,6 +188,16 @@ Mạng chậm giữ veil tới khi mount xong, nhưng không chờ mãi một fi
 script chưa chạy tới `claim()` sau 15s thì `fail()` như script lỗi; mount hoặc catalog của route mềm quá 10s thì veil mở với phần đã có, phần còn lại vào khi file về
 (container mang `data-mount-late` tới lúc đó); `document.fonts.ready` chờ thêm tối đa 3s sau mount, chữ hiện bằng font dự phòng. Trang sản phẩm khi đó hiện khối chữ và ảnh tĩnh của card
 (`.masonry-card-static`, bình thường CSS ẩn khi có JavaScript, [media-seo R2](media-seo.md)). File tới muộn thì trang tự hoàn chỉnh, không cần tải lại; file lỗi muộn thì đi đường mount lỗi ở trên. Các giới hạn tính theo thời gian, không phân biệt treo với mạng rất chậm (400 kbps vẫn trong giới hạn). CSS treo thì trình duyệt chưa vẽ gì, ngoài tầm của cơ chế này.
+
+**Trang có masonry không có veil khi mở trực tiếp** (owner 2026-12-27: "các trang mà có masonry (bất kì dạng masonry nào) thì hiện nội dung luôn vì card trong masonry có motion chờ media",
+thay "giữ màn trắng cho đồng bộ" ngày 2026-12-24): Advertising (gốc, cụm, sản phẩm, trang card `/p/<id>/`) và danh sách Công trình, cả VI lẫn EN. HTML mang `html[data-content-first]`;
+head script thấy cờ này thì không thêm `route-enter`, nên chữ hero, rail và header đậm hiện từ lần vẽ đầu, ở trạng thái cuối của motion.
+Vì chữ đã nằm trên màn hình, intro chữ hero và intro header không chạy ở lần mở này; chuyển trang trong site vẫn có veil và intro như cũ. Khối CTA dưới lưới và nút Zalo nổi
+ẩn tới khi lưới dựng xong, để không có gì hiện ra rồi nhảy đi. Người đọc cuộn trước khi lưới về thì ở nguyên chỗ. `motion.js` gỡ cờ khi mount xong hoặc bỏ cuộc.
+Lần tải quay về một chỗ sâu trong trang (Back/Forward, đổi ngôn ngữ khi đã cuộn) thì head script gỡ cờ và dùng veil, vì chỗ đó chỉ có sau khi lưới dựng xong (R8).
+Trang card hiện thẳng khung sản phẩm ([media-seo R2](media-seo.md#r2-html-ban-đầu-đọc-được-khi-không-chạy-javascript)): `masonry/first-paint.mjs`, script nhúng cuối `<main>`, đổ mô tả từ khối tĩnh vào khung và đặt
+kích thước bằng đúng các hàm runtime dùng (`masonry/detail-frame.mjs`), nên runtime vào thay không làm chữ nhích; khung ảnh chờ bằng màu chính của ảnh.
+
 Trang từ bfcache: đóng menu, gỡ veil; route mềm còn dở lúc rời (Barba còn `isRunning`) thì chạy tiếp tới trang đích, không gỡ giữa chừng (card #1658).
 
 ```gherkin
@@ -195,8 +207,13 @@ Then tại DOMContentLoaded có motion-fallback, không còn route-enter, nội 
 
 Given masonry/runtime.mjs không bao giờ trả lời
 When mở thẳng một trang sản phẩm
-Then sau khoảng 10s veil mở, tên và mô tả sản phẩm đọc được
+Then mô tả sản phẩm đọc được từ lần vẽ đầu, sau khoảng 10s ảnh tĩnh của card hiện
 And khi file về thì khung sản phẩm thay khối tĩnh
+
+Given mọi file script còn đang tải
+When mở thẳng một trang Advertising, trang card hay danh sách Công trình
+Then chữ của trang hiện và bấm được, không có màn trắng
+And từ đó tới khi mount xong chữ không mất đi khung nào, trang không tự cuộn
 ```
 
 ### R8. Scroll và history

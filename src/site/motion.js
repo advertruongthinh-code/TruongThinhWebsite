@@ -1877,7 +1877,7 @@
 
       const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
       timelines.add(intro);
-      const playsHeaderIntro = !settledStartup && !softNavigation;
+      const playsHeaderIntro = !settledStartup && !softNavigation && !document.documentElement.hasAttribute("data-content-first");
       // A direct load runs the header intro once when the veil starts to reveal; soft navigation skips it.
       if (playsHeaderIntro) {
         // the FLIP collapse from scroll at mount time would become the intro's final value and leave the logo scaled.
@@ -3339,6 +3339,8 @@
     settledStartup,
     onLateFailure: (error) => handleDirectMountFailure(error),
   }));
+  // The first paint has been taken over: later routes from this page run their own motion.
+  void directMount.catch(() => {}).then(() => document.documentElement.removeAttribute("data-content-first"));
   const handleDirectMountFailure = (error) => {
     const intent = pendingAdvertisingFilter;
     clearPendingAdvertisingFilter();

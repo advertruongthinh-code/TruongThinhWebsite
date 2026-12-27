@@ -35,7 +35,7 @@ async function waitForHeroSettled(page) {
   });
 }
 
-// With the catalog held the veil is not yet open, and the hero text has only been split into words (first-load-parity R2).
+// With the catalog held, motion.js has run as far as splitting the hero text into words.
 async function waitForHeroPrepared(page) {
   await page.waitForFunction(() => (
     window.TruongThinhDetail?.mount && window.gsap
@@ -192,9 +192,6 @@ async function runDelayedAdapterCase(browser) {
 
   try {
     await page.goto(`${baseUrl}/advertising-products/`, { waitUntil: "domcontentloaded" });
-    // A held catalog keeps the direct-load veil always on, so scroll is locked and only
-    // keyboard-style activation can reach the filter before the adapter is ready.
-    // Hero text waits for the veil to open (first-load-parity R2), so at this point it has only been split into words.
     await waitForHeroPrepared(page);
     assert.equal(interceptedCatalogRequests, 1, "fixture did not hold the first catalog-runtime import");
     assert.equal(await page.evaluate(() => Boolean(window.TruongThinhMasonry?.getAdapter?.())), false,
@@ -377,8 +374,8 @@ try {
     "pre-adapter filter click replaced the Advertising hero");
   assert.equal(delayed.probe.mountCalls, 0,
     "pre-adapter filter click remounted Advertising detail motion");
-  // The only run is when the veil opens after the catalog arrives; a click before the adapter does not run again.
-  assert.deepEqual(delayed.probe.heroWordStaggers, [0.2],
+  // A direct load shows the hero from the first paint (site-shell R7): neither the late catalog nor a click before the adapter runs its motion.
+  assert.deepEqual(delayed.probe.heroWordStaggers, [],
     "pre-adapter filter click replayed Advertising hero motion");
   assert.deepEqual(delayed.probe.heroClassDrops, [], "pre-adapter filter click restarted hero CSS motion");
   assert.equal(delayed.probe.activeFilter, "printing-decals",

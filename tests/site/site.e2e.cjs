@@ -5786,80 +5786,84 @@ async function runAdvertisingDirectFailureCheck() {
 async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}) {
   const { SOFT } = await import("./harness.mjs");
   await runPageCase(
-    "advertising hero text preserves the approved page-load sequence",
+    "advertising hero text preserves the approved sequence when entered from another page",
     {
-      route: "/advertising-products/",
+      route: "/residential/",
       viewport: { width: 1440, height: 900 },
     },
     async (page) => {
       const diagnostics = monitorPage(page);
-      await page.addInitScript(() => {
+      // A direct load shows the hero settled from the first paint (site-shell R7, first-load-parity.e2e.mjs); the sequence plays on a route.
+      await gotoRoute(page, "/residential/");
+      await page.waitForFunction(() => window.barba?.history?.current && !document.documentElement.classList.contains("route-enter")
+        && !document.body.classList.contains("is-transitioning"));
+      await page.evaluate(() => {
         /** @type {Array<Record<string, unknown>>} */
         const samples = [];
         const trace = { done: false, samples };
         Reflect.set(window, "__ttAdvertisingHeroTextTrace", trace);
-        document.addEventListener(
-          "DOMContentLoaded",
-          () => {
-            const startedAt = performance.now();
-            /** @param {Element | null} target */
-            const matrix = (target) =>
-              target
-                ? new DOMMatrixReadOnly(getComputedStyle(target).transform)
-                : null;
-            const sample = () => {
-              const kicker = document.querySelector(
-                "[data-motion-hero-kicker]",
-              );
-              const title = document.querySelector(
-                "[data-motion-words][data-motion-hero-title]",
-              );
-              const wrapper = document.querySelector(
-                "[data-motion-hero-wrapper-zoom]",
-              );
-              const words = [...(title?.querySelectorAll(".motion-word") || [])];
-              const filters = [
-                ...document.querySelectorAll("[data-masonry-filter]"),
-              ];
-              const kickerMatrix = matrix(kicker);
-              const wrapperMatrix = matrix(wrapper);
-              const elapsed = performance.now() - startedAt;
-              const latest = {
-                elapsed,
-                filterOpacities: filters.map((filter) =>
-                  Number.parseFloat(getComputedStyle(filter).opacity),
-                ),
-                filterTransforms: filters.map((filter) =>
-                  matrix(filter)?.f || 0,
-                ),
-                kickerOpacity: Number.parseFloat(
-                  kicker ? getComputedStyle(kicker).opacity : "NaN",
-                ),
-                kickerX: kickerMatrix?.e || 0,
-                motionReady:
-                  document.documentElement.classList.contains("motion-ready"),
-                wordOpacities: words.map((word) =>
-                  Number.parseFloat(getComputedStyle(word).opacity),
-                ),
-                wrapperScale: wrapperMatrix?.a || 1,
-              };
-              trace.samples.push(latest);
-              // Sample until the entrance has settled, not for a fixed 3.2s from DOMContentLoaded: a loaded 2-core runner starts
-              // the timeline a few hundred ms later and the fixed window cut the last filter short of opacity 1. The 10s cap
-              // keeps an entrance that never finishes red.
-              const settled = latest.motionReady && latest.filterOpacities.length === 7
-                && [...latest.filterOpacities, ...latest.wordOpacities].every((opacity) => opacity >= 0.999)
-                && latest.filterTransforms.every((offset) => Math.abs(offset) <= 0.05)
-                && Math.abs(latest.kickerX) <= 0.05 && latest.wrapperScale <= 1.001;
-              if (elapsed < 3_200 || (!settled && elapsed < 10_000)) requestAnimationFrame(sample);
-              else trace.done = true;
+        const start = () => {
+          // The page being left stays in the document for a while: read the new container only.
+          const container = document.querySelector('[data-barba-namespace="advertising-products"]');
+          if (!container) return void requestAnimationFrame(start);
+          const startedAt = performance.now();
+          /** @param {Element | null} target */
+          const matrix = (target) =>
+            target
+              ? new DOMMatrixReadOnly(getComputedStyle(target).transform)
+              : null;
+          const sample = () => {
+            const kicker = container.querySelector(
+              "[data-motion-hero-kicker]",
+            );
+            const title = container.querySelector(
+              "[data-motion-words][data-motion-hero-title]",
+            );
+            const wrapper = container.querySelector(
+              "[data-motion-hero-wrapper-zoom]",
+            );
+            const words = [...(title?.querySelectorAll(".motion-word") || [])];
+            const filters = [
+              ...document.querySelectorAll("[data-masonry-filter]"),
+            ];
+            const kickerMatrix = matrix(kicker);
+            const wrapperMatrix = matrix(wrapper);
+            const elapsed = performance.now() - startedAt;
+            const latest = {
+              elapsed,
+              filterOpacities: filters.map((filter) =>
+                Number.parseFloat(getComputedStyle(filter).opacity),
+              ),
+              filterTransforms: filters.map((filter) =>
+                matrix(filter)?.f || 0,
+              ),
+              kickerOpacity: Number.parseFloat(
+                kicker ? getComputedStyle(kicker).opacity : "NaN",
+              ),
+              kickerX: kickerMatrix?.e || 0,
+              motionReady:
+                document.documentElement.classList.contains("motion-ready"),
+              wordOpacities: words.map((word) =>
+                Number.parseFloat(getComputedStyle(word).opacity),
+              ),
+              wrapperScale: wrapperMatrix?.a || 1,
             };
-            requestAnimationFrame(sample);
-          },
-          { once: true },
-        );
+            trace.samples.push(latest);
+            // Sample until the entrance has settled, not for a fixed 3.2s from DOMContentLoaded: a loaded 2-core runner starts
+            // the timeline a few hundred ms later and the fixed window cut the last filter short of opacity 1. The 10s cap
+            // keeps an entrance that never finishes red.
+            const settled = latest.motionReady && latest.filterOpacities.length === 7
+              && [...latest.filterOpacities, ...latest.wordOpacities].every((opacity) => opacity >= 0.999)
+              && latest.filterTransforms.every((offset) => Math.abs(offset) <= 0.05)
+              && Math.abs(latest.kickerX) <= 0.05 && latest.wrapperScale <= 1.001;
+            if (elapsed < 3_200 || (!settled && elapsed < 10_000)) requestAnimationFrame(sample);
+            else trace.done = true;
+          };
+          sample();
+        };
+        requestAnimationFrame(start);
+        window.barba.go("/advertising-products/");
       });
-      await gotoRoute(page, "/advertising-products/");
       await page.waitForFunction(
         () => Reflect.get(window, "__ttAdvertisingHeroTextTrace")?.done,
         null,
@@ -7554,7 +7558,7 @@ async function runAdvertisingLocaleLifecycleChecks() {
           .waitForFunction(
             (expected) => document.documentElement.lang === expected &&
               location.pathname.startsWith((expected === "vi" ? "/" : `/${expected}/`) + "advertising-products/") &&
-              window.TruongThinhMasonry?.getBrowseState &&
+              window.TruongThinhMasonry?.getBrowseState?.() &&
               // Page just loaded: the filter rail finishes showing (entrance) before the test scrolls down to the grid.
               [...document.querySelectorAll("[data-masonry-filter]")].every((filter) => getComputedStyle(filter).visibility === "visible") &&
               !document.documentElement.classList.contains("route-enter") &&
@@ -8892,37 +8896,48 @@ async function runMotionAbortFailOpenChecks() {
     },
   );
 
+  // Past the old 2.5 s watchdog nothing may have failed open: a page with a veil is still under it, a page with a masonry shows its text (site-shell R7).
+  const openWithSlowMotion = async (page, route) => {
+    await page.route("**/*motion.js*", async (request) => {
+      const response = await request.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 3_400));
+      await request.fulfill({ response });
+    });
+    const navigation = page.goto(pageUrl(route), { waitUntil: "load", timeout: 20_000 });
+    await page.waitForFunction(() => document.body, null, { timeout: 3_000 });
+    await page.waitForTimeout(2_800);
+    const waiting = await page.evaluate(() => ({
+      veiled: document.documentElement.classList.contains("route-enter")
+        && Number.parseFloat(getComputedStyle(document.querySelector(".route-veil")).opacity) >= 0.99,
+      fallback: document.documentElement.classList.contains("motion-fallback"),
+      claimed: window.__ttMotionBoot?.claimed,
+    }));
+    return { navigation, waiting };
+  };
+
   await runPageCase(
     "slow motion keeps the route veil until the runtime claims",
+    { route: "/residential/", viewport: { width: 1440, height: 900 } },
+    async (page) => {
+      const { navigation, waiting } = await openWithSlowMotion(page, "/residential/");
+      assert(waiting.veiled && !waiting.fallback && waiting.claimed === false, `Slow motion did not hold the veil: ${JSON.stringify(waiting)}`);
+      await navigation;
+      await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"), null, { timeout: 6_000 });
+    },
+  );
+
+  await runPageCase(
+    "slow motion on a masonry page claims late without failing open",
     { route: "/advertising-products/", viewport: { width: 1440, height: 900 } },
     async (page) => {
-      await page.route("**/*motion.js*", async (route) => {
-        const response = await route.fetch();
-        await new Promise((resolve) => setTimeout(resolve, 3_400));
-        await route.fulfill({ response });
-      });
-      const navigation = page.goto(pageUrl("/advertising-products/?slow-motion=1"), {
-        waitUntil: "load",
-        timeout: 20_000,
-      });
-      await page.waitForFunction(() => document.body, null, { timeout: 3_000 });
-      // Past the old 2.5 s watchdog, the page must still be under the veil, no fail open.
-      await page.waitForTimeout(2_800);
-      const waiting = await page.evaluate(() => ({
-        routeEnter: document.documentElement.classList.contains("route-enter"),
-        fallback: document.documentElement.classList.contains("motion-fallback"),
-        veilOpacity: Number.parseFloat(getComputedStyle(document.querySelector(".route-veil")).opacity),
-        claimed: window.__ttMotionBoot?.claimed,
-      }));
-      assert(
-        waiting.routeEnter && !waiting.fallback && waiting.veilOpacity >= 0.99 && waiting.claimed === false,
-        `Slow motion did not hold the veil: ${JSON.stringify(waiting)}`,
-      );
+      const { navigation, waiting } = await openWithSlowMotion(page, "/advertising-products/?slow-motion=1");
+      assert(!waiting.veiled && !waiting.fallback && waiting.claimed === false, `Slow motion failed open or veiled the page: ${JSON.stringify(waiting)}`);
       await navigation;
       await page.waitForFunction(
         () =>
           window.__ttMotionRuntimeHealthy === true &&
-          !document.documentElement.classList.contains("route-enter") &&
+          // Mounted.
+          !document.documentElement.hasAttribute("data-content-first") &&
           Number.parseFloat(getComputedStyle(document.querySelector(".route-veil")).opacity) <= 0.001,
         null,
         { timeout: 6_000 },
@@ -9124,12 +9139,12 @@ async function runDelayedDetailFallbackChecks() {
         await page.waitForFunction(() => document.body, null, { timeout: 4_000 });
         await page.waitForTimeout(4_500);
         const waiting = await page.evaluate(() => ({
-          routeEnter: document.documentElement.classList.contains("route-enter"),
+          claimed: window.__ttMotionBoot?.claimed,
           fallback: document.documentElement.classList.contains("motion-fallback"),
         }));
         assert(
-          waiting.routeEnter && !waiting.fallback,
-          `Delayed scripts failed open instead of holding the veil: ${JSON.stringify(waiting)}`,
+          waiting.claimed === false && !waiting.fallback,
+          `Delayed scripts failed open instead of waiting: ${JSON.stringify(waiting)}`,
         );
         const delayedResponse = await delayedNavigation;
         assert(

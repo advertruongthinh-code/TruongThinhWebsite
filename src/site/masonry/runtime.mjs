@@ -10,7 +10,6 @@ import {
   gridFrame,
   layoutMedia,
   detailLayoutMode,
-  computeDetailGeometry,
   compileMasonryLayout,
   fnv1a32,
   filterRank,
@@ -19,6 +18,9 @@ import {
   validateMasonryCards,
 } from "./layout.mjs";
 import { bindAskPrice } from "./ask-price.mjs";
+import {
+  applyDetailGeometry, collapsedHeaderHeight, createInfoMeasure, detailBreadcrumb, detailFrameOptions, layoutViewportHeight, measuredDetailGeometry, renderDescription,
+} from "./detail-frame.mjs";
 import { createDetailViewer } from "./detail-viewer.mjs";
 import { bandKey, replayLayout, stackLayout } from "./replay.mjs";
 import { LAYOUT_BANDS, LIVE_CANDIDATES, bestEntries, livePool, packCandidate, phonePacksStamp, seededOrder } from "./pack.mjs";
@@ -51,17 +53,6 @@ import {
   clearColorWait, GHOST_FADE_EASING, GHOST_FADE_MS, setColorWait,
 } from "./mount-budget.mjs";
 
-// The detail thumbnail strip spans the info column: the whole number of slots `base` high (width `base` times the media ratio) plus the 8px gap
-// that fit, each widened to share the leftover (owner 2026-11-12). Every thumbnail keeps its media's ratio (owner 2026-11-14; media of one
-// card share one ratio), so the value is the thumbnail width. `base` is CSS --thumb-base, a share of the screen height (owner 2026-11-24).
-const detailThumbSize = (width, ratio, base) => (width + 8) / Math.max(1, Math.floor((width + 8) / (base * ratio + 8))) - 8;
-// Collapsed header: row height, padding at both ends and the 1px border (style.css --header-collapsed-pad).
-const collapsedHeaderHeight = () => {
-  const root = getComputedStyle(document.documentElement);
-  return (Number.parseFloat(root.getPropertyValue("--header-collapsed-row-height")) || 0)
-    + 2 * (Number.parseFloat(root.getPropertyValue("--header-collapsed-pad")) || 10) + 1;
-};
-const thumbBase = (node) => parseFloat(getComputedStyle(node).getPropertyValue("--thumb-base")) || 60;
 // Width over height of a card's media (its cover), the ratio of its thumbnails.
 const thumbRatio = (card) => {
   const media = layoutMedia(card);
@@ -114,28 +105,6 @@ const pillTone = (src) => (mediaColors(src)?.[5] ?? 100) < PILL_LIGHT_BELOW ? "l
 const mediaDescription = (record, mediaId, english) => {
   const own = record.mediaDescriptions?.[mediaId];
   return (english ? own?.en ?? record.descriptionEn : own?.vi ?? record.descriptionVi) || "";
-};
-// Description text (media-seo R7, owner 2026-11-22): a blank line opens a new paragraph, a line starting "• " is a bullet
-// with a hanging indent. Built from text nodes only, the description stays plain text in data.
-const renderDescription = (node, text) => {
-  let gap = false;
-  const rows = [];
-  for (const line of text.split("\n")) {
-    if (!line.trim()) { gap = rows.length > 0; continue; }
-    const row = document.createElement("span");
-    row.className = line.startsWith("• ") ? "detail-description__bullet" : "detail-description__line";
-    if (gap) row.classList.add("is-new-paragraph");
-    if (line.startsWith("• ")) {
-      const mark = document.createElement("span");
-      const body = document.createElement("span");
-      mark.textContent = "•";
-      body.textContent = line.slice(2);
-      row.append(mark, body);
-    } else row.textContent = line;
-    rows.push(row);
-    gap = false;
-  }
-  node.replaceChildren(...rows);
 };
 const advertisingCardPath = (locale, id) => `${localePrefix(locale)}/advertising-products/p/${encodeURIComponent(id)}/`;
 // Dominant color: project cards carry a ready color (build computes it with sharp), ad cards look up MEDIA_COLORS.
@@ -466,19 +435,6 @@ export function serializeBrowseLocation(input, browse = {}, categories = [], pag
 const compareRelatedSource = (left, right) =>
   left.sourceOrder - right.sourceOrder || left.id.localeCompare(right.id);
 
-// Detail breadcrumb (owner 2026-11-14): the card's cluster (short rail name), then its main product; no root level. Every level is a filter
-// with a page, so each crumb is a real link; a level with no page is left out. pages is artifact.pages, categories carry the rail names.
-export function detailBreadcrumb(card, { categories = [], pages = [] } = {}) {
-  if (!card) return [];
-  const pageByFilter = new Map(pages.map((page) => [page.filter, page]));
-  const cluster = categories.find((entry) => entry.slug === card.category);
-  const product = pageByFilter.get(card.productIds?.[0]);
-  return [
-    cluster && pageByFilter.has(cluster.slug) && { filter: cluster.slug, labelVi: cluster.titleVi, labelEn: cluster.titleEn },
-    product && product.filter !== card.category && { filter: product.filter, labelVi: product.labelVi, labelEn: product.labelEn },
-  ].filter(Boolean);
-}
-
 export function selectRelated({ cards = [], categoryOrder = [], heroId, tag = null, seed = null } = {}) {
   const hero = cards.find((card) => card.id === heroId);
   if (!hero) return [];
@@ -591,12 +547,7 @@ export function compileRelatedLayout({
     imageWidth: primaryMedia?.width || hero.media.width,
     imageHeight: primaryMedia?.height || hero.media.height, minimumImageZoneHeight, fullDescription,
   };
-  const basePrimary = computeDetailGeometry(geometryOptions);
-  const primary = typeof measureDescriptionHeight === "function" || typeof measureDescriptionMinimumHeight === "function"
-    ? computeDetailGeometry({ ...geometryOptions,
-      descriptionHeight: typeof measureDescriptionHeight === "function" ? measureDescriptionHeight(basePrimary.descriptionWidth, basePrimary.mode) : 0,
-      minimumDescriptionHeight: typeof measureDescriptionMinimumHeight === "function" ? measureDescriptionMinimumHeight(basePrimary.descriptionWidth, basePrimary.mode, basePrimary) : 0 })
-    : basePrimary;
+  const primary = measuredDetailGeometry(geometryOptions, { measureDescriptionHeight, measureDescriptionMinimumHeight });
   const { gap } = primary;
   const hasSuggestion = suggestionCard?.kind === "suggestion";
   const singlePhotoBesidePrimary = !hasSuggestion && related.length === 1 && primary.span < columns;
@@ -2017,16 +1968,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     } else setTimeout(prefetchDetail, 250, tries + 1);
   };
   prefetchDetail();
-  // Keep the CSS measurements ready for when the shell script cannot start.
-  if (!document.querySelector(".site-viewport-metrics")) {
-    const probe = document.createElement("div");
-    probe.className = "site-viewport-metrics";
-    probe.setAttribute("aria-hidden", "true");
-    document.body.append(probe);
-  }
-  const getLayoutViewportHeight = () => scroll?.getViewportMetrics?.().layoutHeight
-    || document.querySelector(".site-viewport-metrics")?.getBoundingClientRect().height
-    || innerHeight;
+  const getLayoutViewportHeight = () => scroll?.getViewportMetrics?.().layoutHeight || layoutViewportHeight();
   // Same formula as getViewportMetrics().visible but without reading the probe. Reading visualViewport still forces style recalc,
   // so keep the measurement until the viewport changes (decision phone-frame-budget).
   let visibleViewport = null;
@@ -4509,9 +4451,6 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     cancelRelatedMotion();
     const { outer, columns, cardWidth: suggestionWidth } = gridFrame(viewportWidth);
     photoView.style.setProperty("--gutter", `${outer}px`);
-    // The header on detail is always collapsed (advertising-detail R10).
-    const headerHeight = collapsedHeaderHeight();
-    const viewStyle = getComputedStyle(photoView);
     photoView.dataset.detailLayout = detailLayoutMode(columns, viewportWidth, viewportHeight);
     let suggestionHeight = 0;
     // The suggestion is the first related card: the primary phase leaves it to the solver phase.
@@ -4540,62 +4479,15 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         height: Math.max(1, suggestionHeight),
       },
     } : null;
-    // The solver asks for natural height then minimum height at the same width: measure once for both, each measurement
-    // forces one style and layout pass of info (decision phone-frame-budget).
-    const infoMeasures = new Map();
-    const measureInfoOnce = (width, mode) => {
-      photoView.dataset.detailLayout = mode;
-      const previousWidth = photoInfo.style.width;
-      const previousHeight = photoInfo.style.height;
-      try {
-        photoInfo.style.width = `${width}px`;
-        photoInfo.style.height = "auto";
-        // Measure with the thumbnail size this width will get, the strip height follows it.
-        photoInfo.style.setProperty("--detail-thumb-size",
-          `${detailThumbSize(width, thumbRatio(cards.find((card) => card.id === browse.photo)), thumbBase(photoInfo))}px`);
-        // A locale change runs a scale(0.9) transition on main: the rect shrinks with the scale so divide again by the set width,
-        // otherwise info is 10% shorter and the description is clipped.
-        const infoRect = photoInfo.getBoundingClientRect();
-        const naturalHeight = Math.ceil(infoRect.width ? infoRect.height * width / infoRect.width : infoRect.height);
-        const controls = [...photoInfo.children].filter(node => node !== photoDescriptionBox
-          && !node.hidden);
-        const controlsHeight = controls.reduce((sum, node) => {
-          const style = getComputedStyle(node);
-          return sum + node.offsetHeight + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
-        }, 0);
-        const lineHeight = parseFloat(getComputedStyle(photoDescription).lineHeight);
-        const gap = parseFloat(getComputedStyle(photoInfo).rowGap) || 0;
-        return {
-          naturalHeight,
-          // A long description keeps at least three lines so the scroll area stays readable (owner 2026-10-24).
-          floor: Math.ceil(controlsHeight + Math.min(3 * lineHeight, photoDescription.offsetHeight)
-            + controls.length * gap) + 1,
-        };
-      } finally {
-        photoInfo.style.width = previousWidth;
-        photoInfo.style.height = previousHeight;
-        photoInfo.style.removeProperty("--detail-thumb-size");
-      }
-    };
-    const measureInfo = (width, mode, basePrimary = null) => {
-      if (!photoInfo) return 0;
-      const key = `${width}:${mode}`;
-      if (!infoMeasures.has(key)) infoMeasures.set(key, measureInfoOnce(width, mode));
-      else photoView.dataset.detailLayout = mode;
-      const { naturalHeight, floor } = infoMeasures.get(key);
-      return basePrimary ? floor : naturalHeight;
-    };
-    const expandStyle = photoExpand ? getComputedStyle(photoExpand) : null;
-    const imageControlMinimum = expandStyle ? Math.ceil(photoExpand.offsetHeight
-      + 2 * (parseFloat(expandStyle.bottom) || 0)) : 0;
+    const frame = { view: photoView, info: photoInfo, description: photoDescription, descriptionBox: photoDescriptionBox, expand: photoExpand };
+    const ratio = thumbRatio(cards.find((card) => card.id === browse.photo));
+    const measureInfo = createInfoMeasure(frame, ratio);
     relatedLayout = compileRelatedLayout({
       cards: directEntryPhase === "primary" ? cards.filter((card) => card.id === browse.photo)
         : directEntryPhase === "warm" ? cards.filter((card, index) => index < 12 || card.id === browse.photo) : cards,
-      categoryOrder, columns,
+      categoryOrder,
       datasetVersion: artifact.datasetVersion, heroId: browse.photo,
-      layoutViewportWidth: viewportWidth, viewportHeight, headerHeight,
-      safeTop: parseFloat(viewStyle.getPropertyValue("--masonry-safe-top")) || 0,
-      safeBottom: parseFloat(viewStyle.getPropertyValue("--masonry-safe-bottom")) || 0,
+      ...detailFrameOptions(frame, { layoutViewportWidth: viewportWidth, viewportHeight, fullDescription: env.phone.matches }),
       settings, suggestionCard, tag: browse.tag,
       seed: browse.seed,
       // The primary frame follows the cover ratio for all of the card's media (like the Pinterest pin media strip): changing media does not change the
@@ -4603,21 +4495,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       primaryMedia: layoutMedia(cards.find((card) => card.id === browse.photo)),
       measureDescriptionHeight: measureInfo,
       measureDescriptionMinimumHeight: measureInfo,
-      minimumImageZoneHeight: imageControlMinimum,
-      fullDescription: env.phone.matches,
       compile: relatedCompile,
     });
     relatedLayoutKey = nextLayoutKey;
     const primary = relatedLayout.primary;
-    photoView.dataset.detailLayout = primary.mode;
-    photoView.dataset.masonryPrimarySpan = String(primary.span);
-    for (const [key, value] of Object.entries({
-      top: primary.top, gap: primary.gap, "primary-width": primary.width, "primary-height": primary.height,
-      "image-zone-width": primary.imageZoneWidth, "image-zone-height": primary.imageZoneHeight,
-      "description-width": primary.descriptionWidth, "description-height": primary.descriptionHeight,
-      "internal-gap": primary.internalGap,
-      "thumb-size": detailThumbSize(primary.descriptionWidth, thumbRatio(cards.find((card) => card.id === browse.photo)), thumbBase(photoView)),
-    })) photoView.style.setProperty(`--detail-${key}`, `${value}px`);
+    applyDetailGeometry(photoView, primary, ratio);
     if (activePrimaryItem) fitPrimaryMedia(activePrimaryItem);
     relatedMeasuredGeometry = { viewportWidth, viewportHeight, typographyKey };
     relatedGrid.dataset.masonryRelatedColumns = String(relatedLayout.layout.columns);
@@ -5193,6 +5075,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   }, { signal: controller.signal });
   const renderPrimaryThumbs = (record) => {
     const items = record.mediaItems || [];
+    photoView.querySelector("[data-first-thumbs]")?.remove();
     // One media, photo or video, has nothing to choose: no thumbnail row (owner 2026-12-24).
     const several = items.length > 1;
     if (photoViewerThumbs) {
@@ -5507,6 +5390,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     photoView.style.setProperty("--gutter", `${masonrySpacing(layoutWidth).outer}px`);
     photoView.dataset.detailLayout ??= detailLayoutMode(columnsForWidth(layoutWidth), layoutWidth, getLayoutViewportHeight());
     photoView.hidden = false;
+    // Painted before this file arrived (first-paint.mjs): the reader is already in it, keep their place.
+    const reading = "firstPaint" in photoView.dataset;
+    delete photoView.dataset.firstPaint;
     layoutRelated(browse);
     relatedHost.rendered.forEach((card, id) => syncJustViewedMarker(card, locale, lastClosedPhotoId === id));
     let restoredScroll = browse.detail.scrollY;
@@ -5520,7 +5406,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       const anchorRect = anchor?.getBoundingClientRect();
       if (anchorRect) restoredScroll = getLogicalScroll() + anchorRect.top - browse.detail.anchorOffset;
     }
-    setLogicalScroll(restoredScroll);
+    if (!reading) setLogicalScroll(restoredScroll);
     requestAnimationFrame(() => {
       if (generation !== detailRenderGeneration || controller.signal.aborted) return;
       window.dispatchEvent(new CustomEvent("site:layout"));
@@ -5678,7 +5564,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     } else {
       restoredScrollY = browse.grid.scrollY;
     }
-    setLogicalScroll(restoredScrollY);
+    // Opened on this page with no place to restore: the reader may have scrolled while the grid was on its way.
+    if (reason !== "direct" || restoredScrollY > 0) setLogicalScroll(restoredScrollY);
     const link = focusId ? gridHost.rendered.get(focusId)?.querySelector("a") : null;
     link?.focus({ preventScroll: true });
     requestAnimationFrame(() => {
@@ -6322,7 +6209,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Pay the style and layout cost of photo mode ahead of the primary work; hidden so no frame without a size is painted.
     document.body.classList.add("is-detail");
     if (gridSection) gridSection.hidden = true;
-    if (photoView) {
+    if (photoView?.hidden) {
       photoView.hidden = false;
       photoView.style.visibility = "hidden";
     }
