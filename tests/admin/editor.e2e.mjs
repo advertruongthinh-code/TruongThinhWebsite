@@ -69,7 +69,7 @@ const edgeSize = async (page, edge) => (await boxOf(page, edge)).width;
 const inWorkspace = (page) => page.locator(".dock-inner").evaluate((node) => Math.round(node.getBoundingClientRect().width));
 // A panel of the left edge: its row, or its icon on the strip. One of the right edge: its tab.
 // Drags a photo of the library onto a place of the page in a viewport.
-// `taken`: the page may be drawing itself again after the last change, and takes the photo only once it has.
+// `taken`: the page may still be scrolling to the place, or drawing itself again after the last change, so wait until that very place takes it.
 const dropPhoto = async (page, photo, place, taken = true) => {
   await place.scrollIntoViewIfNeeded();
   await photo.hover();
@@ -77,10 +77,8 @@ const dropPhoto = async (page, photo, place, taken = true) => {
   await place.hover({ force: true });
   await place.hover({ force: true }); // the page hears of the drag from the second move on
   await page.locator(".is-dragging-photo").waitFor();
-  for (let i = 0; taken && i < 60 && !await page.frameLocator(MAIN).locator(".tt-drop").count(); i += 1) {
-    await place.hover({ force: true });
-    await page.frameLocator(MAIN).locator(".tt-drop").waitFor({ timeout: 250 }).catch(() => {});
-  }
+  const takes = () => place.evaluate((node) => node.matches(".tt-drop"));
+  for (const until = Date.now() + 15_000; taken && !await takes(); await place.hover({ force: true })) assert.ok(Date.now() < until, "the page takes no photo there");
   await page.mouse.up();
   await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
 };
@@ -2927,8 +2925,8 @@ try {
     await page.locator(".is-dragging-photo").waitFor({ state: "detached" });
 
     // Dropped on a photo of the page itself, in any viewport, it takes that photo's place too; on a text it does not.
-    const other = photos.nth(0);
-    const otherName = await other.getAttribute("title");
+    const otherName = await photos.nth(0).getAttribute("title");
+    const other = quick.getByTitle(otherName, { exact: true }).first();
     const laptop = page.frameLocator(MAIN);
     const text = panel.locator('[data-slot-field="dich-vu.text-1"] textarea').first();
     const words = await text.inputValue();

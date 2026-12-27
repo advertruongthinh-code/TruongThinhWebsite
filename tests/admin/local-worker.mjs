@@ -42,7 +42,7 @@ export async function startLocalWorker(name) {
     await starting;
     const asked = worker;
     let answer = await ask();
-    if (ready && (!answer || (answer.statusCode ?? 500) >= 500) && await ended(asked)) {
+    if (ready && (!answer || (answer.statusCode ?? 500) >= 500) && await ended(asked) && !stopped) {
       answer?.resume();
       await (asked === worker ? again() : starting);
       answer = await ask();
@@ -60,6 +60,7 @@ export async function startLocalWorker(name) {
   let worker;
   let workerExit = null;
   let ready = false;
+  let stopped = false; // the run is over: a request still waiting starts nothing
   // The request that ends wrangler fails a moment before the process is gone.
   const ended = async (child) => {
     const gone = () => child.exitCode !== null || child.signalCode !== null;
@@ -102,6 +103,7 @@ export async function startLocalWorker(name) {
   };
   // On Windows workerd can still hold the D1 files for a moment after the kill; a folder left behind is only a warning.
   const clean = () => {
+    stopped = true;
     front.close();
     front.closeAllConnections();
     stopWorker();
