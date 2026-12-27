@@ -75,7 +75,6 @@ function Kit() {
         <Badge>Nháp</Badge><Badge tone="ok" icon="upload">Đã lên staging</Badge><Badge tone="warn" icon="triangle-alert">Thiếu 2</Badge><Badge tone="danger" icon="x">Dựng lỗi</Badge>
         <Segmented label="Giao diện" value={scheme} onChange={setScheme} options={[{ id: "light", label: "Sáng", icon: "sun" }, { id: "dark", label: "Tối", icon: "moon" }, { id: "system", label: "Theo hệ thống", icon: "monitor" }]} />
       </section>
-      <section className="line">{(Object.keys(ICONS) as IconName[]).map((name) => <span key={name} title={name} data-icon={name}><Icon name={name} /></span>)}</section>
       <section className="card">
         <div className="line" id="help-row"><strong>Tên định danh</strong><Help about="tên định danh">Tên định danh nằm trong đường link của bài. Đổi tên thì link cũ tự chuyển sang link mới.</Help></div>
         <label className="field"><span>Tiêu đề</span><input placeholder="Nhập tiêu đề" /></label>
@@ -84,6 +83,7 @@ function Kit() {
         <div className="row" aria-current="true"><span className="row__name">Dòng đang chọn</span></div>
         <a href="#log" className="link">Một link trên nền panel</a>
       </section>
+      <section className="line">{(Object.keys(ICONS) as IconName[]).map((name) => <span key={name} title={name} data-icon={name}><Icon name={name} /></span>)}</section>
       <output id="log" />
       {at && <Menu label="Thao tác với dòng" items={TAB_MENU} at={at} onClose={() => setAt(null)} />}
       <Tooltips />
