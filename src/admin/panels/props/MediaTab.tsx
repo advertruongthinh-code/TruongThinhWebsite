@@ -12,7 +12,7 @@ import { Loading } from "../../ui/Loading.tsx";
 import { More } from "../../ui/More.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { toast } from "../../app/store.ts";
-import { session, setView, type Page } from "./page.ts";
+import { session, setView, swapNow, type Page } from "./page.ts";
 
 export const fileOf = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
 export const thumbOf = (image: MediaRef) => (image.mediaId && !image.legacySrc ? fileOf(image.mediaId) : image.src);
@@ -52,7 +52,7 @@ export function MediaTab({ page }: { page: Page }) {
     const { type, position } = data.blocks![swap!.block];
     const videos = type === "media-single" && position === "wide" ? RATIOS["media-single"].video : undefined;
     const put = async (record: Media) => {
-      if (!await pick(record)) return;
+      if (!await pick(record) || swapNow() !== swap) return;
       replacePhoto(swap!.block, swap!.nth, record);
       setView({ swap: null });
     };

@@ -1,5 +1,5 @@
 // Trạng thái panel (cms-editor-ops R1): what staging and the live site run, the latest builds, and what waits for its media.
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { call } from "../api.js";
 import { toast, useApp } from "../app/store.ts";
 import { focusPanel } from "../dock/controller.ts";
@@ -14,9 +14,8 @@ import { look, useBuildStatus } from "./status-store.ts";
 import { liveText, runText, stagingText, stopText } from "./status-words.ts";
 
 export function Status({ open }: { open: (type: string, id: string) => void }) {
-  const panel = useRef<HTMLDivElement>(null);
   const { status, failed } = useBuildStatus();
-  useShown(panel, look);
+  useShown("status", look);
   const [asking, setAsking] = useState(false);
   const { user } = useApp();
   const origin = user?.stagingOrigin;
@@ -32,7 +31,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
   }
 
   return (
-    <div ref={panel} className="drafts" role="group" aria-label="Trạng thái">
+    <div className="drafts" role="group" aria-label="Trạng thái">
       {failed && <p className="group__note">Chưa tải được trạng thái. <button type="button" className="link" onClick={look}>Thử lại</button></p>}
       {!status && !failed && <Loading />}
       {status && <>

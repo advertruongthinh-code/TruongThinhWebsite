@@ -36,6 +36,8 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
+/** What a photo is asked for now; what comes in later than another answer has no place to go. */
+export const swapNow = () => view.swap;
 export const useView = () => useSyncExternalStore(subscribe, () => view);
 export const isPage = (value: View): value is Page => value.record !== null && ["news", "project"].includes(value.record.type);
 export type Open<T extends RecordType> = Omit<View, "data"> & { record: NonNullable<View["record"]>; data: RecordDataMap[T] };

@@ -75,8 +75,11 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 export const useDock = () => useSyncExternalStore(subscribe, () => view);
-/** Dockview only hides a workspace panel behind another tab, so its size does not tell. */
-export const useOnScreen = (id: string) => useSyncExternalStore(subscribe, () => mainPanel(id)?.api.isVisible ?? false);
+/** Dockview only hides a panel behind another tab, so its size does not tell. */
+export const useOnScreen = (id: string) => useSyncExternalStore(subscribe, () => {
+  const atEdge = outer?.getPanel(id);
+  return (atEdge ?? mainPanel(id))?.api.isVisible === true && (!atEdge || isOpen(edgeOf(atEdge.group)!));
+});
 
 let stale = false;
 function changed() {
@@ -897,10 +900,12 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   }
   root.addEventListener("pointerdown", pressTab, { signal });
   root.addEventListener("pointerdown", ({ target }) => { if ((target as Element).closest(".panel")) workIn(target as Element); }, { capture: true, signal });
-  root.addEventListener("click", ({ target }) => { // on the tab that is open already, which takes the work back from a window
+  const takeBack = ({ target }: Event) => { // on the tab that is open already, which takes the work back from a window
     const panel = (target as Element).closest(".dv-tab") && panelAt(target);
     if (panel && panel === inner.activePanel) raise(panel);
-  }, { signal });
+  };
+  root.addEventListener("click", takeBack, { signal });
+  root.addEventListener("keydown", (event) => { if (["Enter", " "].includes(event.key)) takeBack(event); }, { signal });
   root.addEventListener("dblclick", ({ target }) => {
     const panel = (target as Element).closest(".dv-tab") && panelAt(target);
     if (panel && panelOf(panel.api.component)?.id === "record") keepTab(recordOf(panel));

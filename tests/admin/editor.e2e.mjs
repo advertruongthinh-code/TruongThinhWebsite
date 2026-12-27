@@ -2170,11 +2170,13 @@ try {
       await win.locator(".viewport__label b").first().click();
       await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
       await shows(win, old);
-      // A click on the open tab of the CMS takes the work back.
-      await tabs.first().click();
-      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value !== name, old);
-      await win.locator(".viewport__label b").first().click();
-      await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
+      // A click, or Enter, on the open tab of the CMS takes the work back.
+      for (const take of [() => tabs.first().click(), () => tabs.first().press("Enter")]) {
+        await take();
+        await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value !== name, old);
+        await win.locator(".viewport__label b").first().click();
+        await page.waitForFunction((name) => globalThis.document.querySelector('[data-field="title"] input').value === name, old);
+      }
       await tabs.first().click({ button: "right" });
       await page.getByRole("menuitem", { name: "Đóng tab", exact: true }).click();
       await back(0);
@@ -3251,6 +3253,10 @@ try {
     await rows.first().getByText("Khôi phục: ").waitFor();
     await rows.first().getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).click();
     await nameIs(page, "Căn hộ gỗ sồi ấm");
+    // Each time it comes back from behind another panel it reads again: more was done meanwhile.
+    await edgeTab(page, "Thùng rác").click();
+    await page.locator(".trash").first().waitFor();
+    await Promise.all([page.waitForRequest(/\/audit-log\?/), edgeTab(page, "Nhật ký").click()]);
 
     // Trạng thái (cms-editor-ops R1): what runs where, a record that waits for its media, and a rebuild that shows at once.
     const buildOf = (snapshotId, at) => ({ versionId: `${snapshotId.repeat(8)}-1111-1111-1111-111111111111`, commit: "a".repeat(40), snapshotId: snapshotId.repeat(64), snapshotAt: at, at });
@@ -3303,6 +3309,8 @@ try {
     await differing.getByRole("button", { name: "Căn hộ gỗ sồi ấm" }).click();
     await compare.waitFor({ state: "hidden" });
     await nameIs(page, "Căn hộ gỗ sồi ấm");
+    await Promise.all([page.waitForRequest("**/api/admin/release-changes"), tabOf(page, "compare").click()]); // in sight again
+    await tabOf(page, "record:open").click();
     await page.route("**/api/admin/release", (route) => {
       assert.deepEqual(route.request().postDataJSON(), { scope: "all", commit: newer.commit, snapshotId: newer.snapshotId });
       sent += 1;

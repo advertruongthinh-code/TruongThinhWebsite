@@ -16,7 +16,7 @@ export function Trash() {
   const [purging, setPurging] = useState<Trashed | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
-  useShown(panel, loadTrash);
+  useShown("trash", loadTrash);
   // The button that had the focus goes with its row.
   const leaving = useRef(false);
   useEffect(() => {
