@@ -6,7 +6,7 @@ Panel Thuộc tính của editor CMS: bài News và trang dự án có các tab 
 
 ## Interface
 
-- `PageProps.tsx:PageProps`: panel, dải tab và tab Thông tin (kèm chữ của khối đang chọn). `MediaTab.tsx`, `LayoutTab.tsx`: hai tab kia; `Row` và `Picker` của `MediaTab.tsx` dùng chung với card.
+- `PageProps.tsx:PageProps`: panel, dải tab và tab Thông tin (kèm chữ của khối đang chọn). `MediaTab.tsx`, `LayoutTab.tsx`: hai tab kia; `Row` và `Picker` của `MediaTab.tsx` dùng chung với card; `takesPhoto(onPick, used)` là props cho một trường nhận ảnh kéo từ `Picker` không có `onPick`.
 - `CardTab.tsx:CardTab`: tab Card của trang dự án, card lấy media của chính bài.
 - `CardProps.tsx:CardProps`: ô sửa của card quảng cáo; `ProductOptions`: danh sách sản phẩm theo cụm cho một ô chọn; `PhotoActions`: nút bìa và "Cắt ảnh" dưới một ảnh của card, dùng chung với `CardTab.tsx`.
 - `SiteProps.tsx:MenuProps`, `ContactProps`, `HomeProjectsProps`: ô sửa của dữ liệu chung.

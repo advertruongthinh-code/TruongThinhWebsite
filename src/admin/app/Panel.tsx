@@ -14,8 +14,3 @@ const PANEL_FAILED = <div className="empty" role="alert"><p className="empty__ti
 
 // A React panel inside its stable host element.
 export const Panel = ({ id, children }: { id: string; children: ReactNode }) => createPortal(<Boundary fallback={PANEL_FAILED}>{children}</Boundary>, panelHost(id));
-
-// Panels that later tasks fill (E14 to E16) show what they will hold, so the default layout is already the final one.
-export const EmptyPanel = ({ id, title, text }: { id: string; title: string; text: string }) => (
-  <Panel id={id}><div className="empty"><p className="empty__title">{title}</p><p>{text}</p></div></Panel>
-);

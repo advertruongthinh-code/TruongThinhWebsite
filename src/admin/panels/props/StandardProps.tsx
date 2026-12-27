@@ -8,7 +8,7 @@ import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { nameOf } from "../content-records.ts";
 import { Alt } from "./CardProps.tsx";
-import { nameOfImage, Picker, thumbOf } from "./MediaTab.tsx";
+import { nameOfImage, Picker, takesPhoto, thumbOf } from "./MediaTab.tsx";
 import { edit, session, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
@@ -88,7 +88,7 @@ function Photo({ id, label, value, ratio, name, media, error }: { id: string; la
   };
   const has = !isEmpty("media", value);
   return (
-    <div data-field={id}>
+    <div data-field={id} {...takesPhoto(pick)}>
       <p className="slots__label">{label}</p>
       <div className="media-row media-row--slot">
         {has ? <img className="media-row__thumb" src={thumbOf(value)} alt="" loading="lazy" /> : <span className="media-row__thumb" />}

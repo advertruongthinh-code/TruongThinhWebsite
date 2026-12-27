@@ -7,6 +7,8 @@ source:
   - src/admin/panels/trash-list.ts
   - src/admin/panels/Log.tsx
   - src/admin/panels/log-words.ts
+  - src/admin/panels/Status.tsx
+  - src/admin/panels/status-words.ts
   - .github/workflows/release.yml
   - src/worker/release.ts
   - src/worker/changes.ts
@@ -47,6 +49,10 @@ dòng Staging ghi thêm điều đó. Panel Trạng thái hiện đủ: 5 run d�
 dựng hỏng (id bản ghi và trường lỗi khi validator chặn), nút "Dựng lại" (lệnh `rebuild`), danh sách bản ghi đang bị giữ
 lại vì media chưa xong (`held`), link "Mở staging". Editor hỏi lại `build-status` mỗi 15 giây khi tab đang mở và
 staging đang chờ hoặc đang dựng, mỗi 60 giây khi không; tab ẩn thì không hỏi.
+
+Đã có code: panel Trạng thái (`src/admin/panels/Status.tsx`), chỉ hỏi khi panel đang hiện. Thanh đáy hoãn theo [bố cục CMS](cms-layout.md)
+(owner 2026-12-14), nên hai mục Staging và Site chính nằm đầu panel; lý do lỗi chi tiết đọc ở run trên GitHub. CMS chưa bật hẳn thì
+panel ghi nội dung lưu chưa lên hai nơi đó và ẩn nút "Dựng lại". Nút Phát hành (R2), hai danh sách quay về (R3) chưa có code.
 
 ```gherkin
 Given nhân viên vừa lưu một bài News
@@ -224,7 +230,7 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/ops/accounts.js` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`; Trạng thái chưa có code | R1 tới R7 |
+| File | `src/admin/ops/accounts.js` (Tài khoản); `src/admin/panels/Trash.tsx`, `Log.tsx`, `Status.tsx` (R1); dải cảnh báo R7, giao diện R2 và R3 chưa có code | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `version_id`, `target` | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
@@ -238,7 +244,8 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R7 | cần: e2e dải trạng thái đổi theo `build-status` giả; cảnh báo theo vai trò |
+| R1 | `tests/admin/editor.e2e.mjs` (panel đổi theo `build-status` giả, Dựng lại), `node --test tests/admin/ops-panels.test.mjs` (từng câu trạng thái) |
+| R7 | cần: cảnh báo theo vai trò |
 | R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; cần: e2e hộp thoại; một lần phát hành thật ở task bật hẳn |
 | R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; cần: e2e hai danh sách; diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |

@@ -7,7 +7,7 @@ import { nameOf, pageName } from "../content-records.ts";
 import { TrashConfirm } from "../TrashConfirm.tsx";
 import { Alt, Part } from "./CardProps.tsx";
 import { FocalPoint, Slider } from "./FocalPoint.tsx";
-import { Picker, thumbOf } from "./MediaTab.tsx";
+import { Picker, takesPhoto, thumbOf } from "./MediaTab.tsx";
 import { edit, session, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
@@ -39,7 +39,7 @@ export function SlideProps({ slide: { record, data, mediaById, problems } }: { s
     <>
       <Head title={`Ảnh hero, ${pageName(data.page)}`} missing={problems.length} help="Site xáo thứ tự ảnh hero mỗi lần mở trang. Xem trước chỉ hiện ảnh đang sửa." />
       <Part title="Điểm giữ" name="focal" help="Bấm hoặc kéo tới chỗ quan trọng nhất của ảnh. Khi màn hình cắt bớt ảnh, site giữ chỗ đó trong khung.">
-        <FocalPoint image={data} point={point} end={data.phoneMove?.to} onPoint={(next) => change({ point: next }, "point")} />
+        <div {...takesPhoto(pick)}><FocalPoint image={data} point={point} end={data.phoneMove?.to} onPoint={(next) => change({ point: next }, "point")} /></div>
       </Part>
       <Field label="Chuyển động trên điện thoại" options={MOVES} value={way} onInput={(value) => change({ way: value as Way })} />
       {way !== "zoom-out" && <Slider label="Quãng lia" min={PAN_MIN} value={length} onInput={(value) => change({ length: value }, "length")} />}
