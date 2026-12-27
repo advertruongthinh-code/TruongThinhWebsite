@@ -105,7 +105,8 @@ const recordFirstText = async ({ route, text, mounted }) => {
   const page = await context.newPage();
   const held = [];
   let holding = true;
-  await page.route(/\.m?js(\?|$)/, (request) => (holding ? held.push(request) : request.continue()));
+  const script = /\.m?js(\?|$)/;
+  await page.route(script, (request) => (holding ? held.push(request) : request.continue()));
   const shown = (selector) => {
     const node = document.querySelector(selector);
     if (!node?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
@@ -114,9 +115,9 @@ const recordFirstText = async ({ route, text, mounted }) => {
     return node.parentElement.contains(document.elementFromPoint(left + width / 2, top + height / 2));
   };
   try {
-    await page.goto(`${origin}${route}`, { waitUntil: "commit" });
+    // The text can be there before the browser asks for its first script.
+    await Promise.all([page.waitForRequest(script, { timeout: 5_000 }), page.goto(`${origin}${route}`, { waitUntil: "commit" })]);
     await page.waitForFunction(shown, text, { timeout: 5_000 });
-    if (!held.length) throw new Error("nothing was held, the case proves nothing");
     await page.evaluate(([source, selector]) => {
       const visible = new Function(`return (${source})`)();
       scrollTo(0, 40);
