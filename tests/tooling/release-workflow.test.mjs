@@ -123,3 +123,24 @@ test("both inputs reach the deploy, the stops run for every CMS release, and rel
   assert.ok(deploy.includes("HALF: ${{ (inputs.commit == '') != (inputs.snapshot_id == '') }}\n"));
   assert.match(release, /\nconcurrency:\n {2}group: release-site\n {2}cancel-in-progress: false\n/);
 });
+
+test("a build that fails leaves the site as it is: no check may be skipped, the upload comes after them all, and no marker follows a failed upload", () => {
+  const steps = read("deploy-demo.yml").split(/\n {4}steps:\n/).at(-1).split(/^ {6}- /m).slice(1);
+  const at = (text) => { const found = steps.flatMap((step, index) => (step.includes(text) ? [index] : [])); assert.equal(found.length, 1, text); return found[0]; };
+  const upload = at("demo:wrangler deploy ");
+  for (const text of ["scripts/cms/fetch-snapshot.mjs", "pnpm qa:content", "pnpm prepare:site", "pnpm search:index", "pnpm qa:static"]) {
+    assert.ok(at(text) < upload, text);
+    assert.ok(!steps[at(text)].includes("continue-on-error"), text);
+  }
+  // GitHub skips every step after a failed one, unless its condition asks for the failure.
+  for (const step of steps) assert.doesNotMatch(step.match(/^ *if: .*$/m)?.[0] ?? "", /always\(|failure\(|cancelled\(/, step);
+  assert.ok(at("scripts/cms/write-deploy-marker.mjs") > upload, "the CMS lists a deployment that is up");
+
+  const run = (index, fails, env = {}) => bash(`cd "$(mktemp -d)"; mkdir -p .site-output .tmp; pnpm() { echo "ran $*"; [[ "$*" != *"${fails}"* ]]; }\n${steps[index].split("run: |\n")[1]}`, { TARGET: "staging", ...env });
+  const build = at("pnpm prepare:site");
+  assert.deepEqual(run(build, "nothing"), { ok: true, stdout: "ran qa:content\nran prepare:site\n" });
+  assert.deepEqual(run(build, "qa:content"), { ok: false, stdout: "ran qa:content\n" });
+  assert.equal(run(build, "prepare:site").ok, false);
+  assert.equal(run(upload, "nothing").ok, true);
+  assert.equal(run(upload, "demo:wrangler").ok, false, "tee must not hide the failure");
+});
