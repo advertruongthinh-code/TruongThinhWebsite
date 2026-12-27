@@ -68,9 +68,11 @@ test("the arrows go from row to row, and nowhere outside a list (R1)", () => {
   handleKey(table, press("ArrowUp", { target: "fixed row" }));
   handleKey(table, press("ArrowRight", { target: "row" }));
   handleKey(table, press("ArrowLeft", { target: "row" }));
+  handleKey(table, press("Home", { target: "row" }));
+  handleKey(table, press("End", { target: "row" }));
   const elsewhere = ["ArrowDown", "ArrowRight", "ArrowLeft"].map((key) => press(key, { target: { matches: () => false } }));
   for (const event of elsewhere) handleKey(table, event);
-  assert.deepEqual([ran, elsewhere.map(({ prevented }) => prevented)], [["go 1", "go -1", "into", "out"], [false, false, false]]);
+  assert.deepEqual([ran, elsewhere.map(({ prevented }) => prevented)], [["go 1", "go -1", "into", "out", "go -Infinity", "go Infinity"], [false, false, false]]);
 });
 
 test("Esc closes one thing at a time: dialog, maximized group", () => {

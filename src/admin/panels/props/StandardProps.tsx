@@ -98,7 +98,7 @@ function Photo({ id, label, value, ratio, picking, name, media, error }: { id: s
         <span className="media-row__name" title={name}>{has ? name : "Chưa có ảnh"}</span>
         <Button size="s" kind="ghost" label={picking ? "Thôi" : has ? "Đổi ảnh" : "Chọn ảnh"} aria-expanded={picking} onClick={() => setPicking(!picking)} />
         {has && media && media.kind !== "video" && <Button size="s" kind="ghost" icon="crop" iconOnly label={`Cắt ${label.toLowerCase()}`} onClick={() => showPhoto({ view: mainOf(canvasNow()) ?? canvasNow().views[0].id, block: id, nth: 0 })} />}
-        {has && <Button size="s" kind="ghost" icon="x" iconOnly label={`Gỡ ${label.toLowerCase()}`} onClick={() => put({})} />}
+        {has && <Button size="s" kind="ghost" icon="x" iconOnly label={`Gỡ ${label.toLowerCase()}`} onClick={() => { put({}); endSwap(id); }} />}
       </div>
       {error && <p className="field__error">{error}</p>}
       {media && !value.legacySrc && <Alt media={media} />}

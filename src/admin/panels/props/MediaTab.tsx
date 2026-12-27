@@ -13,7 +13,7 @@ import { Icon } from "../../ui/Icon.tsx";
 import { Loading } from "../../ui/Loading.tsx";
 import { More } from "../../ui/More.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
-import { toast } from "../../app/store.ts";
+import { say, toast } from "../../app/store.ts";
 import { session, setView, swapNow, type Page } from "./page.ts";
 
 export const fileOf = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
@@ -93,9 +93,11 @@ type RowProps<T> = { name: string; image: MediaRef | null; index: number; list: 
 export function Row<T>({ name, image, index, list, setList, from: owner, field, open, onOpen, children }: RowProps<T>) {
   const move = (from: number, to: number) => setList(list.toSpliced(from, 1).toSpliced(to, 0, list[from]));
   const step = (to: number) => (event: MouseEvent) => {
-    const row = event.currentTarget.closest("li")!;
+    const rows = event.currentTarget.closest("ol")!;
     flushSync(() => move(index, to));
-    if (!row.contains(document.activeElement)) row.querySelector("button")!.focus(); // the button that moved it to an end is gone
+    const row = rows.children[to]; // a list with its places as keys keeps the focus at the old one; at an end the button is gone
+    (row.querySelector<HTMLElement>(`:scope > .media-row > .media-row__${to < index ? "up" : "down"}`) ?? row.querySelector("button")!).focus();
+    say(`${name}, vị trí ${to + 1} trên ${list.length}`);
   };
   const remove = (event: MouseEvent) => {
     const rows = event.currentTarget.closest("ol")!;

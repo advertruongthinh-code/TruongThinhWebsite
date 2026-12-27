@@ -1204,6 +1204,7 @@ try {
     "the arrows open and close the branches of the tree, Enter opens a page": async () => {
       const at = () => page.evaluate(() => globalThis.document.activeElement.dataset.key);
       const steps = async (...pressed) => { const went = []; for (const key of pressed) { await press(key); went.push(await at()); } return went; };
+      await page.route("**/api/admin/list?type=client-logo*", (route) => route.fulfill({ json: { items: [], next: null } }));
       await branch(page, "page-copy:home").focus();
       assert.deepEqual(await steps("ArrowRight", "ArrowRight", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowLeft", "ArrowLeft"),
         ["page-copy:home", "hero:home", "home-projects:main", "logos", "logos", "logos", "page-copy:home"]);
@@ -1212,6 +1213,22 @@ try {
       await nameIs(page, "Nhà ở");
       assert.equal(await at(), "page-copy:residential");
       assert.equal(await branch(page, "page-copy:residential").getAttribute("aria-expanded"), "false", "a name opens the page, not its branch");
+      // Into an empty branch: its note, and no further.
+      const empty = page.getByRole("treeitem", { name: "Chưa có mục nào" });
+      const inNote = () => empty.evaluateAll((notes) => notes.includes(globalThis.document.activeElement));
+      await unfold(page, "page-copy:home");
+      await branch(page, "logos").focus();
+      await press("ArrowRight");
+      await empty.waitFor();
+      await press("ArrowRight");
+      assert.equal(await inNote(), true);
+      await press("ArrowRight");
+      assert.equal(await inNote(), true);
+      const last = await page.locator(".tree .row").last().getAttribute("data-key");
+      assert.deepEqual(await steps("Home", "End"), ["page-copy:home", last]);
+      await branch(page, "logos").focus();
+      await press("Space");
+      assert.equal(await branch(page, "logos").getAttribute("aria-expanded"), "false");
     },
     "a search opens the branches of what it finds, and leaves them as they were": async () => {
       const before = await treeNames(page);
@@ -1222,6 +1239,8 @@ try {
       assert.equal(found.includes("News"), false);
       await page.getByLabel("Tìm theo tên").fill("không có bài này");
       await page.getByText("Không có mục nào khớp.").waitFor();
+      await page.getByLabel("Tìm theo tên").fill("khong co gi nhu vay");
+      await page.getByRole("status").getByText("Không có mục nào khớp.").waitFor();
       await page.getByLabel("Tìm theo tên").fill("");
       assert.deepEqual(await treeNames(page), before);
     },
@@ -1234,6 +1253,7 @@ try {
       assert.deepEqual((await page.getByRole("menuitem").allTextContents()).filter((name) => name.startsWith("Đưa")), ["Đưa xuống", "Đưa vào thùng rác"]);
       await page.getByRole("menuitem", { name: "Đưa xuống" }).click();
       assert.equal((await saved).status(), 200);
+      await page.getByRole("status").getByText(`vị trí 2 trên ${homes.length}`).waitFor();
       assert.deepEqual([await inSector("residential"), await inSector("commercial")], [[homes[1], homes[0], ...homes.slice(2)], shops]);
       await Promise.all([page.waitForResponse("**/api/admin/prefs-set"), branch(page, "projects:commercial").click()]);
       await page.reload();
@@ -1356,8 +1376,10 @@ try {
       await retry.waitFor();
       assert.equal(await page.locator('.row[data-type="project"]').count(), 0);
       down = false;
-      await retry.click();
+      await retry.focus();
+      await press("Enter");
       await page.locator('.row[data-type="project"]:has(.drag-handle)').first().waitFor();
+      assert.equal(await page.evaluate(() => globalThis.document.activeElement.dataset.key), "projects", "the focus of the note that is gone");
     },
     "a refused name says why at its field and lets the author go on": async () => {
       await page.locator('.row[data-key="news"] .ui-btn').click();
@@ -3217,7 +3239,7 @@ try {
   page = await open({ colorScheme: "dark" });
   await page.locator('.row[data-type="project"]').first().waitFor();
   const scheme = () => page.evaluate(() => ({
-    pref: document.documentElement.dataset.theme,
+    pref: globalThis.document.documentElement.dataset.theme,
     pressed: [...globalThis.document.querySelectorAll(".topbar [type=radio]")].filter((b) => b.checked).map((b) => b.value),
     themes: [...new Set([...globalThis.document.querySelectorAll("[class*=dockview-theme]")].map((n) => n.className.match(/dockview-theme-\w+/)[0]))],
     dock: globalThis.getComputedStyle(globalThis.document.querySelector(".dock .dv-groupview")).backgroundColor,

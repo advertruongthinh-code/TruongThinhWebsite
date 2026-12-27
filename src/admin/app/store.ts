@@ -23,6 +23,7 @@ const initial = {
   user: null as User | null,
   gate: "", // a page-wide message in place of the dock
   toast: { text: "", shown: false, turn: 0 },
+  said: "", // for a screen reader alone: what the eye sees happen
   pref: null as string | null, // light, dark or system once the theme is running
   at: "", // recordKey of the open record
   version: 0, // the one its text goes on from
@@ -66,6 +67,7 @@ export const useEditing = (at: string) => useSyncExternalStore(store.subscribe, 
 // `turn` makes the same sentence a new node, so a screen reader says it again.
 const show = (target: Store, text: string) => target.set({ toast: { text, shown: true, turn: target.get().toast.turn + 1 } });
 export const toast = (text: string) => show(store, text);
+export const say = (said: string) => store.set({ said });
 
 // Every record type opens here, and each keeps its name in one of these fields.
 type Named = { title?: { vi?: string }; titleVi?: string; name?: string; page?: string } | null;

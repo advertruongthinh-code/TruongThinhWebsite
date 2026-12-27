@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { recordKey } from "../../cms/draft-session.ts";
 import { EditingMark } from "../app/PresenceSlot.tsx";
 import { openRecord } from "../app/record.ts";
+import { say } from "../app/store.ts";
 import { keepTab, setTree, useTree } from "../dock/controller.ts";
 import type { Peek } from "../dock/EdgePeek.tsx";
 import { shortTime, time } from "../dom.js";
@@ -40,13 +41,13 @@ const keys = new WeakMap<EventTarget, Keys>();
 export const rowMove = (target: EventTarget | null) => (target ? keys.get(target)?.move : undefined);
 /** What the right and left arrows do on a row: into its branch, or out of it. */
 export const rowTurn = (target: EventTarget | null) => (target ? keys.get(target)?.turn : undefined);
-/** What the up and down arrows do on a row: go to its neighbour. */
+/** What the up and down arrows do on a row: go to its neighbour; no further than the first and the last one. */
 export const rowStep = (target: EventTarget | null) => {
   const row = (target as Partial<Element> | null)?.closest?.<HTMLElement>(".tree .row");
   if (!row) return;
   return (step: number) => {
     const all = [...row.closest(".tree")!.querySelectorAll<HTMLElement>(".row")];
-    all[all.indexOf(row) + step]?.focus();
+    all[Math.min(Math.max(all.indexOf(row) + step, 0), all.length - 1)].focus();
   };
 };
 
@@ -63,6 +64,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   const [menu, setMenu] = useState<{ name: string; items: MenuEntry[]; at: { x: number; y: number } } | null>(null);
   const [trashing, setTrashing] = useState<Row | null>(null);
   const tree = useRef<HTMLUListElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const ids = useId();
 
   // Another record opened, or a "Chưa lưu" label came or went: rows read both while they draw.
@@ -96,14 +98,14 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   const looking = filtering && wanted.some((type) => !lists[type] || lists[type].loading);
 
   const rowAt = (key?: string) => (key ? tree.current!.querySelector<HTMLElement>(`[data-key=${JSON.stringify(key)}]`) : null);
-  // The row that had the focus went to the trash: the branch it was in has it next.
-  const leaving = useRef<Row>(null);
+  // The row that had the focus is gone (sent to the trash, or a note whose list came): the branch it was in has it next.
+  const last = useRef<Row>(null);
   useEffect(() => {
-    const row = leaving.current;
-    if (!row || lists[row.type!].items.some(({ id }) => id === row.item!.id)) return;
-    leaving.current = null;
-    if (document.activeElement === document.body) (rowAt(row.parent?.key) ?? rowAt(row.parent?.parent?.key))?.focus();
-  }, [lists]);
+    const row = last.current;
+    if (!row || rows.some(({ key }) => key === row.key) || document.activeElement !== document.body) return;
+    last.current = null;
+    (rowAt(row.parent?.key) ?? rowAt(row.parent?.parent?.key) ?? rowAt(stop) ?? field.current!).focus();
+  });
 
   useEffect(() => {
     shown = {
@@ -114,8 +116,11 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   });
 
   const toggle = (key: string) => (filtering ? setShut(flip(shut, key)) : setTree(flip(opened, key)));
-  const retry = () => failed.forEach((type) => load(type, { whole: true }));
-  const press = ({ key, type, item, children, note, of }: Row) => (note ? load(of!, { whole: of !== "news" }) : item ? open(type!, item.id) : children && toggle(key));
+  const retry = () => {
+    field.current!.focus(); // the button goes
+    failed.forEach((type) => load(type, { whole: true }));
+  };
+  const press = ({ key, type, item, children, note, of }: Row) => (note ? note === "error" && load(of!, { whole: of !== "news" }) : item ? open(type!, item.id) : children && toggle(key));
 
   // The place of a row among those it can change places with; nothing where the order cannot change.
   const placeOf = ({ key, type, parent }: Row) => {
@@ -133,6 +138,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
     const moved = rowAt(row.key)!;
     moved.focus({ preventScroll: true });
     moved.scrollIntoView({ block: "nearest" });
+    say(`${row.name}, vị trí ${to + 1} trên ${all.length}`);
   };
   const onMenu = (event: MouseEvent, row: Row) => {
     const { type, item } = row;
@@ -154,13 +160,13 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
     open(type, id);
   }
 
-  const reach = rows.filter(({ note }) => !note || note === "error");
+  const reach = rows.filter(({ note }) => note !== "more");
   const stop = [focused, state.open ? recordKey(state.open.type, state.open.id) : undefined].find((key) => reach.some((row) => row.key === key)) ?? reach[0]?.key;
 
   return (
     <>
       <div className="content__tools">
-        <input type="search" className="search" placeholder="Tìm theo tên" aria-label="Tìm theo tên" value={text} onChange={(event) => { setText(event.target.value); setShut([]); }} />
+        <input ref={field} type="search" className="search" placeholder="Tìm theo tên" aria-label="Tìm theo tên" value={text} onChange={(event) => { setText(event.target.value); setShut([]); }} />
         <div className="segs" role="group" aria-label="Bộ lọc">
           {FILTERS.map((one) => <button key={one.id} type="button" className="seg" aria-pressed={one === filter} onClick={() => { setFilter(one); setShut([]); }}>{one.label}</button>)}
         </div>
@@ -168,27 +174,30 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
       <div className="content__groups">
         <ul className="tree" role="tree" aria-label="Nội dung" ref={tree}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setFocused(undefined); }}>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const { key, name, icon, level, parent, type, item, children, create, scope, note, of } = row;
-            const base = { role: "treeitem", "aria-level": level, style: { "--level": level - 1 } as object };
+            const base = { role: "treeitem", "aria-level": level, "aria-setsize": parent?.of && lists[parent.of]?.next ? -1 : undefined, style: { "--level": level - 1 } as object };
             if (note === "more") return <More key={`${key}:${lists[of!]!.next}`} {...base} load={() => load(of!)} />; // a new page is a new end of the list: the key makes it look again whether it is in sight
-            if (note && note !== "error") return <li key={key} className="rows__more" {...base} aria-disabled>{name}</li>;
             const isOpen = children && (filtering ? !shut.includes(key) : opened.includes(key));
             const place = placeOf(row);
             const label = `${ids}${key}`;
             return (
-              <li key={key} {...base} data-key={key} data-type={type} className="row" tabIndex={key === stop ? 0 : -1}
+              <li key={key} {...base} data-key={key} data-type={type} className={note ? "row row--note" : "row"} tabIndex={key === stop ? 0 : -1}
                 aria-labelledby={label} aria-expanded={isOpen} aria-current={item && isOpenRecord(type!, item.id) ? "true" : undefined}
                 title={[name, item?.status === "draft" && "Nháp", item?.updatedBy, item?.updatedAt && time(item.updatedAt)].filter(Boolean).join("\n")}
                 ref={(node) => {
                   if (!node) return;
                   keys.set(node, {
                     move: place && ((step) => move(row, place.at + step)),
-                    turn: (into) => (into ? children && (isOpen ? rowStep(node)!(1) : toggle(key)) : isOpen ? toggle(key) : rowAt(parent?.key)?.focus()),
+                    turn: (into) => (into ? children && (!isOpen ? toggle(key) : rows[index + 1]?.parent === row && rowStep(node)!(1)) : isOpen ? toggle(key) : rowAt(parent?.key)?.focus()),
                   });
                 }}
-                onFocus={() => setFocused(key)} onClick={() => press(row)} onContextMenu={(event) => onMenu(event, row)}
-                onKeyDown={(event) => { if (event.key === "Enter" && event.target === event.currentTarget) press(row); }}
+                onFocus={() => { last.current = row; setFocused(key); }} onClick={() => press(row)} onContextMenu={(event) => onMenu(event, row)}
+                onKeyDown={(event) => {
+                  if (!["Enter", " "].includes(event.key) || event.target !== event.currentTarget) return;
+                  event.preventDefault(); // Space scrolls
+                  press(row);
+                }}
                 onDoubleClick={() => { if (item) void openRecord(type!, item.id).then((done) => { if (done) keepTab(recordKey(type!, item.id)); }); }}>
                 <span className="row__arrow" aria-hidden="true" {...(children && { onClick: (event) => { event.stopPropagation(); toggle(key); }, onDoubleClick: (event) => event.stopPropagation() })}>{children && <Icon name="chevron-right" />}</span>
                 <span className="row__body" id={label}>
@@ -199,7 +208,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                   {item?.status === "draft" && <span className="row__draft" role="img" aria-label="Nháp" />}
                   {item ? item.variantError ? <Badge tone="danger">Lỗi media</Badge> : item.pending > 0 ? <Badge>Đang xử lý media</Badge>
                     : drafts.sync(recordKey(type!, item.id)) ? <Badge tone="warn">Chưa lưu</Badge> : item.updatedAt && <span className="row__when">{shortTime(item.updatedAt)}</span>
-                    : of && lists[of]?.done && <span className="count">{countOf(children!)}</span>}
+                    : children && lists[of ?? ""]?.done && <span className="count">{countOf(children)}</span>}
                 </span>
                 {place && place.all.length > 1 && <span className="drag-handle" aria-hidden="true" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
                   onPointerDown={(event) => dragRow(event, rowAt(key)!, place.all.map((node) => rowAt(node.key)!), (to) => move(row, to))}><Icon name="grip-vertical" /></span>}
@@ -208,11 +217,13 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
             );
           })}
         </ul>
-        {looking ? <p className="group__empty">Đang tải</p> : failed.length ? <p className="group__note">Chưa tải được danh sách. <button type="button" className="link" onClick={retry}>Thử lại</button></p>
-          : !rows.length && <p className="group__empty">Không có mục nào khớp.</p>}
+        <div role="status">
+          {looking ? <p className="group__empty">Đang tải</p> : failed.length ? <p className="group__note">Chưa tải được danh sách. <button type="button" className="link" onClick={retry}>Thử lại</button></p>
+            : !rows.length && <p className="group__empty">Không có mục nào khớp.</p>}
+        </div>
       </div>
       {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={menu.items} />}
-      {trashing && <TrashConfirm record={{ ...trashing.item!, type: trashing.type! }} name={nameOf(trashing.type!, trashing.item!)} onClose={() => { leaving.current = trashing; setTrashing(null); }} />}
+      {trashing && <TrashConfirm record={{ ...trashing.item!, type: trashing.type! }} name={nameOf(trashing.type!, trashing.item!)} onClose={() => setTrashing(null)} />}
       {creating?.type === "hero-slide" ? <CreateSlide page={creating.scope} onClose={() => setCreating(null)} onCreated={(id, page) => created("hero-slide", id, page)} />
         : creating?.type === "client-logo" ? <CreateLogo onClose={() => setCreating(null)} onCreated={(id) => created("client-logo", id)} />
           : creating && <CreateDialog type={creating.type} product={creating.scope} onClose={() => setCreating(null)} onCreated={(id, scope) => created(creating.type, id, scope)} />}
