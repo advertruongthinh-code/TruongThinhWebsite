@@ -24,6 +24,7 @@
 button.media-row__name { min-height: 28px; padding: 0 4px; border: 0; border-radius: var(--radius-s); background: none; color: inherit; font: inherit; text-align: left; }
 li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--type-caption); }
 .media-row__more { display: grid; justify-items: start; gap: 4px; padding: 4px 4px 8px 28px; }
+.media-row__does { display: flex; align-items: center; gap: 4px; }
 .media-row__more > .field { justify-self: stretch; margin: 0 0 4px; }
 .media-row__more .media-list { justify-self: stretch; }
 /* A standard page (cms-editor R6): its sections, one open at a time, and the slots of that one. */

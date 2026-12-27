@@ -1,10 +1,9 @@
-import { addProjectMedia, projectFrame, setProjectFrame } from "../../../cms/card-model.ts";
+import { addProjectMedia, projectFrame, setProjectCrop, setProjectFrame } from "../../../cms/card-model.ts";
 import type { Media, ProjectData } from "../../../cms/contract.ts";
 import type { MediaRef } from "../../../cms/media-ref.ts";
 import { ratioLabel } from "../../../cms/ratios.ts";
-import { Badge } from "../../ui/Badge.tsx";
-import { Button } from "../../ui/Button.tsx";
-import { Frames, Part } from "./CardProps.tsx";
+import { openCardPhoto } from "../../canvas/photo.ts";
+import { Frames, Part, PhotoActions } from "./CardProps.tsx";
 import { nameOfImage, onPage, Row, Tiles } from "./MediaTab.tsx";
 import { session, type Page } from "./page.ts";
 
@@ -27,11 +26,15 @@ export function CardTab({ page: { data, media, mediaById, problems } }: { page: 
         {items.some(({ legacySrc, mediaId }) => legacySrc && !here.has(mediaId)) && <p className="note">{`Card còn ảnh cắt sẵn cho khung ${frame ? ratioLabel(frame) : "cũ"}. Đổi khung thì các ảnh đó được gỡ khỏi card.`}</p>}
       </Part>
       <Part title={`Media của card · ${items.length}`} name="card" help="Media đầu tiên là ảnh bìa. Kéo để đổi thứ tự. Mô tả ảnh sửa ở bài." error={problems.find(({ field }) => field === "card")?.text}>
-        <ol className="media-list">{items.map((item, index) => (
-          <Row key={item.mediaId ?? item.src} name={nameOfImage(item, mediaById)} image={item} index={index} list={items} setList={setList} from="card">
-            <div className="media-row__more">{index === 0 ? <Badge>Bìa</Badge> : <Button size="s" kind="ghost" label="Đặt làm bìa" onClick={() => setList([item, ...items.filter((other) => other !== item)])} />}</div>
-          </Row>
-        ))}</ol>
+        <ol className="media-list">{items.map((item, index) => {
+          const media = here.has(item.mediaId) ? mediaById.get(item.mediaId) : undefined; // a card holds media of its page only
+          return <Row key={item.mediaId ?? item.src} name={nameOfImage(item, mediaById)} image={item} index={index} list={items} setList={setList} from="card">
+            <div className="media-row__more">
+              <PhotoActions cover={index === 0} onCover={() => setList([item, ...items.filter((other) => other !== item)])}
+                onCrop={media && frame && (() => openCardPhoto(item, media, frame, (crop) => change((draft) => setProjectCrop(draft!, index, crop))))} />
+            </div>
+          </Row>;
+        })}</ol>
       </Part>
       <Part title="Thêm từ media của bài" name="card-media">
         {choices.length ? <Tiles records={choices} onPick={(record) => change((draft) => addProjectMedia(draft, record))} /> : <p className="note">Mọi ảnh của bài đã có trong card.</p>}

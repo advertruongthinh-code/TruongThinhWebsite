@@ -1,7 +1,7 @@
 // Edits of an Advertising card (cms-editor-media R6): node --test tests/cms/card-model.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addProjectMedia, projectFrame, setProjectFrame, addCardMedia, centredCrop, frameOf, setCardFrame, setCardMedia, setCardProducts } from "../../src/cms/card-model.ts";
+import { addProjectMedia, projectFrame, setProjectFrame, addCardMedia, centredCrop, frameOf, setCardCrop, setProjectCrop, setCardFrame, setCardMedia, setCardProducts } from "../../src/cms/card-model.ts";
 import { fullErrors, pageMediaIds, shapeErrors } from "../../src/cms/contract.ts";
 import { wireData } from "../../src/cms/draft-session.ts";
 import { explain } from "../../src/cms/errors-vi.ts";
@@ -99,6 +99,15 @@ test("a main product of another cluster takes the card there; one of the same cl
 });
 
 // cms-editor-media R7
+test("a crop goes to one media of a card, and to the cover copy when it is the cover's; a photo from before the CMS is its original then", () => {
+  const items = [{ id: "a", mediaId: "a", src: "old.webp", legacySrc: "old.webp" }, { id: "b", mediaId: "b", crop: [0, 0, 20, 20] }];
+  const card = { coverMediaId: "a", mediaItems: items, media: { mediaId: "a" } };
+  setCardCrop(card, "a", [5, 5, 10, 10]);
+  assert.deepEqual([card.mediaItems.map(({ crop }) => crop), card.media.crop], [[[5, 5, 10, 10], [0, 0, 20, 20]], [5, 5, 10, 10]]);
+  assert.equal(card.mediaItems[0].legacySrc, undefined);
+  assert.deepEqual(setProjectCrop({ width: 1, height: 1, media: items }, 0, [5, 5, 10, 10]), { width: 1, height: 1, media: [{ mediaId: "a", crop: [5, 5, 10, 10] }, items[1]] });
+});
+
 test("a project card made of its page's media passes the contract; its old photos leave with their frame", async () => {
   const { ctx: context, find } = seed();
   const page = find("project", "can-ho-go-soi");

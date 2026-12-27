@@ -10,10 +10,10 @@ import { fit, type Rect } from "./geometry.ts";
 import { box, canvasNow, change } from "./store.ts";
 import { cameraOf, type Camera } from "./views.ts";
 
-/** `rect`: its frame in px of the page, in the viewport `view`. */
-export interface Photo { view: string; block: number; nth: number; rect: Rect; ref: MediaRef; media: Media; ratios: Ratio[]; wide: ReturnType<typeof wideFrame> }
+/** `rect`: its frame in px of the page, in the viewport `view`; without one (a photo of a card) in px of the canvas on screen. */
+export interface Photo { view?: string; rect: Rect; ref: MediaRef; media: Media; ratios: readonly Ratio[]; wide?: ReturnType<typeof wideFrame>; write: (view: CropView) => void }
 /** The photo that was pressed last, while its block stays the selected one (cms-viewports R7). */
-export type Picked = Pick<Photo, "view" | "block" | "nth">;
+export interface Picked { view: string; block: number; nth: number }
 type Open = { record: { type: RecordType } | null; data: { blocks: Block[] }; media: PageMedia[] | null; mediaById: Map<string | undefined, Media> };
 
 const SMALL = 360; // px on screen: under it the canvas comes closer
@@ -54,7 +54,15 @@ export function openPhoto(view: string, block: number, nth: number, count: numbe
     before = { camera: canvas.camera };
     change((now) => ({ ...now, camera: fit([{ ...rect, x: home.x + rect.x, y: home.y + rect.y }], { width: box.width, height: box.height - BAR }) }));
   }
-  show({ view, block, nth, rect, ref, media, ratios, wide: wideFrame(data.blocks[block], nth) });
+  show({ view, rect, ref, media, ratios, wide: wideFrame(data.blocks[block], nth), write: (crop) => writePhoto(block, nth, crop) });
+}
+/** The crop frame of a photo of a card (cms-editor-media R6, R7), which has no place on the page: it is in the middle of the canvas. */
+export function openCardPhoto(ref: MediaRef, media: Media, ratio: Ratio, write: (crop: Crop) => void) {
+  const room = { width: box.width * 0.8, height: box.height * 0.8 - BAR };
+  const step = Math.min(room.width / ratio[0], room.height / ratio[1]);
+  const [width, height] = [ratio[0] * step, ratio[1] * step];
+  before = null;
+  show({ rect: { x: (box.width - width) / 2, y: (box.height - BAR - height) / 2, width, height }, ref, media, ratios: [ratio], write: (view) => write(cropOf(view)) });
 }
 export function closePhoto() {
   if (!photo) return;
@@ -62,15 +70,16 @@ export function closePhoto() {
   if (before) change((now) => ({ ...now, camera: before!.camera }));
 }
 
-/** Writes the crop; the other photo of an equal pair takes the same ratio (R4). */
 export function savePhoto(view: CropView) {
-  const { block, nth, ref } = photo!;
-  const crop = cropOf(view);
+  const { ref, write } = photo!;
   closePhoto();
-  if (String(ref.crop) === String(crop)) return;
+  if (String(ref.crop) !== String(cropOf(view))) write(view);
+}
+/** Writes the crop; the other photo of an equal pair takes the same ratio (R4). */
+function writePhoto(block: number, nth: number, view: CropView) {
   session.mutate((now) => {
     const draft = now as unknown as Open;
-    setCrop(draft, block, nth, crop);
+    setCrop(draft, block, nth, cropOf(view));
     const { type, layout, images = [] } = draft.data.blocks[block];
     if (type !== "media-pair" || layout !== "equal") return;
     const media = draft.mediaById.get(images[1 - nth].mediaId);

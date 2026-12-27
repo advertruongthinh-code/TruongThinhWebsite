@@ -59,6 +59,7 @@
 .crop__frame { overflow: clip; outline: 2px solid var(--accent); cursor: grab; touch-action: none; }
 .crop__frame:focus-visible { outline-width: 3px; }
 .crop__frame > img { max-width: none; pointer-events: none; }
+.crop__edge { position: absolute; inset: 95% 0 0; background: var(--crop-shade); }
 .crop__frame[data-moving] { cursor: grabbing; }
 .crop__frame[data-moving]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%), linear-gradient(transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%); }
 .crop__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); width: max-content; max-width: 100%; padding: 6px var(--space-2); border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); transform: translateX(-50%); cursor: default; }
