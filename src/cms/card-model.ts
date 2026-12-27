@@ -28,12 +28,20 @@ export function setCardMedia(data: CardData, items: CardMedia[], cover = data.me
   if (items.length) data.media = structuredClone(coverCopy(items.find(({ id }) => id === cover) ?? items[0]));
   else delete data.media;
 }
-export function addCardMedia(data: CardData, media: Media) {
-  const items = data.mediaItems ?? [];
-  if (media.kind === "video") return setCardMedia(data, [...items, { id: media.id, kind: "video", mediaId: media.id, posterId: media.posterId, width: media.width, height: media.height }]);
+function itemOf(media: Media, frame: Ratio): CardMedia {
+  if (media.kind === "video") return { id: media.id, kind: "video", mediaId: media.id, posterId: media.posterId, width: media.width, height: media.height };
   // A file of the repo carries its origin, which the build asks for (media-contract.mjs).
   const origin = media.source === "repo" ? { sourceId: `cms:${media.id}`, source: media.path, sha256: media.hash.replace("sha256:", ""), provenance: "CMS media library" } : {};
-  setCardMedia(data, [...items, { id: media.id, kind: "image", mediaId: media.id, crop: centredCrop(media, frameOf(items) ?? nearest(media)), ...origin }]);
+  return { id: media.id, kind: "image", mediaId: media.id, crop: centredCrop(media, frame), ...origin };
+}
+export function addCardMedia(data: CardData, media: Media) {
+  const items = data.mediaItems ?? [];
+  setCardMedia(data, [...items, itemOf(media, frameOf(items) ?? nearest(media))]);
+}
+/** Another media in the place of one, in the frame of the card; in the place of the cover it is the cover. */
+export function swapCardMedia(data: CardData, nth: number, media: Media) {
+  const items = data.mediaItems!;
+  setCardMedia(data, items.with(nth, itemOf(media, frameOf(items) ?? nearest(media))), items[nth].id === data.coverMediaId ? media.id : data.coverMediaId);
 }
 // A new frame puts every media back to the middle and drops the framing tag, which deriveCard writes again.
 export function setCardFrame(data: CardData, ratio: Ratio, mediaById: MediaById) {

@@ -192,6 +192,7 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
   "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở tab Media của bài, nơi ghi lý do.
   Hai nút này mờ khi các khối chưa theo kịp danh sách media.
   Ở trang chuẩn, "Đổi media" mở thư viện ngay tại ô của ảnh đó trong Thuộc tính, "Gỡ khỏi khung" để slot hiện ảnh mẫu (editor R6).
+  Ở trang card, hai nút này đổi và gỡ media của card ([editor media R6](cms-editor-media.md#r6-card-advertising)).
 - Ngôn ngữ và chế độ áp cho cả bản ghi, giữ trong bộ nhớ, không lưu; mở bản ghi thì là Tiếng Việt và Chế độ sửa. Hai
   chế độ làm đúng như editor R3.
 - Canvas luôn giữ ít nhất một viewport: lệnh bỏ không chạy nếu sau đó canvas trống.

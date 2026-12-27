@@ -20,12 +20,15 @@ test("every photo of a record is given with its place", () => {
   assert.deepEqual(places("page-copy", { slots: { "hero.title": { vi: "a", en: "a" }, "dich-vu.image-1": photo("a"), "dich-vu.image-2": {} } }), [["a", { block: "dich-vu.image-1", nth: 0 }]]);
   assert.deepEqual(places("hero-slide", photo("a")), [["a", { block: "focal" }]]);
   assert.deepEqual(places("client-logo", photo("a")), [["a", { block: "logo" }]]);
-  assert.deepEqual(places("advertising-card", { mediaItems: [photo("a"), photo("b")] }), [["a", { field: "mediaItems", nth: 0 }], ["b", { field: "mediaItems", nth: 1 }]]);
+  assert.deepEqual(places("advertising-card", { mediaItems: [photo("a"), photo("b")] }), [["a", { block: "mediaItems", nth: 0 }], ["b", { block: "mediaItems", nth: 1 }]]);
 });
 
 test("an input leads to its place on the page, its English half to the same one", () => {
   assert.deepEqual(placeOf("news", "blocks.12.items.0.text.en"), { block: 12, field: "blocks.12.items.0.text.en" });
   assert.deepEqual(placeOf("news", "description.en"), { field: "description.en" });
+  assert.deepEqual(placeOf("advertising-card", "description.en"), { block: "description", field: "description.en" });
+  assert.deepEqual(placeOf("advertising-card", "mediaItems.2"), { block: "mediaItems", nth: 2, field: "mediaItems.2" });
+  assert.deepEqual(placeOf("advertising-card", "tagIds"), { field: "tagIds" });
   assert.deepEqual(placeOf("project", "title.en"), { block: "title", field: "title.en" });
   assert.deepEqual(placeOf("page-copy", "hero.title.en"), { block: "hero.title", field: "hero.title.en" });
   assert.deepEqual(placeOf("contact", "cta.home-1"), { block: "cta.home-1", field: "cta.home-1" });

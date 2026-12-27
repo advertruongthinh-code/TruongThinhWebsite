@@ -3,7 +3,7 @@
 // not a copy of it.
 import { compileCard, renderCardPage } from "../../scripts/site/advertising-card-page.mjs";
 import { renderBlockPage, pageHref, KINDS } from "../../scripts/site/block-pages.mjs";
-import { cardHref, localeHtml } from "../../scripts/site/lib-pure.mjs";
+import { cardHref, escapeHtml, localeHtml } from "../../scripts/site/lib-pure.mjs";
 import { finishPage } from "../../scripts/site/page-finish.mjs";
 import { fillPageSource, linkContext, renderStandardPage, standardPageHref } from "../../scripts/site/page-source.mjs";
 import { SLOT_PAGES } from "../../scripts/site/slots.mjs";
@@ -146,7 +146,7 @@ export interface Catalog { cards: CatalogCard[]; categories: { slug: string }[] 
 // The page of an open Advertising card, and the catalog its scripts read: the one of the repo build with the open card in it. The page asks
 // for `catalog` through window.parent.TTPreview (CATALOG_SCRIPT). Null for a card without media: the site has no page for it.
 const CATALOG_SCRIPT = '<script>window.__TT_ADVERTISING_ARTIFACT__=import("/advertising-products/catalog-artifact.mjs").then(({default:catalog})=>window.parent.TTPreview.catalog(catalog,window))</script>';
-export function renderCardPreview(view: CardData, { template, pages }: AdvertisingSource, context: PublishedContext, { locale = "vi", finish, srcs }: Omit<StandardOptions, "orderScript">) {
+export function renderCardPreview(view: CardData, { template, pages }: AdvertisingSource, context: PublishedContext, { locale = "vi", finish, srcs, editor }: Omit<StandardOptions, "orderScript">) {
   const { files, fill } = pageFiles("advertising-card", view, context, srcs);
   const [record] = files["advertising-cards.json"] as CardData[];
   const mediaItems = (record.mediaItems?.length ? record.mediaItems : record.media ? [{ id: record.id, kind: "image", ...record.media }] : [])
@@ -156,8 +156,14 @@ export function renderCardPreview(view: CardData, { template, pages }: Advertisi
   const text = (field: "titleVi" | "titleEn" | "descriptionVi" | "descriptionEn") => ({ [field]: record[field] ?? "" });
   const card = compileCard({ ...deriveCard(record), ...text("titleVi"), ...text("titleEn"), ...text("descriptionVi"), ...text("descriptionEn"), media: record.media ?? cover }, { mediaItems, coverMediaId: cover.id });
   const html = localeHtml(finishPage(renderCardPage(card, fill(template, "advertising-products/index.html"), pages), { file: `advertising-products/p/${card.id}`, ...finish }), locale);
+  // Where the scripts of the page show the photo in view, the description and the name (cms-editor R5, R11).
+  const marked = !editor ? html : html
+    .replace(/<figure(?=[^>]*\sdata-detail-hero[\s>])/, () => `<figure data-place="mediaItems" data-media-ids="${mediaItems.map(({ id: item }) => escapeHtml(item)).join(" ")}"`)
+    .replace("<p data-detail-description", '$& data-place="description" data-text="description"')
+    .replace(/<p(?=[^>]*\sdata-ask-sample[\s>])/, '$& data-place="title" data-text="title"');
   return {
-    html: html.replace("</head>", () => `${CATALOG_SCRIPT}</head>`),
+    card,
+    html: marked.replace("</head>", () => `${CATALOG_SCRIPT}</head>`),
     // A saved card keeps its place in the grid; a new one, or one moved to another cluster, goes last in its cluster. The page refuses a
     // catalog whose ranks are not the ones the build gives.
     catalog(catalog: Catalog): Catalog {

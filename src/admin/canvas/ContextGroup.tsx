@@ -1,4 +1,5 @@
-import type { PageCopyData } from "../../cms/contract.ts";
+import { setCardMedia } from "../../cms/card-model.ts";
+import type { CardData, PageCopyData } from "../../cms/contract.ts";
 import { listedAt, photoAt } from "../../cms/page-model.ts";
 import { pageProps } from "../app/panel-hosts.ts";
 import { useApp } from "../app/store.ts";
@@ -39,7 +40,11 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   };
   const remove = () => {
     dropPicked();
-    if (slot) session.mutate((draft) => { (draft.data as unknown as PageCopyData).slots[slot] = {}; });
+    if (slot === "mediaItems") session.mutate((draft) => {
+      const card = draft.data as unknown as CardData;
+      setCardMedia(card, card.mediaItems!.toSpliced(picked.nth, 1));
+    });
+    else if (slot) session.mutate((draft) => { (draft.data as unknown as PageCopyData).slots[slot] = {}; });
     else session.setMedia(media!.toSpliced(at, 1));
     if (session.fit()) pageProps!.show("media"); // it says what the layout misses
     toCanvas();
@@ -47,7 +52,7 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   return (
     <>
       <hr />
-      {held && held.kind !== "video" && ratiosOf(record, data, picked.block, picked.nth) && <Button kind="ghost" size="s" icon="crop" iconOnly label="Cắt ảnh" aria-pressed={cropping} onClick={() => (cropping ? closePhoto() : showPhoto(picked))} />}
+      {held && held.kind !== "video" && ratiosOf(record, data, picked.block, picked.nth)?.length && <Button kind="ghost" size="s" icon="crop" iconOnly label="Cắt ảnh" aria-pressed={cropping} onClick={() => (cropping ? closePhoto() : showPhoto(picked))} />}
       <Button kind="ghost" size="s" icon="replace" iconOnly label="Đổi media" disabled={!slot && at < 0} onClick={change} />
       <Button kind="ghost" size="s" icon="x" iconOnly label="Gỡ khỏi khung" disabled={!slot && at < 0} onClick={remove} />
     </>

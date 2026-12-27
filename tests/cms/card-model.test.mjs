@@ -1,7 +1,7 @@
 // Edits of an Advertising card (cms-editor-media R6): node --test tests/cms/card-model.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addProjectMedia, projectFrame, setProjectFrame, addCardMedia, centredCrop, frameOf, setCardCrop, setProjectCrop, setCardFrame, setCardMedia, setCardProducts } from "../../src/cms/card-model.ts";
+import { addProjectMedia, projectFrame, setProjectFrame, addCardMedia, centredCrop, frameOf, setCardCrop, setProjectCrop, setCardFrame, setCardMedia, setCardProducts, swapCardMedia } from "../../src/cms/card-model.ts";
 import { fullErrors, pageMediaIds, shapeErrors } from "../../src/cms/contract.ts";
 import { wireData } from "../../src/cms/draft-session.ts";
 import { explain } from "../../src/cms/errors-vi.ts";
@@ -106,6 +106,16 @@ test("a crop goes to one media of a card, and to the cover copy when it is the c
   assert.deepEqual([card.mediaItems.map(({ crop }) => crop), card.media.crop], [[[5, 5, 10, 10], [0, 0, 20, 20]], [5, 5, 10, 10]]);
   assert.equal(card.mediaItems[0].legacySrc, undefined);
   assert.deepEqual(setProjectCrop({ width: 1, height: 1, media: items }, 0, [5, 5, 10, 10]), { width: 1, height: 1, media: [{ mediaId: "a", crop: [5, 5, 10, 10] }, items[1]] });
+});
+
+test("another media takes the place of one, in the frame of the card; in the place of the cover it is the cover", () => {
+  const card = { coverMediaId: "a", mediaItems: [{ id: "a", mediaId: "a", crop: [0, 0, 30, 20] }, { id: "b", mediaId: "b", crop: [0, 0, 60, 40] }] };
+  const photo = (id) => ({ id, kind: "image", width: 400, height: 400, hash: `sha256:${id}`, source: "r2" });
+  swapCardMedia(card, 1, photo("c"));
+  assert.deepEqual([card.mediaItems.map(({ id }) => id), card.coverMediaId], [["a", "c"], "a"]);
+  swapCardMedia(card, 0, photo("d"));
+  assert.deepEqual([card.mediaItems.map(({ id }) => id), card.coverMediaId, card.media.mediaId], [["d", "c"], "d", "d"]);
+  assert.deepEqual(card.mediaItems.map(({ crop }) => crop[2] / crop[3]), [1.5, 1.5]);
 });
 
 test("a project card made of its page's media passes the contract; its old photos leave with their frame", async () => {

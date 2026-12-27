@@ -2568,7 +2568,7 @@ try {
       // A press outside ends it as well; the button of the bar undoes what was typed before it.
       await typeInto("Laptop", place);
       await page.keyboard.press("Control+End");
-      await page.keyboard.type(" nua");
+      await page.keyboard.insertText(" nua"); // at once too: keys more than 0.8 s apart are two steps of the draft
       await reads(["Tablet"], place, `${before} them nua`);
       await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
       await box("Laptop").waitFor({ state: "detached" });
@@ -2652,7 +2652,83 @@ try {
       await samePages();
     },
   };
-  for (const [name, run] of Object.entries({ ...placeCases, ...typeCases })) {
+  // The page of an Advertising card is drawn by the site's scripts from the catalog. Its second photo has a description of its own.
+  const openCard = async () => {
+    const name = "Quầy gỗ trưng bày đặc sản dừa";
+    await page.getByPlaceholder("Tìm theo tên").fill(name);
+    const cards = page.locator('.group[data-group="cards"]');
+    await cards.locator(".group__toggle").click();
+    await cards.locator(".row", { hasText: name }).first().click();
+    await nameIs(page, name);
+    await pageReady();
+    for (const one of ALL) await viewport(page, one).locator('[data-detail-view][data-masonry-active-media-id="kiosk-posm-07"]').waitFor();
+  };
+  const showsPhoto = (id) => Promise.all(ALL.map((one) => viewport(page, one).locator(`[data-detail-view][data-masonry-active-media-id="${id}"]`).waitFor()));
+  const cardCases = {
+    "the words of a card are typed on its page; the other viewports follow and no page loads again": async () => {
+      await openCard();
+      await stay();
+      const text = '[data-place="description"]';
+      const before = await words(viewport(page, "Laptop").locator(text));
+      await typeInto("Laptop", text);
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type(" them");
+      await reads(["Điện thoại", "Tablet"], text, `${before} them`);
+      await shot(page, "typing-card");
+      await page.keyboard.press("Escape");
+      await reads(ALL, text, `${before} them`);
+      assert.ok((await input("description").inputValue()).endsWith(" them"));
+      await typeInto("Laptop", '[data-place="title"]');
+      assert.equal(await words(box("Laptop")), "Quầy gỗ trưng bày đặc sản dừa");
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type("Quay moi");
+      await page.keyboard.press("Enter");
+      await reads(ALL, '[data-place="title"]', "Bấm nút để chép và dán vào Zalo: Quay moi, ảnh 1/2.");
+      assert.equal(await input("title").inputValue(), "Quay moi");
+      // The first photo again after the other one: its scripts have the new words too.
+      const laptop = viewport(page, "Laptop");
+      await laptop.locator('[data-detail-media-select="kiosk-posm-19"]').click();
+      await laptop.locator('[data-masonry-active-media-id="kiosk-posm-19"]').waitFor();
+      await laptop.locator(text).click();
+      await fieldInSight("description");
+      assert.equal(await box("Laptop").count(), 0, "these are the words of the photo, not of the card");
+      await laptop.locator('[data-detail-media-select="kiosk-posm-07"]').click();
+      await reads(["Laptop"], text, `${before} them`);
+      await samePages();
+    },
+    "a photo of a card is cut, replaced and taken out on its page, and a row of Media của card shows its photo": async () => {
+      await openCard();
+      const laptop = viewport(page, "Laptop");
+      const rows = page.locator('.panel--props [data-field^="mediaItems."]');
+      await laptop.locator("[data-detail-image]").click();
+      await page.locator(".crop__frame").waitFor();
+      await fieldInSight("mediaItems.0");
+      await page.locator(".crop__frame").focus();
+      for (let step = 0; step < 5; step += 1) await page.keyboard.press("+");
+      await page.keyboard.press("Enter");
+      await laptop.locator('[data-detail-image][src*="#crop="]').waitFor();
+      await rows.nth(1).getByRole("button", { name: "Đặt làm bìa" }).focus();
+      await showsPhoto("kiosk-posm-19");
+      await shot(page, "card-photo-2");
+      await laptop.locator("[data-detail-image]").click();
+      await fieldInSight("mediaItems.1");
+      await page.getByRole("toolbar", { name: "Khung xem trước" }).getByRole("button", { name: "Đổi media" }).click();
+      const tile = page.locator(".panel--props .picker__tile:enabled").first();
+      const name = await tile.getAttribute("title");
+      await tile.click();
+      await rows.nth(1).locator(".media-row__name", { hasText: name }).waitFor();
+      assert.equal(await rows.count(), 2);
+      // The pages load again and go to the photo that is selected.
+      const ids = await laptop.locator('[data-media-ids]:not([data-media-ids$=" kiosk-posm-19"])').getAttribute("data-media-ids");
+      await showsPhoto(ids.split(" ").at(-1));
+      await laptop.locator("[data-detail-image]").click();
+      await fieldInSight("mediaItems.1");
+      await page.getByRole("toolbar", { name: "Khung xem trước" }).getByRole("button", { name: "Gỡ khỏi khung" }).click();
+      await rows.nth(1).waitFor({ state: "detached" });
+      assert.notEqual(await rows.first().locator(".media-row__name").textContent(), name);
+    },
+  };
+  for (const [name, run] of Object.entries({ ...placeCases, ...typeCases, ...cardCases })) {
     await ready();
     await run().catch((error) => { throw new Error(name, { cause: error }); });
     await page.context().close();

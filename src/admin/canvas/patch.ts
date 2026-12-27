@@ -1,3 +1,6 @@
+import { sampleLine } from "../../site/masonry/ask-price.mjs";
+import { renderDescription } from "../../site/masonry/detail-frame.mjs";
+
 // What changed between two builds of one page, written into a live page without a reload (cms-viewports R2): text, and the attributes that
 // the site's scripts only read when they need them. Anything else gives null: the scripts of the page have to run again.
 type Change = { selector: string; from: Element; to: Element; name?: string };
@@ -71,5 +74,24 @@ function write(page: Document, changes: readonly Change[]): boolean {
     else if (to.hasAttribute(name)) place.setAttribute(name, to.getAttribute(name)!);
     else place.removeAttribute(name);
   });
+  return true;
+}
+
+/** An Advertising card as the scripts of its page have it. */
+export type ShownCard = Record<"titleVi" | "titleEn" | "descriptionVi" | "descriptionEn", string> & { id: string; mediaItems: { id: string; titleVi?: string; titleEn?: string }[]; mediaDescriptions?: Record<string, unknown> };
+/** The photo in view on the page of a card. */
+export const photoInView = (page: Document) => page.querySelector<HTMLElement>("[data-detail-view]")?.dataset.masonryActiveMediaId;
+/** `patch` for the page of a card, whose scripts draw it from the catalog: its new words go into the entry they have (`shown`; none yet: they take the
+ * new one) and onto the page as they write them. Another photo loads the page again. */
+export function patchCard(page: Document, changes: readonly Change[], locale: string, card: ShownCard, shown?: ShownCard): boolean {
+  if (changes.some(({ from }) => from.localName === "img") || !patch(page, changes.filter(({ from }) => !from.matches("[data-ask-sample]")))) return false;
+  if (!shown) return true;
+  for (const key of ["titleVi", "titleEn", "descriptionVi", "descriptionEn"] as const) shown[key] = card[key];
+  const id = photoInView(page);
+  const at = shown.mediaItems.findIndex((item) => item.id === id);
+  if (at < 0) return true;
+  const [title, description] = locale === "en" ? ["titleEn", "descriptionEn"] as const : ["titleVi", "descriptionVi"] as const;
+  if (!shown.mediaDescriptions?.[id!]) renderDescription(page.querySelector("[data-detail-description]")!, shown[description]);
+  page.querySelector("[data-ask-sample]")!.textContent = sampleLine({ locale, title: shown.mediaItems[at][title] ?? shown[title], index: at + 1, total: shown.mediaItems.length });
   return true;
 }

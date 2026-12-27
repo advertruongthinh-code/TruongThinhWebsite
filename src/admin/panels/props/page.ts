@@ -71,7 +71,7 @@ export const inputOf = ({ field, chip, input }: Problem) => input ?? (chip?.star
 export function fieldAt({ data, media }: Pick<View, "data" | "media">, place: Place | null): string | undefined {
   const { block, nth, field } = place ?? {};
   if (field !== undefined) return field;
-  if (typeof block !== "number") return block;
+  if (typeof block !== "number") return block === "mediaItems" && nth !== undefined ? `${block}.${nth}` : block;
   if (nth !== undefined && (data as PageData).blocks?.[block]?.type === "hero-project") return `blocks.${block}.image`;
   const row = nth === undefined ? -1 : listedAt({ data: data as PageData, media }, block, nth);
   return row < 0 ? `blocks.${block}` : `media.${row}`;
