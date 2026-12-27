@@ -17,15 +17,15 @@ import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder,
 import { edit } from "../panels/props/page.ts";
 import { placeAt, select, state, type How } from "../state.js";
 import { failureOf } from "./failure.ts";
-import { changesOf, patch } from "./patch.ts";
+import { changesOf, patch, patchCard, photoInView, type ShownCard } from "./patch.ts";
 import { closePhoto, knows, leavePicked, openPhoto, type Picked, type Shown } from "./photo.ts";
 import { canvasOf, keyNow } from "./store.ts";
 
 const DELAY = 300; // R2: a build this long after the last change
 const RETRY = 5000; // and this long after what it needs did not load
 
-interface Page { at: string; locale: string; html: string; path: string; doc: Document; catalog?: (built: Catalog) => Catalog }
-interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; page: Page | null; onWindow: (win: Window) => void }
+interface Page { at: string; locale: string; html: string; path: string; doc: Document; card?: ShownCard; catalog?: (built: Catalog) => Catalog }
+interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; page: Page | null; card?: ShownCard; onWindow: (win: Window) => void }
 type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; stopTyping: () => void; settle: () => void; refuse: () => void; photo: (block: number | string, nth: number) => void } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
@@ -86,7 +86,7 @@ async function build(at: string) {
     evenSides(type, now, locale);
     const options = { locale, finish: { hasFile: (url: string) => files.has(url), mediaOrigin: "", headInline } };
     const standard = standardPageOf(type, now);
-    const card = type === "advertising-card" ? renderCardPreview(now as any, await loadAdvertising(), context, options) : undefined;
+    const card = type === "advertising-card" ? renderCardPreview(now as any, await loadAdvertising(), context, { ...options, editor: true }) : undefined;
     // The site shows its hero slides in a random order: here the open one is the only one.
     const alone = { ...context, shared: { ...context.shared, "hero-slide": [] } };
     const html = card === null ? null : card ? card.html : standard
@@ -96,7 +96,7 @@ async function build(at: string) {
     if (html === null) return say(preview, "Card chưa có ảnh nên chưa xem trước được.", true);
     // The site draws the first view of a card page before its scripts are there; that measures with the stylesheets, which a page written
     // into a frame does not wait for. Without the mark the page starts under its veil.
-    preview.page = { at, locale, html: html.replace(" data-content-first", ""), path: pathOf(type, now, locale), doc: new DOMParser().parseFromString(html, "text/html"), catalog: card?.catalog };
+    preview.page = { at, locale, html: html.replace(" data-content-first", ""), path: pathOf(type, now, locale), doc: new DOMParser().parseFromString(html, "text/html"), card: card?.card as ShownCard | undefined, catalog: card?.catalog };
     say(preview, "", false);
     frames.forEach(sync);
   } catch (error) {
@@ -139,14 +139,15 @@ function sync(frame: Frame) {
   if (same && frame.loading) return; // `ready` comes back here
   const changes = same ? between(frame.page!, page) : null;
   (frame.node.contentWindow as Overlay).TTOverlay?.settle();
-  if (!changes || !patch(frame.node.contentDocument!, changes)) return load(frame, page);
+  const doc = frame.node.contentDocument!;
+  if (!changes || !(page.card ? patchCard(doc, changes, page.locale, page.card, frame.card) : patch(doc, changes))) return load(frame, page);
   frame.page = page;
   show(frame);
 }
 function load(frame: Frame, page: Page) {
   // A new language puts the selected block back in the middle (R3).
   if (frame.page?.at === page.at && frame.page.locale !== page.locale) seen.delete(keyOf(frame));
-  frame.loading = true;
+  Object.assign(frame, { loading: true, card: undefined });
   frame.node.src = `/admin/preview.html?path=${encodeURIComponent(page.path)}&n=${++loads}`;
 }
 function attach(frame: Frame) {
@@ -204,7 +205,13 @@ Object.assign(window, { TTPreview: {
     if (frame) Object.assign(frame, { page, loading: true });
     return page?.html ?? "";
   },
-  catalog: (built: Catalog, win: Window) => frameOf(win)!.page!.catalog!(built),
+  catalog(built: Catalog, win: Window) {
+    const frame = frameOf(win)!;
+    const { card, catalog } = frame.page!;
+    const own = catalog!(built);
+    frame.card = own.cards.find(({ id }) => id === card!.id) as unknown as ShownCard; // the scripts keep this object
+    return own;
+  },
   editMode: (win: Window) => canvasOf(frameOf(win)!.at).editing,
   /** `text`: the name of the one under the pointer, `photo`: the photo, as `photo` below takes it. */
   select(win: Window, block: number | string | null, text?: string, ...photo: [] | [nth: number, count: number, rect: Shown]) {
@@ -219,14 +226,17 @@ Object.assign(window, { TTPreview: {
     const frame = frameOf(win)!;
     const { record, data } = sessionOf(frame.at)!.state;
     const found = textsOf(record!.type, data!).find((text) => text.name === name);
-    if (!found) return null;
+    // A photo of a card may have words of its own: the page shows those.
+    const id = frame.card && photoInView(win.document);
+    const own = id && (name === "title" ? frame.card!.mediaItems.find((item) => item.id === id)?.titleVi : frame.card!.mediaDescriptions?.[id]);
+    if (!found || own) return null;
     typed = frame;
     return { value: found.text[canvasOf(frame.at).locale as "vi" | "en"] ?? "", lines: found.lines };
   },
   type: (win: Window, name: string, words: string) => {
     const { at } = frameOf(win)!;
     const { record, data } = sessionOf(at)!.state;
-    edit([...textsOf(record!.type, data!).find((text) => text.name === name)!.path, canvasOf(at).locale], words, sessionOf(at));
+    edit(textsOf(record!.type, data!).find((text) => text.name === name)!.path[canvasOf(at).locale as "vi" | "en"], words, sessionOf(at));
   },
   typed(win: Window, changed: boolean) {
     const frame = frameOf(win);

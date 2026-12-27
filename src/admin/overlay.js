@@ -24,6 +24,7 @@
   // Capture phase: in edit mode a click selects and never navigates; in view mode only links that leave the page are stopped.
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[href]");
+    if (event.target.closest?.("[data-detail-media-select], [data-detail-media-step]")) return stopTyping(); // another photo of the card
     if (parent.editMode(window)) {
       event.preventDefault();
       event.stopPropagation();
@@ -104,9 +105,13 @@
 
   // The photos and the video of a block in reading order; a slot of a standard page is its photo. A carousel repeats its slides: a source
   // counts once.
-  const MEDIA = "img, video";
+  const MEDIA = "img:not([data-detail-background]), video";
   const mediaOf = (block) => (block.matches(MEDIA) ? [block] : [...block.querySelectorAll(MEDIA)]);
-  const sourcesOf = (block) => [...new Set(mediaOf(block).map(({ src }) => src))];
+  // An Advertising card shows one of its photos at a time, whichever the visitor went to (preview-data.ts:renderCardPreview).
+  let drawn = false; // whether it has gone to the selected one yet
+  const inView = () => document.querySelector("[data-detail-view]")?.dataset.masonryActiveMediaId;
+  const sourceOf = (block, node) => (block.dataset.mediaIds ? inView() : node.src);
+  const sourcesOf = (block) => block.dataset.mediaIds?.split(" ") ?? [...new Set(mediaOf(block).map(({ src }) => src))];
   const mediaAt = (block, { clientX, clientY }) => document.elementsFromPoint(clientX, clientY).find((node) => node.matches(MEDIA) && block.contains(node));
 
   // A photo dragged from the library (cms-editor-media R1): the photo under it is marked when it can take its place.
@@ -124,7 +129,7 @@
     aim(under.map((block) => {
       const node = block && (block.dataset.slot === undefined ? mediaAt(block, event) : block);
       const sources = node ? sourcesOf(block) : [];
-      const place = node && [idOf(block), Math.max(0, sources.indexOf(node.src)), sources.length];
+      const place = node && [idOf(block), Math.max(0, sources.indexOf(sourceOf(block, node))), sources.length];
       return place && library.takes(window, ...place) ? { node, place } : null;
     }).find(Boolean) ?? null);
     if (target || hasFiles(event)) event.preventDefault();
@@ -144,7 +149,7 @@
     const sources = sourcesOf(block);
     const { x, y, width, height } = img.getBoundingClientRect();
     const hold = window.getComputedStyle(img).objectPosition.split(" ").map(parseFloat);
-    return [sources.indexOf(img.src), sources.length, { x, y, width, height, hold }];
+    return [sources.indexOf(sourceOf(block, img)), sources.length, { x, y, width, height, hold }];
   };
   // The menu and a contact link are on the page more than once: the first one that shows.
   const isDrawn = (node) => node.checkVisibility({ visibilityProperty: true });
@@ -158,7 +163,7 @@
   };
   // A carousel has a photo more than once: the one in sight, else the first.
   const photoOf = (block, nth) => {
-    const same = mediaOf(block).filter(({ src }) => src === sourcesOf(block)[nth]);
+    const same = mediaOf(block).filter((node) => sourceOf(block, node) === sourcesOf(block)[nth]);
     return same.find(inSight) ?? same[0];
   };
   const centre = (node) => {
@@ -186,6 +191,9 @@
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
       const block = nodeOf(place?.block);
       if (!block) return false;
+      const id = block.dataset.mediaIds?.split(" ")[place.nth];
+      if ((scroll || !drawn) && id && id !== inView()) document.querySelector(`[data-detail-media-select="${CSS.escape(id)}"]`)?.click(); // also when the page has loaded again: it starts at the cover
+      drawn = true;
       const node = photoOf(block, place.nth) ?? document.querySelector(`[data-text="${place.field?.replace(/\.en$/, "")}"]`) ?? block;
       mark(node, "tt-selected", true);
       if (!scroll || !isDrawn(node)) return false;
@@ -219,5 +227,11 @@
   for (const img of document.images) if (img.complete) crop(img);
   // Capture: load does not bubble. The scripts of a card page add photos, and change them, at any time.
   document.addEventListener("load", ({ target }) => { if (target instanceof HTMLImageElement) crop(target); }, true);
-  parent.ready(window);
+  // The scripts of a card page draw it once the catalog is there: only then it can go to a photo, or take a change over.
+  const view = document.querySelector("[data-media-ids]")?.closest("[data-detail-view]");
+  if (!view || inView()) return parent.ready(window);
+  new MutationObserver((_, watch) => {
+    watch.disconnect();
+    parent.ready(window);
+  }).observe(view, { attributeFilter: ["data-masonry-active-media-id"] });
 })();

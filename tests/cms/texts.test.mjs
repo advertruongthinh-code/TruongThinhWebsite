@@ -17,7 +17,10 @@ test("the texts typed on the page: name, path and whether Enter is a new line", 
     ["blocks.1.items.0.label", "Khu vực", false], ["blocks.1.items.0.text", "TP.HCM", false],
     ["blocks.2.text", "Đoạn", true], ["blocks.3.caption", "Chú thích", false],
   ]);
-  assert.deepEqual(textsOf("project", page)[4].path, ["blocks", "1", "items", "0", "text"]);
+  assert.deepEqual(textsOf("project", page)[4].path.en, ["blocks", "1", "items", "0", "text", "en"]);
+  const card = { titleVi: "Kệ", descriptionVi: "Gỗ", descriptionEn: "Wood" };
+  assert.deepEqual(list("advertising-card", card), [["title", "Kệ", false], ["description", "Gỗ", true]]);
+  assert.deepEqual(textsOf("advertising-card", card)[1].path, { vi: ["descriptionVi"], en: ["descriptionEn"] });
   assert.deepEqual(list("page-copy", { slots: { "hero.title": both("a"), "hero.link": both("b"), "hero.image-1": { mediaId: "x" } } }), [["hero.title", "a", true], ["hero.link", "b", false]]);
   assert.deepEqual(list("menu", { groups: [{ title: both("a") }] }), []);
 });

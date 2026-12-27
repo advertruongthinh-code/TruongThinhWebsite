@@ -182,6 +182,11 @@ Card mở từ panel Nội dung hoặc bấm card trên preview lưới. Panel T
    thì card chờ chọn ảnh bìa khác. Alt là của media chứ không của card, nên không nằm trong nháp: sửa alt thì hiện nút
    "Lưu alt cho n chỗ dùng" như R1, bấm là lưu ngay cho mọi chỗ dùng ảnh.
 
+Trên trang của card ở chế độ sửa (owner 2026-12-27): bấm ảnh đang hiện thì mở khung cắt ngay trên ảnh đó, thanh viewport có Đổi media
+và Gỡ khỏi khung. Đổi media mở thư viện ở mục Media của Thuộc tính; ảnh mới nhận khung của card, thay ảnh bìa thì thành ảnh bìa.
+Kéo một ảnh từ thư viện thả vào ảnh đang hiện cũng thay nó; video và ảnh card đã có thì không nhận. Ảnh đổi thì trang tải lại và ở đúng
+ảnh vừa đổi. Chữ sửa theo [editor R5](cms-editor.md#r5-soạn-chữ).
+
 Video thêm được vào card như ảnh. Video không cắt nên phải đúng từng pixel một trong 8 khung: danh sách chọn chỉ có video cùng khung card
 (card trống: khung nào trong 8 cũng được, card theo khung của video), và khung card khóa tới khi gỡ video. Video dọc 9:16 không có khung card nên không
 hiện. Ảnh đại diện của card có bìa là video lấy từ poster của video.

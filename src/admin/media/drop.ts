@@ -1,6 +1,7 @@
 // A photo on its way from the library (cms-editor-media R1): the fields and the places of the page that take it.
 import type { DragEvent } from "react";
-import type { Media, RecordType, SlotValue } from "../../cms/contract.ts";
+import { swapCardMedia } from "../../cms/card-model.ts";
+import type { CardData, Media, RecordType, SlotValue } from "../../cms/contract.ts";
 import { cropTo, fitCrops, listedAt, photoAt, swapPhoto, type PageMedia } from "../../cms/page-model.ts";
 import { SLOTS } from "../../cms/slots.generated.ts";
 import { sessionOf } from "../app/open-records.ts";
@@ -46,6 +47,14 @@ function dropAt(win: Window, at: string | number, nth: number, count: number) {
   const photo = dragged;
   if (!photo || !record) return;
   if (typeof at === "number") return listedAt({ data, media }, at, nth) >= 0 && !photoAt(data, at, count) && photoAt(data, at, count - 1) ? () => replacePhoto(at, nth, photo) : undefined;
+  if (at === "mediaItems") {
+    const card = data as unknown as CardData;
+    if (photo.kind === "video" || !card.mediaItems?.[nth] || card.mediaItems.some(({ mediaId }) => mediaId === photo.id)) return;
+    return () => {
+      session.addMediaRecord(photo);
+      session.mutate((draft) => swapCardMedia(draft.data as unknown as CardData, nth, photo));
+    };
+  }
   const slot = record.type === "page-copy" ? SLOTS[record.id][at] : undefined;
   if (!slot || slot.kind === "text") return;
   return () => {

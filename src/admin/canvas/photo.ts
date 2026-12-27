@@ -1,6 +1,7 @@
 // The photo of the page that is picked, and the crop frame on it (cms-editor-media R4): which one, and what its crop writes into the draft.
 import { useSyncExternalStore } from "react";
-import type { Block, Media, PageData, RecordType, SlotValue } from "../../cms/contract.ts";
+import type { Block, CardData, CardMedia, Media, PageData, RecordType, SlotValue } from "../../cms/contract.ts";
+import { frameOf, setCardCrop } from "../../cms/card-model.ts";
 import { cropOf, viewOf, withRatio, type CropView } from "../../cms/crop.ts";
 import type { Crop, MediaRef } from "../../cms/media-ref.ts";
 import { photoAt, setPhoto, type PageMedia } from "../../cms/page-model.ts";
@@ -18,7 +19,7 @@ import { cameraOf, shownHere, type Camera } from "./views.ts";
 export interface Photo { at: string; tab: string; view?: string; rect: Rect; seen?: Rect; ref: MediaRef; media: Media; ratios: readonly Ratio[]; wide?: ReturnType<typeof wideFrame>; write: (view: CropView) => void }
 /** The photo or the video that was pressed last, while its block, or its slot, stays the selected one (cms-viewports R7). */
 export interface Picked { view: string; block: number | string; nth: number }
-type Open = { record: { type: RecordType; id: string } | null; data: { blocks: Block[]; slots?: Record<string, SlotValue> }; media: PageMedia[] | null; mediaById: Map<string | undefined, Media> };
+type Open = { record: { type: RecordType; id: string } | null; data: { blocks: Block[]; slots?: Record<string, SlotValue>; mediaItems?: CardMedia[] }; media: PageMedia[] | null; mediaById: Map<string | undefined, Media> };
 
 const SMALL = 360; // px on screen: under it the canvas comes closer
 const BAR = 72; // room for the bar under the frame
@@ -45,7 +46,8 @@ export function dropPicked() {
 }
 
 /** The ratios that a photo of the page can be cropped to; null where it is not cropped. */
-export function ratiosOf({ type, id }: { type: RecordType; id: string }, data: Pick<PageData, "blocks">, block: number | string, nth: number) {
+export function ratiosOf({ type, id }: { type: RecordType; id: string }, data: Pick<PageData, "blocks"> & Pick<CardData, "mediaItems">, block: number | string, nth: number) {
+  if (block === "mediaItems") return [frameOf(data.mediaItems!)].filter((ratio) => ratio !== undefined);
   if (typeof block !== "string") return allowedRatios(type, data.blocks?.[block], nth);
   const slot = SLOTS[id][block];
   return slot.kind === "media" ? [slotRatio(slot.ratio ?? 1)] : null;
@@ -67,7 +69,7 @@ export function openPhoto(view: string, block: number | string, nth: number, cou
   if (!record || !ref || !knows(data, block, nth, count)) return;
   const ratios = ratiosOf(record, data, block, nth);
   picked = { view, block, nth };
-  if (!media || media.kind === "video" || !ratios) return show(null); // a video is not cropped
+  if (!media || media.kind === "video" || !ratios?.length) return show(null); // a video is not cropped
   const slot = typeof block === "string"; // a standard page has frames of other shapes than its photos
   const rect = slot ? whole(frame, ratios[0]) : frame;
   const canvas = canvasNow();
@@ -104,6 +106,7 @@ export function savePhoto(view: CropView) {
 function writePhoto(block: number | string, nth: number, view: CropView) {
   session.mutate((now) => {
     const draft = now as unknown as Open;
+    if (block === "mediaItems") return setCardCrop(draft.data as unknown as CardData, draft.data.mediaItems![nth].id!, cropOf(view));
     setPhoto(draft, block, nth, { crop: cropOf(view) });
     if (typeof block === "string") return;
     const { type, layout, images = [] } = draft.data.blocks[block];

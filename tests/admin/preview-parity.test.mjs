@@ -174,6 +174,12 @@ test("a card previews as its built page, with its own entry of the built catalog
     }
   }
   assert.ok(shown.size > 4, `${shown.size} pages compared`);
+  // The editor's page has the marks of its places on top, and nothing else.
+  const [card] = [...shown].filter(({ mediaItems }) => mediaItems.length === 2);
+  const [{ html }, { html: marked }] = await Promise.all([{ finish }, { finish, editor: true }].map((options) => cardPreview(card, options)));
+  assert.equal(marked.replace(/ data-(place|text|media-ids)="[^"]*"/g, ""), html);
+  assert.deepEqual([...marked.matchAll(/ data-place="([^"]*)"/g)].map(([, place]) => place).toSorted(), ["description", "mediaItems", "title"]);
+  assert.ok(marked.includes(` data-media-ids="${card.mediaItems.map(({ id }) => id).join(" ")}"`));
 });
 
 test("an unsaved card change is on its page and in the catalog; a new card goes last in its cluster, one without media has no page", async () => {

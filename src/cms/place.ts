@@ -14,6 +14,8 @@ const OFF_PAGE: readonly RecordType[] = ["news", "project", "advertising-card"];
 export function placeOf(type: RecordType, field: string): Place {
   const [, block] = /^blocks\.(\d+)/.exec(field) ?? [];
   if (block) return { block: Number(block), field };
+  const [, part, nth] = (type === "advertising-card" && /^(title|description|mediaItems)(?:\.(\d+)|\.en)?$/.exec(field)) || [];
+  if (part) return { block: part, ...(nth && { nth: Number(nth) }), field };
   const own = field.replace(/\.en$/, "");
   return OFF_PAGE.includes(type) && own !== "title" ? { field } : { block: WHOLE[type] ?? own, field };
 }

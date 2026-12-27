@@ -53,7 +53,7 @@ export function mediaPlaces(type: RecordType, data: unknown): MediaPlace[] {
     ...list(data.blocks).flatMap(({ image, video, images }, block) => [...one(image, { block, nth: 0 }), ...one(video, { block, nth: 0 }), ...all(images, { block })]),
     ...(type === "project" && isObject(data.card) ? all(data.card.media, { field: "card" }) : []),
   ];
-  if (type === "advertising-card") return [...one(data.media, { field: "mediaItems" }), ...all(data.mediaItems, { field: "mediaItems" })];
+  if (type === "advertising-card") return [...all(data.mediaItems, { block: "mediaItems" }), ...one(data.media, { block: "mediaItems" })];
   if (type === "hero-slide" || type === "client-logo") return [{ ref: data, place: { block: placeOf(type, "").block } }];
   // Image slots of a standard page: the slot objects that are not text (K7). An empty one places nothing: the page shows its placeholder.
   if (type === "page-copy") return Object.entries(isObject(data.slots) ? data.slots : {})
