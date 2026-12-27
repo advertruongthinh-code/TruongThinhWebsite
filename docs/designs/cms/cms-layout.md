@@ -109,7 +109,7 @@ trường `peek` (R5). Panel phụ không có nút đóng và không có lệnh 
 
 | Panel | id | Nội dung | Mép | Lúc đầu | Thẻ nổi |
 | --- | --- | --- | --- | --- | --- |
-| Nội dung | `content` | Danh sách bản ghi theo nhóm nội dung | Trái | Panel đang hiện của mép trái; mép mở | Có |
+| Nội dung | `content` | Danh sách bản ghi theo nhóm nội dung | Trái | Panel đang hiện của mép trái; mép ở dải icon (owner 2026-12-27) | Có |
 | Media chọn nhanh | `media-picker` | Lưới nhỏ để kéo ảnh vào trường ảnh của Thuộc tính | Trái | Sau Nội dung | Không |
 | Nháp | `drafts` | Thay đổi chưa lưu của mình | Trái | Sau Media chọn nhanh | Có |
 | Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Trái | Sau Nháp | Không |
@@ -126,7 +126,7 @@ kéo để đổi (R4). Ở mép trái mỗi panel là một dòng icon kèm ch�
 ```gherkin
 Given bố cục mặc định, một bài đang mở
 When người dùng nhìn hai mép
-Then mép trái có sáu dòng từ "Nội dung" tới "Thùng rác", mép phải có tab "Thuộc tính" và "Kiểm tra hiển thị"
+Then mép trái là dải sáu icon từ "Nội dung" tới "Thùng rác", mép phải có tab "Thuộc tính" và "Kiểm tra hiển thị"
 ```
 
 ### R4. Kéo thả và dock vào mép
@@ -182,6 +182,9 @@ thu là ẩn hẳn"). Không có nút ghim, không có lệnh tự ẩn, không 
 - Phím của mép ([bảng phím](cms-keymap.md#r2-bảng-phím)) và nút của mép đổi giữa Mở và trạng thái thu người dùng chọn lần cuối cho
   mép đó. Mép trái nhớ dải hoặc tắt hẳn, lúc đầu là dải; mép phải luôn là tắt hẳn. Lựa chọn lưu cùng bố cục (R14). Mở lại thì mép về
   cỡ trước lần thu, với đúng các nhóm mép và cỡ của chúng (R15).
+- Ctrl+\ tác động cả hai mép (owner 2026-12-27): còn mép nào mở hay ở dải thì cả hai ẩn hẳn; đang ẩn cả hai thì mỗi mép về đúng trạng
+  thái lúc bị phím này ẩn, kể cả sau khi tải lại. Mép mà người dùng đã tự ẩn trước khi bấm thì vẫn ẩn; cả hai đều do người dùng tự ẩn từng cái thì cả hai mở
+  (agent đề xuất). Mép phải vẫn chỉ hiện khi có bài và đủ chỗ. Mỗi lần bấm là một bước của lịch sử bố cục (R11).
 - Bấm dòng, icon hoặc tab của một panel thì hiện panel đó và mở mép; bấm panel đang hiện thì không thu mép (owner 2026-12-26).
 - Vùng mép của mép trái: ở dải nó nằm trên vạch giữa dải và workspace, ở tắt hẳn nó nằm sát cạnh cửa sổ. Rê thì hiện tooltip "Kéo
   để đổi cỡ, bấm để mở"; bấm thì mở về cỡ cũ, kéo thì mép theo con trỏ như trên.
@@ -232,6 +235,11 @@ When người dùng bấm "Ẩn mép phải" ở thanh trên
 Then mép phải ẩn hẳn, workspace rộng tới cạnh cửa sổ và nút ghi "Mở mép phải"
 When người dùng mở một bài khác
 Then mép phải vẫn ẩn
+Given mép trái ở dải icon, mép phải đang mở
+When người dùng nhấn Ctrl+\
+Then cả hai mép ẩn hẳn, workspace rộng bằng cửa sổ
+When người dùng tải lại trang rồi nhấn Ctrl+\
+Then mép trái về dải icon và mép phải mở lại
 ```
 
 ```gherkin
@@ -310,6 +318,8 @@ Chỉ group workspace phóng to được; nhóm mép và cửa sổ rời không
 - Group phóng to phủ hết vùng workspace; các mép giữ nguyên, trừ mép phải khi group đó không hiện bài (R5). Cùng nút, mục (lúc đó ghi "Hiện lại bố cục") hoặc phím
   thì trả group về cỡ cũ. Esc cũng trả về, như Expand của claude.ai (owner 2026-12-15, theo claude.ai), khi không còn thứ
   nổi nào để đóng, focus không ở ô nhập và canvas không còn vùng chọn để bỏ ([bảng phím R1](cms-keymap.md#r1-luật-chung)).
+- Lúc một group đang phóng to, cạnh nút "Hiện lại bố cục" có thêm số group đang ẩn, ví dụ "+2" (owner 2026-12-27). Bấm số thì mở danh sách,
+  mỗi dòng một group với tên các tab của nó; chọn một dòng thì group đó phóng to thay, tab đang chọn của nó nhận focus.
 - Mở một tab vào group workspace khác, hoặc kéo tab ra khỏi group đang phóng to, thì group thôi phóng to.
 
 ```gherkin
@@ -321,6 +331,9 @@ Then workspace hiện lại hai group như trước
 Given group phải đang phóng to với một tab Bài, canvas của nó có focus và có hai viewport trong vùng chọn
 When người dùng nhấn Esc hai lần
 Then lần đầu bỏ vùng chọn và group vẫn phóng to, lần hai workspace hiện lại hai group
+Given workspace có ba group, group có tab "Cài đặt" đang phóng to
+When người dùng bấm "+2" rồi chọn dòng của group có tab "Trang chủ"
+Then group đó phủ hết vùng workspace và nút số vẫn ghi "+2"
 ```
 
 ### R9. Tab group
@@ -470,7 +483,7 @@ Then panel Media mở ở group workspace
 ### R14. Bố cục mặc định và lưu
 
 Bố cục mặc định dựng từ `panels.ts`: workspace một group (trống, trừ lần đầu dùng CMS); mỗi mép một nhóm mép; mỗi panel phụ ở mép của nó,
-theo thứ tự và trạng thái cột Lúc đầu của R3; trạng thái thu chọn lần cuối của mép trái là dải, của mép phải là tắt hẳn (R5); mép trái mở rộng 280 px, mép phải 320 px (owner 2026-12-26); cửa sổ hẹp theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép).
+theo thứ tự và trạng thái cột Lúc đầu của R3, nên mép trái bắt đầu ở dải icon (owner 2026-12-27); bố cục đã lưu không đổi; trạng thái thu chọn lần cuối của mép trái là dải, của mép phải là tắt hẳn (R5); mép trái mở rộng 280 px, mép phải 320 px (owner 2026-12-26); cửa sổ hẹp theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép).
 
 Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố cục đang dùng lưu trên server trong
 `account_prefs.workspace`, tự lưu sau thay đổi cuối; bố cục cũ trong `localStorage` không chuyển. Dạng lưu:
@@ -480,7 +493,7 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
 | `v` | Số dạng lưu; chỉ đổi khi dạng lưu đổi, thêm bớt panel không đổi `v` |
 | `dockview` | Bản major.minor của Dockview đã ghi `layout` |
 | `layout` | `{ outer, inner }`: `toJSON()` của hai dock (mục Cách dựng). `outer` có các nhóm mép và cỡ của chúng (R15); `inner` là workspace, kèm `params.pinned` của từng panel (R6) và tab group (R9) |
-| `edges` | Trạng thái của từng mép (mở, dải, tắt hẳn) và trạng thái thu chọn lần cuối (R5). Mép phải lưu lựa chọn của người dùng, không lưu việc tự ẩn (R5); đã lưu là dải thì đọc thành tắt hẳn |
+| `edges` | Trạng thái của từng mép (mở, dải, tắt hẳn) và trạng thái thu chọn lần cuối (R5); `before` là trạng thái lúc Ctrl+\ ẩn cả hai mép. Mép phải lưu lựa chọn của người dùng, không lưu việc tự ẩn (R5); đã lưu là dải thì đọc thành tắt hẳn |
 | `canvas` | Bố cục canvas theo loại nội dung ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) |
 
 - Trước khi lưu, panel đang ở cửa sổ rời được ghi vào group cũ của nó, nên tải lại hay lỗi trang vẫn còn tab đó.
@@ -616,10 +629,10 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 | --- | --- |
 | R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
 | R4 | `tests/admin/dock-model.test.mjs` (luật thả, mỗi panel một mép); `tests/admin/editor.e2e.mjs` (kéo "Nháp" sang mép phải, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, Esc khi đang kéo, "Chuyển tới", tên vạch chia, dãy tự cuộn khi giữ tab ở đầu dãy và Esc trả lại chỗ cuộn) |
-| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px và 100px, mép phải không có dải); `tests/admin/editor.e2e.mjs` (ba bậc của mép trái ngay trong lúc kéo, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm dòng của panel đang hiện không thu mép, nút ở thanh trên, cửa sổ 768px; mép phải ẩn khi không có bài trên màn hình và về lại cùng bài, giữ lựa chọn ẩn của người dùng, theo group phóng to, chờ khi không đủ chỗ, tự mở khi lưu còn thiếu; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
+| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px và 100px, mép phải không có dải, Ctrl+\ ẩn rồi trả cả hai mép); `tests/admin/editor.e2e.mjs` (lần đầu mép trái ở dải, Ctrl+\ qua một lần tải lại, ba bậc của mép trái ngay trong lúc kéo, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm dòng của panel đang hiện không thu mép, nút ở thanh trên, cửa sổ 768px; mép phải ẩn khi không có bài trên màn hình và về lại cùng bài, giữ lựa chọn ẩn của người dùng, theo group phóng to, chờ khi không đủ chỗ, tự mở khi lưu còn thiếu; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
 | R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab", "Đóng các tab khác" bỏ qua tab ghim, tab ghim giữ kiểu ghim sau khi tải lại); cần thêm: tab cửa sổ rời không ghim được |
 | R7 | `tests/admin/editor.e2e.mjs` (nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, đóng một dòng thì danh sách vẫn mở, hết tràn thì hết nút, phím chuyển tab nhanh tới panel phụ, tab mới dùng đứng trước) |
-| R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về) |
+| R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về; số group đang ẩn, chọn một group ở danh sách bằng chuột và phím) |
 | R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép phải chỉ có "Chuyển tới", chia và gộp bằng menu; tạo, đặt tên, thêm, thu, bỏ tab group; thả tab vào và kéo tab ra khỏi nhóm; phím dời tab đi qua nhóm; menu của tab đầu không có "Sang trái"; chữ tắt N); `tests/admin/dock-model.test.mjs` (chỗ thả nào vào nhóm, từng ô khi dời, tên và màu nhóm mới); "Chia phải" mở thêm tab cùng bản ghi, "Làm mới" chỉ tải lại khung của tab đó, "Đóng tab" ở tab cuối của group; cần e2e bấm vào khung xem thử thì menu đóng |
 | R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử, cửa sổ đổi cỡ lúc vạch đang bật về vẫn giữ bước đó) |
 | R12 | `tests/admin/editor.e2e.mjs` (tách tab Bài: xem thử, sửa, hoàn tác nội dung, menu, zoom, bấm tab ở cửa sổ chính thì làm tiếp bài ở đó; đóng, F5, nút đưa về, hoàn tác bố cục và tải lại CMS đều trả tab về chỗ cũ; bài khác không thay tab đã tách; Media giữ chữ đang gõ; trình duyệt chặn cửa sổ), `tests/admin/dock-model.test.mjs` (chỗ cũ trong bố cục lưu) |

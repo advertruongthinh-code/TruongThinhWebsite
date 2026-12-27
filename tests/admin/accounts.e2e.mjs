@@ -67,7 +67,7 @@ function fake(command, body) {
 
 try {
   const { page, errors } = await open("owner", fake);
-  await page.locator(".dock-settings:visible").click();
+  await page.locator(".dock-strip .dock-settings").click();
   const panel = page.locator(".panel--settings").getByRole("region", { name: "Tài khoản" });
   const rows = panel.locator("tbody tr");
   const row = (email) => rows.filter({ hasText: email });
@@ -144,7 +144,7 @@ try {
   assert.deepEqual(errors, []);
 
   const staffView = await open("staff", fake);
-  await staffView.page.locator(".dock-settings:visible").click();
+  await staffView.page.locator(".dock-strip .dock-settings").click();
   const settings = staffView.page.locator(".panel--settings");
   await settings.getByText("Nhân viên", { exact: true }).waitFor();
   await settings.getByRole("heading", { name: "Profile màn hình" }).waitFor();

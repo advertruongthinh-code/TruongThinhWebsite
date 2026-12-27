@@ -29,7 +29,10 @@ async function dropDrafts() {
 const DRAFTS = `tt-cms-draft:${WHOAMI.accountKey}:`;
 const draftHere = (page, id) => page.evaluate((key) => localStorage.getItem(key), `${DRAFTS}news:${id}`);
 
-async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = null, chrome = browser } = {}) {
+// An account starts with the left edge on its strip (cms-layout R5). Most cases work in its panels, so their account has it open, where a
+// window has the room for both edges.
+const LEFT_OPEN = { workspace: { v: 1, dockview: "8.11", layout: {}, canvas: {}, edges: { left: { state: "open", closed: "strip" } } } };
+async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = width < 1024 ? null : LEFT_OPEN, chrome = browser } = {}) {
   if (!keepDrafts) await dropDrafts();
   const context = await chrome.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
@@ -38,7 +41,7 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
   page.on("pageerror", (error) => errors.push(String(error)));
   // Every page of this run is the one account: the first answer says that no other place has it and that it saved nothing yet (cms-account
   // R3, R4); a reload meets the server.
-  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: !prefs } }), { times: 1 });
+  await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: !prefs || prefs === LEFT_OPEN } }), { times: 1 });
   // The local Worker has no GitHub token, so after a save it warns that no build could be sent: a strip (cms-editor-ops R7) that moves the
   // dock down under the drags below, which aim at fixed places. The case of the strip gives its own answer.
   await page.route("**/api/admin/build-status", async (route) => {
@@ -60,6 +63,7 @@ const layoutOf = (page) => page.evaluate(() => [...globalThis.document.querySele
 const LEFT = "Nội dung,Media chọn nhanh,Nháp,Trạng thái,Nhật ký,Thùng rác";
 const RIGHT = "Thuộc tính,Kiểm tra hiển thị";
 const DEFAULT_EDGES = [`left: ${LEFT}`, `right: ${RIGHT}`];
+const FIRST_EDGES = [`left[dải]: ${LEFT}`, `right: ${RIGHT}`]; // of an account without a saved layout, and of Mặc định (R5)
 const NO_RECORD = [`left: ${LEFT}`, `right[tắt]: ${RIGHT}`]; // the right edge is about the record on screen (cms-layout R5)
 const edgesOf = async (page) => (await layoutOf(page)).filter((line) => !line.startsWith("ws"));
 const boxOf = (page, edge, index = 0) => page.locator(`.dv-groupview[data-edge="${edge}"]`).nth(index).evaluate((node) => {
@@ -131,16 +135,18 @@ const api = async (page, command, body) => (await page.request.fetch(`${baseUrl}
 
 try {
   // (a) First open: the default layout (cms-layout R14), Trang chủ open in the workspace.
-  let page = await open();
-  await page.locator('.group[data-group="projects"] .row').first().waitFor();
+  let page = await open({ prefs: null });
+  await page.locator('.group[data-group="projects"] .row').first().waitFor({ state: "attached" });
   // The editor is the cms root; an old /admin/ link lands there too.
   const old = await page.request.fetch(`${baseUrl}/admin/`, { maxRedirects: 0 });
   assert.equal(old.status(), 301);
   assert.equal(new URL(old.headers().location, baseUrl).pathname, "/");
-  assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
-  assert.equal(await edgeSize(page, "left"), 280);
-  assert.equal(await edgeSize(page, "right"), 320);
   await nameIs(page, "Trang chủ"); // the record loads after the list
+  assert.deepEqual(await edgesOf(page), FIRST_EDGES);
+  assert.equal(await edgeSize(page, "right"), 320);
+  await edgeTab(page, "Nội dung").click();
+  await settled(page);
+  assert.equal(await edgeSize(page, "left"), 280);
   // The record's tab has its name, and tells its status in words (cms-dock R5, cms-ui-system R10).
   assert.deepEqual(await layoutOf(page), [...DEFAULT_EDGES, "ws: Trang chủ"]);
   assert.equal(await tabOf(page, "record:open").getAttribute("aria-description"), "Đã đăng");
@@ -423,7 +429,8 @@ try {
     await page.locator(".dock-settings:visible").click();
     await page.getByRole("button", { name: "Mặc định", exact: true }).click();
     await settled(page);
-    assert.deepEqual(await edgesOf(page), NO_RECORD);
+    assert.deepEqual(await edgesOf(page), [FIRST_EDGES[0], NO_RECORD[1]]);
+    await edgeTab(page, "Nội dung").click();
     await tabOf(page, "record:open").click();
     await settled(page);
     assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
@@ -736,7 +743,7 @@ try {
   });
   assert.deepEqual(await layoutOf(page), [...NO_RECORD, "ws: Cài đặt"], "each panel is back at its own edge, the unknown one is gone");
   await reopen(() => ({ v: 1, layout: "{" }));
-  assert.deepEqual(await edgesOf(page), NO_RECORD);
+  assert.deepEqual(await edgesOf(page), [FIRST_EDGES[0], NO_RECORD[1]]);
   await page.context().close();
 
   // R14: 1024px starts with the edges open as far as the workspace keeps 320px; under it the left one starts on
@@ -990,6 +997,65 @@ try {
       await edgeIs("right", "off");
       await press("Control+Alt+m");
       await edgeIs("right", "open", 320);
+    },
+    // R8
+    "a maximized group tells how many groups are behind it, and gives its place to the chosen one": async () => {
+      const groups = () => page.locator(".dock-inner .dv-groupview:visible").count();
+      const names = () => page.getByRole("menuitem").allTextContents();
+      const behind = page.getByRole("button", { name: "+2 group đang ẩn" });
+      await press("Control+,");
+      for (const [id, way] of [["settings", "Phải"], ["record:open", "Chia dưới"]]) {
+        await tabOf(page, id).click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
+        await page.getByRole("menuitem", { name: way, exact: true }).click();
+        await settled(page);
+      }
+      assert.deepEqual([await groups(), await behind.count()], [3, 0]);
+      await tabOf(page, "settings").click();
+      await press("Control+Alt+m");
+      assert.equal(await groups(), 1);
+      await shot(page, "group-an");
+      await behind.click();
+      assert.deepEqual(await names(), ["Trang chủ", "Trang chủ"]);
+      await page.getByRole("menuitem").first().click();
+      await settled(page);
+      await edgeIs("right", "open", 320); // the group in its place shows a record
+      assert.deepEqual([await groups(), await tabOf(page, "record:open").isVisible()], [1, true]);
+      // With the keyboard: the tab that comes has the focus, and Esc brings the layout back from there.
+      await behind.focus();
+      await page.keyboard.press("Enter");
+      assert.deepEqual((await names()).sort(), ["Cài đặt", "Trang chủ"]);
+      await page.keyboard.press("End");
+      if (await page.evaluate(() => globalThis.document.activeElement.textContent) !== "Cài đặt") await page.keyboard.press("Home");
+      await press("Enter");
+      assert.deepEqual([await groups(), await focusAt()], [1, "settings"]);
+      await press("Escape");
+      assert.deepEqual([await groups(), await behind.count()], [3, 0]);
+    },
+    // R5
+    "one key hides both edges and gives each one back what it was, also after a reload": async () => {
+      await press("Control+b"); // on its strip, which is no hidden edge
+      const wide = await inWorkspace(page);
+      await press("Control+\\");
+      await edgeIs("left", "off");
+      await edgeIs("right", "off");
+      assert.equal(await inWorkspace(page), wide + 52 + 320);
+      await page.reload();
+      await nameIs(page, "Trang chủ");
+      await settled(page);
+      await press("Control+\\");
+      await edgeIs("left", "strip");
+      await edgeIs("right", "open", 320);
+      // One edge is enough to hide, and the other one was closed before: it stays so.
+      await press("Control+Alt+b");
+      await press("Control+\\");
+      await edgeIs("left", "off");
+      await press("Control+Alt+z"); // one step
+      await edgeIs("left", "strip");
+      await press("Control+Alt+y");
+      await press("Control+\\");
+      await edgeIs("left", "strip");
+      await edgeIs("right", "off");
     },
     "without room for it the right edge waits": async () => {
       await page.setViewportSize({ width: 900, height: 900 });
@@ -1443,7 +1509,7 @@ try {
       };
       await saveAs("Viết bài");
       await use("Mặc định");
-      assert.deepEqual(await layoutOf(page), [...NO_RECORD, "ws: Trang chủ,Cài đặt"]);
+      assert.deepEqual(await layoutOf(page), [FIRST_EDGES[0], NO_RECORD[1], "ws: Trang chủ,Cài đặt"]);
       await use("Viết bài");
       assert.deepEqual(await layoutOf(page), writing);
       // The same name again replaces it; Mặc định cannot be replaced or removed.
@@ -2757,7 +2823,7 @@ try {
     const views = names.map((_, index) => (index ? `record:${index}` : "record:open"));
     const panels = Object.fromEntries(views.map((id, index) => [id, { id, contentComponent: "record", title: names[index], renderer: "always", params: pinned.includes(index) ? { pinned: true } : {} }]));
     const root = { type: "branch", size: 800, data: [{ type: "leaf", size: 800, data: { id: "1", views, activeView: views[0], ...(tabGroups && { tabGroups }) } }] };
-    return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: null, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
+    return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: LEFT_OPEN.workspace.edges, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
   };
   const byName = (name) => page.locator(".dock-inner .dv-tab", { hasText: name });
   // What the workspace row shows, a chip as "[name]".
@@ -2901,7 +2967,7 @@ try {
   }
 
   // (b) Staff: the settings panel opens without its accounts part (cms-account R4).
-  page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null, active: FREE, prefs: null, firstUse: true } }) } });
+  page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null, active: FREE, prefs: LEFT_OPEN, firstUse: true } }) } });
   await page.locator(".group .row").first().waitFor();
   assert.deepEqual((await edgesOf(page)).flatMap((line) => line.split(": ")[1].split(",")), [LEFT, RIGHT].flatMap((names) => names.split(",")));
   // Nor the filters of Nhật ký: staff have only their own rows (cms-editor-ops R5).

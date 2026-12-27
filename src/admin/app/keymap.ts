@@ -36,7 +36,7 @@ const CANVAS_LABELS: Record<keyof typeof CANVAS_KEYS, string> = {
 const onCanvas = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.(".canvas") ?? false;
 
 /** Keys of dock commands that tooltips, tab menus and the empty workspace show too. */
-export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", settings: "Ctrl+,", shortcuts: "Ctrl+/", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M", close: "Ctrl+Alt+W" } as const;
+export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", edges: "Ctrl+\\", settings: "Ctrl+,", shortcuts: "Ctrl+/", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M", close: "Ctrl+Alt+W" } as const;
 
 // The first enabled entry wins, so the order of the Esc entries is the order things close in.
 export function keymap(on: {
@@ -45,6 +45,7 @@ export function keymap(on: {
   maximized: Closable;
   maximize: () => void;
   switchEdge: (edge: "left" | "right") => void;
+  switchEdges: () => void; // both
   openSettings: () => void;
   save: () => void;
   undo: () => void;
@@ -87,6 +88,7 @@ export function keymap(on: {
     { id: "layout.redo", group: "Bố cục", when: "always", keys: [KEYS.redoLayout, "Ctrl+Alt+Shift+Z"], label: "Làm lại bố cục", enabled: always, run: on.redoLayout },
     { id: "edge.left", group: "Bố cục", when: "always", keys: [DOCK_KEYS.left], label: "Thu hoặc mở mép trái", enabled: always, run: () => on.switchEdge("left") },
     { id: "edge.right", group: "Bố cục", when: "always", keys: [DOCK_KEYS.right], label: "Thu hoặc mở mép phải", enabled: always, run: () => on.switchEdge("right") },
+    { id: "edges", group: "Bố cục", when: "always", keys: [DOCK_KEYS.edges], label: "Ẩn cả hai mép, trả hai mép về như trước", enabled: always, run: on.switchEdges },
     { id: "settings.open", group: "Chung", when: "always", keys: [DOCK_KEYS.settings], label: "Mở Cài đặt", enabled: always, run: on.openSettings },
     { id: "keys.open", group: "Chung", when: "always", keys: [DOCK_KEYS.shortcuts], label: "Bảng phím tắt", enabled: always, run: on.showKeys },
     { id: "area.next", group: "Chung", when: "always", keys: ["F6"], label: "Sang vùng kế tiếp của CMS", enabled: always, run: inDialog(() => on.stepArea(1)) },

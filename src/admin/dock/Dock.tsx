@@ -8,9 +8,9 @@ import { editors } from "../app/presence.ts";
 import { STATUS, store, SYNC, useApp } from "../app/store.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
-import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
+import { Menu, MenuButton, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
 import { walk } from "../ui/walk.ts";
-import { closeTab, focusPanel, isKept, isPinned, maximize, mayClose, openEdge, panelAt, recordOf, slide, tabGroupAt, tabsByUse, useDock, type EdgeGroup, type Part } from "./controller.ts";
+import { closeTab, focusPanel, hiddenGroups, isKept, isPinned, maximize, maximizeInstead, mayClose, openEdge, panelAt, recordOf, slide, tabGroupAt, tabsByUse, useDock, type EdgeGroup, type Part } from "./controller.ts";
 import { EdgePeek, usePeekCard, type Peeks } from "./EdgePeek.tsx";
 import { EDGE_NAMES, panelOf } from "./panels.ts";
 import { TabChip } from "./TabChip.tsx";
@@ -74,8 +74,15 @@ function PartView({ part }: { part: Part }) {
   if (part.kind === "foot") return <Foot rows />;
   if (part.kind === "watermark") return <Watermark />;
   if (part.kind === "popout") return <PopoutBar id={part.id} />;
-  if (part.kind !== "maximize" || (!dock.split && !dock.maximized)) return null;
-  return <Button kind="ghost" size="s" icon={dock.maximized ? "minimize" : "maximize"} iconOnly label={dock.maximized ? "Hiện lại bố cục" : "Phóng to group"} keys={DOCK_KEYS.maximize} onClick={() => maximize(part.group.activePanel)} />;
+  if (part.kind !== "maximize" || !part.group.api.isVisible || (!dock.split && !dock.maximized)) return null;
+  const hidden = hiddenGroups();
+  return (
+    <>
+      {hidden.length > 0 && <MenuButton kind="ghost" size="s" label={`+${hidden.length} group đang ẩn`} short={`+${hidden.length}`}
+        items={hidden.map((group) => ({ label: group.panels.map(({ title }) => title).join(", "), run: () => maximizeInstead(group) }))} />}
+      <Button kind="ghost" size="s" icon={dock.maximized ? "minimize" : "maximize"} iconOnly label={dock.maximized ? "Hiện lại bố cục" : "Phóng to group"} keys={DOCK_KEYS.maximize} onClick={() => maximize(part.group.activePanel)} />
+    </>
+  );
 }
 
 // A tab of the workspace or of the right edge (cms-ui-system R10). The record's tab also tells its status, that it has unsaved
