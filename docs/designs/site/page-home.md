@@ -26,7 +26,7 @@ tests:
   - tests/site/home-commitments-order.e2e.mjs
   - tests/site/soft/home-fixed-frames.e2e.mjs
   - tests/site/soft/project-strip-whole-cards.e2e.mjs
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # Trang chủ
@@ -170,7 +170,8 @@ Bốn hàng chữ hoa cỡ display; mỗi hàng gồm từ, ảnh nhỏ, từ; h
 nối (và, là, trong, từng; EN and, are, to, every) còn nửa cỡ (`.heritage-text--minor`) và cách ảnh bằng
 margin ảnh như từ khóa; tới 680px mọi chữ cùng cỡ. Từ 981px hàng trái và phải lệch ra mép gutter. Khi vào
 viewport, chữ trong mask trượt lên, từ thứ hai của hàng trễ 0,3s; ảnh phóng nhẹ và hiện sau. Hàng dài hơn
-khung (EN "our commitment" ở 981-1282px) xuống dòng thay vì tràn mép trái; tới 980px từ dài còn ngắt.
+khung xuống dòng thay vì tràn mép trái; tới 980px từ dài còn ngắt. Riêng hàng EN "our commitment ... to" từ 681px
+thu cỡ chữ còn `min(7.6vw, 6.25rem)` để chữ, ảnh sợi dây và "to" nằm một dòng như bản VI (owner 2026-12-27).
 Tới 680px cỡ chữ `6.5vw` (bằng motto Espacio cùng bề rộng) nên mỗi hàng nằm trên một dòng;
 section không có padding dọc riêng nên khoảng trên và dưới chỉ bằng `section-gap`, link cách chữ 2rem.
 Ảnh tính theo em của hàng (1.875em x 1.44em, giữ tỉ lệ chữ/ảnh như PC 1440px), cách chữ bằng `column-gap`
@@ -186,6 +187,7 @@ When cuộn tới #tay-nghe
 Then bốn hàng hiện đủ chữ và ảnh, chữ không bị cắt, document không tràn ngang
 And chữ cỡ khoảng 25.4px, mỗi hàng một dòng, khoảng từ section trước tới chữ và từ link tới section sau đều 64px
 And ảnh khoảng 48x37px, không đè lên mực chữ của dòng nào
+And ở /en/ từ 681px, hàng "our commitment ... to" nằm một dòng
 And ở 1185px sau animation, móc chữ Ẩ cách đáy ảnh sợi dây ít nhất 10px
 ```
 
@@ -290,7 +292,7 @@ E2E cần preview và `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa
 | R4 | `TT_E2E_HERO_INTRO_ONLY`, `TT_E2E_SCROLL_CUE_ONLY` (12/13, xem Gate) |
 | R5 | `TT_E2E_PORTAL_ONLY` (14 bề rộng × VI, EN, chữ 200%); `home-commitments-order.e2e.mjs` (cam kết bắt đầu hiện trái sang phải trong từng hàng) |
 | R6 | `TT_E2E_P5_MEDIA_HOVER_ONLY` (portal và gallery, duo, CTA ba trang con) |
-| R7 | `mobile-layout-parity.e2e.mjs` (chữ không cắt); `hero-typography.e2e.mjs` (clip-path không cắt nét bốn chữ nối `.heritage-text--minor`, 390 tới 1440px, VI và EN); khoảng thở ảnh chưa có test |
+| R7 | `mobile-layout-parity.e2e.mjs` (chữ không cắt); `hero-typography.e2e.mjs` (clip-path không cắt nét bốn chữ nối `.heritage-text--minor`, 390 tới 1440px, VI và EN; mỗi hàng một dòng từ 681px); khoảng thở ảnh chưa có test |
 | R8 | `home-projects.test.mjs` (validate, card link VI/EN, dòng xem tất cả), `project-strip-whole-cards.e2e.mjs` (PC 1024 tới 1920: biên, cỡ thẻ, gap, so le, dải tới mép phải; tới 1023px không thẻ nào bị cắt), `home-fixed-frames.e2e.mjs` (cỡ thẻ), `TT_E2E_WHEEL_ONLY` (dải), `mobile-layout-parity.e2e.mjs` (control trong rail tới được) |
 | R9 | `pnpm qa:client-assets`, `client-logo-marquee.e2e.cjs` (hai nhóm 12 logo, không tràn ngang, mọi pha phủ kín màn); `is-running` và khe nối 0,5px chưa có test |
 | R10 | `TT_E2E_MEDIA_FALLBACK_ONLY` (hero, hero reduced, portal, closer; soft: mã màu nền chờ), `image-loading-frame.e2e.mjs` |

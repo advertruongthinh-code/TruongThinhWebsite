@@ -1980,7 +1980,7 @@ em {
   overflow-x: visible;
 }
 
-/* A row longer than the frame (EN "our commitment" at 981-1282px) wraps instead of overflowing the left edge. */
+/* A row longer than the frame wraps instead of overflowing the left edge. */
 .heritage-row {
   display: flex;
   width: fit-content;
@@ -2065,6 +2065,11 @@ em {
 @media (min-width: 681px) {
   .heritage-text--minor {
     font-size: 0.5em;
+  }
+
+  /* EN "our commitment", its photo and "to" stay on one line like the VI row (owner 2026-12-27): 7.6vw fits from 681px, 100px again from 1316px. */
+  .heritage-row--end:lang(en) {
+    font-size: min(7.6vw, 6.25rem);
   }
 }
 
