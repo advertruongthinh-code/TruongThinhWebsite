@@ -351,8 +351,8 @@ try {
   await page.locator("button", { hasText: "Thêm media" }).click();
   for (const id of free) {
     await page.locator(".picker .search").fill(id);
-    await page.locator(".picker__tile").first().waitFor();
-    await page.locator(".picker__tile", { hasText: id.slice(0, 11) }).first().click();
+    await page.locator(".picker .picker__tile").first().waitFor();
+    await page.locator(".picker .picker__tile", { hasText: id.slice(0, 11) }).first().click();
   }
   assert.equal(await page.locator(".media-row").count(), 6);
   await settle();
@@ -1950,9 +1950,9 @@ try {
     // R5, R7, cms-keymap R1
     "the keys of the canvas, its limits and the minimap": async () => {
       await pageReady();
-      await page.locator(".search").focus();
+      await page.locator(".search:visible").focus();
       await page.keyboard.type("r");
-      await page.locator(".search").fill("");
+      await page.locator(".search:visible").fill("");
       await viewLabel(page, "Laptop").click();
       await page.keyboard.press("r");
       assert.equal(await page.locator(".canvas-bar__size").textContent(), "900 x 1440");
@@ -2302,7 +2302,7 @@ try {
       const tool = (label) => page.locator(".canvas-bar").getByRole("button", { name: label, exact: true });
       await tool("Đổi media").click();
       await page.locator(".slots .picker .search:focus").waitFor();
-      await page.locator("button.picker__tile").filter({ hasNotText: "anh-thu" }).first().click();
+      await page.locator(".picker button.picker__tile").filter({ hasNotText: "anh-thu" }).first().click();
       await page.locator(".picker").waitFor({ state: "detached" });
       await settled(page);
       assert.notEqual((await now()).mediaId, mediaId);
@@ -2404,7 +2404,7 @@ try {
       await page.getByText(/^Chọn ảnh thay cho/).waitFor();
       await page.locator(".picker .search:focus").waitFor();
       // Not the two photos uploaded above: a post has one of them by now, and a photo is for one page.
-      const tile = page.locator("button.picker__tile").filter({ hasNotText: "anh-thu" }).first();
+      const tile = page.locator(".picker button.picker__tile").filter({ hasNotText: "anh-thu" }).first();
       await tile.waitFor();
       await shot(page, "bar-swap");
       await tile.click();
@@ -4174,7 +4174,9 @@ try {
     await library.getByRole("slider", { name: "Cỡ ảnh nhỏ" }).press("End");
     assert.ok((await shelf.first().boundingBox()).width > tile.width);
     await library.getByRole("slider", { name: "Cỡ ảnh nhỏ" }).press("Home");
+    const newest = await shelf.first().getAttribute("title"); // uploaded above, for another page
     await library.getByLabel("Theo trang").selectOption({ label: "Giới thiệu" });
+    await library.getByTitle(newest, { exact: true }).waitFor({ state: "detached" });
     await shelf.filter({ hasText: "Chưa dùng" }).first().waitFor({ state: "detached" });
     await shelf.first().click();
     await library.locator(".media-detail__uses").getByText("Giới thiệu", { exact: false }).first().waitFor();
