@@ -2904,7 +2904,8 @@ try {
       await save(slide.data);
     },
     "the library is searched by what its photos show, with words or a photo, and by words alone when the model fails": async () => {
-      const [{ id: shown, data: { altVi } }, { id: other }] = (await api(page, "media-list?filter=image")).items;
+      // A photo that is still being processed has no picture in its tile.
+      const [{ id: shown, data: { altVi } }, { id: other }] = (await api(page, "media-list?filter=image")).items.filter(({ variant }) => variant?.status !== "pending");
       const asked = [];
       const model = /\/media-search$/;
       const answers = async (reply) => {
