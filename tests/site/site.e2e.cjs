@@ -8234,6 +8234,8 @@ async function runDetailHeroEntryChecks() {
       route: "/advertising-products/",
       selector: "[data-motion-hero-wrapper-zoom]",
       label: "project hero wrapper",
+      // A masonry page opened directly shows its text at once, with no intro (site-shell R7, owner 2026-12-27).
+      settled: true,
     },
     {
       route: "/about/",
@@ -8242,7 +8244,7 @@ async function runDetailHeroEntryChecks() {
     },
   ]) {
     await runPageCase(
-      `${entry.label} direct entry runs 1.2 to 1 over 2.5s`,
+      `${entry.label} direct entry ${entry.settled ? "stands settled from the first frame" : "runs 1.2 to 1 over 2.5s"}`,
       { route: entry.route, viewport },
       async (page) => {
         const diagnostics = monitorPage(page);
@@ -8281,6 +8283,12 @@ async function runDetailHeroEntryChecks() {
           timeout: 8_000,
         });
         const trace = await page.evaluate(() => window.__ttDirectHeroTrace);
+        if (entry.settled) {
+          const moved = trace.samples.find((sample) => Math.abs(sample.scale - 1) > 0.01);
+          assert(!moved, `${entry.label} plays its intro on text already on screen: ${JSON.stringify(moved)}`);
+          assertDiagnostics(diagnostics);
+          return;
+        }
         const start = trace.samples[0];
         // Zoom runs when the veil opens; a busy runner starts a few hundred ms late so measure from the first frame where scale decreases.
         const moving = trace.samples.find((sample) => sample.scale < start.scale - 0.005);
