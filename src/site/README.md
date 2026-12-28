@@ -21,6 +21,7 @@ Chỉ các file `.js` và `.mjs` trực tiếp trong thư mục này; spec sở 
 | `head-inline.js` | Script `<head>` nhúng inline: `window.TruongThinhEnv`, chọn veil (`route-enter`) hay hiện chữ ngay (`data-content-first`) khi mở trực tiếp, cổng media (shimmer, lỗi, thử lại), nâng cấp ảnh gốc theo ngưỡng, chuyển ảnh lazy ngoài masonry sang eager sau `load`, sửa tap trên màn cảm ứng | [site-shell](../../docs/designs/site/site-shell.md), [media-delivery](../../docs/designs/site/media-delivery.md) |
 | `hero-order-inline.js` | Xáo thứ tự slide hero mỗi lần tải; build nhúng vào mốc `<!-- hero-order -->` | [page-home](../../docs/designs/site/page-home.md) |
 | `home-news.mjs` | Khối News trang chủ: `nextFreeIndex`, `mountHomeNews(section, signal)`; `motion.js` import động khi có `.home-news` | [news](../../docs/designs/site/news.md) |
+| `version.mjs` | `SITE_RELEASES`: số phiên bản và "Có gì mới" của site; chỉ dùng lúc build, không phát hành | [versioning](../../docs/designs/shared/versioning.md) |
 | `sw.js` | Service Worker dọn dẹp: `install` gọi `skipWaiting`, `activate` tự `unregister`; site không đăng ký SW | [progressive-loading](../../docs/designs/site/progressive-loading.md) |
 
 Cùng thư mục còn `_headers` (header bảo mật và cache, thuộc [static-release](../../docs/designs/shared/static-release.md)), `style.css`, `detail.css`, `robots.txt`.

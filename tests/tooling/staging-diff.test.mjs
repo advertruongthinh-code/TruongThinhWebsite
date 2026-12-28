@@ -134,6 +134,17 @@ for (const [name, extra] of [["null", { snapshotAt: null }], ["missing", {}]]) {
   });
 }
 
+test("the versions of both sites go into the files; text of another shape does not", async (t) => {
+  for (const [version, kept] of [["0.01+1930", { version: "0.01+1930" }], ["<b>1</b>", {}]]) {
+    const repo = site(t);
+    writeFileSync(join(repo.dir, ".site-output/build-info.json"), JSON.stringify({ commit: "c", snapshotAt: null, version: "0.02+1937" }));
+    const { output } = await execute(t, repo, json({ commit: repo.live, version }));
+    const { version: own, baseline } = output("staging-diff.json");
+    assert.deepEqual([own, baseline], ["0.02+1937", { state: "no-cms", commit: repo.live, ...kept }]);
+    assert.deepEqual(output("build-info.json").diffBaseline, baseline);
+  }
+});
+
 for (const [name, answer, message] of [
   ["HTTP 500", (response) => response.writeHead(500).end(), /HTTP 500/],
   ["no answer in time", () => {}, /timeout/],

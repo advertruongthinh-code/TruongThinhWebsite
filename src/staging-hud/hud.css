@@ -70,6 +70,7 @@ header {
 header div { display: flex; flex: 1; flex-wrap: wrap; column-gap: 8px; align-items: baseline; min-width: 0; }
 h2 { font: inherit; font-weight: 600; }
 small { flex: none; color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+header small { flex: 0 1 auto; min-width: 0; }
 
 .icon {
   display: grid;

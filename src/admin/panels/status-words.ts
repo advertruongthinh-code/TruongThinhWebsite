@@ -2,7 +2,7 @@
 import { time } from "../dom.js";
 
 /** The build a site runs; null where it does not say. */
-type Site = { commit: string | null; snapshotId: string | null; snapshotAt: string | null };
+type Site = { commit: string | null; snapshotId: string | null; snapshotAt: string | null; version: string | null };
 /** What the deploy job writes about one build; the live site has the same in `releases`. */
 export type Marker = { at?: string; commit?: string; snapshotId?: string | null; versionId?: string };
 /** `content`: what staging shows on the code of the live site; `all`: the code too, owner only. */
@@ -20,6 +20,8 @@ export type BuildStatus = {
   runs: { id: number; status: string; conclusion: string | null; display_title: string; created_at: string; html_url: string }[] | null;
 };
 
+/** The number of the build that a site runs (versioning R4); a build from before the numbers has none. */
+export const versionOf = (site: Pick<Site, "version"> | null | undefined) => (site ? site.version ?? "chưa đánh số" : "chưa đọc được");
 export const same = (a: Pick<Marker, "commit" | "snapshotId"> | Site, b: Site) => a.commit === b.commit && (a.snapshotId ?? null) === (b.snapshotId ?? null);
 /** When the build that a site runs went up. The newest marker may be of another build: a rollback writes none. */
 export const upSince = (site: Site, markers: Marker[]) => time(markers.find((marker) => same(marker, site))?.at);

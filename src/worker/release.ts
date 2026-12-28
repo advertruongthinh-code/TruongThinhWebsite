@@ -10,13 +10,14 @@ export type Scope = "content" | "all";
 export const COMMIT = /^[0-9a-f]{40}$/;
 export const HASH = /^[0-9a-f]{64}$/;
 const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+const VERSION = /^\d+\.\d\d\+(\d+|dev)$/;
 const SITE_TIMEOUT_MS = 5000;
 const BEHIND_MS = 10 * 60_000;
 // A job whose run cannot be read counts as running for this long.
 const JOB_UNKNOWN_MS = 30 * 60_000;
 
 // build-info.json of a site build; a field that is missing or malformed is null.
-export interface BuildInfo { commit: string | null; snapshotId: string | null; snapshotAt: string | null; contract: string | null }
+export interface BuildInfo { commit: string | null; snapshotId: string | null; snapshotAt: string | null; contract: string | null; version: string | null }
 
 // Read from the running site itself: the newest marker in R2 is wrong after a rollback and after a skipped build.
 export async function readBuildInfo(site: Fetcher | undefined): Promise<BuildInfo | null> {
@@ -25,7 +26,7 @@ export async function readBuildInfo(site: Fetcher | undefined): Promise<BuildInf
     if (!response?.ok) return null;
     const info = await response.json<Record<string, unknown>>();
     const field = (key: string, shape: RegExp) => { const value = info[key]; return typeof value === "string" && shape.test(value) ? value : null; };
-    return { commit: field("commit", COMMIT), snapshotId: field("snapshotId", HASH), snapshotAt: field("snapshotAt", ISO), contract: field("contract", HASH) };
+    return { commit: field("commit", COMMIT), snapshotId: field("snapshotId", HASH), snapshotAt: field("snapshotAt", ISO), contract: field("contract", HASH), version: field("version", VERSION) };
   } catch {
     return null;
   }

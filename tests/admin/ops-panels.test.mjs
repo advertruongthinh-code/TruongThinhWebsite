@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { COMMANDS as WORDS, refusalOf, targetOf } from "../../src/admin/panels/log-words.ts";
-import { blockText, liveText, runText, stagingText, stopText, warningsOf } from "../../src/admin/panels/status-words.ts";
+import { blockText, liveText, runText, stagingText, stopText, versionOf, warningsOf } from "../../src/admin/panels/status-words.ts";
 import { daysLeft } from "../../src/admin/panels/trash-list.ts";
 import { COMMANDS } from "../../src/worker/router.ts";
 
@@ -54,6 +54,10 @@ test("the live site says which release it runs, and whether staging is ahead", (
   assert.match(says({ releases: [NEW, OLD], liveJob: { kind: "rollback", phase: "done" } }), /^Đã quay về bản lúc 26.12.2026/);
   assert.equal(says({ liveJob: { kind: "release", phase: "running" } }), "Đang phát hành");
   assert.match(says({ live: null }), /^Chưa đọc được/);
+});
+
+test("a site says its version, or why there is none", () => {
+  assert.deepEqual([{ version: "0.01+1937" }, { version: null }, null].map(versionOf), ["0.01+1937", "chưa đánh số", "chưa đọc được"]);
 });
 
 test("a build run says how it ended", () => {

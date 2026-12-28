@@ -30,6 +30,7 @@ export const loadStandardPage = (id) => once(`standard:${id}`, async () => (awai
 export const loadAdvertising = () => once("advertising", async () => (await text("/admin/pages/advertising.json")).json());
 export const loadHeroOrder = () => once("hero-order", async () => (await text("/admin/pages/hero-order-inline.js")).text());
 export const loadHeadInline = () => once("head", async () => `<script>\n${await (await text("/admin/head-inline.js")).text()}</script>`);
+export const loadBuildInfo = () => once("build", async () => (await text("/build-info.json")).json());
 export const loadRepoFiles = () => once("files", async () => new Set(await (await text("/admin/repo-files.json")).json()));
 
 const usageOf = (uses) => {
