@@ -5,6 +5,7 @@ import { takeBack } from "./commands.ts";
 import { CropFrame } from "./CropFrame.tsx";
 import { usePhoto } from "./photo.ts";
 import { usePlane } from "./plane.ts";
+import { pressView } from "./preview.ts";
 import { boxOf, change as changeOf, zoomBy } from "./store.ts";
 import { ToolCluster } from "./ToolCluster.tsx";
 import { openViewport } from "../dock/controller.ts";
@@ -106,7 +107,9 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
     setGuides({ x: null, y: null });
     if (event.type === "pointercancel" || now.kind === "pan") return;
     if (now.id) {
-      if (!now.moved) change((state) => pick(state, [now.id!], event.shiftKey));
+      if (now.moved) return;
+      change((state) => pick(state, [now.id!], event.shiftKey));
+      pressView(tab, now.id);
       return;
     }
     const points = now.points.map(({ x, y }) => ({ x: (x - pan.x) / zoom, y: (y - pan.y) / zoom }));

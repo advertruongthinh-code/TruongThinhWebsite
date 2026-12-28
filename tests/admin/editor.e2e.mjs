@@ -2659,6 +2659,7 @@ try {
       await page.evaluate(() => globalThis.dispatchEvent(new CustomEvent("tt-cms-session", { detail: "moved" })));
       await win.getByRole("alert").waitFor();
       assert.equal(await win.locator(".canvas").isVisible(), false);
+      assert.deepEqual(errors, []); // the panels beside it let go of a page whose window is gone
     },
   };
   // cms-editor R11: the page and Thuộc tính lead to each other, and a link of the CMS leads to the very place.
@@ -2752,6 +2753,91 @@ try {
       await openRow("hero-slide");
       await viewport(page, "Laptop").locator("h1").first().click();
       await fieldInSight("focal");
+    },
+    "the map of the page shows where a viewport is and leads there, with marks for what is not saved": async () => {
+      await openRow("page-copy", "Nhà ở");
+      const map = page.getByRole("scrollbar", { name: "Bản đồ trang" });
+      const at = async () => Number(await map.getAttribute("aria-valuenow"));
+      const passed = (want) => page.waitForFunction((value) => Math.abs(globalThis.document.querySelector(".page-map").ariaValueNow - value) <= 1, want);
+      const press = async (part, to) => {
+        const { x, y, width } = await map.boundingBox();
+        const sheet = await map.locator("canvas").boundingBox();
+        await page.mouse.move(x + width / 2, sheet.y + sheet.height * part);
+        await page.mouse.down();
+        if (to !== undefined) await page.mouse.move(x + width / 2, y + to, { steps: 5 });
+        await page.mouse.up();
+      };
+      await map.locator("canvas").waitFor();
+      await page.waitForFunction(() => globalThis.document.querySelector(".page-map canvas").getBoundingClientRect().height > 200);
+      assert.equal(await at(), 0);
+
+      // The last viewport that was pressed: a press on the map scrolls that one, and Thuộc tính opens what is there.
+      await viewport(page, "Laptop").locator("h1").first().click();
+      await page.waitForFunction(() => {
+        const { innerWidth, document } = globalThis.document.querySelector('iframe[title="Xem trước Laptop"]').contentWindow;
+        const { width, height } = globalThis.document.querySelector(".page-map canvas").getBoundingClientRect();
+        return Math.abs(height / width - document.documentElement.scrollHeight / innerWidth) < 0.1;
+      }); // it is the map of that one now
+      await press(0.5);
+      const there = await scrollOf("Laptop");
+      assert.ok(there > 0, "the page went there");
+      assert.ok(Math.abs(await at() - 50) < 15, "the middle of the page");
+      await page.locator(".panel--props .slots__toggle[aria-expanded=true]").waitFor();
+      await page.locator(".panel--props [data-here]").waitFor();
+      await page.waitForFunction(() => {
+        const win = globalThis.document.querySelector('iframe[title="Xem trước Laptop"]').contentWindow;
+        const { top, bottom } = win.document.querySelector(".tt-selected").getBoundingClientRect();
+        return top < win.innerHeight && bottom > 0;
+      });
+      await shot(page, "ban-do-trang");
+      await press(0.5, 0);
+      assert.equal(await at(), 0, "dragged to the top");
+      await map.press("End");
+      assert.equal(await at(), 100);
+      await viewport(page, "Laptop").locator("body").evaluate(() => globalThis.TTOverlay.scrollTo(0));
+      await passed(0);
+
+      const mark = map.getByTitle("chưa lưu");
+      assert.equal(await mark.count(), 0);
+      const [slot] = Object.keys((await api(page, "get?type=page-copy&id=residential")).data.slots).filter((id) => id.startsWith("hero."));
+      await viewport(page, "Laptop").locator(`[data-slot="${slot}"]`).first().click();
+      await page.locator(".panel--props [data-here] :is(textarea, input)").first().fill("Chữ mới");
+      await mark.waitFor();
+      assert.match(await map.getAttribute("aria-description"), /: chưa lưu/); // a mark is a picture: its words are here
+      await page.keyboard.press("Control+z");
+      await mark.waitFor({ state: "detached" });
+      assert.doesNotMatch(await map.getAttribute("aria-description"), /chưa lưu/);
+      await map.press("End");
+      await map.press("Enter"); // selects what is in the middle, as a press there does
+      await page.waitForFunction(() => {
+        const win = globalThis.document.querySelector('iframe[title="Xem trước Laptop"]').contentWindow;
+        const { top, bottom } = win.document.querySelector(".tt-selected").getBoundingClientRect();
+        return top < win.innerHeight && bottom > 0;
+      });
+
+      // While the page loads again the inputs stay where they are: one that moves under the pointer misses its click.
+      const inputs = page.locator(".panel--props .props__body");
+      const { width } = await inputs.boundingBox();
+      let arrive;
+      const held = new Promise((done) => { arrive = done; });
+      await page.route("**/admin/preview.html*", (route) => held.then(() => route.continue()));
+      const asked = page.waitForRequest("**/admin/preview.html*");
+      await page.getByRole("button", { name: "English", exact: true }).click();
+      await asked;
+      const typed = inputs.locator("textarea, input").first();
+      await typed.fill("Chữ khác");
+      assert.equal((await inputs.boundingBox()).width, width);
+      arrive();
+      await map.locator("canvas").waitFor();
+      // The browser loads the page of a frame again without asking the editor.
+      await page.locator('iframe[title="Xem trước Laptop"]').evaluate((frame) => new Promise((done) => {
+        frame.addEventListener("load", done, { once: true });
+        frame.contentWindow.location.reload();
+      }));
+      await typed.fill("Chữ nữa");
+      await mark.first().waitFor();
+      assert.equal(await page.locator(".panel--props [role=alert]").count(), 0);
+      await dropDrafts();
     },
     "another photo takes the place of one everywhere, as drafts; one that a page keeps for itself cannot": async () => {
       const read = async (type, id) => api(page, `get?type=${type}&id=${id}`);
@@ -3818,6 +3904,7 @@ try {
     const [pageShot, heroShot] = [await upload("anh-trang-chu"), await upload("anh-hero-moi")];
     const tileOf = (scope, { id }) => scope.locator(".picker__tile", { has: page.locator(`img[src*="${id}"]`) });
     const choose = (scope, label) => scope.getByLabel("Link tới").selectOption({ label });
+    await page.locator('.row[data-type="project"]').first().waitFor(); // the branch above opens, and moves the row
     await page.locator('.row[data-type="menu"]').dblclick();
     await panel.getByRole("button", { name: /^Nhà ở · \d+ mục con$/ }).click();
     assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi menu" }).count(), await group(0).locator(".media-row__more > .media-list > li").count()); // the six groups stay

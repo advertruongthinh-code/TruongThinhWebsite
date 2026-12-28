@@ -14,6 +14,7 @@ import { walk } from "../../ui/walk.ts";
 import { LayoutTab } from "./LayoutTab.tsx";
 import { MediaTab, nameOfImage, thumbOf } from "./MediaTab.tsx";
 import { FocalPoint } from "./FocalPoint.tsx";
+import { PageMap } from "./PageMap.tsx";
 import { CardProps } from "./CardProps.tsx";
 import { CardTab } from "./CardTab.tsx";
 import { ContactProps, HomeProjectsProps, MenuProps } from "./SiteProps.tsx";
@@ -21,7 +22,7 @@ import { LogoProps, SlideProps } from "./SlideProps.tsx";
 import { StandardProps } from "./StandardProps.tsx";
 import { useOnScreen } from "../../dock/controller.ts";
 import { panelHost } from "../../app/panel-hosts.ts";
-import { edit, fieldAt, inputOf, isPage, lookAt, session, setView, useView, valueAt, type Card, type Open, type Page } from "./page.ts";
+import { edit, fieldAt, inputOf, isPage, lookAt, session, setView, useView, valueAt, type Card, type Open, type Page, type View } from "./page.ts";
 
 const TABS = [
   { id: "info", label: "Thông tin", Body: InfoTab },
@@ -63,6 +64,9 @@ function usePlace() {
 export function PageProps() {
   usePlace();
   const view = useView();
+  return view.record && <>{isPage(view) && <Tabs page={view} />}<div className="props__body"><Fields view={view} /></div><PageMap /></>;
+}
+function Fields({ view }: { view: View }) {
   if (!view.record) return null;
   if (view.record.type === "advertising-card") return <CardProps key={view.record.id} card={view as unknown as Card} />;
   if (view.record.type === "menu") return <MenuProps menu={view as unknown as Open<"menu">} />;
@@ -72,19 +76,22 @@ export function PageProps() {
   if (view.record.type === "hero-slide") return <SlideProps key={view.record.id} slide={view as unknown as Open<"hero-slide">} />;
   if (view.record.type === "client-logo") return <LogoProps key={view.record.id} logo={view as unknown as Open<"client-logo">} />;
   if (!isPage(view)) return <div className="empty"><p className="empty__title">Thuộc tính</p><p>Các trường của loại này có ở bản sau.</p></div>;
-  const tabs = view.record.type === "project" ? TABS : TABS.filter(({ id }) => id !== "card");
-  const { id: now, label, Body } = tabs.find(({ id }) => id === view.tab) ?? tabs[0];
+  const { label, Body } = tabOf(view);
+  // New inputs for another record: Ctrl+Z in a field must not bring back the text of the one before.
+  return <div key={`${view.record.type}:${view.record.id}`} role="tabpanel" aria-label={label}><Body page={view} /></div>;
+}
+
+const tabsOf = ({ record }: Page) => (record.type === "project" ? TABS : TABS.filter(({ id }) => id !== "card"));
+const tabOf = (page: Page) => tabsOf(page).find(({ id }) => id === page.tab) ?? TABS[0];
+function Tabs({ page }: { page: Page }) {
+  const now = tabOf(page).id;
   return (
-    <>
-      <div className="props__head">
-        <div className="segs props__tabs" role="tablist" aria-label="Phần của bài" onKeyDown={(event) => { if (walk([...event.currentTarget.children] as HTMLElement[], event, "ArrowLeft", "ArrowRight")) (document.activeElement as HTMLElement).click(); }}>
-          {tabs.map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === now} tabIndex={tab.id === now ? 0 : -1} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
-        </div>
-        {view.problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${view.problems.length}`}</Badge>}
+    <div className="props__head">
+      <div className="segs props__tabs" role="tablist" aria-label="Phần của bài" onKeyDown={(event) => { if (walk([...event.currentTarget.children] as HTMLElement[], event, "ArrowLeft", "ArrowRight")) (document.activeElement as HTMLElement).click(); }}>
+        {tabsOf(page).map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === now} tabIndex={tab.id === now ? 0 : -1} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
       </div>
-      {/* New inputs for another record: Ctrl+Z in a field must not bring back the text of the one before. */}
-      <div key={`${view.record.type}:${view.record.id}`} role="tabpanel" aria-label={label}><Body page={view} /></div>
-    </>
+      {page.problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${page.problems.length}`}</Badge>}
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useId, useRef } from "react";
 import { Help } from "../ui/Tooltip.tsx";
 import { groupOf } from "./geometry.ts";
 import { mountFrame, showFrame } from "./preview.ts";
@@ -13,7 +13,7 @@ export const ViewportFrame = memo(function ViewportFrame({ at, tab, id, name, sh
   const node = useRef<HTMLIFrameElement>(null);
   useEffect(() => mountFrame({ at, tab, id, node: node.current!, onWindow }), [at, tab, id, onWindow]);
   useEffect(() => showFrame(node.current!, shown), [at, tab, id, shown]);
-  return <iframe ref={node} className="viewport__frame" title={`Xem trước ${name}`} hidden={!shown} />;
+  return <iframe ref={node} id={useId()} className="viewport__frame" title={`Xem trước ${name}`} hidden={!shown} />;
 });
 
 /** What stands over a viewport (R1). */

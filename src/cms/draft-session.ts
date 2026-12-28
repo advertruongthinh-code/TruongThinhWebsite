@@ -41,6 +41,7 @@ export interface Drafts {
 export interface SessionState {
   record: SessionRecord | null;
   data: PageData | null;
+  saved: PageData | null; // as the server has it, never changed here
   media: PageMedia[] | null;
   mediaById: Map<string | undefined, Media>;
   baseVersion: number;
@@ -92,7 +93,7 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
   let inflight: Promise<SaveResult> | null = null;
   // record: { type, id, status, version, pending, updatedBy, updatedAt, variants }; conflict: { current } of R8's 409 dialog.
   // Inside the session every function but open runs on an open record, so s is typed as open; `state` below shows the nulls.
-  const s = { record: null, data: null, media: null, mediaById: new Map(), baseVersion: 0, changes: 0, conflict: null, storageFull: false } as SessionState as OpenState;
+  const s = { record: null, data: null, saved: null, media: null, mediaById: new Map(), baseVersion: 0, changes: 0, conflict: null, storageFull: false } as SessionState as OpenState;
   const key = () => recordKey(s.record.type, s.record.id);
   const isPage = () => s.record.type === "news" || s.record.type === "project";
 
@@ -155,7 +156,7 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
       forget();
       s.record = { ...record, data: undefined };
       s.mediaById = new Map(Object.entries(media ?? {}));
-      Object.assign(s, { data: structuredClone(data), media: isPage() ? pageMedia(data) : null, baseVersion: record.version, changes: 0, conflict: null });
+      Object.assign(s, { data: structuredClone(data), saved: data, media: isPage() ? pageMedia(data) : null, baseVersion: record.version, changes: 0, conflict: null });
       if (draft) {
         restore(draft);
         // A draft made on an older version: R8 shows the 409 dialog before any more editing.

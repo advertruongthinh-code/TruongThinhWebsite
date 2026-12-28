@@ -3,11 +3,11 @@ import { Icon } from "../ui/Icon.tsx";
 import { Help } from "../ui/Tooltip.tsx";
 import { inputOf, nounOf, useView, type Problem, type View } from "./props/page.ts";
 
-function placeIn({ record }: View, problem: Problem): Place {
+export function placeIn({ record }: View, problem: Problem): Place {
   const field = inputOf(problem);
   return { ...(field && placeOf(record!.type, field)), ...(problem.block !== null && { block: problem.block }) };
 }
-const lineOf = ({ block, text }: Problem) => (block !== null ? `Khối ${block + 1}: ` : "") + text;
+export const lineOf = ({ block, text }: Problem) => (block !== null ? `Khối ${block + 1}: ` : "") + text;
 const noneOf = (view: ReturnType<typeof useView>) => (nounOf(view) ? `Đủ mục. ${nounOf(view)} sẵn sàng để đăng.` : "Loại này chưa có kiểm tra còn thiếu.");
 
 // Kiểm tra hiển thị panel (cms-editor R4): what the open page misses. An empty VI or EN field is one chip that names it, any other problem
