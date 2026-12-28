@@ -4347,6 +4347,7 @@ try {
     const slid = () => page.evaluate(() => globalThis.slid);
     await dropPhoto(page, last.locator("img"), quick.locator("input").first(), false);
     assert.equal(await slid(), 1);
+    await page.locator(".photo-slide").waitFor({ state: "detached" }); // on a slow machine it still slid when the next one started
     assert.equal(await panel.getByTitle(name).count(), 0);
     await last.locator("img").hover();
     await page.mouse.down();
