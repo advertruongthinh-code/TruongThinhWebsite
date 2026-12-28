@@ -139,6 +139,8 @@ try {
     await page.locator("[data-masonry-card]").first().waitFor();
     await unfold.click();
     assert.match(await panel.innerText(), new RegExp(`${CONTENT.pages.length} trang · ${CODE.length} thay đổi code`), name);
+    const [summary, hintIcon] = await Promise.all([panel.locator("header small"), panel.locator("header .hint")].map((part) => part.boundingBox()));
+    assert.ok(summary.x + summary.width <= hintIcon.x, `${name}: the summary stays clear of the icons`);
     await tab(/^Trang này · [1-9]/).waitFor();
     const assertMarks = async (where) => {
       const cards = await marks();
