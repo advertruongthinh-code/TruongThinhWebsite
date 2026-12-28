@@ -4,10 +4,12 @@
 // Workflow cms-media-index.yml runs it, one run at a time. A photo that is not ready yet, or that the model failed on, waits for the next run.
 import { pathToFileURL } from "node:url";
 import { variantKey } from "../../src/cms/media-ref.ts";
-import { embedRest, IMAGE_BATCH, mediaInput } from "../../src/search/embed-input.mjs";
+import { embedRest, IMAGE_BATCH, mediaInput, queryText } from "../../src/search/embed-input.mjs";
+import { unit } from "../../src/search/index-format.mjs";
 import { decodeMedia, encodeMedia, MEDIA_INDEX, mediaItem } from "../../src/search/media-index.mjs";
 import { CALL_TIMEOUT_MS, mediaImage, resizedJpeg, RETRY_MS, wait } from "../search/build-index.mjs";
 import { putObject } from "./s3-put.mjs";
+import { SENTENCES } from "./sample-sentences.mjs";
 
 /** False when the model takes nothing any more. One photo that it refuses does not turn every run red. */
 export async function run({ fetch = globalThis.fetch, env = process.env, readImage = resizedJpeg, sleep = wait, put = putObject } = {}) {
@@ -22,7 +24,7 @@ export async function run({ fetch = globalThis.fetch, env = process.env, readIma
   if (!listed.ok) throw new Error(`media: HTTP ${listed.status}`);
   const media = new Map((await listed.json()).map((item) => [item.key, item]));
   const file = await get(`${origin}/${MEDIA_INDEX}`);
-  const old = file.ok ? decodeMedia(await file.arrayBuffer()) : [];
+  const { usual: had, items: old } = file.ok ? decodeMedia(await file.arrayBuffer()) : { usual: null, items: [] };
   const items = old.filter(({ key }) => media.has(key));
   for (const { key } of items) media.delete(key);
 
@@ -33,21 +35,28 @@ export async function run({ fetch = globalThis.fetch, env = process.env, readIma
     // Two media of the same bytes share the files, which carry the id of the first one.
     return manifest.ok ? mediaImage(`${folder}/${(await manifest.json()).mediaId}.webp`, width, { fetch, readImage }) : null;
   }
-  const embed = (photos) => embedRest({ fetch, token: env.CLOUDFLARE_API_TOKEN, account: env.CLOUDFLARE_ACCOUNT_ID, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }, photos.map(({ image }) => mediaInput({}, image)))
-    .then((vectors) => vectors.map((vec, i) => mediaItem(photos[i].key, vec)));
-  async function patiently(photos) {
+  const model = (inputs) => embedRest({ fetch, token: env.CLOUDFLARE_API_TOKEN, account: env.CLOUDFLARE_ACCOUNT_ID, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }, inputs);
+  const embed = (photos) => model(photos.map(({ image }) => mediaInput({}, image))).then((vectors) => vectors.map((vec, i) => mediaItem(photos[i].key, vec)));
+  async function patiently(ask) {
     for (const ms of RETRY_MS) {
       try {
-        return await embed(photos);
+        return await ask();
       } catch {
         await sleep(ms);
       }
     }
-    // One photo the model does not take must not keep the others out.
-    return (await Promise.all(photos.map((photo) => embed([photo]).catch(() => [])))).flat();
+    return null;
   }
-  const save = () => put({ endpoint: env.R2_ENDPOINT, bucket: env.R2_PUBLIC_BUCKET, key: MEDIA_INDEX, body: encodeMedia(items), contentType: "application/octet-stream", cacheControl: "no-store", env });
-  if (items.length < old.length) await save();
+  // One photo the model does not take must not keep the others out.
+  const oneByOne = async (photos) => (await Promise.all(photos.map((photo) => embed([photo]).catch(() => [])))).flat();
+  // What all sentences share. Without it the search still answers, less well, and the next run asks again.
+  async function usualOf() {
+    const vectors = (await patiently(() => model(SENTENCES.map(queryText))))?.map(unit);
+    return vectors ? vectors[0].map((_, i) => Number((vectors.reduce((sum, vec) => sum + vec[i], 0) / vectors.length).toFixed(5))) : null;
+  }
+  const usual = had ?? await usualOf();
+  const save = () => put({ endpoint: env.R2_ENDPOINT, bucket: env.R2_PUBLIC_BUCKET, key: MEDIA_INDEX, body: encodeMedia(items, usual), contentType: "application/octet-stream", cacheControl: "no-store", env });
+  if (items.length < old.length || (old.length && usual !== had)) await save();
   const missing = [...media.values()];
   let down = false;
   let failed = 0;
@@ -58,7 +67,7 @@ export async function run({ fetch = globalThis.fetch, env = process.env, readIma
       // The log of a run is public: no address in it.
       image: await imageOf(item).catch(() => console.warn(`media index: cannot read photo ${item.key}`) ?? null),
     })))).filter(({ image }) => image !== null);
-    const made = photos.length ? await patiently(photos) : [];
+    const made = photos.length ? await patiently(() => embed(photos)) ?? await oneByOne(photos) : [];
     items.push(...made);
     added += made.length;
     failed += photos.length - made.length;

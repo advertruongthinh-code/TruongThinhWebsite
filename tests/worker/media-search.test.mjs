@@ -32,7 +32,8 @@ async function setup({ ai = () => vec(1) } = {}) {
   add("c", { hash: hash("c") }, "trashed");
   add("d", { hash: hash("d") });
   add("film", { kind: "video", hash: hash("e"), posterId: "b" });
-  await cms.env.MEDIA_PUBLIC.put(MEDIA_INDEX, encodeMedia([mediaItem(key("a"), vec(0.8)), mediaItem(key("b"), vec(0.9)), mediaItem(key("c"), vec(1)), mediaItem(key("d"), vec(0.1))]));
+  await cms.env.MEDIA_PUBLIC.put(MEDIA_INDEX, encodeMedia([mediaItem(key("a"), vec(0.55)), mediaItem(key("b"), vec(0.6)), mediaItem(key("c"), vec(0.7)), mediaItem(key("d"), vec(0.1)),
+    ...Array.from({ length: 40 }, (_, n) => mediaItem(`far-${n}`, vec(0.1, n + 2)))]));
   return { ...cms, asked };
 }
 

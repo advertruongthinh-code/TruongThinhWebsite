@@ -282,7 +282,9 @@ Owner duyệt 2026-12-27, sau bản đầu của CMS. Tìm trên mọi media, k�
 - Kết quả theo chữ hiện trước, không chờ AI: khớp id, alt VI, alt EN hoặc tag, cùng cách so với [tìm kiếm Advertising R2](../site/advertising-search.md#r2-lớp-từ-khóa) (bỏ dấu, Telex, VNI, đồng nghĩa, sai một từ), gần nhất đứng trước. Gõ đúng một id thì chỉ ra media đó. Kết quả theo nghĩa nối sau, gần nhất trước.
 - AI chỉ được gọi khi nhấn Enter hoặc ngừng gõ 0,8 giây, với câu từ 3 ký tự. Hạn mức riêng 60 lần mỗi phút mỗi tài khoản, không tính vào hạn mức của Lưu và nháp. Tìm xong thì có một dòng ghi số media. AI lỗi thì còn kết quả theo chữ và một dòng báo; nhấn Enter để hỏi lại.
 - `media-search` chỉ nhận POST và không ghi câu tìm, ảnh hay lỗi của model vào đâu; câu tìm của panel Media cũng không nằm trong địa chỉ của lệnh nào, vì log của Worker ghi địa chỉ. Vector của câu chữ giữ trong bộ nhớ tối đa 5 phút ([R4 của tìm kiếm Advertising](../site/advertising-search.md#r4-không-lưu-vết)). Ảnh được thu nhỏ và bỏ EXIF ở máy trước khi gửi.
-- Ngưỡng điểm riêng cho media nằm ở `media-search.ts:NEAR`, đặt theo điểm của các câu mẫu trong `scripts/cms/measure-media.mjs`.
+- Kết quả theo nghĩa là các ảnh có điểm nổi hẳn so với phần còn lại của thư viện: trên trung bình hai độ lệch chuẩn (`media-index.mjs:nearMedia`). Không có ngưỡng điểm cố định, vì mỗi câu có mức điểm riêng: đo trên 552 ảnh ngày 2026-12-28, ảnh gần nhất của "bếp chữ L màu trắng" có điểm thấp hơn ảnh thứ 40 của "phòng ngủ".
+- Với câu chữ, phần chung của mọi câu (trung bình vector của các câu mẫu trong `scripts/cms/sample-sentences.mjs`) được trừ ra trước, nếu không thì vài ảnh luôn đứng đầu dù câu hỏi là gì. Phần này do `index-media.mjs` tính một lần và nằm trong file chỉ mục; thiếu nó thì vẫn tìm được, kém đúng hơn. `measure-media.mjs` in kết quả của các câu mẫu để kiểm lại.
+- Câu tả thứ không có trong thư viện vẫn có thể ra vài ảnh gần nhất.
 
 Chỉ mục:
 

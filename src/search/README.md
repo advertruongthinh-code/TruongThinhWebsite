@@ -18,7 +18,7 @@ Lõi tìm kiếm theo nghĩa cho sản phẩm Advertising, dùng chung giữa ba
 - `query.mjs`: `readQuery(request)` (`{ text, images }` hoặc `{ status, code }`), `embedQuery(env, query)`: đọc, kiểm và đổi câu tìm thành vector, chung cho hai Worker.
 - `embed-input.mjs`: `MODEL`, `DIMS`, `TEXT_BATCH`, `IMAGE_BATCH`, `cardMedia`, `documentText`, `queryText`, `mediaInput`, `modelRequest`, `readVectors`, `embedRest`. Định dạng gọi embedding có đúng một nơi.
 - `index-format.mjs`: `unit`, `quantize`, `encodeIndex`, `unavailableMeta`, `decodeIndex` (meta JSON cộng `.bin` int8, `DIMS` byte mỗi hàng).
-- `media-index.mjs`: `MEDIA_INDEX`, `mediaItem`, `encodeMedia`, `decodeMedia`: chỉ mục ảnh của thư viện CMS trong một file ([cms-editor-media R9](../../docs/designs/cms/cms-editor-media.md#r9-tìm-media-theo-nghĩa)).
+- `media-index.mjs`: `MEDIA_INDEX`, `mediaItem`, `encodeMedia`, `decodeMedia`, `nearMedia` (chọn ảnh nổi hẳn cho một câu hỏi): chỉ mục ảnh của thư viện CMS trong một file ([cms-editor-media R9](../../docs/designs/cms/cms-editor-media.md#r9-tìm-media-theo-nghĩa)).
 - `score.mjs`: `normalize`, `cosine`, `scoreInput`. `jpeg.mjs`: `jpegSize`.
 - `keywords.mjs`: `plain`, `canonical`, `decodeTelex`, `decodeVni`, `cardTerms`, `warmIndex`, `withoutPlace`, `keywordScores`, `modelQuery` (hai hàm sau tự bỏ tên địa phương).
 - `rank.mjs`: `rankSearch`, `nearMatches` (mẫu gần giống, khi `rankSearch` không trả card nào), `suggestProducts`, `keywordOnly`.
