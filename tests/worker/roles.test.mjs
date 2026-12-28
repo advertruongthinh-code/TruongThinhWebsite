@@ -10,7 +10,7 @@ const OWNER = ["account-add", "account-delete", "account-list", "account-update"
 const SERVICE = ["media-original", "snapshot"];
 const STAFF = [
   "account-signout", "audit-log", "build-status", "claim", "context", "create", "draft-delete", "draft-list", "draft-put", "get", "list",
-  "media-file", "media-list", "prefs-set", "presence", "rebuild", "release", "release-changes", "reorder", "restore", "retry-variant", "save",
+  "media-file", "media-list", "media-search", "prefs-set", "presence", "rebuild", "release", "release-changes", "reorder", "restore", "retry-variant", "save",
   "trash", "update-media", "upload-media", "whoami",
 ];
 const [TEAM, ORIGIN] = ["https://team.cloudflareaccess.com", "https://admin.example.test"];

@@ -28,6 +28,7 @@ const STATIC_FILES = ["page-editor.css", "overlay.js", "overlay.css", "records.h
 const ALLOWED_DIRS = ["src/admin/", "src/cms/"];
 const ALLOWED_SITE_MODULES = [
   ...["taxonomy", "media-contract", "photo-tags"].map((name) => `src/site/advertising-products/${name}.mjs`),
+  "src/site/search/images.mjs", ...["keywords.mjs", "groups.json", "places.json", "score-config.json", "stopwords.json", "synonyms.json"].map((name) => `src/search/${name}`),
   ...["layout", "ask-price", "detail-frame"].map((name) => `src/site/masonry/${name}.mjs`),
   ...["colors", "responsive-image"].map((name) => `src/site/media-lib/${name}.mjs`),
   ...["advertising-card-page", "block-pages", "blocks", "client-logos", "hero-slides", "home-news", "home-projects", "html-elements", "lib-pure", "media-src",

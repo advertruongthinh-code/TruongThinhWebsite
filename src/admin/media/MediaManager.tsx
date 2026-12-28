@@ -1,6 +1,7 @@
 // Media panel (cms-editor-media R1, R2, R3, R8): the whole library, one media of it, and the files on their way in.
 import { useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { flushSync } from "react-dom";
+import { prepareImage } from "../../site/search/images.mjs";
 import { setThumb, useThumb } from "../dock/controller.ts";
 import { THUMB } from "../dock/layout.ts";
 import { PAGES } from "../panels/content-tree.ts";
@@ -15,6 +16,7 @@ import { givesPhoto } from "./drop.ts";
 import { FILTERS, labelsOf, titleOf, useLibrary, type Item } from "./library.ts";
 import { Queue, useQueue } from "./Queue.tsx";
 import { endSwap, finishSwap, refusalOf, startSwap, type Swap } from "./replace.ts";
+import { useSearch, type Ask } from "./search.ts";
 import { TYPES } from "./upload.ts";
 
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
@@ -41,7 +43,8 @@ function Tile({ item, open, refusal, onOpen }: { item: Item; open: boolean; refu
 }
 
 export function MediaManager() {
-  const [query, setQuery] = useState("");
+  const [ask, setAsk] = useState<Ask>({ text: "" });
+  const { ids, busy, problem, now: searchNow } = useSearch(ask);
   const [filter, setFilter] = useState("");
   const [within, setWithin] = useState("");
   const thumb = useThumb();
@@ -50,7 +53,8 @@ export function MediaManager() {
   const panel = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const { items, next, done, failed, turn, read, put } = useLibrary(query, filter, within, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
+  const camera = useRef<HTMLInputElement>(null);
+  const { items, next, done, late, failed, turn, read, put } = useLibrary(ids, filter, within, seen, () => panel.current!.checkVisibility({ visibilityProperty: true }));
   const queue = useQueue(() => void read("refresh"));
   useShown("media", () => (seen ? void read("refresh") : setSeen(true)));
   // The open one stays when a search or a new first page leaves it out: what is typed in it is not saved yet.
@@ -63,11 +67,16 @@ export function MediaManager() {
     const started = await startSwap({ old: open!, uses, only });
     if (!started) return;
     if (!from.isConnected) return endSwap(uses); // the user went on meanwhile
-    const show = (words: string, by: string, page: string, now?: typeof swap) => flushSync(() => { setQuery(words); setFilter(by); setWithin(page); setSwap(now); });
-    show("", "", "", { ...started, back: () => { endSwap(uses); show(query, filter, within); (from.isConnected ? from : search.current!).focus(); } });
+    const show = (words: Ask, by: string, page: string, now?: typeof swap) => flushSync(() => { setAsk(words); setFilter(by); setWithin(page); setSwap(now); });
+    show({ text: "" }, "", "", { ...started, back: () => { endSwap(uses); show(ask, filter, within); (from.isConnected ? from : search.current!).focus(); } });
     search.current!.focus();
   };
   const take = async (item: Item) => { if (await finishSwap(swap!, item)) swap!.back(); };
+  // A photo to look for, in place of the words; what was typed while it was read stays.
+  const look = async (file: File) => {
+    const { base64 } = await prepareImage(file);
+    setAsk((later) => (later === ask ? base64 ? { text: "", shot: base64 } : { ...ask, problem: "Không đọc được ảnh này, dùng JPEG, PNG hoặc WebP dưới 25 MB." } : later));
+  };
   const close = (trashed = false) => {
     const tile = trashed ? null : panel.current!.querySelector<HTMLElement>(".library__list [aria-pressed=true]"); // where the user was in the grid
     (tile ?? search.current!).focus();
@@ -80,7 +89,13 @@ export function MediaManager() {
       <div className="library__bar">
         <p className="library__swap" role="status">{swap && `Chọn media thay cho "${swap.old.data.altVi || swap.old.id}"${!swap.only && swap.uses.length > 1 ? ` ở ${swap.uses.length} bản ghi` : ` ở ${titleOf(swap.uses[0])}`}`}</p>
         {swap && <Button size="s" icon="x" label="Thôi" onClick={swap.back} />}
-        <input ref={search} className="search" type="search" placeholder="Tìm media" aria-label="Tìm media" value={query} onChange={(event) => setQuery(event.target.value)} />
+        {ask.shot && <span className="library__shot"><img src={`data:image/jpeg;base64,${ask.shot}`} alt="Ảnh đang dùng để tìm" /><Button kind="ghost" size="s" icon="x" iconOnly label="Bỏ ảnh tìm" onClick={() => { setAsk({ text: "" }); search.current!.focus(); }} /></span>}
+        <input ref={search} className="search" type="search" placeholder="Tên, mô tả, hoặc dán ảnh" aria-label="Tìm media" value={ask.text} onChange={({ target }) => setAsk({ text: target.value })}
+          onKeyDown={({ key, repeat, nativeEvent }) => { if (key === "Enter" && !repeat && !nativeEvent.isComposing) searchNow(); }}
+          onPaste={(event) => { if (event.clipboardData.files.length && !event.clipboardData.getData("text/plain")) { event.preventDefault(); void look(event.clipboardData.files[0]); } }}
+          onDrop={(event) => { if (hasFiles(event)) { event.preventDefault(); event.stopPropagation(); void look(event.dataTransfer.files[0]); } }} />
+        <Button icon="image" iconOnly label="Tìm bằng ảnh" onClick={() => camera.current!.click()} />
+        <input ref={camera} type="file" hidden accept="image/*" aria-label="Ảnh để tìm" onChange={({ target }) => { void look(target.files![0]); target.value = ""; }} />
         <select aria-label="Lọc media" value={filter} onChange={(event) => setFilter(event.target.value)}>
           {Object.entries(FILTERS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
@@ -101,7 +116,7 @@ export function MediaManager() {
           }
           void read("refresh");
         }} onReplace={(uses, only) => void replace(uses, only)} onClose={close} />}</div>
-        <p className="library__says note" role="status">{failed ? "Chưa tải được thư viện." : done && !items.length && !next ? "Không có media phù hợp. Kéo ảnh hoặc video từ máy vào đây để tải lên." : ""}</p>
+        <p className="library__says note" role="status">{failed ? "Chưa tải được thư viện." : [ask.problem ?? problem, busy ? "Đang tìm theo nghĩa." : !late && (items.length ? ids !== null && `${items.length}${next ? "+" : ""} media phù hợp.` : !next && "Không có media phù hợp. Kéo ảnh hoặc video từ máy vào đây để tải lên.")].filter(Boolean).join(" ")}</p>
         {failed && <button type="button" className="link" onClick={() => { search.current!.focus(); void read("start"); }}>Thử lại</button>}
         {!done && !failed && <Loading rows={12} className="library__list" />}
         <ul className="library__list" style={{ "--thumb": `${thumb}px` } as CSSProperties}>

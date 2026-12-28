@@ -33,6 +33,7 @@ import save from "./commands/save.ts";
 import mediaFile from "./commands/media-file.ts";
 import mediaList from "./commands/media-list.ts";
 import mediaOriginal from "./commands/media-original.ts";
+import mediaSearch from "./commands/media-search.ts";
 import prefsSet from "./commands/prefs-set.ts";
 import presence from "./commands/presence.ts";
 import snapshot from "./commands/snapshot.ts";
@@ -62,6 +63,7 @@ export const COMMANDS: Record<string, Command> = {
   "media-file": mediaFile,
   "media-list": mediaList,
   "media-original": mediaOriginal,
+  "media-search": mediaSearch,
   "prefs-set": prefsSet,
   presence,
   purge,
@@ -101,7 +103,7 @@ export async function route(request: Request, env: Env, ctx: Ctx): Promise<Respo
     if (handler.method !== "GET") {
       if (!hasAllowedOrigin(request, url, env)) return refuse(403, "403 origin");
       if (!handler.upload && !(request.headers.get("Content-Type") ?? "").startsWith("application/json")) return refuse(415, "415");
-      if (!(await env.ADMIN_WRITE_LIMIT.limit({ key: actor.email! })).success) return refuse(429, "429");
+      if (!(await env[handler.asks ? "ADMIN_SEARCH_LIMIT" : "ADMIN_WRITE_LIMIT"].limit({ key: actor.email! })).success) return refuse(429, "429");
       if (handler.upload && !(await env.ADMIN_UPLOAD_LIMIT.limit({ key: actor.email! })).success) return refuse(429, "429");
       // One editing place per account, also after 180 seconds of silence: a page that lost its place claims before it writes (cms-account R3). Until the UI PR, a write without the header still passes (old admin, temp pages).
       const client = clientOf(request);

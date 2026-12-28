@@ -147,9 +147,13 @@ async function drag(page, from, to, look) {
 const rowNames = (page, type) => page.locator(`.row[data-type="${type}"] .row__name`).allTextContents();
 const treeNames = (page) => page.getByRole("tree", { name: "Nội dung" }).getByRole("treeitem").locator(".row__name").allTextContents();
 const branch = (page, key) => page.locator(`.row[data-key="${key}"]`);
+// The projects are open from the start (FIRST): when their list comes during a press, the rows below move and the press opens nothing.
+const projectsHere = (page) => page.locator('.row[data-type="project"]').first().waitFor();
 const unfold = async (page, ...keys) => { for (const key of keys) if (await branch(page, key).getAttribute("aria-expanded") === "false") await branch(page, key).locator(".row__arrow").click(); };
+// The Worker closes a connection that was idle for 5 seconds; a call that meets that moment is reset before the Worker reads it.
+const RESET = { maxRetries: 3 };
 const api = async (page, command, body) => (await page.request.fetch(`${baseUrl}/api/admin/${command}`, body
-  ? { method: "POST", data: body, headers: { Origin: baseUrl } } : {})).json();
+  ? { ...RESET, method: "POST", data: body, headers: { Origin: baseUrl } } : RESET)).json();
 
 try {
   // (a) First open: the default layout (cms-layout R14), Trang chủ open in the workspace.
@@ -295,7 +299,7 @@ try {
   // Two new photos (a 1x1 PNG claimed as 1500x1000), so no other page already uses them (one photo, one page).
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   const upload = async (name) => (await page.request.fetch(`${baseUrl}/api/admin/upload-media?slugBase=${name}&width=1500&height=1000&altVi=${encodeURIComponent(`Ảnh ${name}`)}&altEn=${name}`,
-    { method: "POST", data: png, headers: { "Content-Type": "image/png", Origin: baseUrl } })).json();
+    { ...RESET, method: "POST", data: png, headers: { "Content-Type": "image/png", Origin: baseUrl } })).json();
   const free = [(await upload("anh-thu-mot")).id, (await upload("anh-thu-hai")).id];
   assert.ok(free.every(Boolean), "uploads gave ids");
   await page.locator('.row[data-type="news"]', { hasText: post.name }).click();
@@ -2834,6 +2838,10 @@ try {
         frame.addEventListener("load", done, { once: true });
         frame.contentWindow.location.reload();
       }));
+      // Then the frame has the page as visitors get it, until the editor gives it one of its own: the map leaves that page alone.
+      await viewLabel(page, "Laptop").click();
+      await settled(page); // longer than the map takes to draw
+      assert.deepEqual(errors, []);
       await typed.fill("Chữ nữa");
       await mark.first().waitFor();
       assert.equal(await page.locator(".panel--props [role=alert]").count(), 0);
@@ -2903,6 +2911,74 @@ try {
       await drop(0);
       await save(slide.data);
     },
+    "the library is searched by what its photos show, with words or a photo, and by words alone when the model fails": async () => {
+      // A photo that is still being processed has no picture in its tile.
+      const [{ id: shown, data: { altVi } }, { id: other }] = (await api(page, "media-list?filter=image")).items.filter(({ variant }) => variant?.status !== "pending");
+      const asked = [];
+      const model = /\/media-search$/;
+      const answers = async (reply) => {
+        await page.unroute(model);
+        await page.route(model, (route) => { asked.push(route.request().postDataJSON()); return route.fulfill(reply); });
+      };
+      const urls = [];
+      page.on("request", (request) => urls.push(decodeURIComponent(request.url())));
+      await edgeTab(page, "Media").click();
+      const library = page.getByRole("group", { name: "Media", exact: true });
+      const words = library.getByLabel("Tìm media");
+      const tile = (id) => library.locator(`.picker__tile:has(img[src*="id=${id}&"])`);
+      const only = async (id) => {
+        await library.locator(".library__list > li").nth(1).waitFor({ state: "detached" });
+        await tile(id).waitFor();
+      };
+      await answers({ json: { ids: [other] } });
+      let arrive;
+      const held = new Promise((done) => { arrive = done; });
+      await page.route(/media-list\?.*ids=/, (route) => held.then(() => route.continue()));
+      const listed = page.waitForRequest(/media-list\?.*ids=/);
+      await words.fill("con meo mun");
+      await words.press("Enter");
+      await listed;
+      const says = library.locator(".library__says");
+      await says.getByText("Đang tìm theo nghĩa.").waitFor({ state: "detached" });
+      assert.equal(await says.textContent(), "", "nothing is said of a list that is still on its way");
+      arrive();
+      await only(other);
+      await says.getByText("1 media phù hợp.").waitFor();
+      await library.getByLabel("Lọc media").selectOption({ label: "Video" }); // the filters hold for what was found
+      await tile(other).waitFor({ state: "detached" });
+      await library.getByLabel("Lọc media").selectOption({ label: "Tất cả" });
+      await tile(other).waitFor();
+
+      await answers({ status: 503, json: { error: "search" } });
+      await words.fill(altVi);
+      await library.getByText("Tìm theo nghĩa đang lỗi, chỉ có kết quả theo tên, alt, tag.").waitFor();
+      await tile(shown).waitFor();
+
+      // A photo in place of the words: dropped on the box it is looked for, not uploaded.
+      await answers({ json: { ids: [shown] } });
+      await words.evaluate((box, bytes) => {
+        const dataTransfer = new globalThis.DataTransfer();
+        dataTransfer.items.add(new globalThis.File([new Uint8Array(bytes)], "bep.png", { type: "image/png" }));
+        box.dispatchEvent(new globalThis.DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+      }, [...png]);
+      const mine = library.getByAltText("Ảnh đang dùng để tìm");
+      await mine.waitFor();
+      await only(shown);
+      assert.equal(await words.inputValue(), "");
+      assert.equal(await library.getByRole("region", { name: "Hàng chờ tải lên" }).count(), 0);
+      await shot(page, "media-tim-bang-anh");
+      await library.getByLabel("Ảnh để tìm").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("x") });
+      await library.getByText("Không đọc được ảnh này", { exact: false }).waitFor();
+      await library.getByRole("button", { name: "Bỏ ảnh tìm" }).click();
+      await mine.waitFor({ state: "detached" });
+      await library.locator(".library__list > li").nth(1).waitFor();
+      assert.equal(await words.evaluate((input) => input === input.ownerDocument.activeElement), true);
+
+      assert.equal(asked[0].text, "con meo mun");
+      assert.ok(asked.some(({ images }) => images?.length === 1));
+      assert.ok(!urls.some((url) => url.includes("con meo mun")), "an address is logged");
+      await page.unroute(model);
+    },
     "a use of a photo opens its record at that photo, in a page that was not there yet": async () => {
       const { cover, blocks } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
       const at = blocks.findLastIndex(({ images }) => images?.length);
@@ -2911,7 +2987,7 @@ try {
       const library = page.getByRole("group", { name: "Media", exact: true });
       await library.getByLabel("Tìm media").fill(mediaId);
       await library.locator(".library__list > li > button").nth(1).waitFor({ state: "detached" });
-      await library.locator(".library__list > li > button").first().click();
+      await library.locator(`.picker__tile:has(img[src*="id=${mediaId}&"])`).click();
       await library.locator(".media-detail__uses li", { hasText: "Công trình › Nhà ở › Căn hộ gỗ sồi ấm" }).getByRole("button", { name: new RegExp(`^Khối ${at + 1}:`) }).last().click();
       await nameIs(page, "Căn hộ gỗ sồi ấm");
       await goesTo(ALL, `[data-block-index="${at}"] img`);
@@ -3254,6 +3330,15 @@ try {
       await menuOf(page.locator("[data-tab-group]"), "Bỏ nhóm");
       await settled(page);
       assert.deepEqual(await shownTabs(), FIVE);
+    }],
+    "the name typed for a new tab group outlives a change of the layout (R9)": [seeded(FIVE), async () => {
+      await menuOf(byName("Bảng hiệu A"), "Thêm vào nhóm tab", "Nhóm mới");
+      await page.getByLabel("Tên nhóm tab").waitFor();
+      await page.keyboard.type("Công");
+      await press("Control+b");
+      await page.keyboard.type(" trình");
+      await press("Enter");
+      await page.getByRole("button", { name: "Nhóm tab Công trình, 1 tab" }).waitFor();
     }],
     "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], { tabGroups: [OWN] }), async () => {
       // Few enough tabs that the row never scrolls under the drag, whatever the width of the letters.
@@ -3776,6 +3861,7 @@ try {
   // (h) The top bar stands still (cms-ui-system R11, cms-presence R3): a long name, the unsaved mark, a running save and a sentence in
   // the slot for "someone else is editing" move nothing. A narrow bar shows Hoàn tác and Lưu as icons that keep their names.
   page = await open();
+  await projectsHere(page);
   await page.locator('.row[data-type="news"]').nth(2).click();
   await page.locator(NAME).filter({ hasNotText: /Trang chủ|Đang tải/ }).waitFor();
   const name = await page.textContent(NAME);
@@ -3824,6 +3910,7 @@ try {
     await part(name).getByRole("button", { name: "Thêm", exact: true }).click();
   };
   const read = (id) => api(page, `get?type=advertising-card&id=${id}`);
+  await projectsHere(page);
   for (const key of ["cards", "cards:signage/light-boxes"]) await branch(page, key).click();
   await branch(page, "cards:signage/light-boxes").locator(".ui-btn").click();
   // A new card: everything it lacks is told, then filled in.
@@ -4273,6 +4360,7 @@ try {
     const slid = () => page.evaluate(() => globalThis.slid);
     await dropPhoto(page, last.locator("img"), quick.locator("input").first(), false);
     assert.equal(await slid(), 1);
+    await page.locator(".photo-slide").waitFor({ state: "detached" }); // on a slow machine it still slid when the next one started
     assert.equal(await panel.getByTitle(name).count(), 0);
     await last.locator("img").hover();
     await page.mouse.down();

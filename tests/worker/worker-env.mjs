@@ -14,6 +14,7 @@ export function seededEnv({ email = "owner@example.com", role = "owner", seed = 
     CMS_LOCAL_ADMIN_EMAIL: email,
     ADMIN_WRITE_LIMIT: { limit: async () => ({ success: true }) },
     ADMIN_UPLOAD_LIMIT: { limit: async () => ({ success: true }) },
+    ADMIN_SEARCH_LIMIT: { limit: async () => ({ success: true }) },
     ASSETS: { fetch: async () => new Response("asset") },
   };
   const as = (who, whoRole) => DB.sqlite.prepare("INSERT OR REPLACE INTO accounts VALUES (?, ?, 'active', 'x', 'x', 'x', 'x')").run(who, whoRole);

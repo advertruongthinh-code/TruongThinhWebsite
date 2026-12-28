@@ -3,6 +3,9 @@ import type { ITabGroup } from "dockview";
 import { nameTabGroup, useDock } from "./controller.ts";
 import { TAB_COLORS } from "./rules.ts";
 
+// Outside the chip, so React calls it once: a function made on each draw would select the letters typed so far whenever the dock changes.
+const selectAll = (field: HTMLInputElement | null) => field?.select();
+
 // The chip before the tabs of a tab group (cms-layout R9): a press folds them away or brings them back. While the group gets its name, the
 // chip is a field.
 export function TabChip({ tabGroup }: { tabGroup: ITabGroup }) {
@@ -26,7 +29,7 @@ export function TabChip({ tabGroup }: { tabGroup: ITabGroup }) {
     nameTabGroup(null);
   };
   return (
-    <input ref={(field) => field?.select()} style={style} aria-label="Tên nhóm tab" defaultValue={label} maxLength={40} autoComplete="off" spellCheck={false}
+    <input ref={selectAll} style={style} aria-label="Tên nhóm tab" defaultValue={label} maxLength={40} autoComplete="off" spellCheck={false}
       onBlur={({ target }) => { if (!back.current) end(target.value); }}
       onKeyDown={(event) => {
         const { key, currentTarget, nativeEvent } = event;

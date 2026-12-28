@@ -59,6 +59,15 @@ name = "ADMIN_UPLOAD_LIMIT"
 namespace_id = "7312"
 simple = { limit = 20, period = 60 }
 
+[[ratelimits]]
+name = "ADMIN_SEARCH_LIMIT"
+namespace_id = "7313"
+simple = { limit = 60, period = 60 }
+
+# Turns a question to the media library into a vector (src/worker/commands/media-search.ts).
+[ai]
+binding = "AI"
+
 [triggers]
 crons = ["* * * * *"]
 

@@ -191,7 +191,7 @@ test("unavailable index, model errors and short model output are 503", async () 
   assert.equal(unavailable.calls.ai.length, 0);
 
   const throws = makeEnv({ ai: () => { throw new Error("boom"); } });
-  res = await post(await loadWorker(), throws.env, { text: "a" });
+  res = await post(await loadWorker(), throws.env, { text: "chưa ai hỏi" }); // the vectors of a text are kept over the tests
   assert.equal(res.status, 503);
   assert.deepEqual(await res.json(), { status: "model_error" });
 
