@@ -150,8 +150,10 @@ const branch = (page, key) => page.locator(`.row[data-key="${key}"]`);
 // The projects are open from the start (FIRST): when their list comes during a press, the rows below move and the press opens nothing.
 const projectsHere = (page) => page.locator('.row[data-type="project"]').first().waitFor();
 const unfold = async (page, ...keys) => { for (const key of keys) if (await branch(page, key).getAttribute("aria-expanded") === "false") await branch(page, key).locator(".row__arrow").click(); };
+// The Worker closes a connection that was idle for 5 seconds; a call that meets that moment is reset before the Worker reads it.
+const RESET = { maxRetries: 3 };
 const api = async (page, command, body) => (await page.request.fetch(`${baseUrl}/api/admin/${command}`, body
-  ? { method: "POST", data: body, headers: { Origin: baseUrl } } : {})).json();
+  ? { ...RESET, method: "POST", data: body, headers: { Origin: baseUrl } } : RESET)).json();
 
 try {
   // (a) First open: the default layout (cms-layout R14), Trang chủ open in the workspace.
@@ -297,7 +299,7 @@ try {
   // Two new photos (a 1x1 PNG claimed as 1500x1000), so no other page already uses them (one photo, one page).
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   const upload = async (name) => (await page.request.fetch(`${baseUrl}/api/admin/upload-media?slugBase=${name}&width=1500&height=1000&altVi=${encodeURIComponent(`Ảnh ${name}`)}&altEn=${name}`,
-    { method: "POST", data: png, headers: { "Content-Type": "image/png", Origin: baseUrl } })).json();
+    { ...RESET, method: "POST", data: png, headers: { "Content-Type": "image/png", Origin: baseUrl } })).json();
   const free = [(await upload("anh-thu-mot")).id, (await upload("anh-thu-hai")).id];
   assert.ok(free.every(Boolean), "uploads gave ids");
   await page.locator('.row[data-type="news"]', { hasText: post.name }).click();
