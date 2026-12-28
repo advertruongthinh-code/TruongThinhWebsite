@@ -76,7 +76,7 @@ repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen v
 
 `CMS media index` (`scripts/cms/index-media.mjs`) chạy mỗi đêm 01:30 giờ Việt Nam và sau mỗi lần xử lý ảnh; chạy tay lần đầu
 sau khi merge. Đỏ là model ngừng nhận ảnh, hoặc file chỉ mục đọc không được: phần đã tính vẫn được ghi, đêm sau tự làm tiếp. File chỉ mục hỏng thì xóa `search/media-index.bin` ở bucket public rồi chạy lại. Log chỉ có 16 ký tự đầu của mã băm ảnh, không có địa chỉ ảnh. Đổi model thì
-mọi ảnh được tính lại ở lần chạy kế tiếp. Chạy tay với `measure: true` thì log in điểm của các câu mẫu (`scripts/cms/measure-media.mjs`), để đặt ngưỡng cho ô tìm.
+mọi ảnh được tính lại ở lần chạy kế tiếp. Chạy tay với `measure: true` thì log in kết quả của các câu mẫu (`scripts/cms/measure-media.mjs`, câu ở `sample-sentences.mjs`), để kiểm cách chọn ảnh của ô tìm. Sửa câu mẫu xong thì xóa file chỉ mục để phần chung được tính lại.
 
 ## Khác biệt của staging so với site thật
 

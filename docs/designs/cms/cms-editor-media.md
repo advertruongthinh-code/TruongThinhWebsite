@@ -13,6 +13,8 @@ source:
   - src/cms/place-names.ts
   - src/cms/replace-media.ts
   - src/search/media-index.mjs
+  - src/search/query.mjs
+  - src/worker/commands/media-search.ts
   - scripts/cms/index-media.mjs
   - scripts/cms/measure-media.mjs
   - .github/workflows/cms-media-index.yml
@@ -20,11 +22,13 @@ tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/content-tree.test.mjs
   - tests/admin/media-library.test.mjs
+  - tests/admin/media-search.test.mjs
   - tests/cms/card-model.test.mjs
   - tests/cms/crop.test.mjs
   - tests/cms/index-media.test.mjs
   - tests/cms/place-names.test.mjs
   - tests/cms/replace-media.test.mjs
+  - tests/worker/media-search.test.mjs
 updated: 2026-12-27
 ---
 
@@ -45,8 +49,8 @@ và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card c
 Panel Media ở mép trái ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)) để quản lý media đang có trên site: tìm, sửa nhanh, tới đúng trang và đúng vị trí đang dùng.
 
 Panel Media là lưới mọi bản ghi media, đọc bằng lệnh `media-list`, tải thêm khi cuộn tới cuối. Mỗi ô có ảnh nhỏ (video
-hiện poster và thời lượng), tên, số chỗ đang dùng (đếm từng vị trí: một bài đặt ảnh ở hai chỗ là hai) và nhãn trạng thái (R8). Ô tìm gửi `q` (tên, alt
-và tag, bỏ dấu); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi; ô "Theo trang" chọn một trang hoặc một nhóm trong cây của panel Nội dung. Mọi bộ lọc chạy trên cả thư viện. Bấm một ô mở chi tiết ở đầu panel:
+hiện poster và thời lượng), tên, số chỗ đang dùng (đếm từng vị trí: một bài đặt ảnh ở hai chỗ là hai) và nhãn trạng thái (R8). Ô tìm
+nhận chữ hoặc một ảnh (R9); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi; ô "Theo trang" chọn một trang hoặc một nhóm trong cây của panel Nội dung. Mọi bộ lọc chạy trên cả thư viện. Bấm một ô mở chi tiết ở đầu panel:
 ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, chỗ đang dùng, alt VI và EN, tag, nút "Đưa vào thùng rác".
 
 Chỗ đang dùng xếp theo cây của panel Nội dung: mỗi bản ghi một nhóm, tên nhóm là đường trong cây ("Trang chủ", "Công trình › Nhà ở › Căn hộ
@@ -272,7 +276,17 @@ Then nhãn thành "Sẵn sàng" mà không cần tải lại trang, preview bỏ
 
 ### R9. Tìm media theo nghĩa
 
-Owner duyệt 2026-12-27, sau bản đầu của CMS. Hiện có phần chỉ mục; ô tìm dùng chỉ mục này ở lần đẩy kế tiếp.
+Owner duyệt 2026-12-27, sau bản đầu của CMS. Tìm trên mọi media, kể cả chưa dùng ở đâu; bộ lọc và "Theo trang" (R1) áp lên kết quả.
+
+- Ô tìm nhận câu mô tả, chữ không dấu, gõ sai một từ, và một ảnh: dán, thả vào ô, hoặc nút "Tìm bằng ảnh". Ảnh thay cho chữ, gõ chữ thì bỏ ảnh; thả ảnh ở chỗ khác của panel vẫn là tải lên.
+- Kết quả theo chữ hiện trước, không chờ AI: khớp id, alt VI, alt EN hoặc tag, cùng cách so với [tìm kiếm Advertising R2](../site/advertising-search.md#r2-lớp-từ-khóa) (bỏ dấu, Telex, VNI, đồng nghĩa, sai một từ), gần nhất đứng trước. Gõ đúng một id thì chỉ ra media đó. Kết quả theo nghĩa nối sau, gần nhất trước.
+- AI chỉ được gọi khi nhấn Enter hoặc ngừng gõ 0,8 giây, với câu từ 3 ký tự. Hạn mức riêng 60 lần mỗi phút mỗi tài khoản, không tính vào hạn mức của Lưu và nháp. Tìm xong thì có một dòng ghi số media. AI lỗi thì còn kết quả theo chữ và một dòng báo; nhấn Enter để hỏi lại.
+- `media-search` chỉ nhận POST và không ghi câu tìm, ảnh hay lỗi của model vào đâu; câu tìm của panel Media cũng không nằm trong địa chỉ của lệnh nào, vì log của Worker ghi địa chỉ. Vector của câu chữ giữ trong bộ nhớ tối đa 5 phút ([R4 của tìm kiếm Advertising](../site/advertising-search.md#r4-không-lưu-vết)). Ảnh được thu nhỏ và bỏ EXIF ở máy trước khi gửi.
+- Kết quả theo nghĩa là các ảnh có điểm nổi hẳn so với phần còn lại của thư viện: trên trung bình hai độ lệch chuẩn (`media-index.mjs:nearMedia`). Không có ngưỡng điểm cố định, vì mỗi câu có mức điểm riêng: đo trên 552 ảnh ngày 2026-12-28, ảnh gần nhất của "bếp chữ L màu trắng" có điểm thấp hơn ảnh thứ 40 của "phòng ngủ".
+- Với câu chữ, phần chung của mọi câu (trung bình vector của các câu mẫu trong `scripts/cms/sample-sentences.mjs`) được trừ ra trước, nếu không thì vài ảnh luôn đứng đầu dù câu hỏi là gì. Phần này do `index-media.mjs` tính một lần và nằm trong file chỉ mục; thiếu nó thì vẫn tìm được, kém đúng hơn. `measure-media.mjs` in kết quả của các câu mẫu để kiểm lại.
+- Câu tả thứ không có trong thư viện vẫn có thể ra vài ảnh gần nhất.
+
+Chỉ mục:
 
 - Mỗi ảnh của thư viện có một vector, tính từ chính ảnh (không kèm alt), cùng model và cỡ với [tìm kiếm Advertising](../site/advertising-search.md#r1-chỉ-mục-vector-lúc-deploy). Video tìm theo ảnh poster của nó. Logo SVG không có vector: tìm bằng chữ.
 - `scripts/cms/index-media.mjs` đọc danh sách ảnh qua `snapshot?part=media` ([dữ liệu CMS R2](cms-data.md#r2-bản-chụp)), chỉ gửi model những ảnh chưa có vector, bỏ vector của ảnh đã vào thùng rác, rồi ghi lại chỉ mục. Ảnh chưa xử lý xong hoặc model không nhận thì lần chạy sau làm tiếp. Workflow `cms-media-index.yml` chạy script này mỗi đêm, sau mỗi lần `cms-variants.yml` xử lý ảnh, và chạy tay; mỗi lúc một lượt.
@@ -283,6 +297,12 @@ Owner duyệt 2026-12-27, sau bản đầu của CMS. Hiện có phần chỉ m�
 Given thư viện có một ảnh chưa có vector và một ảnh đã có
 When workflow CMS media index chạy
 Then chỉ ảnh chưa có được gửi cho model, và chỉ mục có đủ hai ảnh
+
+Given một ảnh chụp tiệm bánh có alt "Bảng hiệu Hoàng Kim", chưa dùng ở đâu
+When người dùng gõ "tiem banh" rồi nhấn Enter
+Then ảnh đó có trong kết quả
+When dịch vụ AI lỗi và người dùng gõ "hoang kim"
+Then ảnh đó vẫn có trong kết quả và có dòng báo tìm theo nghĩa đang lỗi
 ```
 
 ## Giao diện và dữ liệu
@@ -290,7 +310,7 @@ Then chỉ ảnh chưa có được gửi cho model, và chỉ mục có đủ h
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | File | `src/admin/media/` (thư viện, chi tiết, hàng chờ upload) | R1, R2, R8 |
-| Lệnh | `media-list`, `upload-media`, `update-media`, `media-file`, `trash`, `retry-variant` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
+| Lệnh | `media-list`, `media-search`, `upload-media`, `update-media`, `media-file`, `trash`, `retry-variant` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Data | Chỗ đặt `{ mediaId, crop }`; `legacySrc` | [Dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể) |
 | API trình duyệt | `createImageBitmap`, `HTMLVideoElement`, canvas `toBlob` | Đọc kích thước, chụp poster (R2, R3) |
 
@@ -310,7 +330,7 @@ mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao t�
 | R5 | `tests/cms/ratios.test.mjs` (`keptPart`: phần còn thấy theo mốc và điểm giữ); `tests/admin/editor.e2e.mjs` (bấm mốc 384) |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/cms/video-ref.test.mjs`: video trong card; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt, card có video |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, cắt ảnh, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
-| R9 | `tests/cms/index-media.test.mjs`: chỉ ảnh thiếu vector tới model, ảnh lỗi không chặn ảnh khác, chạy dở vẫn giữ phần đã tính, file và log không có tên hay địa chỉ media; `tests/worker/snapshot.test.mjs`: danh sách ảnh |
+| R9 | `tests/cms/index-media.test.mjs`: chỉ ảnh thiếu vector tới model, ảnh lỗi không chặn ảnh khác, chạy dở vẫn giữ phần đã tính, file và log không có tên hay địa chỉ media; `tests/worker/snapshot.test.mjs`: danh sách ảnh; `tests/worker/media-search.test.mjs`: thứ tự, video theo ảnh bìa, hạn mức riêng, lỗi model không để lại gì; `tests/admin/media-search.test.mjs`: khớp chữ; `tests/admin/editor.e2e.mjs`: tìm bằng câu, bằng ảnh, khi AI lỗi, lọc trong kết quả |
 
 ## Gate còn mở
 

@@ -10,6 +10,9 @@ export interface Env {
   SITE_LIVE?: Fetcher;
   ADMIN_WRITE_LIMIT: RateLimit;
   ADMIN_UPLOAD_LIMIT: RateLimit;
+  ADMIN_SEARCH_LIMIT: RateLimit;
+  // Workers AI, for media-search only; `pnpm cms:dev` has none.
+  AI?: Ai;
   // [vars]
   D1_DATABASE_ID?: string;
   ACCESS_POLICY_ID?: string;

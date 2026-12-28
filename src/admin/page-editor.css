@@ -168,6 +168,8 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .library__scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 12px; }
 .library__bar { display: flex; flex: none; flex-wrap: wrap; gap: 8px; padding: 12px; }
 .library__bar > .search { flex: 1 1 180px; width: auto; }
+.library__shot { display: flex; flex: none; align-items: center; gap: 4px; }
+.library__shot > img { height: var(--control); border-radius: var(--radius-s); }
 .library__bar > :is(select, label) { flex: 1 1 100px; min-width: 0; }
 .library__bar > label { display: grid; color: var(--muted); font: var(--type-caption); }
 .library__bar [type="range"] { width: 100%; min-width: 0; margin: 0; }

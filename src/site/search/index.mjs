@@ -246,6 +246,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     const chip = pressed.getBoundingClientRect();
     if (chip.left < box.left || chip.right > box.right) row.scrollBy({ left: chip.left - box.left - 8, behavior: reduced() ? "instant" : "smooth" });
   };
+  const toStart = () => chipRow()?.scrollTo({ left: 0, behavior: reduced() ? "instant" : "smooth" });
   const setPanel = (open) => {
     const turning = open !== isOpen();
     const row = chipRow();
@@ -257,7 +258,9 @@ export function mount(container, { signal, softNavigation = false } = {}) {
       const top = list.firstElementChild?.offsetTop;
       const inLine = [...list.children].filter((chip) => !chip.hidden && chip !== rest && chip.offsetTop === top).length;
       [...(row?.children ?? [])].forEach((chip, i) => chip.toggleAttribute("data-over", i >= inLine));
-      row?.scrollTo({ left: 0, behavior: reduced() ? "instant" : "smooth" });
+      // A glide that has only just begun is not in scrollLeft yet: a scroll to 0 then stops it a few pixels on. The next frame asks again.
+      toStart();
+      requestAnimationFrame(() => isOpen() && toStart());
     }
     if (turning && !open && row) {
       // Closed while still gliding: end the glide, or it would take the row back from the next wheel or drag.

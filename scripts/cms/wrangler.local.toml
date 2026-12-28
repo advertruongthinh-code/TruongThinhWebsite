@@ -35,6 +35,11 @@ name = "ADMIN_UPLOAD_LIMIT"
 namespace_id = "7312"
 simple = { limit = 20, period = 60 }
 
+[[ratelimits]]
+name = "ADMIN_SEARCH_LIMIT"
+namespace_id = "7313"
+simple = { limit = 60, period = 60 }
+
 [vars]
 # Dev admin login: the Worker accepts it only when the host is loopback (R5).
 CMS_LOCAL_ADMIN_EMAIL = "admin@localhost"

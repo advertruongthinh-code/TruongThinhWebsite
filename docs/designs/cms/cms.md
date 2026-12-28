@@ -122,7 +122,7 @@ Then trang công trình không còn, menu không còn mục đó, owner hoặc n
 
 Mỗi lần lưu tạo một phiên bản mới có số `version` tăng dần; lệnh lưu gửi kèm `version` đang sửa và
 ghi bằng một câu `UPDATE` có điều kiện `version`. Lệch thì trả 409 kèm
-bản đang có, admin cho chọn giữ bản nào, không ghi đè im lặng. Mỗi lệnh ghi (thành công hay bị từ chối) thêm một dòng nhật ký, trừ các lệnh nền `prefs-set`, `presence`, `draft-put`, `draft-delete` và 409 `stale` ([tài khoản CMS](cms-account.md)).
+bản đang có, admin cho chọn giữ bản nào, không ghi đè im lặng. Mỗi lệnh ghi (thành công hay bị từ chối) thêm một dòng nhật ký, trừ các lệnh nền `media-search`, `prefs-set`, `presence`, `draft-put`, `draft-delete` và 409 `stale` ([tài khoản CMS](cms-account.md)).
 Dòng nhật ký gồm email, lệnh, kiểu, id, thời điểm, kết quả; giữ 1 năm. Dòng nhật ký của `purge` giữ thêm JSON phiên bản cuối để
 đối chiếu, CMS không khôi phục từ đó.
 
@@ -140,7 +140,7 @@ Then nhân viên nhận 409 kèm bản version 5, bài vẫn là bản của own
 
 ### R5. Lệnh admin có kiểu
 
-API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`, `whoami`, `context`, `release-changes`, `draft-list`, `media-list`, `media-file`, `account-list`, `audit-log`, `build-status`, `snapshot`, `media-original` (thân, query, mã trả về ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)); mỗi lệnh validate bằng module dùng chung ở
+API admin chỉ có các lệnh ghi dưới, lệnh hỏi `media-search` và các lệnh đọc `list`, `get`, `whoami`, `context`, `release-changes`, `draft-list`, `media-list`, `media-file`, `account-list`, `audit-log`, `build-status`, `snapshot`, `media-original` (thân, query, mã trả về ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)); mỗi lệnh validate bằng module dùng chung ở
 [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu), kiểm quyền theo R2, ghi nhật ký theo R4.
 
 Media đang dùng ở đâu chỉ do server tính, từ bản đã lưu: `get`, `media-list` trả từng bản ghi kèm từng vị trí ([media R1](cms-editor-media.md#r1-thư-viện-media)), bộ lọc của `media-list` áp lên cả thư viện.
@@ -246,7 +246,7 @@ And test so HTML preview và HTML build của cùng dữ liệu trả kết qu�
 | Module | `src/worker/**/*.ts` | Admin Worker: `index.ts` là lối vào, `router.ts` giữ bảng lệnh R5, mỗi file trong `commands/` là một lệnh; Wrangler gói thẳng từ TypeScript, Node chạy test không cần bước dựng |
 | File sinh | `.admin-output/admin/app.js` | Code admin gom thành một file từ `src/admin/main.ts` ([editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)) |
 | File sinh | `.admin-output/admin/editor.css` | CSS admin gom từ `src/admin/editor.css` và các file `src/admin/ui/*.css` nó nạp; font hoặc file từ nguồn khác làm build dừng |
-| Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT` (`[[ratelimits]]`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |
+| Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT`, `ADMIN_SEARCH_LIMIT` (`[[ratelimits]]`), `AI` (Workers AI, chỉ `media-search`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |
 | Secret | `CMS_BOOTSTRAP_OWNER`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, token Access API, id chính sách Access, service token, token GitHub Actions, token D1 export; ở CI: token R2 chỉ ghi bucket public | R2, R6; không ghi trong repo |
 | Header | `Cf-Access-Jwt-Assertion`, `Origin` | Đầu vào R2, R5 |
 | Endpoint | `/api/admin/<lệnh>`; sau service token: `GET /api/admin/snapshot`, `GET /api/admin/media-original` | R5, R6; không có API public của CMS |
