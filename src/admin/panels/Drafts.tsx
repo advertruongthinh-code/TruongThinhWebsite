@@ -1,4 +1,4 @@
-// Nháp panel (cms-editor R8, cms-account R5): every record with a draft of the account, on this machine or on the server, and whether the
+// Chưa lưu panel (cms-editor R8, cms-account R5): every record with a draft of the account, on this machine or on the server, and whether the
 // server has them all.
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { discardDraft } from "../app/record.ts";
@@ -21,14 +21,14 @@ type Open = (type: string, id: string) => void;
 /** The same rows for the card of the strip icon (cms-layout R5). */
 export function useDraftRows(open: Open): Peek {
   const { rows, failed } = useDrafts();
-  return { rows: rows.map((row) => ({ text: nameOf(row.type, row), run: () => open(row.type, row.id) })), empty: failed ? "Chưa tải được danh sách nháp trên server." : "Chưa có nháp" };
+  return { rows: rows.map((row) => ({ text: nameOf(row.type, row), run: () => open(row.type, row.id) })), empty: failed ? "Chưa tải được danh sách nháp trên server." : "Không có gì chưa lưu" };
 }
 
 export function Drafts({ open }: { open: Open }) {
   const { rows, failed } = useDrafts();
   const name = useId();
   const panel = useRef<HTMLDivElement>(null);
-  const dropped = useRef<number | null>(null); // the place of the row that "Bỏ nháp" takes away
+  const dropped = useRef<number | null>(null); // the place of the row that "Bỏ thay đổi" takes away
   // The button that had the focus is gone with its row: the row that took its place has it next, then the last one, then the panel.
   useEffect(() => {
     const at = dropped.current;
@@ -45,9 +45,9 @@ export function Drafts({ open }: { open: Open }) {
     void discardDraft(type, id);
   };
   return (
-    <div className="drafts" ref={panel} tabIndex={-1} role="group" aria-label="Nháp">
+    <div className="drafts" ref={panel} tabIndex={-1} role="group" aria-label="Chưa lưu">
       {failed && <p className="group__note">Chưa tải được danh sách nháp trên server. <button type="button" className="link" onClick={loadDrafts}>Thử lại</button></p>}
-      {rows.length === 0 && !failed && <div className="empty"><p className="empty__title">Chưa có nháp</p><p>Thay đổi chưa lưu của bạn sẽ hiện ở đây.</p></div>}
+      {rows.length === 0 && !failed && <div className="empty"><p className="empty__title">Không có gì chưa lưu</p><p>Thay đổi chưa lưu của bạn sẽ hiện ở đây.</p></div>}
       {rows.length > 0 && <>
         <p className="drafts__sync"><Badge tone={worst === "synced" ? "ok" : "warn"} icon={worst === "synced" ? undefined : "triangle-alert"}>{SYNC[worst]}</Badge></p>
         <ul>
@@ -58,7 +58,7 @@ export function Drafts({ open }: { open: Open }) {
                 <small>{[kindOf(row.type), `${row.changes} thay đổi`, worst !== "synced" && SYNC[row.sync]].filter(Boolean).join(" · ")}</small>
               </span>
               <Button size="s" label="Mở" className="drafts__open" aria-describedby={`${name}${index}`} onClick={() => open(row.type, row.id)} />
-              <Button size="s" kind="danger" label="Bỏ nháp" aria-describedby={`${name}${index}`} onClick={() => discard(row, index)} />
+              <Button size="s" kind="danger" label="Bỏ thay đổi" aria-describedby={`${name}${index}`} onClick={() => discard(row, index)} />
             </li>
           ))}
         </ul>

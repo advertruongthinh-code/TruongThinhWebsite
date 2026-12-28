@@ -1,4 +1,4 @@
-/* Thuộc tính tabs of a page, Nháp panel and the conflict dialog (cms-editor R4, R8). Tokens come from ui/tokens.css. */
+/* Thuộc tính tabs of a page, Chưa lưu panel and the conflict dialog (cms-editor R4, R8). Tokens come from ui/tokens.css. */
 .panel--props { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; padding: 0; overflow: hidden; container-type: inline-size; }
 :is(.props__body, .page-map) { grid-row: 2; }
 .props__body { overflow: auto; padding: 12px; }

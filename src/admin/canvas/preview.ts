@@ -32,7 +32,8 @@ type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
 const scrolls = new Map<string, number>(); // by record and viewport: a frame that comes back is where it was (R1)
-const seen = new Map<string, Place | null>(); // the same way: the place it has gone to
+const goes = new Map<string, Frame | null>(); // by record: the one viewport that has yet to go to the selected place; null: not chosen yet, as none is there
+const asked = new Map<string, Place | null>(); // by record: the place that was asked for last; the work that comes back to a record finds its pages where they were
 let typed: Frame | null = null; // the one a text is being typed in (cms-editor R5): it takes no build until that ends
 let loads = 0;
 let presses = 0;
@@ -127,14 +128,16 @@ function between(from: Page, to: Page) {
 
 const pageOf = ({ at }: Frame) => previews.get(at)?.page ?? null;
 const keyOf = ({ at, id }: Frame) => `${at} ${id}`;
-/** Marks what is selected, and goes there once: not again for a new build, nor where it was pressed (R11). True: it went. */
-function show(frame: Frame, by?: unknown) {
+/** The one that was pressed or picked last, else the first. */
+const latest = (list: Frame[]) => list.reduce<Frame | undefined>((best, frame) => (best && best.pressed >= frame.pressed ? best : frame), undefined);
+/** Marks what is selected. Each viewport keeps its own scroll: only the selected one goes there, once (cms-editor R11). True: it went. */
+function show(frame: Frame) {
   const { TTOverlay } = frame.node.contentWindow as Overlay;
   if (!TTOverlay || !frame.shown || !frame.page || frame.loading) return false; // without a page of its own it still has that of the record before
-  const place = placeAt(frame.at);
-  const scroll = seen.get(keyOf(frame)) !== place && frame.node.contentWindow !== by;
-  seen.set(keyOf(frame), place);
-  return TTOverlay.select(place, { scroll });
+  if (goes.get(frame.at) === null) goes.set(frame.at, latest([...frames.values()].filter(({ at, shown }) => at === frame.at && shown))!);
+  const scroll = goes.get(frame.at) === frame;
+  if (scroll) goes.delete(frame.at);
+  return TTOverlay.select(placeAt(frame.at), { scroll });
 }
 function sync(frame: Frame) {
   const page = pageOf(frame);
@@ -150,7 +153,7 @@ function sync(frame: Frame) {
 }
 function load(frame: Frame, page: Page) {
   // A new language puts the selected block back in the middle (R3).
-  if (frame.page?.at === page.at && frame.page.locale !== page.locale) seen.delete(keyOf(frame));
+  if (frame.page?.at === page.at && frame.page.locale !== page.locale) goes.set(frame.at, null);
   Object.assign(frame, { loading: true, card: undefined });
   frame.node.src = `/admin/preview.html?path=${encodeURIComponent(page.path)}&n=${++loads}`;
   tell(); // its document is about to go
@@ -197,12 +200,11 @@ function press(frame: Frame) {
   frame.pressed = ++presses;
   tell();
 }
-/** A press on the label of a viewport is about its page too. */
+/** A press on the label of a viewport, or a key that picks it, is about its page too. */
 export const pressView = (tab: string, id: string) => frames.forEach((frame) => frame.tab === tab && frame.id === id && press(frame));
 /** The frame that the map of the page is about: of those in sight the one that was pressed last, else the first. Only a page with its overlay:
     a page whose own window was just closed has no window, and one that the browser loaded again by itself is the plain page of the site. */
-const mapped = (at: string) => [...frames.values()].filter((frame) => frame.at === at && frame.shown && !frame.loading && frame.page?.at === at && (frame.node.contentDocument?.defaultView as Overlay | null | undefined)?.TTOverlay)
-  .reduce<Frame | undefined>((best, frame) => (best && best.pressed >= frame.pressed ? best : frame), undefined);
+const mapped = (at: string) => latest([...frames.values()].filter((frame) => frame.at === at && frame.shown && !frame.loading && frame.page?.at === at && (frame.node.contentDocument?.defaultView as Overlay | null | undefined)?.TTOverlay));
 /** Its document: another one when the page loads again. */
 export const useMapped = (at: string) => useSyncExternalStore(listen, () => mapped(at)?.node.contentDocument ?? null);
 export const scrollPage = (doc: Document, y: number) => (doc.defaultView as unknown as Overlay).TTOverlay!.scrollTo(y);
@@ -324,6 +326,10 @@ document.addEventListener("compositionstart", () => { composing = true; }, true)
 document.addEventListener("compositionend", () => { composing = false; }, true);
 state.addEventListener("place", (event) => {
   const { by } = (event as CustomEvent<How>).detail;
+  const { at } = store.get();
   leavePicked(state.place, by);
-  frames.forEach((frame) => frame.at === store.get().at && show(frame, by));
+  if (typeof by === "object") goes.delete(at); // it was pressed on a page: that one stays too
+  else if (asked.get(at) !== state.place) goes.set(at, null);
+  asked.set(at, state.place);
+  frames.forEach((frame) => frame.at === at && show(frame));
 });

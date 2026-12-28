@@ -67,6 +67,6 @@ export async function finishSwap(swap: Swap, { data: media }: Item): Promise<boo
     session.mutate((draft) => putMedia(draft, places, media));
     count += 1;
   }
-  toast(count ? `Đã thay ở ${count} bản ghi, mở Nháp để xem và lưu.` : "Ảnh ở đây đã đổi trong nháp.");
+  toast(count ? `Đã thay ở ${count} bản ghi, mở Chưa lưu để xem và lưu.` : "Ảnh ở đây đã đổi trong nháp.");
   return true;
 }

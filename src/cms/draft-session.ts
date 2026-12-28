@@ -292,7 +292,7 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
         } else write(at, draft && changes ? { ...draft, baseVersion: version, changes } : null);
         // Never over another record, open or on its way. What is typed until the answer is here stays, also when the storage is full.
         if ((opening?.at ?? key()) === at) await this.open(type, id, here ? draftNow : () => drafts.read(at));
-        if (status === "draft") return { kind: "draft", message: `Đã lưu nháp. Còn thiếu ${missing.length} mục.`, missing };
+        if (status === "draft") return { kind: "draft", message: `Đã lưu, chưa đăng. Còn thiếu ${missing.length} mục.`, missing };
         return { kind: "saved", message: pending > 0 ? `Đã lưu. Đang xử lý ${pending} media, xong sẽ tự lên staging.` : "Đã lưu. Đang đưa lên staging." };
       }
       const { error, status, data } = result as CallResult & { data: SaveRefusal };

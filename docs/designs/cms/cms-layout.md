@@ -6,7 +6,7 @@ source:
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/dock-model.test.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # CMS bố cục
@@ -110,8 +110,8 @@ trường `peek` (R5). Panel phụ không có nút đóng và không có lệnh 
 | --- | --- | --- | --- | --- | --- |
 | Nội dung | `content` | Bản ghi theo cây của site | Trái | Panel đang hiện của mép trái; mép ở dải icon (owner 2026-12-27) | Có |
 | Media | `media` | Thư viện media: lưới, upload, chi tiết, chỗ đang dùng; kéo ảnh vào trang hay Thuộc tính ([media](cms-editor-media.md)) | Trái | Sau Nội dung | Không |
-| Nháp | `drafts` | Thay đổi chưa lưu của mình | Trái | Sau Media | Có |
-| Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Trái | Sau Nháp | Không |
+| Chưa lưu | `drafts` | Thay đổi chưa lưu của mình | Trái | Sau Media | Có |
+| Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Trái | Sau Chưa lưu | Không |
 | Nhật ký | `log` | Ai làm gì, lúc nào | Trái | Sau Trạng thái | Không |
 | Thùng rác | `trash` | Bản ghi đã xóa trong 30 ngày | Trái | Sau Nhật ký | Có |
 | Thuộc tính | `props` | Trường của bản ghi hoặc chỗ đang chọn | Phải | Panel đang hiện của mép phải; mép mở khi có bài trên màn hình (R5) | Không |
@@ -150,10 +150,10 @@ Then mép trái là dải sáu icon từ "Nội dung" tới "Thùng rác", mép 
 
 ```gherkin
 Given bố cục mặc định
-When người dùng kéo dòng "Nháp" sang mép phải rồi thả
-Then trong lúc kéo mép phải không sáng và "Nháp" về lại mép trái
-When người dùng kéo dòng "Nháp" lên đầu mép trái
-Then mép trái có "Nháp" đứng trước "Nội dung"
+When người dùng kéo dòng "Chưa lưu" sang mép phải rồi thả
+Then trong lúc kéo mép phải không sáng và "Chưa lưu" về lại mép trái
+When người dùng kéo dòng "Chưa lưu" lên đầu mép trái
+Then mép trái có "Chưa lưu" đứng trước "Nội dung"
 When người dùng kéo dòng "Media" vào giữa workspace
 Then không chỗ nào trong workspace sáng và "Media" về lại chỗ cũ
 ```
@@ -190,7 +190,7 @@ thu là ẩn hẳn"). Không có nút ghim, không có lệnh tự ẩn, không 
 - Rê hoặc focus icon ở dải thì hiện tooltip tên panel và phím của mép.
 - Khi mép trái thu về dải, panel có `peek: true` (R3) hiện thẻ nổi thay cho tooltip: thẻ nằm cạnh dải, đè lên workspace, không đẩy bố cục. Đầu thẻ
   là tên panel và phím của mép; dưới là tối đa 8 dòng đầu đang hiện trong panel, đọc từ dữ liệu của chính panel (agent đề xuất); không có dòng
-  nào thì là một câu trạng thái, ví dụ "Chưa có nháp". Bấm một dòng thì làm như bấm dòng
+  nào thì là một câu trạng thái, ví dụ "Không có gì chưa lưu". Bấm một dòng thì làm như bấm dòng
   đó trong panel. Thẻ đóng khi chuột rời cả icon lẫn thẻ, khi nhấn Esc hoặc bấm ra ngoài; mỗi lúc chỉ một thẻ.
 - Thẻ nổi mở sau 500 ms như tooltip. Đang có thẻ mở thì đổi sang icon khác hoặc đóng sau 200 ms, nên chuột lướt qua các icon hay đi
   chéo vào thẻ không làm thẻ nhấp nháy. Có menu đang mở thì thẻ không mở. Bằng phím: focus vào icon thì thẻ mở, Tab đi từ icon vào các
@@ -423,9 +423,9 @@ Then menu đóng và các khung xem thử của tab đó tải lại
 
 ```gherkin
 Given bố cục mặc định
-When người dùng kéo "Nháp" lên đầu mép trái, rồi kéo vạch chia của mép phải tới khi mép phải tắt hẳn
+When người dùng kéo "Chưa lưu" lên đầu mép trái, rồi kéo vạch chia của mép phải tới khi mép phải tắt hẳn
 And nhấn phím hoàn tác bố cục hai lần
-Then "Nháp" về chỗ cũ và mép phải mở với cỡ như trước
+Then "Chưa lưu" về chỗ cũ và mép phải mở với cỡ như trước
 ```
 
 ### R12. Cửa sổ rời
@@ -467,7 +467,7 @@ Luật gốc ở [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)
 ở panel Nội dung để mở"; tải lại vẫn trống. Spec này thêm:
 
 - Bên dưới câu đó là danh sách các panel mở được, như panel bên trống của claude.ai (owner 2026-12-15, theo claude.ai):
-  Nội dung, Media, Nháp, Cài đặt, rồi Tạo bài mới, Chuyển tab nhanh và Bảng phím tắt (các dòng: agent đề xuất). Tên panel lấy từ `panels.ts`; phím lấy từ
+  Nội dung, Media, Chưa lưu, Cài đặt, rồi Tạo bài mới, Chuyển tab nhanh và Bảng phím tắt (các dòng: agent đề xuất). Tên panel lấy từ `panels.ts`; phím lấy từ
   [bảng phím](cms-keymap.md#r2-bảng-phím) nếu lệnh có phím, không viết lại ở chỗ khác. Bấm một dòng thì mở panel đó (panel
   phụ: mở mép của nó) hoặc chạy lệnh đó.
 - Không có dòng mẹo đổi theo nhịp.
@@ -631,7 +631,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
-| R4 | `tests/admin/dock-model.test.mjs` (luật thả, mỗi panel một mép); `tests/admin/editor.e2e.mjs` (kéo "Nháp" sang mép phải, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, Esc khi đang kéo, "Chuyển tới", tên vạch chia, dãy tự cuộn khi giữ tab ở đầu dãy và Esc trả lại chỗ cuộn) |
+| R4 | `tests/admin/dock-model.test.mjs` (luật thả, mỗi panel một mép); `tests/admin/editor.e2e.mjs` (kéo "Chưa lưu" sang mép phải, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trong mép trái, Esc khi đang kéo, "Chuyển tới", tên vạch chia, dãy tự cuộn khi giữ tab ở đầu dãy và Esc trả lại chỗ cuộn) |
 | R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px và 100px, mép phải không có dải, Ctrl+\ ẩn rồi trả cả hai mép); `tests/admin/editor.e2e.mjs` (lần đầu mép trái ở dải, Ctrl+\ qua một lần tải lại, ba bậc của mép trái ngay trong lúc kéo, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, bấm dòng của panel đang hiện không thu mép, nút ở thanh trên, cửa sổ 768px; mép phải ẩn khi không có bài trên màn hình và về lại cùng bài, giữ lựa chọn ẩn của người dùng, theo group phóng to, chờ khi không đủ chỗ, tự mở khi lưu còn thiếu; thẻ nổi: các dòng đầu, bề rộng workspace không đổi, bấm một dòng, chuột lướt qua, rời ra, Esc, bấm ra ngoài, đi bằng phím); `tests/admin/keymap.test.mjs` (Esc đóng thẻ trước khi trả group phóng to) |
 | R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab", "Đóng các tab khác" bỏ qua tab ghim, tab ghim giữ kiểu ghim sau khi tải lại); cần thêm: tab cửa sổ rời không ghim được |
 | R7 | `tests/admin/editor.e2e.mjs` (nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, đóng một dòng thì danh sách vẫn mở, hết tràn thì hết nút, phím chuyển tab nhanh tới panel phụ, tab mới dùng đứng trước) |
@@ -646,7 +646,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 ## Gate còn mở
 
 - Dòng CẦN LÀM RÕ ở R7 đóng bằng một lần thử tay trên Chrome, khi làm cửa sổ rời.
-- Watermark (R13) mới có các dòng Nội dung, Media, Nháp, So sánh, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh, Bảng phím tắt; dòng khác thêm cùng thứ nó mở.
+- Watermark (R13) mới có các dòng Nội dung, Media, Chưa lưu, So sánh, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh, Bảng phím tắt; dòng khác thêm cùng thứ nó mở.
 
 ## Chú thích thuật ngữ
 

@@ -13,7 +13,7 @@ tests:
   - tests/admin/canvas-geometry.test.mjs
   - tests/admin/canvas-views.test.mjs
   - tests/worker/viewport-profiles.test.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # CMS canvas xem thử và profile màn hình
@@ -291,8 +291,8 @@ Mọi viewport nhận chuột như một trang thật (owner 2026-12-27).
 
 - Bấm vào trang của một viewport thì viewport đó thành viewport chính và chính cú bấm đó có tác dụng: ở chế độ sửa thì chọn
   chữ, mở khung cắt của ảnh (editor R4, R5, R6), ở chế độ xem thì như khách bấm. Chỉ chữ và ảnh của bản ghi đang mở có tác dụng.
-  Kéo trong khung là kéo trong trang. Trang vừa bấm không cuộn theo chỗ được chọn, để chỗ đó ở nguyên dưới con trỏ;
-  các viewport khác cuộn tới chỗ đó.
+  Kéo trong khung là kéo trong trang. Không trang nào cuộn theo cú bấm đó: chỗ vừa bấm ở nguyên dưới con trỏ, các viewport
+  khác giữ chỗ cuộn của mình ([editor R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào), owner 2026-12-28).
 - Kéo nhãn phía trên một viewport thì dời viewport đó.
 - Lăn chuột trên viewport chính thì cuộn trang của nó; trên nền canvas hoặc trên viewport khác thì pan. Ctrl+lăn chuột ở bất kỳ đâu trên
   canvas, kể cả trên viewport chính, thì zoom canvas quanh con trỏ; chụm hai ngón
@@ -304,7 +304,7 @@ Mọi viewport nhận chuột như một trang thật (owner 2026-12-27).
 - Viewport trong panel Viewport riêng (R7) nhận chuột và phím như viewport chính; chuột giữa, Space và Ctrl+lăn ở đó là của panel.
 - Giữ Space trong khung khi focus không ở chỗ gõ chữ thì vẫn là kéo canvas (R3), không cuộn trang.
 - Phím khi focus ở trong khung đi vào trang; phím kèm Ctrl hoặc Alt chỉ chuyển lên CMS khi khớp một dòng của bảng phím
-  ([bảng phím R1](cms-keymap.md#r1-luật-chung)). Phím một chữ của canvas chỉ chạy khi chính canvas có focus.
+  ([bảng phím R1](cms-keymap.md#r1-luật-chung)). Phím một chữ của canvas chạy cả khi focus ở trong khung, trừ ở ô gõ chữ (owner 2026-12-28).
 - Esc khi focus ở trong khung: đang sửa chữ tại chỗ thì theo editor R5; không thì focus về canvas.
 
 ```gherkin
@@ -314,9 +314,9 @@ Then trang trong "Laptop" cuộn và canvas không pan
 When người dùng bấm một ảnh trong "Điện thoại"
 Then "Điện thoại" thành viewport chính và khung cắt mở trên ảnh đó
 When người dùng nhấn Esc, bấm một chỗ trống của trang trong "Điện thoại" rồi gõ "r"
-Then viewport không xoay
-When người dùng nhấn Esc rồi gõ "r"
-Then focus ở canvas và viewport "Điện thoại" xoay
+Then viewport "Điện thoại" xoay
+When người dùng nhấn Esc
+Then focus ở canvas
 When người dùng bấm nền trống rồi lăn chuột trên khung "Điện thoại"
 Then không viewport nào được chọn, canvas pan và trang bên trong không cuộn
 ```
@@ -345,7 +345,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 | R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport; ra panel vẫn giữ chỗ), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh, của video và của khối trích dẫn, thanh không xê dịch; mở thành panel, dời khung giữ chỗ rồi đưa về, mở cả viewport cuối, zoom và dời trong panel, cắt ảnh trong panel, đóng tab bài thì panel đóng theo) |
 | R8 | `tests/worker/viewport-profiles.test.mjs` (quyền owner, khoảng kích thước, giới hạn mở sẵn, danh sách sai dạng), `tests/admin/canvas-views.test.mjs` (viewport theo cỡ mới, profile bị xóa), `tests/admin/editor.e2e.mjs` (thêm, sửa, xóa, xếp, tìm, lọc, lưu; nhân viên chỉ xem) |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia; "Chia phải" thì hai tab cùng viewport, cùng vùng chọn, zoom riêng); cần e2e tải lại khi có panel Viewport riêng thì viewport về canvas |
-| R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm trong viewport khác chọn nó và mở khung cắt của ảnh vừa bấm, kéo trong khung không dời viewport, bấm nền trống thì bỏ chọn và lăn trên khung nào cũng là pan, chuột giữa kéo canvas mà trang không cuộn và không mở link, cũng khi trình duyệt zoom 80%, gõ chữ trong khung không chạy phím canvas, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
+| R10 | `tests/admin/editor.e2e.mjs`: lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, Ctrl+lăn thì zoom, bấm trong viewport khác chọn nó và mở khung cắt của ảnh vừa bấm, kéo trong khung không dời viewport, bấm nền trống thì bỏ chọn và lăn trên khung nào cũng là pan, chuột giữa kéo canvas mà trang không cuộn và không mở link, cũng khi trình duyệt zoom 80%, phím một chữ chạy từ trong khung mà ở ô gõ chữ thì không, Esc trả focus về canvas; cần Ctrl+C trong khung giữ hành vi gốc |
 
 ## Gate còn mở
 

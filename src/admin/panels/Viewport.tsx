@@ -81,7 +81,7 @@ function Viewport({ at, canvas, view }: { at: string; canvas: Canvas; view: View
             <ViewportFrame at={at} tab={tab} id={view.id} name={name} shown={!empty} onWindow={onWindow} />
           </div>
           <div className="viewport__label" style={{ left: x, top: y, width: view.width * zoom }}><ViewLabel view={view} /></div>
-          {photo?.at === at && photo.view === view.id ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={zoom} page={{ x, y }} room={box} />
+          {photo?.at === at && photo.view === view.id ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={zoom} page={{ x, y, width: view.width * zoom, height: view.height * zoom }} room={box} />
             : <div className="canvas__float canvas__nav"><ZoomBar label="Điều hướng viewport" zoom={zoom} on={{ zoomIn: () => zoomBy(STEP), zoomOut: () => zoomBy(1 / STEP), full: () => zoomBy(null), fit: () => setCamera(null) }} /></div>}
         </>}
       </div>

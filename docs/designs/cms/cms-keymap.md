@@ -8,7 +8,7 @@ tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/keymap.test.mjs
   - tests/cms/draft-session.test.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # CMS phím tắt
@@ -39,6 +39,7 @@ danh sách panel trên watermark, bảng phím tắt (R3) và phần Phím tắt
 | `nhập` | Focus ở một ô nhập |
 | `khung` | Focus ở trong một khung xem thử |
 | `canvas` | Chính canvas xem thử có focus |
+| `canvas đang hiện` | Canvas của bài đang làm có trên màn hình; focus không ở ô gõ chữ, không ở khung cắt ảnh, menu hay hộp thoại |
 | `tab` | Focus ở một tab của dãy tab |
 | `danh sách` | Focus ở một dòng của danh sách trong panel |
 | `bản ghi` | Có tab bản ghi đang chọn |
@@ -46,8 +47,11 @@ danh sách panel trên watermark, bảng phím tắt (R3) và phần Phím tắt
 | `mọi lúc` | Luôn đúng |
 
 - Phím không kèm Ctrl hoặc Alt (kể cả Shift+phím, ký hiệu, Delete, Backspace, Enter, Space, mũi tên) chỉ chạy ở vùng
-  `canvas`, `tab`, `danh sách` và trong menu đang mở; ở `nhập` và `khung` chúng đi vào ô nhập hoặc trang. Esc, F6 và
+  `canvas`, `canvas đang hiện`, `tab`, `danh sách` và trong menu đang mở; ở `nhập` chúng đi vào ô nhập. Esc, F6 và
   Shift+F6 là ngoại lệ: chạy ở mọi vùng.
+- Phím một chữ, một ký hiệu và Shift+phím của canvas chạy từ mọi chỗ của CMS, trừ lúc đang gõ chữ (owner 2026-12-28): focus ở
+  dòng của cây, ở một nút hay ở trong khung xem thử thì vẫn chạy. Phím bỏ viewport, mở panel, chọn hết và bỏ chọn (Delete, Enter,
+  Ctrl+A, Esc) chỉ chạy khi chính canvas có focus, vì ở chỗ khác chúng có nghĩa riêng.
 - Khi một menu đang mở, nhấn chữ tắt hoặc phím ghi bên phải một mục thì chạy mục đó
   ([bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải)) (owner 2026-12-15, theo claude.ai). Menu có ô tìm (danh sách tab)
   thì chữ đi vào ô tìm, không chạy mục. Chữ tắt so theo vị trí phím (`event.code`).
@@ -55,8 +59,8 @@ danh sách panel trên watermark, bảng phím tắt (R3) và phần Phím tắt
   dòng, Tab tiếp thì ra khỏi danh sách (owner 2026-12-15, theo claude.ai).
 - Hoàn tác và làm lại nội dung không chạy khi vùng `nhập` đúng: Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y trong ô nhập là hoàn tác
   của chính ô đó.
-- Focus ở trong khung xem thử: chỉ phím kèm Ctrl hoặc Alt khớp một dòng của bảng, và F6, Shift+F6, mới được chuyển lên
-  cửa sổ chứa khung đó; Esc theo [canvas R10](cms-viewports.md#r10-chuột-và-phím-trong-viewport).
+- Focus ở trong khung xem thử: phím kèm Ctrl hoặc Alt khớp một dòng của bảng, F6, Shift+F6, và khi không ở ô gõ chữ thì cả phím
+  một chữ, một ký hiệu, được chuyển lên cửa sổ chứa khung đó; Esc theo [canvas R10](cms-viewports.md#r10-chuột-và-phím-trong-viewport).
 - Mỗi cửa sổ (cửa sổ chính và từng cửa sổ rời) có bộ nghe phím riêng, đọc cùng bảng phím. Cửa sổ rời bỏ nhóm
   Bố cục và các dòng có vùng "mọi lúc", vì chúng làm việc ở cửa sổ chính. Menu mở bằng phím hiện trong cửa sổ có focus.
 - Phím Shift+số và phím ngoặc vuông so theo vị trí phím (`event.code`), không theo ký tự, vì ký tự đổi theo kiểu bàn phím
@@ -70,9 +74,11 @@ danh sách panel trên watermark, bảng phím tắt (R3) và phần Phím tắt
 Given focus đang ở ô Tên card trong panel Thuộc tính
 When người dùng gõ chữ "r"
 Then chữ "r" vào ô, viewport không xoay
-Given canvas xem thử đang có focus
+Given focus đang ở một dòng của cây Nội dung, bài đang mở có canvas trên màn hình
 When người dùng gõ "r"
 Then các viewport trong vùng chọn xoay ngang hoặc dọc
+When người dùng nhấn Delete
+Then không viewport nào bị bỏ
 ```
 
 ### R2. Bảng phím
@@ -108,20 +114,20 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Bố cục | Trả group đang phóng to về cỡ cũ (mới) | Esc | workspace |
 | Bố cục | Hoàn tác bố cục | Ctrl+Alt+Z | mọi lúc |
 | Bố cục | Làm lại bố cục | Ctrl+Alt+Y | mọi lúc |
-| Canvas | Zoom vào, zoom ra | +, - | canvas |
+| Canvas | Zoom vào, zoom ra | +, - | canvas đang hiện |
 | Canvas | Zoom theo con trỏ | Ctrl+lăn chuột (chỉ để hiện) | canvas |
-| Canvas | Vừa khung | Shift+1 | canvas |
-| Canvas | Vừa vùng chọn | Shift+2 | canvas |
-| Canvas | Zoom 100% | Shift+0 | canvas |
-| Canvas | Xếp ngang theo nhóm thiết bị | Shift+H | canvas |
-| Canvas | Xếp dọc theo nhóm thiết bị | Shift+V | canvas |
-| Canvas | Viewport kế tiếp, viewport trước | ], [ | canvas |
-| Canvas | Xoay các viewport trong vùng chọn | R | canvas |
-| Canvas | Thêm viewport | N | canvas |
-| Canvas | Ẩn hoặc hiện cụm điều hướng và minimap | M | canvas |
-| Canvas | Công cụ chọn bằng khung | V | canvas |
-| Canvas | Công cụ chọn bằng lasso | L | canvas |
-| Canvas | Công cụ kéo canvas | H | canvas |
+| Canvas | Vừa khung | Shift+1 | canvas đang hiện |
+| Canvas | Vừa vùng chọn | Shift+2 | canvas đang hiện |
+| Canvas | Zoom 100% | Shift+0 | canvas đang hiện |
+| Canvas | Xếp ngang theo nhóm thiết bị | Shift+H | canvas đang hiện |
+| Canvas | Xếp dọc theo nhóm thiết bị | Shift+V | canvas đang hiện |
+| Canvas | Viewport kế tiếp, viewport trước | ], [ | canvas đang hiện |
+| Canvas | Xoay các viewport trong vùng chọn | R | canvas đang hiện |
+| Canvas | Thêm viewport | N | canvas đang hiện |
+| Canvas | Ẩn hoặc hiện cụm điều hướng và minimap | M | canvas đang hiện |
+| Canvas | Công cụ chọn bằng khung | V | canvas đang hiện |
+| Canvas | Công cụ chọn bằng lasso | L | canvas đang hiện |
+| Canvas | Công cụ kéo canvas | H | canvas đang hiện |
 | Canvas | Kéo canvas tạm thời | Giữ Space (chỉ để hiện) | canvas |
 | Canvas | Dời vùng nhìn | mũi tên (canvas hoặc panel Viewport riêng đang có focus) | canvas |
 | Canvas | Chọn mọi viewport | Ctrl+A | canvas |
@@ -178,7 +184,7 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `tests/admin/keymap.test.mjs` (hai dòng cùng phím thì dòng có vùng đứng trước thắng; phím không kèm Ctrl hoặc Alt chỉ ở `canvas`, `tab`, `danh sách`; bộ gõ; phím không khớp thì không chặn), `tests/admin/editor.e2e.mjs` (F6 đi vòng các vùng, từ trong khung xem thử; mũi tên đi giữa các dòng, một lần Tab ra khỏi danh sách; gõ chữ trong khung không chạy phím canvas); cần e2e chữ tắt của menu khi có cửa sổ rời |
+| R1 | `tests/admin/keymap.test.mjs` (hai dòng cùng phím thì dòng có vùng đứng trước thắng; phím một chữ của canvas chạy từ mọi chỗ trừ ô gõ chữ, phím bỏ, mở và chọn thì đợi focus của canvas; bộ gõ; phím không khớp thì không chặn), `tests/admin/editor.e2e.mjs` (F6 đi vòng các vùng, từ trong khung xem thử; mũi tên đi giữa các dòng, một lần Tab ra khỏi danh sách; phím một chữ chạy từ trang, dòng của cây và nút, không chạy từ ô nhập, ô gõ chữ của trang, hộp thoại và khi canvas bị che); cần e2e chữ tắt của menu khi có cửa sổ rời |
 | R2 | `tests/admin/keymap.test.mjs`, `tests/admin/editor.e2e.mjs`; hoàn tác và làm lại nội dung: `tests/cms/draft-session.test.mjs` |
 | R3 | `tests/admin/editor.e2e.mjs` (Ctrl+/ mở và đóng bảng, tìm theo tên, "Ghi phím" lọc theo tổ hợp, kể cả Esc, mà không chạy lệnh) |
 
@@ -188,7 +194,8 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 - Chưa thử trên máy của nhân viên, đóng trước khi chốt bảng phím ở bước bảng phím của plan #1304: Ctrl+Shift+E có trùng
   phím của trình duyệt đang dùng không; danh sách phím trình duyệt giữ ở R1; phím ngoặc vuông với bộ gõ Telex; F6 có bị
   trình duyệt giữ để chuyển tới thanh địa chỉ không; chữ tắt của menu với bộ gõ Telex.
-- Phím một chữ trên canvas chưa kiểm với trình đọc màn hình. Đóng cùng lượt thử trên máy nhân viên ở dòng trên.
+- Phím một chữ của canvas chạy cả khi canvas không có focus (owner 2026-12-28) mà chưa tắt hay đổi được, nên chưa đạt WCAG 2.1.4; chưa kiểm với
+  trình đọc màn hình, người dùng nhập bằng giọng nói có thể chạy nhầm. Đóng cùng lượt thử trên máy nhân viên ở dòng trên.
 
 ## Chú thích thuật ngữ
 

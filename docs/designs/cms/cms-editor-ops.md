@@ -21,7 +21,7 @@ tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/ops-panels.test.mjs
   - tests/admin/accounts.e2e.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # CMS editor: vận hành và phát hành
@@ -152,7 +152,7 @@ Then site chính có nội dung mới trên code cũ, code mới ở lại stagi
 
 | Danh sách | Nút | Kết quả |
 | --- | --- | --- |
-| Staging | "Quay staging về bản này" | Lệnh `rollback` đích `staging`; tự đăng tạm dừng tới khi bấm "Tiếp tục đăng" ([CMS R6](cms.md#r6-xuất-bản-và-rollback)) |
+| Staging | "Quay staging về bản này" | Lệnh `rollback` đích `staging`; tự đăng tạm dừng tới khi bấm "Tiếp tục đưa lên staging" ([CMS R6](cms.md#r6-xuất-bản-và-rollback)) |
 | Site chính | "Quay site chính về bản này" | Lệnh `rollback` đích `production`; không tạm dừng gì, vì site chính chỉ đổi khi có người bấm Phát hành |
 
 Mỗi nút mở hộp thoại xác nhận (`<dialog>`, không dùng `confirm()`) ghi rõ bản sẽ quay về và điều xảy ra sau đó. Sau khi
@@ -181,7 +181,7 @@ sau." Người xóa có nháp của bản đó thì hộp thoại nói nháp cũ
 (`in-use`, `home-projects-min`, `home-news-min`, `last-slide`, `pool-min`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.
 
 Panel Thùng rác (đã có code) đọc `list` với `status=trashed` mỗi lần hiện ra và sau mỗi lần xóa, khôi phục; liệt kê bản ghi `trashed` theo kiểu, mới xóa trước: tên, người xóa, ngày xóa, số ngày còn lại trong 30 ngày. "Khôi
-phục" gọi `restore`, bản ghi về trạng thái trước khi xóa; về nháp vì vướng luật ([CMS R3](cms.md#r3-trạng-thái-và-thùng-rác)) thì ghi "Đã khôi phục thành bản nháp, chưa lên web." kèm lỗi đầu tiên; 409 slug thì ghi "Link của bài này đã có bài khác dùng, đổi
+phục" gọi `restore`, bản ghi về trạng thái trước khi xóa; về nháp vì vướng luật ([CMS R3](cms.md#r3-trạng-thái-và-thùng-rác)) thì ghi "Đã khôi phục, chưa đăng." kèm lỗi đầu tiên; 409 slug thì ghi "Link của bài này đã có bài khác dùng, đổi
 link bài kia trước." Owner có thêm "Xóa hẳn": hộp thoại bắt gõ lại đúng tên bản ghi rồi mới gọi `purge`. Nhân viên
 không thấy nút đó.
 
@@ -261,7 +261,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | R1 | `tests/admin/editor.e2e.mjs` (panel đổi theo `build-status` giả, Dựng lại), `node --test tests/admin/ops-panels.test.mjs` (từng câu trạng thái) |
 | R7 | `node --test tests/admin/ops-panels.test.mjs` (từng nguyên nhân, theo vai trò), `tests/admin/editor.e2e.mjs` (hiện, mở panel, tự mất) |
 | R2 | `node --test tests/worker/release.test.mjs` (từng mã theo thứ tự, hai kiểu, hai lần bấm cùng lúc, trạng thái, danh sách thay đổi), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (hộp thoại với câu trả lời giả: danh sách, 409, tiến độ, xong; panel So sánh: bảng, mở bản ghi, Làm mới, staging đổi bản); cần: một lần phát hành thật ở task bật hẳn |
-| R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (quay staging về, tiếp tục đăng); cần: diễn tập rollback site chính ở task bật hẳn |
+| R3 | `node --test tests/worker/rollback.test.mjs` (hai đích), `tests/tooling/release-workflow.test.mjs`; `tests/admin/editor.e2e.mjs` (quay staging về, tiếp tục đưa lên staging); cần: diễn tập rollback site chính ở task bật hẳn |
 | R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, đăng xuất một người, xóa kèm số nháp sẽ mất, xóa bị từ chối thì dòng còn, không email trong `localStorage`, nhân viên không thấy panel |
 | R4, R5 | `tests/admin/editor.e2e.mjs` (gỡ logo, gỡ ảnh hero cuối bị từ chối; đưa công trình vào thùng rác, khôi phục, xóa hẳn phải gõ đúng tên; nhật ký tải thêm, lọc theo việc, mở bản ghi; nhân viên không có bộ lọc), `node --test tests/admin/ops-panels.test.mjs tests/worker/records.test.mjs tests/worker/read-extras.test.mjs` (tên lệnh, lý do, ngày còn lại; `referencedBy`; tên trong nhật ký) |
 

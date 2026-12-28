@@ -1,5 +1,12 @@
 // Version of the CMS and what is new in it, newest first (docs/designs/shared/versioning.md R2). The build number comes from build-info.json.
 export const CMS_RELEASES = [
+  { v: "0.03", date: "2026-12-28", items: [
+    "Nút Bỏ thay đổi cạnh nút Lưu: đưa bài về bản đã lưu, có hỏi lại trước khi bỏ",
+    "Hết chữ Nháp hai nghĩa: mục cây bút chì là Chưa lưu, bộ lọc và nhãn của bài chưa lên site là Chưa đăng",
+    "Phím một chữ của canvas (R, N, M, V, L, H, +, -) chạy ở mọi chỗ của CMS, trừ lúc đang gõ chữ",
+    "Mỗi viewport giữ chỗ cuộn riêng: chọn một chỗ thì chỉ viewport đang chọn cuộn tới",
+    "Cắt ảnh kiểu Chỉ ô ảnh chỉ hiện phần ảnh nằm trong viewport",
+  ] },
   { v: "0.02", date: "2026-12-28", items: [
     "Tìm ảnh trong Media bằng câu mô tả hoặc bằng một ảnh",
     "Đổi ảnh xong bấm Cắt ngay thì khung cắt vẫn mở, kể cả khi trang xem trước đang tải lại",

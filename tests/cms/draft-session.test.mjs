@@ -136,7 +136,7 @@ test("save: each row of the R8 table; the draft stays unless the save went throu
   const cases = [
     [{ status: 200, body: { version: 5, status: "published", missing: [], pending: 0 } }, "saved", "Đã lưu. Đang đưa lên staging.", false],
     [{ status: 200, body: { version: 5, status: "published", missing: [], pending: 3 } }, "saved", "Đã lưu. Đang xử lý 3 media, xong sẽ tự lên staging.", false],
-    [{ status: 200, body: { version: 5, status: "draft", missing: ["a", "b"], pending: 0 } }, "draft", "Đã lưu nháp. Còn thiếu 2 mục.", false],
+    [{ status: 200, body: { version: 5, status: "draft", missing: ["a", "b"], pending: 0 } }, "draft", "Đã lưu, chưa đăng. Còn thiếu 2 mục.", false],
     [{ status: 400, error: "shape", body: { errors: [{ message: "x" }] } }, "invalid", "Chưa lưu được: có chỗ chưa hợp lệ.", true],
     [{ status: 400, error: "missing", body: { missing: [{ message: "x" }] } }, "invalid", "Chưa lưu được: còn thiếu 1 mục.", true],
     [{ status: 409, error: "slug" }, "slug", "Link này đã có bài khác dùng.", true],

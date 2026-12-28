@@ -25,7 +25,7 @@ const KINDS: Record<string, string> = {
 };
 export const FILTERS = [
   { id: "all", label: "Tất cả", takes: () => true },
-  { id: "draft", label: "Nháp", takes: (item: Item) => item.status === "draft" },
+  { id: "draft", label: "Chưa đăng", takes: (item: Item) => item.status === "draft" },
   { id: "error", label: "Có lỗi", takes: (item: Item) => item.variantError },
 ];
 export const CREATE_TITLE: Record<Creatable, string> = { news: "Tạo bài News", project: "Tạo công trình", "advertising-card": "Tạo card Advertising", "hero-slide": "Thêm ảnh hero", "client-logo": "Thêm logo khách hàng" };

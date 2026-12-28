@@ -9,7 +9,7 @@ tests:
   - tests/admin/tokens.test.mjs
   - tests/admin/admin-colors.test.mjs
   - tests/admin/ui-kit.e2e.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # CMS design system
@@ -200,7 +200,7 @@ của thanh đó ([ui/README](../../../src/admin/ui/README.md)). Bốn kiểu:
 | Chính | nền `--primary`, chữ `--on-primary` | nền nhạt đi 10% | Một nút mỗi vùng: Phát hành, Lưu |
 | Phụ | viền `--line-strong`, nền trong suốt | nền `--hover` | Hành động thường |
 | Ẩn | không nền, không viền, chữ `--muted` | nền `--hover`, chữ `--ink` | Toolbar, dải icon, nút đóng tab |
-| Nguy hiểm | viền và chữ `--danger` | nền `--danger-soft` | Xóa, bỏ nháp |
+| Nguy hiểm | viền và chữ `--danger` | nền `--danger-soft` | Xóa, bỏ thay đổi |
 
 Nút đang tắt: mờ 50%, không đổi khi rê, con trỏ thường. Nút đang chạy việc: giữ nguyên bề rộng, icon đổi thành vòng
 quay, không bấm được.
@@ -244,7 +244,7 @@ Then không còn icon mặc định nào của Dockview
 | Bảng tìm nhanh | Hộp rộng 672px giữa màn hình, bo 20px, nền `--pop`. Trên cùng là ô tìm không viền chữ 16px và nút đóng; dưới là nhãn nhóm 12px `--muted`; dòng cao 36px, lề 8px 12px, bo 8px, icon 20px, dòng đang chọn nền `--selected`; đáy là một dòng gợi ý phím, mỗi phím trong khung cao 18px bo 4px viền 1px |
 | Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper`, vòng trong 1px `--line-strong` vì nền của nó chỉ lệch 1,17:1 với nút bên cạnh (agent đề xuất). Dựng bằng `<input type="radio">` thật (`ui/Segmented.tsx`), nên trình duyệt lo phím mũi tên và một chỗ dừng của phím Tab |
 | Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
-| Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Icon chỉ hiện khi rê chuột lên hoặc focus vào vùng chứa nó (dòng, tiêu đề, mục menu, canvas); lúc khác icon ẩn nhưng vẫn giữ chỗ, để bố cục không nhảy. Trong menu, lời giải thích của một mục là icon cạnh tên mục, không phải dòng chữ cuối menu (owner 2026-12-14). Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
+| Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Icon chỉ hiện khi rê chuột lên hoặc focus vào vùng chứa nó (dòng, tiêu đề, mục menu); lúc khác icon ẩn nhưng vẫn giữ chỗ, để bố cục không nhảy. Icon ở cụm công cụ của canvas thì luôn hiện (owner 2026-12-28). Trong menu, lời giải thích của một mục là icon cạnh tên mục, không phải dòng chữ cuối menu (owner 2026-12-14). Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
 | Cách dựng tooltip và icon giải thích | Cả trang có một phần tử tooltip, `popover="manual"` và `role="tooltip"`; nó đọc `data-tip`, `data-tip-keys` của phần tử đang được rê hoặc focus bằng phím, nên dock viết bằng JavaScript thuần dùng được. Icon giải thích là một `<button>` có `aria-label` nêu nó giải thích gì và `aria-describedby` trỏ tới lời giải thích; bấm hoặc Enter thì hiện ngay. Chuột phải rê lên được tooltip mà nó không biến mất, Esc đóng được và chỉ đóng nó (WCAG 1.4.13). Thiết bị không có rê chuột (`@media (hover: none)`) luôn hiện icon. Không dùng `interestfor`, `popover="hint"`, anchor positioning: chưa có ở mọi trình duyệt và cần thêm ba gói polyfill; vị trí tính bằng script (`ui/place.ts`) |
 | Toolbar canvas | Màn editor nhiều viewport có ba khối tách nhau (owner 2026-12-14). Thanh viewport nằm trên canvas, cao 44px, nút cỡ nhỏ 28px, các nhóm nút ngăn bằng vạch 1px `--line` cao 20px; nhóm Cả bản ghi canh phải, nhóm Ngữ cảnh chỉ hiện khi có chỗ đang chọn và nằm trong khoảng trống giữa hai bên nên không đẩy nút nào (agent đề xuất). Cụm điều hướng nổi ở góc dưới phải canvas, cách mép 12px, rộng 168px: hàng nút cao 32px nằm trên minimap cao 108px, cách nhau 6px. Cụm công cụ nổi giữa mép dưới canvas, cao 32px. Hai cụm nổi dùng nền `--pop`, vòng trong 1px `--line-soft`, bóng của lớp nổi, bo 8px. Hành vi ở [canvas R4, R5, R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng) |
 | Vùng chọn trên canvas | Chọn nằm trọn: viền liền 1.5px `--resize`, nền `--resize` pha 10% vào trong suốt. Chọn cắt ngang: viền nét đứt 6px 4px màu `--ok-text`, nền `--ok-text` pha 10%. Nét và khoảng đứt giữ cỡ màn hình khi zoom. Viewport trong vùng chọn: viền 1.5px `--resize`. Viewport chính (nhận chuột như trang thật): viền 2px và nhãn màu nhấn, để phân biệt được trong vùng chọn nhiều viewport (agent đề xuất). Hành vi ở [canvas R4](cms-viewports.md#r4-chọn-nhiều-viewport) |
@@ -369,8 +369,8 @@ Then lớp đỏ, vạch đỏ và viên "Ẩn" mất, vạch kéo màu `--resiz
 ```
 
 ```gherkin
-Given panel "Nháp" chỉ ở mép trái
-When người dùng kéo dòng "Nháp" về phía mép phải
+Given panel "Chưa lưu" chỉ ở mép trái
+When người dùng kéo dòng "Chưa lưu" về phía mép phải
 Then không chỗ nào ở mép phải sáng
 And thả ra thì panel về lại chỗ cũ
 ```

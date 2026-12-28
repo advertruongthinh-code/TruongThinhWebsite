@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
 import { NavCluster } from "./NavCluster.tsx";
 import { takeBack } from "./commands.ts";
@@ -39,6 +39,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   const camera = cameraOf(canvas, box);
   const { zoom, pan } = camera;
   const main = mainOf(canvas);
+  useEffect(() => { if (main) pressView(tab, main); }, [tab, main]); // picked in any way, it is the one that goes to what is selected
   const open = usePhoto();
   const photo = open?.tab === tab ? open : null;
   const lasso = canvas.tool === "lasso";
@@ -158,7 +159,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
       {guides.x !== null && <i className="canvas__guide" style={{ left: guide.x, top: 0, width: 1, height: "100%" }} />}
       {guides.y !== null && <i className="canvas__guide" style={{ left: 0, top: guide.y, width: "100%", height: 1 }} />}
       {drawn.length > 1 && <svg className="canvas__drawn" data-crossing={crossing || undefined} aria-hidden="true"><polygon points={shape.map(({ x, y }) => `${x},${y}`).join(" ")} /></svg>}
-      {photo && (home || !photo.view) ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={home ? zoom : 1} page={home ? onScreen(home) : { x: 0, y: 0 }} room={box} />
+      {photo && (home || !photo.view) ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={home ? zoom : 1} page={home ? { ...onScreen(home), width: home.width * zoom, height: home.height * zoom } : { x: 0, y: 0, ...box }} room={box} />
         : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} box={box} />}</>}
     </div>
   );
