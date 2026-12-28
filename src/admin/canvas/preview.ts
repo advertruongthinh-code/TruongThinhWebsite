@@ -199,9 +199,9 @@ function press(frame: Frame) {
 }
 /** A press on the label of a viewport is about its page too. */
 export const pressView = (tab: string, id: string) => frames.forEach((frame) => frame.tab === tab && frame.id === id && press(frame));
-/** The frame that the map of the page is about: of those in sight the one that was pressed last, else the first. Not one whose own window was
-    just closed: its page is still there, without a window. */
-const mapped = (at: string) => [...frames.values()].filter((frame) => frame.at === at && frame.shown && !frame.loading && frame.page?.at === at && frame.node.contentDocument?.defaultView)
+/** The frame that the map of the page is about: of those in sight the one that was pressed last, else the first. Only a page with its overlay:
+    a page whose own window was just closed has no window, and one that the browser loaded again by itself is the plain page of the site. */
+const mapped = (at: string) => [...frames.values()].filter((frame) => frame.at === at && frame.shown && !frame.loading && frame.page?.at === at && (frame.node.contentDocument?.defaultView as Overlay | null | undefined)?.TTOverlay)
   .reduce<Frame | undefined>((best, frame) => (best && best.pressed >= frame.pressed ? best : frame), undefined);
 /** Its document: another one when the page loads again. */
 export const useMapped = (at: string) => useSyncExternalStore(listen, () => mapped(at)?.node.contentDocument ?? null);

@@ -2838,6 +2838,10 @@ try {
         frame.addEventListener("load", done, { once: true });
         frame.contentWindow.location.reload();
       }));
+      // Then the frame has the page as visitors get it, until the editor gives it one of its own: the map leaves that page alone.
+      await viewLabel(page, "Laptop").click();
+      await settled(page); // longer than the map takes to draw
+      assert.deepEqual(errors, []);
       await typed.fill("Chữ nữa");
       await mark.first().waitFor();
       assert.equal(await page.locator(".panel--props [role=alert]").count(), 0);
