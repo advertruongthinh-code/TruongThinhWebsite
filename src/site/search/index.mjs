@@ -176,6 +176,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     }
     renderImage();
     if (problem) notice(copy[problem]);
+    else form.requestSubmit(); // a new image searches at once (search-bar R9)
   }
   imageButton.addEventListener("click", () => fileInput.click(), { signal });
   replaceButton.addEventListener("click", () => fileInput.click(), { signal });
