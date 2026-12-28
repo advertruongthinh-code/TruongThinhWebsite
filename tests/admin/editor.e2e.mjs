@@ -105,7 +105,21 @@ const dropPhoto = async (page, photo, place, taken = true) => {
 };
 const edgeTab = (page, name) => page.locator(`:is(.dock-tabs [role="tab"], .dv-groupview[data-edge="right"]:not([inert]) .dv-tab)[aria-label="${name}"]:visible`).first();
 const tabOf = (page, id) => page.locator(`.dv-tab[data-tab-panel-id="${id}"]`);
-const settled = (page) => page.waitForTimeout(400);
+// At rest: for `ms` nothing in the page changed and nothing with an end was in motion, so a slow machine gets the time it needs. A page that
+// never rests is let through 5 seconds later. Also for "nothing happens": it is never shorter than `ms`.
+let turns = 0;
+const settled = (page, ms = 400) => page.waitForFunction(([rest, turn]) => {
+  const { document, MutationObserver, performance } = globalThis;
+  const now = performance.now();
+  if (!globalThis.__rest) {
+    const seen = globalThis.__rest = { last: now, starts: {} };
+    new MutationObserver(() => { seen.last = performance.now(); }).observe(document, { attributes: true, characterData: true, childList: true, subtree: true });
+  }
+  const seen = globalThis.__rest;
+  const start = seen.starts[turn] ??= now;
+  if (document.getAnimations().some((motion) => motion.playState === "running" && motion.effect?.getComputedTiming().iterations !== Infinity)) seen.last = now;
+  return now - Math.max(seen.last, start) >= rest || now - start >= rest + 5000;
+}, [ms, turns += 1], { polling: 50 });
 // The main viewport of the preview canvas: the only one that takes the mouse (cms-viewports R10).
 const MAIN = ".viewport[data-main] iframe";
 const viewport = (page, name) => page.frameLocator(`iframe[title="Xem trước ${name}"]`);
@@ -117,7 +131,7 @@ async function sash(page, edge, to) {
   await page.mouse.down();
   for (const x of to) {
     await page.mouse.move(x, 450, { steps: 6 });
-    await page.waitForTimeout(60);
+    await settled(page, 60);
   }
 }
 const hiding = (page) => page.locator(".dock-pill.is-hiding").count();
@@ -138,12 +152,12 @@ async function drag(page, from, to, look) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + 30, box.y + 30, { steps: 5 });
-  await page.waitForTimeout(100);
+  await settled(page, 100);
   await page.mouse.move(to.x, to.y, { steps: 10 });
-  await page.waitForTimeout(150);
+  await settled(page, 150);
   if (look) await look();
   await page.mouse.up();
-  await page.waitForTimeout(600);
+  await settled(page, 600);
 }
 const rowNames = (page, type) => page.locator(`.row[data-type="${type}"] .row__name`).allTextContents();
 const treeNames = (page) => page.getByRole("tree", { name: "Nội dung" }).getByRole("treeitem").locator(".row__name").allTextContents();
@@ -313,7 +327,7 @@ try {
   // The site's own reveal motion finishes within a second; screenshots wait for it.
   const settle = async () => {
     await frame.locator("h1").first().waitFor();
-    await page.waitForTimeout(1200);
+    await settled(page, 1200);
   };
 
   // R2 Gherkin of cms-viewports: a title typed in the panel is on every viewport, unsaved.
@@ -550,7 +564,7 @@ try {
     await page.mouse.move(1280, top);
     await page.mouse.down();
     await page.mouse.move(1280, bottom - height, { steps: 8 });
-    await page.waitForTimeout(60);
+    await settled(page, 60);
   };
   await between(110);
   assert.equal(await hiding(page), 0, "110px of 120px is not hiding yet");
@@ -567,7 +581,7 @@ try {
   // 200px; under 100px the icon strip; at 20px nothing. What shows at the release stays.
   const leftAt = async (x) => {
     await page.mouse.move(x, 450, { steps: 4 });
-    await page.waitForTimeout(60);
+    await settled(page, 60);
     const { left } = await page.locator(".dock").evaluate((node) => node.dataset);
     return left === "open" ? await edgeSize(page, "left") : left;
   };
@@ -744,7 +758,7 @@ try {
 
   // In a low window the six rows still leave the list of Nội dung room to scroll (R5).
   await page.setViewportSize({ width: 1440, height: 600 });
-  await page.waitForTimeout(600);
+  await settled(page, 600);
   const list = await page.locator(".content__groups").evaluate((node) => { let box = node; while (box.scrollHeight <= box.clientHeight) box = box.parentElement; return box.clientHeight; });
   assert.ok(list >= 150 && list < 600, `the list scrolls in ${list}px`);
 
@@ -795,16 +809,16 @@ try {
   assert.ok(await isWhole(), "the workspace is not cut");
   // Shrinking the window hides the right edge first, and it comes back with its room (R5).
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.waitForTimeout(600);
+  await settled(page, 600);
   await edgeTab(page, "Nội dung").click();
   await settled(page);
   assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`));
   await page.setViewportSize({ width: 768, height: 1024 });
-  await page.waitForTimeout(600);
+  await settled(page, 600);
   assert.ok(await isWhole(), "the workspace fits after the window shrinks");
   assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`), "the right edge gave way first");
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.waitForTimeout(600);
+  await settled(page, 600);
   assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
   await page.context().close();
 
@@ -1102,7 +1116,7 @@ try {
     },
     "without room for it the right edge waits": async () => {
       await page.setViewportSize({ width: 900, height: 900 });
-      await page.waitForTimeout(600);
+      await settled(page, 600);
       await edgeIs("left", "open", 280);
       await edgeIs("right", "off");
       await press("Control+b");
@@ -1422,7 +1436,7 @@ try {
     // R5
     "an edge that loads closed opens at its own size and the other one makes way": async () => {
       await page.setViewportSize({ width: 900, height: 900 });
-      await page.waitForTimeout(600);
+      await settled(page, 600);
       if (await page.locator('.dock[data-left="open"]').count() === 0) await press("Control+b");
       await edgeIs("right", "off");
       await page.reload();
@@ -1437,7 +1451,7 @@ try {
       await press("Control+Alt+b"); // the one step there is
       await sash(page, "left", [230]);
       await page.setViewportSize({ width: 1400, height: 900 });
-      await page.waitForTimeout(800);
+      await settled(page, 800);
       await page.mouse.up();
       await press("Control+Alt+z");
       await edgeIs("right", "open", 320);
@@ -1448,7 +1462,7 @@ try {
         globalThis.document.body.dispatchEvent(new globalThis.KeyboardEvent("keydown", { key: "b", ctrlKey: true, bubbles: true, cancelable: true }));
       }, 100), { once: true }));
       await page.setViewportSize({ width: 1400, height: 900 });
-      await page.waitForTimeout(800);
+      await settled(page, 800);
       await edgeIs("left", "strip");
       await press("Control+Alt+z");
       await edgeIs("left", "open", 280);
@@ -1457,7 +1471,7 @@ try {
       await sash(page, "right", [1440 - 180]);
       await page.evaluate(() => globalThis.addEventListener("mouseup", () => setTimeout(() => globalThis.dispatchEvent(new globalThis.Event("resize")), 50), { once: true }));
       await page.mouse.up();
-      await page.waitForTimeout(800);
+      await settled(page, 800);
       await edgeIs("right", "open", 280);
       await press("Control+Alt+z");
       await edgeIs("right", "open", 320);
@@ -1477,7 +1491,7 @@ try {
       await settled(page);
       assert.equal(await card.count(), 1, "the pointer may go on to the card");
       await edgeTab(page, "Nội dung").hover();
-      await page.waitForTimeout(500);
+      await settled(page, 500);
       assert.equal(await card.count(), 1, "and back to the icon");
       await card.getByRole("button").nth(1).click();
       await nameIs(page, names[1]);
@@ -1492,7 +1506,7 @@ try {
       const away = () => page.mouse.move(700, 450);
       await icon.hover();
       await away();
-      await page.waitForTimeout(700);
+      await settled(page, 700);
       assert.equal(await card.count(), 0, "a pointer that only passes opens nothing");
       await icon.hover();
       await card.waitFor();
@@ -1501,7 +1515,7 @@ try {
       await icon.hover();
       await card.waitFor();
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(700);
+      await settled(page, 700);
       assert.equal(await card.count(), 0, "and it stays closed under the resting pointer");
       await away();
       await edgeTab(page, "Media").focus();
@@ -1513,7 +1527,7 @@ try {
     "a card by keyboard: Tab goes in, Esc gives the focus back": async () => {
       await page.getByLabel("Tìm theo tên").focus();
       await press("Control+b");
-      await page.waitForTimeout(400);
+      await settled(page);
       const card = page.locator(".dock-peek");
       assert.equal(await card.count(), 0, "the icon that takes the focus of a folding edge shows no card");
       await page.keyboard.press("ArrowDown");
@@ -1522,14 +1536,14 @@ try {
       await page.keyboard.press("Tab");
       assert.equal(await card.getByRole("button").first().evaluate((node) => node === globalThis.document.activeElement), true);
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(700);
+      await settled(page, 700);
       assert.deepEqual([await card.count(), await focusAt()], [0, "content"]);
       // Tab goes in from an icon whose panel is not the shown one of its group too, and a pointer that leaves drops no focus.
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("Enter");
       await edgeIs("left", "open", 280);
       await press("Control+b");
-      await page.waitForTimeout(400);
+      await settled(page);
       await edgeTab(page, "Media").focus();
       await page.keyboard.press("ArrowUp");
       await card.waitFor();
@@ -1633,7 +1647,8 @@ try {
       assert.equal(await page.evaluate(() => globalThis.document.documentElement.dataset.theme), "dark");
     },
     "opening the CMS in a narrow window saves nothing over the layout of a wide one": async () => {
-      await Promise.all([page.waitForResponse("**/api/admin/prefs-set"), press("Control+b").then(() => press("Control+b"))]);
+      // One press: two give back the layout of the start, which a slow machine has already saved, and nothing more is sent.
+      await Promise.all([page.waitForResponse("**/api/admin/prefs-set"), press("Control+b")]);
       const { prefs } = await api(page, "whoami");
       await page.setViewportSize({ width: 800, height: 900 });
       await page.route("**/api/admin/whoami", (route) => route.fulfill({ json: { ...WHOAMI, active: FREE, prefs, firstUse: false } }), { times: 1 });
@@ -1641,7 +1656,7 @@ try {
       const sent = [];
       page.on("request", (request) => { if (request.url().endsWith("/prefs-set")) sent.push(request.postData()); });
       await nameIs(page, "Trang chủ");
-      await page.waitForTimeout(3500); // longer than the 3 seconds of a save
+      await settled(page, 3500); // longer than the 3 seconds of a save
       assert.deepEqual(sent, []);
     },
     "a named layout puts the edges back and closes no tab": async () => {
@@ -1722,7 +1737,7 @@ try {
       await other.keyboard.press("Control+Alt+b");
       await Promise.all([other.waitForResponse("**/api/admin/prefs-set"), settled(other)]);
       const theirs = await layoutOf(other);
-      await page.waitForTimeout(3000);
+      await settled(page, 3000);
       assert.deepEqual(sent, []);
       await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Dùng ở đây" }).click()]);
       assert.deepEqual(sent, [], "nor on its way out");

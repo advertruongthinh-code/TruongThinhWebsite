@@ -84,6 +84,13 @@ export default [
         selector, message: "Text enters the CMS page through h() or a text node, never as HTML." }))],
     },
   },
+  // The browser tests of the CMS do not load the harness; `settled(page, ms)` in editor.e2e.mjs waits until the page rests.
+  {
+    files: ["tests/admin/**/*.e2e.mjs"],
+    rules: {
+      "no-restricted-syntax": ["error", { selector: TEST_PATTERN_BANS[0].selector, message: "Fixed sleep: wait for the state instead (locator.waitFor, page.waitForFunction, settled(page, ms) in editor.e2e.mjs)." }],
+    },
+  },
   // Browser tests wait for state, not for time (ci-test-suites R15): fixed sleeps and wheel turns pass on one machine and
   // fail on a loaded or Windows runner. The harness owns the few primitives that must touch time or the wheel.
   {

@@ -204,6 +204,8 @@ Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12
 Mẫu cấm và helper thay thế: `TEST_PATTERN_BANS` trong `eslint.config.mjs`. Cần chờ cứng thật thì ghi
 `// eslint-disable-next-line no-restricted-syntax -- <lý do>`.
 
+Test trình duyệt của CMS (`tests/admin/*.e2e.mjs`) chỉ bị cấm `waitForTimeout` (card #1956: bộ `cms-editor` đỏ 37 trên 126 lượt CI từ 24 đến 28 tháng 12): dùng `settled(page, ms)` của `editor.e2e.mjs`, chờ tới khi trang đứng yên đủ `ms`. Ca có tên nào của bộ này đỏ thì ca sau vẫn chạy, cuối lượt nêu đủ tên; hỏng năm ca thì dừng.
+
 Từ card #1672 (Testing Contract của owner), `CSS_READ_BANS` cấm thêm trong test hard mọi cách đọc CSS đã tính (`getComputedStyle`, `computedStyleMap`, `toHaveCSS`, kể cả qua alias hay code dạng chuỗi), `toHaveClass`, snapshot và biến `SOFT` không lấy từ harness (card #1693): không áp cho `harness.mjs`, `tests/site/soft/` và nhánh `if (SOFT) ...` hay `if (SOFT && ...)`. Như mọi luật ESLint ở đây, luật chỉ chặn dòng đổi (`lint-changed.mjs`): các lần đọc CSS có sẵn trên dòng chưa sửa còn lại tới khi dòng đó bị sửa.
 
 ```gherkin
