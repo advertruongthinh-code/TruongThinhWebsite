@@ -48,6 +48,7 @@ async function dragRow(page, row, to, look, handle = row.locator(".drag-handle")
   await look?.();
   await page.mouse.up();
 }
+let firstSave; // whether the account of the page opened last got its first layout save through
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light", keepDrafts = false, prefs = width < 1024 ? FIRST : LEFT_OPEN, chrome = browser } = {}) {
   if (!keepDrafts) await dropDrafts();
   const context = await chrome.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
@@ -65,6 +66,7 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
     if (answer) await route.fulfill({ json: { ...answer, dispatchError: null } }).catch(() => {});
   });
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
+  firstSave = page.waitForResponse("**/api/admin/prefs-set").then(() => true, () => false);
   await page.goto(`${baseUrl}/`);
   return page;
 }
@@ -106,14 +108,17 @@ const dropPhoto = async (page, photo, place, taken = true) => {
 const edgeTab = (page, name) => page.locator(`:is(.dock-tabs [role="tab"], .dv-groupview[data-edge="right"]:not([inert]) .dv-tab)[aria-label="${name}"]:visible`).first();
 const tabOf = (page, id) => page.locator(`.dv-tab[data-tab-panel-id="${id}"]`);
 // At rest: for `ms` nothing in the page changed and nothing with an end was in motion, so a slow machine gets the time it needs. A page that
-// never rests is let through 5 seconds later. Also for "nothing happens": it is never shorter than `ms`.
+// never rests is let through 5 seconds later. Also for "nothing happens": it is never shorter than `ms`. The map of the page does not count: it
+// follows the page in the preview, which goes on loading for seconds after the editor is there.
 let turns = 0;
 const settled = (page, ms = 400) => page.waitForFunction(([rest, turn]) => {
   const { document, MutationObserver, performance } = globalThis;
   const now = performance.now();
   if (!globalThis.__rest) {
     const seen = globalThis.__rest = { last: now, starts: {} };
-    new MutationObserver(() => { seen.last = performance.now(); }).observe(document, { attributes: true, characterData: true, childList: true, subtree: true });
+    new MutationObserver((changes) => {
+      if (changes.some(({ target }) => !(target.closest ? target : target.parentElement)?.closest(".page-map"))) seen.last = performance.now();
+    }).observe(document, { attributes: true, characterData: true, childList: true, subtree: true });
   }
   const seen = globalThis.__rest;
   const start = seen.starts[turn] ??= now;
@@ -1724,7 +1729,7 @@ try {
     },
     // cms-account R3
     "a page that lost its place does not save its layout over the new one": async () => {
-      await page.waitForResponse("**/api/admin/prefs-set"); // the first save of this account is through
+      assert.ok(await firstSave);
       const other = await page.context().newPage();
       await other.goto(`${baseUrl}/`);
       await press("Control+b"); // not saved yet when the place goes
