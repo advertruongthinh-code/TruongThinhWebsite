@@ -1005,9 +1005,17 @@ test("search-bar R2 at 1440px: dragging or wheeling over the chip row scrolls it
     await page.click(".search-bar__more");
     await page.keyboard.press("Escape");
     assert.equal(await page.evaluate(() => document.querySelector(".search-bar__all").hasAttribute("data-open")), false, "Esc closes the panel");
-    // At the row's end the wheel goes back to the page. Once the frame has closed: a glide it cut short may still nudge the row by a pixel or two.
+    // At the row's end the wheel goes back to the page. Once the frame has closed: a glide it cut short may still nudge the row by a
+    // few pixels, also just after it was set to its end, so it is set again until it stays there.
     await page.waitForFunction(() => !document.querySelector(".search-bar__frame").getAnimations().length, null, { timeout: 3000 });
-    await page.evaluate(() => { const row = document.querySelector(".search-bar__chiprow"); row.scrollLeft = row.scrollWidth; });
+    await page.evaluate(async () => {
+      const row = globalThis.document.querySelector(".search-bar__chiprow");
+      for (let still = 0; still < 10; still += 1) {
+        if (row.scrollLeft + row.clientWidth < row.scrollWidth - 1) still = 0;
+        row.scrollLeft = row.scrollWidth;
+        await new Promise(requestAnimationFrame);
+      }
+    });
     await page.mouse.wheel(0, 300);
     // The glide starts a few frames later, more on a busy machine: wait for it, not for a fixed time.
     assert(await page.waitForFunction((from) => window.TruongThinhMotion.getLogicalScroll() !== from, pageY, { timeout: 5000 }).then(() => true, () => false), "at the end the page scrolls");
