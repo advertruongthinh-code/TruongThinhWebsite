@@ -37,9 +37,9 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
       {status && <>
         {!status.cmsLive && <p className="note">CMS chưa bật: staging và site chính còn dựng từ code, nội dung lưu ở đây chưa lên hai nơi đó.</p>}
         <dl className="status__sites">
-          <div><dt>Staging</dt><dd>{stagingText(status)}<small>Phiên bản: {versionOf(status.staging)}</small></dd></div>
+          <div><dt>Staging</dt><dd><span>{stagingText(status)}</span><small>Phiên bản: {versionOf(status.staging)}</small></dd></div>
           <div><dt>Site chính</dt><dd>
-            {liveText(status)}
+            <span>{liveText(status)}</span>
             <small>Phiên bản: {versionOf(status.live)}</small>
             {job && job.phase !== "done" && <small>
               {job.phase === "failed" && `${job.kind === "release" ? "Lần phát hành" : "Lần quay về"} gần nhất lỗi. ${stopText(job.reason)} `}
