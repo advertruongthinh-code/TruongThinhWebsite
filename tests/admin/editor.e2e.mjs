@@ -17,6 +17,7 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_E
 const localWorker = await startLocalWorker("editor.e2e");
 const { baseUrl } = localWorker;
 const errors = [];
+const failed = []; // the names of the cases that failed
 const FREE = { mine: false, free: true, at: null };
 const WHOAMI = await (await fetch(`${baseUrl}/api/admin/whoami`)).json();
 
@@ -822,6 +823,21 @@ try {
     await page.locator('.row[data-type="project"]').first().waitFor();
     await nameIs(page, "Trang chủ");
     await settled(page);
+  };
+  // One run tells every named case that is red: a case that fails leaves the next one its own page. Five of them mean something they share
+  // is down, and the run stops before the time limit of the job.
+  const runCase = async (name, run, size) => {
+    try {
+      await ready(size);
+      await run();
+      assert.deepEqual(errors, []);
+    } catch (error) {
+      errors.length = 0;
+      failed.push(name);
+      console.error(`[editor.e2e] FAIL ${name}`, error);
+      if (failed.length === 5) throw new Error(`five cases failed, the rest did not run: ${failed.join("; ")}`, { cause: error });
+    }
+    await page.context().close();
   };
   const press = async (keys) => {
     await page.keyboard.press(keys);
@@ -3206,25 +3222,17 @@ try {
     },
   };
   for (const [name, run] of Object.entries({ ...placeCases, ...typeCases, ...cardCases })) {
-    await ready();
-    await run().catch((error) => { throw new Error(name, { cause: error }); });
-    await page.context().close();
+    await runCase(name, run);
   }
   for (const [name, run] of Object.entries(cropCases)) {
-    await ready();
-    await run().catch((error) => { throw new Error(name, { cause: error }); });
-    await page.context().close();
+    await runCase(name, run);
   }
   for (const [name, run] of Object.entries(canvasCases)) {
-    await ready();
-    await run().catch((error) => { throw new Error(name, { cause: error }); });
-    await page.context().close();
+    await runCase(name, run);
   }
 
   for (const [name, run] of Object.entries(review)) {
-    await ready();
-    await run().catch((error) => { throw new Error(name, { cause: error }); });
-    await page.context().close();
+    await runCase(name, run);
   }
 
   // Cases of a workspace with many tabs (cms-layout R4, R6, R7, R9, R10), seeded: the editor itself opens one record at a time until several
@@ -3381,9 +3389,7 @@ try {
     }],
   };
   for (const [name, [prefs, run]] of Object.entries(manyTabs)) {
-    await ready({ prefs });
-    await run().catch((error) => { throw new Error(name, { cause: error }); });
-    await page.context().close();
+    await runCase(name, run, { prefs });
   }
 
   // (b) Staff: the settings panel opens without its accounts part (cms-account R4).
@@ -4681,6 +4687,7 @@ try {
   }
 
   assert.deepEqual(errors, []);
+  assert.deepEqual(failed, []);
   console.log("[editor.e2e] PASS");
 } finally {
   localWorker.stop();
