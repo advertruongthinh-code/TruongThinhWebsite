@@ -80,8 +80,14 @@
     },
     "cms-editor": {
       "smoke": false,
+      "with": ["cms-layout"],
       "specs": [],
-      "tests": ["node tests/admin/ui-kit.e2e.mjs && node scripts/cms/build-admin.mjs && node tests/admin/editor.e2e.mjs && node tests/admin/accounts.e2e.mjs && node tests/admin/presence.e2e.mjs"]
+      "tests": ["node tests/admin/ui-kit.e2e.mjs && node scripts/cms/build-admin.mjs && node tests/admin/editor.e2e.mjs content"]
+    },
+    "cms-layout": {
+      "smoke": false,
+      "specs": [],
+      "tests": ["node scripts/cms/build-admin.mjs && node tests/admin/editor.e2e.mjs layout && node tests/admin/accounts.e2e.mjs && node tests/admin/presence.e2e.mjs"]
     },
     "staging-hud": {
       "specs": ["cms-staging-hud"],

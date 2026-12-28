@@ -7,7 +7,11 @@ import { startLocalWorker } from "./local-worker.mjs";
 
 // Editor frame, dock and Content panel (cms-editor R1, R2, cms-layout R1 to R11, R13 to R15, CMS plan E12) on the local admin Worker with a
 // D1 seeded from the repo (local-worker.mjs): run after `pnpm cms:build`.
+// The first argument names the part to run, `content` or `layout`: CI runs the two next to each other (tests/ci-suites.json).
 // The local Worker signs everyone in as owner (CMS_LOCAL_ADMIN_EMAIL), so the staff case answers whoami as staff in the page.
+/* global window */
+const [PART] = process.argv.slice(2);
+assert.ok(["content", "layout"].includes(PART), "node tests/admin/editor.e2e.mjs content|layout");
 const shots = process.env.SHOTS; // optional folder for 1440px screenshots
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 
@@ -175,668 +179,9 @@ const RESET = { maxRetries: 3 };
 const api = async (page, command, body) => (await page.request.fetch(`${baseUrl}/api/admin/${command}`, body
   ? { ...RESET, method: "POST", data: body, headers: { Origin: baseUrl } } : RESET)).json();
 
-try {
-  // (a) First open: the default layout (cms-layout R14), Trang chủ open in the workspace.
-  let page = await open({ prefs: null });
-  await branch(page, "projects").waitFor({ state: "attached" });
-  // The editor is the cms root; an old /admin/ link lands there too.
-  const old = await page.request.fetch(`${baseUrl}/admin/`, { maxRedirects: 0 });
-  assert.equal(old.status(), 301);
-  assert.equal(new URL(old.headers().location, baseUrl).pathname, "/");
-  await nameIs(page, "Trang chủ"); // the record loads after the list
-  assert.deepEqual(await edgesOf(page), FIRST_EDGES);
-  assert.equal(await edgeSize(page, "right"), 320);
-  await edgeTab(page, "Nội dung").click();
-  await settled(page);
-  assert.equal(await edgeSize(page, "left"), 280);
-  // The record's tab has its name, and tells its status in words (cms-dock R5, cms-ui-system R10).
-  assert.deepEqual(await layoutOf(page), [...DEFAULT_EDGES, "ws: Trang chủ"]);
-  assert.equal(await tabOf(page, "record:open").getAttribute("aria-description"), "Đã đăng");
-  // R2: the tree of the site, closed at first. An arrow opens a branch; the name of a row without a record does the same, that of a page opens the page.
-  assert.deepEqual(await treeNames(page), ["Trang chủ", "Nhà ở", "Kinh doanh", "Công trình", "Quảng cáo", "News", "Giới thiệu", "Chung cả site"]);
-  await branch(page, "page-copy:home").locator(".row__arrow").click();
-  assert.deepEqual((await treeNames(page)).slice(0, 5), ["Trang chủ", "Ảnh hero", "Dải công trình", "Logo khách hàng", "Nhà ở"]);
-  assert.equal(await branch(page, "page-copy:home").getAttribute("aria-expanded"), "true");
-  for (const key of ["projects", "projects:residential", "projects:commercial", "news"]) await branch(page, key).locator(".row__name").click();
-  await page.locator('.row[data-type="project"]').first().waitFor();
-  await page.locator('.row[data-type="news"]').first().waitFor();
-  await nameIs(page, "Trang chủ");
-  assert.equal(await page.getByRole("button", { name: "Đăng xuất" }).getAttribute("data-tip"), "Đăng xuất (admin@localhost)");
-  await shot(page, "1-mac-dinh");
-
-  // (c) R2: EN is required (owner 2026-11-29), so there is no "Thiếu EN" filter.
-  assert.deepEqual(await page.locator(".content__tools .seg").allTextContents(), ["Tất cả", "Nháp", "Có lỗi"]);
-
-  // Search ignores Vietnamese marks.
-  await page.getByLabel("Tìm theo tên").fill("go soi");
-  assert.deepEqual(await rowNames(page, "project"), ["Căn hộ gỗ sồi ấm"]);
-  await page.getByLabel("Tìm theo tên").fill("");
-
-  // Create a News post: id and slug come from the name; it opens as Nháp. The same name again is a 409 that keeps the dialog.
-  const create = async (name) => {
-    await page.locator('.row[data-key="news"] .ui-btn').click();
-    const dialog = page.locator("dialog.dialog");
-    await dialog.getByLabel("Tên tiếng Việt").fill(name);
-    await dialog.getByLabel("Nhóm").selectOption("nha-o");
-    return dialog;
-  };
-  let dialog = await create("Chọn màu gỗ cho phòng ngủ");
-  assert.equal(await dialog.getByRole("textbox", { name: "Định danh" }).inputValue(), "chon-mau-go-cho-phong-ngu");
-  assert.equal(await dialog.getByLabel("Link tiếng Việt").inputValue(), "chon-mau-go-cho-phong-ngu");
-  await shot(page, "3-tao-bai");
-  await dialog.getByRole("button", { name: "Tạo" }).click();
-  await nameIs(page, "Chọn màu gỗ cho phòng ngủ");
-  assert.equal(await recordSays(page), "Nháp");
-  const created = page.locator('.row[data-type="news"][aria-current="true"]');
-  assert.equal(await created.locator(".row__name").textContent(), "Chọn màu gỗ cho phòng ngủ");
-  assert.equal(await created.getByRole("img", { name: "Nháp" }).count(), 1);
-  assert.equal(await page.locator("dialog.dialog").count(), 0);
-  dialog = await create("Chọn màu gỗ cho phòng ngủ");
-  await dialog.getByRole("button", { name: "Tạo" }).click();
-  await dialog.getByText("Tên định danh này đã có, đổi tên khác.").waitFor();
-  assert.equal(await dialog.getByLabel("Tên tiếng Việt").inputValue(), "Chọn màu gỗ cho phòng ngủ");
-  // An id typed by hand that breaks the pattern greys out Tạo and says why.
-  await dialog.getByRole("textbox", { name: "Định danh" }).fill("Sai Mau");
-  assert.equal(await dialog.getByRole("button", { name: "Tạo" }).isDisabled(), true);
-  await dialog.getByText("Định danh chỉ gồm chữ thường không dấu").waitFor();
-  await dialog.getByRole("button", { name: "Hủy" }).click();
-
-  // A name with markup stays text (no innerHTML with server strings).
-  await page.locator('.row[data-key="projects"] .ui-btn').click();
-  dialog = page.locator("dialog.dialog");
-  await dialog.getByLabel("Tên tiếng Việt").fill('<img src=x onerror="window.__xss=1">Bếp');
-  await dialog.getByRole("button", { name: "Tạo" }).click();
-  await page.locator(NAME).filter({ hasText: /Bếp$/ }).waitFor();
-  assert.ok((await rowNames(page, "project")).includes('<img src=x onerror="window.__xss=1">Bếp'));
-  assert.equal(await page.evaluate(() => window.__xss), undefined);
-
-  // Listens before the action: a fast answer comes back before a wait that starts after it.
-  const reordered = () => page.waitForResponse((response) => response.url().includes("/api/admin/reorder"));
-  // (d) Drag the second project above the first, move another with the keyboard, reload: the order stays.
-  const before = await rowNames(page, "project");
-  const rows = page.locator('.row[data-type="project"]');
-  await Promise.all([reordered(), dragRow(page, rows.nth(1), rows.nth(0))]);
-  const dragged = [before[1], before[0], ...before.slice(2)];
-  assert.deepEqual(await rowNames(page, "project"), dragged);
-  await rows.nth(2).focus();
-  await Promise.all([reordered(), page.keyboard.press("Alt+ArrowDown")]);
-  const moved = [...dragged.slice(0, 2), dragged[3], dragged[2], ...dragged.slice(4)];
-  await page.reload();
-  await page.locator('.row[data-type="project"]').first().waitFor();
-  assert.deepEqual(await rowNames(page, "project"), moved);
-  // The record opened last opens again. The rows render before the record does: its name reads "Đang tải" until it loads.
-  await page.locator(NAME).filter({ hasText: /Bếp$/ }).waitFor();
-  // A filter turns dragging off.
-  await page.locator(".seg", { hasText: "Nháp" }).click();
-  assert.equal(await page.locator('.row[data-type="project"] .drag-handle').count(), 0);
-  await page.locator(".seg", { hasText: "Tất cả" }).click();
-
-  // Cards by cluster then product: a product opens its own cards.
-  for (const key of ["cards", "cards:signage", "cards:signage/light-boxes"]) await branch(page, key).click();
-  await page.locator('.row[data-type="advertising-card"]').first().waitFor();
-  await shot(page, "4-card");
-
-  // Context menu: "Mở trên staging" opens the published record on staging; a draft has no page there, and a fixed record has no trash.
-  const project = page.locator('.row[data-type="project"]', { hasText: "Căn hộ gỗ sồi ấm" });
-  await page.context().route("https://staging.truongthinhads.vn/**", (route) => route.fulfill({ contentType: "text/html", body: "staging" }));
-  await project.click({ button: "right" });
-  const onStaging = page.getByRole("menuitem", { name: "Mở trên staging" });
-  await onStaging.waitFor();
-  const [staging] = await Promise.all([page.waitForEvent("popup"), onStaging.click()]);
-  await staging.waitForURL("https://staging.truongthinhads.vn/projects/can-ho-go-soi-am/");
-  await staging.close();
-  await page.locator('.row[data-type="news"]', { hasText: "Chọn màu gỗ" }).focus();
-  await page.keyboard.press("Shift+F10");
-  await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
-  assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Đưa vào thùng rác"]);
-  await page.keyboard.press("Escape");
-  await page.getByRole("menu").waitFor({ state: "detached" });
-  await page.locator('.row[data-type="page-copy"]').first().focus();
-  await page.keyboard.press("Shift+F10");
-  await onStaging.waitFor();
-  assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Mở trên staging"]);
-  // Another one before the browser has said that this one is closed.
-  await page.locator('.row[data-type="project"]').first().evaluate((row) => {
-    globalThis.document.querySelector("[role=menu]").hidePopover();
-    row.dispatchEvent(new globalThis.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-  });
-  await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
-  await page.keyboard.press("Escape");
-  await page.getByRole("menu").waitFor({ state: "detached" });
-
-  // (E12 carry-over) A new Advertising card opens as Nháp; it needs a product, which the dialog preselects.
-  await page.locator('.row[data-key="cards:signage/light-boxes"] .ui-btn').click();
-  dialog = page.locator("dialog.dialog");
-  assert.equal(await dialog.getByLabel("Sản phẩm chính").inputValue(), "signage/light-boxes", "+ of a product makes a card of it");
-  await dialog.getByLabel("Tên tiếng Việt").fill("Biển hiệu thử E13");
-  await dialog.getByRole("button", { name: "Tạo" }).click();
-  await nameIs(page, "Biển hiệu thử E13");
-  assert.equal(await recordSays(page), "Nháp");
-  await page.locator(".preview__note", { hasText: "Card chưa có ảnh" }).waitFor(); // cms-editor R3
-
-  // (E13) R3, R4, R8 on a seeded News post.
-  const post = (await api(page, "list?type=news")).items[1];
-  // Two new photos (a 1x1 PNG claimed as 1500x1000), so no other page already uses them (one photo, one page).
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-  const upload = async (name) => (await page.request.fetch(`${baseUrl}/api/admin/upload-media?slugBase=${name}&width=1500&height=1000&altVi=${encodeURIComponent(`Ảnh ${name}`)}&altEn=${name}`,
-    { ...RESET, method: "POST", data: png, headers: { "Content-Type": "image/png", Origin: baseUrl } })).json();
-  const free = [(await upload("anh-thu-mot")).id, (await upload("anh-thu-hai")).id];
-  assert.ok(free.every(Boolean), "uploads gave ids");
-  await page.locator('.row[data-type="news"]', { hasText: post.name }).click();
-  await nameIs(page, post.name);
-  const frame = page.frameLocator(MAIN);
-  await frame.locator("h1").first().waitFor();
-  assert.deepEqual(await page.locator(".viewport__label b").allTextContents(), ["Điện thoại", "Tablet", "Laptop"]);
-  const tabs = (name) => page.locator(".props__tabs button", { hasText: name });
-  const blocks = () => frame.locator("[data-block-index]").count();
-  // The site's own reveal motion finishes within a second; screenshots wait for it.
-  const settle = async () => {
-    await frame.locator("h1").first().waitFor();
-    await settled(page, 1200);
-  };
-
-  // R2 Gherkin of cms-viewports: a title typed in the panel is on every viewport, unsaved.
-  await page.locator('[data-field="title"] input').first().fill("Tiêu đề thử E13");
-  for (const name of ["Điện thoại", "Tablet", "Laptop"]) await viewport(page, name).locator("h1", { hasText: "Tiêu đề thử E13" }).waitFor();
-  await shot(page, "6-nhieu-khung");
-  assert.match(await recordSays(page), /, Chưa lưu 1 thay đổi$/);
-  assert.match(await tabOf(page, "record:open").getAttribute("aria-description"), /Chưa lưu 1 thay đổi/);
-  assert.ok(await draftHere(page, post.id));
-  // A click on a block selects it on the preview and opens its text fields.
-  await page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN); // the overlay is attached
-  await frame.locator("[data-block-index]").first().waitFor();
-  await frame.locator("[data-block-index]").first().click();
-  await frame.locator(".tt-selected").first().waitFor();
-  assert.equal(await frame.locator(".tt-selected").count(), 1);
-  await page.locator(".block-fields h3").waitFor();
-  await shot(page, "7-chon-khoi");
-  await page.keyboard.press("Control+z");
-  assert.doesNotMatch(await recordSays(page), /Chưa lưu/, "undo takes the title edit back");
-  await page.locator('[data-field="title"] input').first().fill("Tiêu đề thử E13");
-
-  // Markup in a bare field never reaches the same-origin preview: the old HTML stays and the note says why.
-  const previewBefore = await page.evaluate(() => window.TTPreview.html());
-  const placeBefore = await page.locator(".viewport[data-main]").boundingBox();
-  await page.locator('[data-field="slugVi"] input').fill('"><img src=x onerror=PWN>');
-  await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor();
-  assert.equal(await page.evaluate(() => window.TTPreview.html()), previewBefore);
-  assert.deepEqual(await page.locator(".viewport[data-main]").boundingBox(), placeBefore, "the note does not push the canvas");
-  await page.click("#undo");
-  await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor({ state: "hidden" });
-
-  // R4 Gherkin: with 4 media the 6 to 11 layout is dimmed with its note; adding two opens it and the chain follows.
-  await tabs("Layout").click();
-  const six = page.locator(".layout", { hasText: "6 tới 11 media" });
-  assert.equal(await six.isDisabled(), true);
-  assert.match(await six.textContent(), /thêm 2 media để mở/);
-  await shot(page, "8-layout");
-  const chain = await blocks();
-  await tabs("Media của bài").click();
-  await page.locator("button", { hasText: "Thêm media" }).click();
-  for (const id of free) {
-    await page.locator(".picker .search").fill(id);
-    await page.locator(".picker .picker__tile").first().waitFor();
-    await page.locator(".picker .picker__tile", { hasText: id.slice(0, 11) }).first().click();
-  }
-  assert.equal(await page.locator(".media-row").count(), 6);
-  await settle();
-  await shot(page, "9-media-cua-bai");
-  await tabs("Layout").click();
-  await six.click();
-  await frame.locator("[data-block-index]").nth(chain).waitFor();
-  assert.ok((await blocks()) > chain, "the 6 to 11 chain has more blocks");
-  // The quote is the one block the author may add and take away.
-  const quote = page.locator(".switch", { hasText: "Có trích dẫn" }).locator("input");
-  const without = await blocks();
-  await quote.check();
-  await frame.locator("[data-block-index]").nth(without).waitFor();
-  await tabOf(page, "checks").click();
-  const quoteBlock = Number(await frame.locator("[data-block-index]:has(blockquote)").getAttribute("data-block-index"));
-  await page.locator(".chip", { hasText: `Khối ${quoteBlock + 1}, chữ` }).first().click(); // an empty quote has no place to press
-  await page.locator(".canvas-bar .switch", { hasText: "Có trích dẫn" }).locator("input").click();
-  await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
-  await page.locator(".canvas-bar .switch").waitFor({ state: "detached" });
-  await tabs("Layout").click();
-  await quote.check();
-  await frame.locator("[data-block-index]").nth(without).waitFor();
-  await quote.uncheck();
-  await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
-  await shot(page, "5-bai-news");
-
-  // R8: save with the new empty blocks is a 400 that keeps the draft and lists what is missing; the request carries only mediaId and crop.
-  let saved;
-  page.on("request", (request) => request.url().endsWith("/api/admin/save") && (saved = request.postDataJSON()));
-  await page.click("#save");
-  await page.getByText(/Chưa lưu được: còn thiếu/).waitFor();
-  assert.ok(await draftHere(page, post.id), "the draft stays after a 400");
-  const placements = JSON.stringify(saved.data).match(/"mediaId":"[^"]+"[^{}]*/g) ?? [];
-  assert.ok(placements.length >= 6 && placements.every((text) => !/"src"|"width"|"altVi"/.test(text)), "placements are mediaId and crop only");
-  // The Kiểm tra hiển thị panel opens by itself in the right edge and names its count.
-  await page.locator(".panel--checks .chip").first().waitFor();
-  assert.match(await tabOf(page, "checks").textContent(), /^Kiểm tra hiển thị \(\d+\)$/);
-  await settle();
-  await shot(page, "10-con-thieu");
-  // cms-editor R4: each empty field is one chip naming its language and place; a VI chip and an EN chip per empty block.
-  const chips = await page.locator(".panel--checks .chip").allTextContents();
-  assert.ok(chips.length >= 2 && chips.every((text) => /^(VI|EN): Khối \d+, chữ$/.test(text)), chips.join(" | "));
-  assert.equal(chips.filter((text) => text.startsWith("EN")).length, chips.filter((text) => text.startsWith("VI")).length);
-  // Fill the empty block from its EN chip, then a version conflict: someone else saved first, so the dialog names them and the draft survives.
-  const gaps = await page.locator(".chip--en").count();
-  for (let index = 0; index < gaps; index += 1) {
-    await tabOf(page, "checks").click();
-    await page.locator(".chip--en").first().click();
-    await page.locator(".block-fields textarea").nth(0).fill("Đoạn mới thêm.");
-    await page.locator(".block-fields textarea").nth(1).fill("A new paragraph.");
-  }
-  assert.equal(await page.locator(".panel--checks .chip").count(), 0);
-  const current = await api(page, `get?type=news&id=${post.id}`);
-  await api(page, "save", { type: "news", id: post.id, version: current.version, data: { ...current.data, description: { ...current.data.description, vi: `${current.data.description.vi} (người khác sửa)` } } });
-  await page.click("#save");
-  const conflict = page.locator("dialog.conflict");
-  await conflict.waitFor();
-  await shot(page, "11-xung-dot");
-  assert.match(await conflict.textContent(), /admin@localhost đã lưu bản mới lúc/);
-  assert.ok(await draftHere(page, post.id));
-  await conflict.getByRole("button", { name: "Giữ bản của tôi" }).click();
-  await page.getByText(/^Đã lưu/).waitFor();
-  assert.doesNotMatch(await recordSays(page), /Chưa lưu/);
-  assert.equal(await draftHere(page, post.id), null, "a saved draft is gone");
-  assert.equal((await api(page, `get?type=news&id=${post.id}`)).data.title.vi, "Tiêu đề thử E13");
-
-  // No network: the save fails, says so and keeps the draft; the draft is listed in Nháp and survives a reload.
-  await tabs("Thông tin").click();
-  await page.locator('[data-field="title"] input').first().fill("Tiêu đề lần hai");
-  await page.route("**/api/admin/save", (route) => route.abort());
-  await page.click("#save");
-  await page.getByText("Chưa lưu được, nháp vẫn ở máy này. Thử lại sau.").waitFor();
-  await page.unroute("**/api/admin/save");
-  await page.reload();
-  await unsaved(page, "Chưa lưu 1 thay đổi").waitFor();
-  await edgeTab(page, "Nháp").click();
-  await page.locator(".drafts__row").first().waitFor();
-  assert.equal(await page.locator(".drafts__row").count(), 1);
-  await page.locator(".drafts__row button", { hasText: "Bỏ nháp" }).click();
-  await page.getByText("Chưa có nháp").waitFor();
-  assert.doesNotMatch(await recordSays(page), /Chưa lưu/);
-  await edgeTab(page, "Nội dung").click();
-
-  // A project opens the same tabs with its own fields (sector, type, SEO title) and its sector's frame.
-  await closeRecord(page);
-  await page.locator('.row[data-type="project"]', { hasText: "Căn hộ gỗ sồi ấm" }).click();
-  await nameIs(page, "Căn hộ gỗ sồi ấm");
-  await edgeTab(page, "Thuộc tính").click();
-  await tabs("Thông tin").click();
-  await page.locator('[data-field="sector"] select').waitFor();
-  assert.deepEqual(await page.locator('[data-field="type"] option').allTextContents(), ["Chọn loại", "Nhà phố", "Căn hộ", "Homestay"]);
-  await settle();
-  await shot(page, "12-cong-trinh");
-
-  // The dock. Back to the default edges; the workspace keeps its tab (cms-layout R14, cms-account R4). Cài đặt needs no right edge.
-  const defaults = async () => {
-    await page.locator(".dock-settings:visible").click();
-    await page.getByRole("button", { name: "Mặc định", exact: true }).click();
-    await settled(page);
-    assert.deepEqual(await edgesOf(page), [FIRST_EDGES[0], NO_RECORD[1]]);
-    await edgeTab(page, "Nội dung").click();
-    await tabOf(page, "record:open").click();
-    await settled(page);
-    assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
-  };
-  await defaults();
-
-  // R2, R6: Cài đặt is one tab; a pinned tab leads its group, has no close button and survives Delete; an edge tab never closes.
-  await page.keyboard.press("Control+,");
-  await page.locator(".panel--settings").waitFor();
-  await page.locator(".dock-settings:visible").click();
-  assert.equal(await tabOf(page, "settings").count(), 1);
-  await tabOf(page, "settings").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Ghim tab" }).click();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes("ws: Cài đặt*,Căn hộ gỗ sồi ấm"), "the pinned tab leads the workspace group");
-  await tabOf(page, "settings").focus();
-  await page.keyboard.press("Delete");
-  assert.equal(await tabOf(page, "settings").count(), 1, "Delete leaves a pinned tab");
-  await page.keyboard.press("Control+Shift+Enter");
-  await settled(page);
-
-  // R3, R10, R15: a row of the left edge has no menu; a tab of the right one moves into its upper or lower half, and back to the other tab.
-  await tabOf(page, "record:open").click();
-  await settled(page);
-  await edgeTab(page, "Nháp").click({ button: "right" });
-  await settled(page);
-  assert.equal(await page.getByRole("menuitem").count(), 0);
-  const rights = async () => (await edgesOf(page)).filter((line) => line.startsWith("right"));
-  const checksTo = async (names, name) => {
-    await edgeTab(page, "Kiểm tra hiển thị").click({ button: "right" });
-    await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
-    assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Chuyển tới", ...names]);
-    await page.getByRole("menuitem", { name }).click();
-    await settled(page);
-  };
-  await checksTo(["Trên", "Dưới"], "Dưới");
-  assert.deepEqual(await rights(), ["right: Kiểm tra hiển thị", "right: Thuộc tính"]);
-  await checksTo(["Nhóm của Thuộc tính"], "Nhóm của Thuộc tính");
-  assert.deepEqual(await rights(), [`right: ${RIGHT}`]);
-
-  // R4: only the place that will take the tab lights up; a drop anywhere else leaves the panel where it was.
-  const workspace = await page.locator(".dock-inner").boundingBox();
-  const middle = { x: workspace.x + workspace.width / 2, y: workspace.y + workspace.height / 2 };
-  const lit = async (places) => assert.equal(await page.locator('.dock-drop, .dock-card:is([data-in="tabs"], [data-in="rows"])').count(), places);
-  const refused = async (name, to) => {
-    const before = await layoutOf(page);
-    await drag(page, name === "record" ? tabOf(page, "record:open") : edgeTab(page, name), to, () => lit(0));
-    assert.deepEqual(await layoutOf(page), before, `${name} stays where it was`);
-  };
-  await refused("Nháp", { x: 1280, y: 500 });
-  await refused("Kiểm tra hiển thị", { x: 190, y: 500 });
-  await refused("Media", middle);
-  await refused("record", { x: 1280, y: 500 });
-  await refused("record", { x: 190, y: 500 });
-  // Shift-drag would make a floating group over the workspace; floating groups are off.
-  await page.keyboard.down("Shift");
-  await refused("Media", middle);
-  await page.keyboard.up("Shift");
-  assert.equal(await page.locator(".dv-resize-container").count(), 0, "no floating group");
-  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 60 }, () => lit(1));
-  assert.ok((await layoutOf(page)).includes("left: Nháp,Nội dung,Media,Trạng thái,Nhật ký,Thùng rác"), "a drop above the first row puts it first");
-  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 110 });
-  assert.ok((await layoutOf(page)).includes("left: Nội dung,Nháp,Media,Trạng thái,Nhật ký,Thùng rác"), "within its edge it lands where the others made room");
-  await defaults();
-  // Along its row the tab moves and the layout waits for the release; Esc takes a drag back, and the release after it drops nothing.
-  const still = await layoutOf(page);
-  const near = { x: 1140, y: 70 };
-  await drag(page, edgeTab(page, "Kiểm tra hiển thị"), near, async () => { await lit(1); assert.deepEqual(await layoutOf(page), still); await page.keyboard.press("Escape"); });
-  assert.deepEqual(await layoutOf(page), still, "Esc takes a drag back");
-  assert.equal(await page.locator(".dock-card").count(), 0);
-  await drag(page, edgeTab(page, "Kiểm tra hiển thị"), near);
-  assert.ok((await layoutOf(page)).includes(`right: ${RIGHT.split(",").reverse()}`), "a tab changes its place in its row");
-  await defaults();
-
-  // R15: the lower half of the right edge splits it; the left edge is one column.
-  await drag(page, edgeTab(page, "Kiểm tra hiển thị"), { x: 1280, y: 800 }, () => lit(1));
-  assert.deepEqual(await rights(), ["right: Kiểm tra hiển thị", "right: Thuộc tính"]);
-  await refused("Media", { x: 190, y: 800 });
-  await shot(page, "13-chia-mep");
-  // A closed edge comes back split.
-  for (const state of ["right[tắt]", "right"]) {
-    await page.keyboard.press("Control+Alt+b");
-    await settled(page);
-    assert.deepEqual(await rights(), [`${state}: Kiểm tra hiển thị`, `${state}: Thuộc tính`]);
-  }
-  // Between two groups: under the smallest size it fades and springs back, at half of it the group joins the other one.
-  const between = async (height) => {
-    const { top, bottom } = await boxOf(page, "right", 1);
-    await page.mouse.move(1280, top);
-    await page.mouse.down();
-    await page.mouse.move(1280, bottom - height, { steps: 8 });
-    await settled(page, 60);
-  };
-  await between(110);
-  assert.equal(await hiding(page), 0, "110px of 120px is not hiding yet");
-  await page.mouse.up();
-  await settled(page);
-  assert.equal((await boxOf(page, "right", 1)).height, 120);
-  await between(50);
-  assert.equal(await hiding(page), 1);
-  await page.mouse.up();
-  await settled(page);
-  assert.deepEqual(await rights(), [`right: ${RIGHT}`], "the hidden group's tab joins the group above");
-
-  // R5: the sash of the left edge has three stops, and shows each of them under the pointer: as wide as the pointer is far, at least
-  // 200px; under 100px the icon strip; at 20px nothing. What shows at the release stays.
-  const leftAt = async (x) => {
-    await page.mouse.move(x, 450, { steps: 4 });
-    await settled(page, 60);
-    const { left } = await page.locator(".dock").evaluate((node) => node.dataset);
-    return left === "open" ? await edgeSize(page, "left") : left;
-  };
-  await sash(page, "left", []);
-  const stops = [];
-  for (const x of [330, 150, 100, 99, 21, 20, 60, 260]) stops.push(await leftAt(x));
-  assert.deepEqual(stops, [330, 200, 200, "strip", "strip", "off", "strip", 260]);
-  assert.equal(await hiding(page), 0, "no red on the way");
-  await page.mouse.up();
-  await settled(page);
-  assert.equal(await edgeSize(page, "left"), 260);
-  const wide = await inWorkspace(page);
-  await sash(page, "left", [60]);
-  await page.mouse.up();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
-  assert.equal(await inWorkspace(page), wide + 260 - 52);
-  await shot(page, "14-dai-icon");
-  await page.keyboard.press("Control+b");
-  await settled(page);
-  assert.equal(await edgeSize(page, "left"), 260, "it opens again at the size before the drag");
-  await sash(page, "left", [20]);
-  await page.mouse.up();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left[tắt]: ${LEFT}`));
-  assert.equal(await inWorkspace(page), wide + 260);
-  // The key goes back to the way chosen last.
-  for (const state of ["left", "left[tắt]"]) {
-    await page.keyboard.press("Control+b");
-    await settled(page);
-    assert.ok((await layoutOf(page)).includes(`${state}: ${LEFT}`), state);
-  }
-  // The zone at the side: a press opens at the last size, a drag at the dragged one.
-  await page.mouse.click(3, 450);
-  await settled(page);
-  assert.equal(await edgeSize(page, "left"), 260);
-  await page.keyboard.press("Control+b");
-  await settled(page);
-  await page.mouse.move(3, 450);
-  await page.mouse.down();
-  await page.mouse.move(300, 450, { steps: 10 });
-  await page.mouse.up();
-  await settled(page);
-  assert.equal(await edgeSize(page, "left"), 300);
-  // A press on the shown panel's row leaves the edge open; the button in the top bar folds it, and opens it again.
-  await edgeTab(page, "Nội dung").click();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`));
-  await page.getByRole("button", { name: "Thu mép trái" }).click();
-  await settled(page);
-  await sash(page, "left", []); // on the strip the zone lies over the sash
-  assert.equal(await leftAt(60), "strip");
-  await page.mouse.up();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
-  await edgeTab(page, "Nội dung").focus();
-  await page.keyboard.press("Enter");
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "Enter on the icon opens the edge");
-
-  // R5, R15: the right edge goes away whole. Half of the smallest size arms, one pixel more disarms, an early release
-  // springs back to the smallest size.
-  await sash(page, "right", [1440 - 141]);
-  assert.equal(await hiding(page), 0);
-  await page.mouse.move(1440 - 140, 450);
-  assert.equal(await hiding(page), 1, "the right edge arms at half of 280px");
-  await shot(page, "14-sap-an");
-  await page.mouse.move(1440 - 141, 450);
-  assert.equal(await hiding(page), 0, "disarmed past that");
-  await page.mouse.up();
-  await settled(page);
-  assert.equal(await edgeSize(page, "right"), 280);
-  await sash(page, "right", [1440 - 60]);
-  await page.mouse.up();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`));
-  assert.equal((await page.locator(".dock-inner").evaluate((node) => node.getBoundingClientRect())).right, 1440, "nothing of it stays");
-  await page.getByRole("button", { name: "Mở mép phải" }).click();
-  await settled(page);
-  assert.equal(await edgeSize(page, "right"), 280);
-  await page.getByRole("button", { name: "Ẩn mép phải" }).click();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`));
-
-  // R11: every one of those is a step; R14: a reload brings the layout back, without its history, and leaves the old key alone.
-  const last = await layoutOf(page);
-  await page.keyboard.press("Control+Alt+z");
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`right: ${RIGHT}`));
-  await page.keyboard.press("Control+Alt+y");
-  await settled(page);
-  assert.deepEqual(await layoutOf(page), last);
-  await page.evaluate(() => localStorage.setItem("tt-cms-layout", "bố cục cũ"));
-  const leftSize = await edgeSize(page, "left");
-  await page.reload();
-  await nameIs(page, "Căn hộ gỗ sồi ấm");
-  await settled(page);
-  assert.deepEqual(await layoutOf(page), last);
-  assert.equal(await edgeSize(page, "left"), leftSize);
-  await page.keyboard.press("Control+Alt+z");
-  await settled(page);
-  assert.deepEqual(await layoutOf(page), last, "nothing to undo");
-  assert.equal(await page.evaluate(() => localStorage.getItem("tt-cms-layout")), "bố cục cũ");
-  await defaults();
-
-  // R4, R15 on the keyboard: a sash is a named separator; arrows stop at the smallest size, Shift+arrow hides the area on that side.
-  const leftSash = page.getByRole("separator", { name: /^Đổi cỡ Nội dung và / });
-  assert.deepEqual(await leftSash.evaluate((node) => [node.ariaLabel, node.ariaValueNow, node.ariaValueMin, node.ariaValueMax]), ["Đổi cỡ Nội dung và Cài đặt, Căn hộ gỗ sồi ấm", "280", "200", "560"]);
-  await leftSash.focus();
-  await page.keyboard.press("ArrowRight");
-  assert.equal(await edgeSize(page, "left"), 296);
-  for (let step = 0; step < 10; step += 1) await page.keyboard.press("ArrowLeft");
-  assert.equal(await edgeSize(page, "left"), 200, "arrows do not hide");
-  await page.keyboard.press("Shift+ArrowRight");
-  assert.equal(await edgeSize(page, "left"), 200, "the workspace cannot be hidden");
-  await page.keyboard.press("Shift+ArrowLeft");
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
-  assert.equal(await page.evaluate(() => globalThis.document.activeElement.dataset.tabPanelId), await page.locator(".dock-inner .dv-active-group .dv-active-tab").getAttribute("data-tab-panel-id"), "the focus goes to the workspace");
-
-  // R4: a main panel dropped on half of a workspace group splits it.
-  const half = await page.locator(".dock-inner").boundingBox();
-  await drag(page, tabOf(page, "settings"), { x: half.x + half.width - 60, y: half.y + half.height / 2 });
-  const [recordAt, settingsAt] = [await tabOf(page, "record:open").boundingBox(), await tabOf(page, "settings").boundingBox()];
-  assert.ok(settingsAt.x > half.x + half.width / 2 - 1 && recordAt.x < half.x + half.width / 2, "the tab is in the new right half");
-  await page.keyboard.press("Control+Alt+z");
-  await settled(page);
-  assert.equal(await page.locator(".dock-inner .dv-groupview:visible").count(), 1);
-
-  // R1, R8: split the workspace, maximize one group, Esc closes the menu first and then brings the groups back. The left edge stays;
-  // the right one goes while the maximized group shows no record (R5).
-  await tabOf(page, "settings").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
-  await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
-  await settled(page);
-  const groups = () => page.locator(".dock-inner .dv-groupview:visible").count();
-  assert.equal(await groups(), 2);
-  await tabOf(page, "settings").focus();
-  await page.keyboard.press("Control+Alt+m");
-  await settled(page);
-  assert.equal(await groups(), 1);
-  assert.deepEqual((await edgesOf(page)).at(-1), `right[tắt]: ${RIGHT}`);
-  await tabOf(page, "settings").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Hiện lại bố cục" }).waitFor();
-  await page.keyboard.press("Escape");
-  assert.deepEqual([await page.getByRole("menu").count(), await groups()], [0, 1], "Esc closes the menu only");
-  await tabOf(page, "settings").focus();
-  await page.keyboard.press("Escape");
-  await settled(page);
-  assert.equal(await groups(), 2);
-  assert.deepEqual((await edgesOf(page)).at(-1), `right: ${RIGHT}`);
-  // Closing the last tab of a group leaves the other one; closing all leaves the watermark and its rows (R13).
-  await tabOf(page, "settings").hover();
-  await page.getByRole("button", { name: "Đóng Cài đặt" }).click();
-  await settled(page);
-  assert.equal(await groups(), 1);
-  await tabOf(page, "record:open").focus();
-  await page.keyboard.press("Delete");
-  await page.getByText("Chọn một trang ở panel Nội dung để mở").waitFor();
-  await shot(page, "15-watermark");
-  await page.reload();
-  await page.locator('.row[data-type="project"]').first().waitFor({ state: "attached" });
-  await page.getByText("Chọn một trang ở panel Nội dung để mở").waitFor();
-  await page.locator(".dock-watermark button", { hasText: "Nội dung" }).click();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "a row of the watermark opens its edge");
-  await page.locator(".dock-watermark button", { hasText: "Cài đặt" }).click();
-  await page.locator(".panel--settings").waitFor();
-  // A short name too stays readable while the pointer is on its tab (owner 2026-12-26).
-  const settingsTab = page.locator(".dv-tab", { hasText: "Cài đặt" });
-  await settingsTab.hover();
-  const [nameBox, closeBox] = await Promise.all([settingsTab.locator(".dock-tab__name").boundingBox(), settingsTab.getByLabel("Đóng Cài đặt").boundingBox()]);
-  assert.ok(nameBox.x + nameBox.width <= closeBox.x, "the close button covers no part of the name");
-
-  // In a low window the six rows still leave the list of Nội dung room to scroll (R5).
-  await page.setViewportSize({ width: 1440, height: 600 });
-  await settled(page, 600);
-  const list = await page.locator(".content__groups").evaluate((node) => { let box = node; while (box.scrollHeight <= box.clientHeight) box = box.parentElement; return box.clientHeight; });
-  assert.ok(list >= 150 && list < 600, `the list scrolls in ${list}px`);
-
-  // R14: broken values fall back part by part, and nothing in them breaks the dock.
-  const reopen = async (change) => {
-    await page.goto("about:blank"); // sends what the page still had to save
-    await settled(page);
-    const { workspace } = (await api(page, "whoami")).prefs;
-    assert.deepEqual(await api(page, "prefs-set", { workspace: change(workspace) }), { ok: true });
-    await page.goto(`${baseUrl}/`);
-    await page.locator(".dock-tabs [role=tab]:visible").first().waitFor();
-    await settled(page);
-  };
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await settled(page);
-  await reopen((saved) => {
-    const { outer } = saved.layout;
-    outer.panels.constructor = { id: "constructor", contentComponent: "constructor" };
-    const groups = (node) => (node.type === "leaf" ? [node.data] : node.data.flatMap(groups));
-    const all = groups(outer.grid.root);
-    all.find(({ views }) => views.includes("content")).views = ["content", "constructor", "checks", "media-picker"];
-    all.find(({ views }) => views.includes("props")).views = ["props", "drafts"];
-    return saved;
-  });
-  assert.deepEqual(await layoutOf(page), [...NO_RECORD, "ws: Cài đặt"], "each panel is back at its own edge, the unknown one is gone");
-  await reopen(() => ({ v: 1, layout: "{" }));
-  assert.deepEqual(await edgesOf(page), [FIRST_EDGES[0], NO_RECORD[1]]);
-  await page.context().close();
-
-  // R14: 1024px starts with the edges open as far as the workspace keeps 320px; under it the left one starts on
-  // its strip and the right one hidden, and opening the right one sends the left one back (R5).
-  page = await open({ width: 1024, height: 768 });
-  await page.locator('.row[data-type="project"]').first().waitFor();
-  await settled(page);
-  assert.ok(await inWorkspace(page) >= 320 - 1, `the workspace has ${await inWorkspace(page)}px`);
-  await shot(page, "16-1024");
-  await page.context().close();
-  page = await open({ width: 768, height: 1024 });
-  await page.locator(".dock-tabs [role=tab]:visible").first().waitFor();
-  await settled(page);
-  assert.deepEqual(await edgesOf(page), [`left[dải]: ${LEFT}`, `right[tắt]: ${RIGHT}`]);
-  await edgeTab(page, "Nội dung").click();
-  await settled(page);
-  await page.keyboard.press("Control+Alt+b");
-  await settled(page);
-  assert.deepEqual(await edgesOf(page), [`left[dải]: ${LEFT}`, `right: ${RIGHT}`], "the left edge gave way");
-  const isWhole = () => page.evaluate(() => globalThis.document.querySelector(".dock-inner").getBoundingClientRect().right <= globalThis.document.querySelector(".dock-outer").getBoundingClientRect().right + 1);
-  assert.ok(await isWhole(), "the workspace is not cut");
-  // Shrinking the window hides the right edge first, and it comes back with its room (R5).
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await settled(page, 600);
-  await edgeTab(page, "Nội dung").click();
-  await settled(page);
-  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`));
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await settled(page, 600);
-  assert.ok(await isWhole(), "the workspace fits after the window shrinks");
-  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`), "the right edge gave way first");
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await settled(page, 600);
-  assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
-  await page.context().close();
-
-  // Reduced motion: an early release is back at the smallest size at once (R15).
-  page = await open();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator('.row[data-type="project"]').first().waitFor();
-  await sash(page, "right", [1440 - 180]);
-  await page.mouse.up();
-  assert.equal(await edgeSize(page, "right"), 280);
-  await page.context().close();
-
-  // Cases of the D2 review, each on a page of its own.
+parts: try {
+  let page;
+  // Named cases, each on a page of its own.
   const ready = async (size) => {
     page = await open(size);
     await page.locator('.row[data-type="project"]').first().waitFor();
@@ -869,6 +214,24 @@ try {
     assert.equal(await page.locator(".dock :is(.is-short, .is-dragged, .is-hiding)").count(), 0, "nothing stays faded, cut or armed");
   };
   const focusAt = () => page.evaluate(() => globalThis.document.activeElement.dataset.tabPanelId ?? globalThis.document.activeElement.closest(".dock-watermark")?.className ?? globalThis.document.activeElement.tagName);
+  // The site opens a page behind its veil, and takes a wheel once that is gone.
+  // The editor puts it back where it was as soon as it can scroll, and a frame later: a press before that lands where the page no longer is.
+  const pageReady = async (frame = MAIN) => {
+    await page.waitForFunction((selector) => {
+      const win = globalThis.document.querySelector(selector)?.contentWindow;
+      const motion = win?.TTOverlay && !win.document.documentElement.classList.contains("route-enter") && win.TruongThinhMotion;
+      return motion && motion.setLogicalScroll(motion.getLogicalScroll());
+    }, frame);
+    await page.evaluate(() => new Promise((done) => { globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => done(null))); }));
+  };
+  const ABOVE = { "home-projects": [], "client-logo": ["logos"], "hero-slide": ["hero:home"] };
+  const openRow = async (type, text = "") => {
+    if (ABOVE[type]) await unfold(page, "page-copy:home", ...ABOVE[type]);
+    const row = page.locator(`.row[data-type="${type}"]`, { hasText: text }).first();
+    await row.click();
+    await row.and(page.locator('[aria-current="true"]')).waitFor();
+    await pageReady();
+  };
   const review = {
     // R15: a sash drag and its way back end before anything else changes the layout.
     "a key during a sash drag puts the edge back first": async () => {
@@ -1813,21 +1176,832 @@ try {
       assert.equal(await tabOf(page, "record:open").count(), 0);
     },
   };
+
+  // Cases of a workspace with many tabs (cms-layout R4, R6, R7, R9, R10), seeded: the editor itself opens one record at a time until several
+  // records open side by side.
+  const NAMES = ["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D", "Quầy lễ tân E", "Căn hộ mẫu F", "Văn phòng G", "Biển hiệu H", "Bảng chỉ dẫn I", "Nhà phố ba tầng K", "Tiệm bánh ngọt L"];
+  const seeded = (names, { pinned = [], tabGroups } = {}) => {
+    const views = names.map((_, index) => (index ? `record:${index}` : "record:open"));
+    const panels = Object.fromEntries(views.map((id, index) => [id, { id, contentComponent: "record", title: names[index], renderer: "always", params: pinned.includes(index) ? { pinned: true } : {} }]));
+    const root = { type: "branch", size: 800, data: [{ type: "leaf", size: 800, data: { id: "1", views, activeView: views[0], ...(tabGroups && { tabGroups }) } }] };
+    return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: LEFT_OPEN.workspace.edges, tree: FIRST.workspace.tree, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
+  };
+  const byName = (name) => page.locator(".dock-inner .dv-tab", { hasText: name });
+  // What the workspace row shows, a chip as "[name]".
+  const shownTabs = () => page.locator(".dock-inner :is(.dv-tab, [data-tab-group])").evaluateAll((all) => all.filter((node) => node.checkVisibility()).map((node) => (node.dataset.tabGroup ? `[${node.textContent}]` : node.ariaLabel)));
+  const listed = () => page.locator('[role="option"]').allTextContents(); // by its attribute: getByRole also takes the options of a <select> in a hidden panel
+  const more = () => page.locator(".dock-inner").getByRole("button", { name: "Các tab của nhóm này" });
+  const menuOf = async (locator, ...path) => {
+    await locator.click({ button: "right" });
+    for (const name of path) await page.getByRole("menuitem", { name }).or(page.getByRole("menuitemradio", { name })).click();
+  };
+  const OWN = { id: "tg-1", label: "Công trình", color: "blue", collapsed: false, panelIds: ["record:1", "record:2"] };
+  const FIVE = NAMES.slice(0, 5);
+  const manyTabs = {
+    "the arrow after a row that is too long lists the tabs of that group and filters them (R7)": [seeded(NAMES), async () => {
+      await more().click();
+      assert.deepEqual(await listed(), NAMES);
+      await page.keyboard.type("bang");
+      assert.deepEqual(await listed(), ["Bảng hiệu A", "Bảng giá C", "Bảng chỉ dẫn I"]);
+      await page.locator('[role="option"] + button').first().click();
+      assert.deepEqual(await listed(), ["Bảng giá C", "Bảng chỉ dẫn I"], "the list stays open");
+      assert.equal(await byName("Bảng hiệu A").count(), 0);
+      await press("ArrowDown");
+      await press("Enter");
+      assert.deepEqual([await focusAt(), await listed()], ["record:9", []]);
+      // No name matches: a sentence, and Enter does nothing.
+      await more().click();
+      await page.keyboard.type("không có");
+      await page.getByText("Không có tab nào khớp").waitFor();
+      await press("Enter");
+      await press("Escape");
+      assert.equal(await page.locator('[role="option"]').count(), 0);
+      assert.equal(await more().evaluate((node) => node === globalThis.document.activeElement), true);
+    }],
+    "a row with room for its tabs has no arrow, and closing the others takes it away (R7, R10)": [seeded(NAMES, { pinned: [1] }), async () => {
+      await more().waitFor();
+      await menuOf(byName("Trang chủ"), "Đóng các tab khác");
+      await settled(page);
+      assert.deepEqual(await shownTabs(), ["Bảng hiệu A", "Trang chủ"], "the pinned tab stays (R6)");
+      assert.equal(await more().count(), 0);
+    }],
+    "a pinned tab of a saved layout has no close button (R6)": [seeded(FIVE, { pinned: [1] }), async () => {
+      assert.equal(await page.getByLabel("Đóng Bảng hiệu A").count(), 0);
+      assert.equal(await page.getByLabel("Đóng Trang chủ").count(), 1);
+    }],
+    "Ctrl+P reaches a panel of an edge that is off, and lists the tab used last first (R7)": [seeded(FIVE), async () => {
+      await press("Control+Alt+b");
+      await edgeIs("right", "off");
+      await press("Control+p");
+      await page.keyboard.type("kiem tra");
+      await press("Enter");
+      assert.equal(await focusAt(), "checks");
+      await edgeIs("right", "open");
+      await press("Control+p");
+      assert.deepEqual((await listed()).slice(0, 2), ["Kiểm tra hiển thị", "Trang chủ"]);
+      assert.equal((await listed()).length, FIVE.length + 8, "every tab of every group");
+      await press("Escape");
+      assert.deepEqual([await page.locator('[role="option"]').count(), await focusAt()], [0, "checks"]);
+    }],
+    "a tab group: made and named from the menu, folded by its chip, opened by going to one of its tabs, undone (R9, R11)": [seeded(FIVE), async () => {
+      await menuOf(byName("Bảng hiệu A"));
+      await page.getByRole("menuitem", { name: "Thêm vào nhóm tab" }).waitFor();
+      await press("n");
+      await page.getByRole("menuitem", { name: "Nhóm mới" }).click();
+      await page.getByLabel("Tên nhóm tab").waitFor();
+      await page.keyboard.type("Công trình");
+      await press("Enter");
+      await menuOf(byName("Bảng giá C"), "Thêm vào nhóm tab", "Công trình");
+      await settled(page);
+      const grouped = ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Bảng giá C", "Tủ bếp B", "Kệ tivi D"];
+      assert.deepEqual(await shownTabs(), grouped);
+      const chip = page.getByRole("button", { name: "Nhóm tab Công trình, 2 tab" });
+      await chip.click();
+      await settled(page);
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Tủ bếp B", "Kệ tivi D"]);
+      assert.equal(await chip.getAttribute("aria-expanded"), "false");
+      await byName("Trang chủ").focus();
+      await press("ArrowRight");
+      assert.equal(await focusAt(), "record:2", "the arrow passes the folded tabs");
+      await press("Control+p");
+      await page.keyboard.type("bảng giá");
+      await press("Enter");
+      assert.deepEqual([await shownTabs(), await focusAt()], [grouped, "record:3"]);
+      await press("Control+Alt+z");
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D"], "folding is no step");
+      // The colours are a row: the arrows go along it, and the menu marks the colour of now.
+      await menuOf(page.locator("[data-tab-group]"), "Màu", "Xám");
+      await menuOf(page.locator("[data-tab-group]"));
+      for (const key of ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "Enter"]) await press(key);
+      await menuOf(page.locator("[data-tab-group]"), "Màu");
+      assert.deepEqual(await page.getByRole("menuitemradio", { checked: true }).evaluateAll((all) => all.map((node) => node.ariaLabel)), ["Xanh dương"]);
+      await press("Escape");
+      await press("Escape");
+      await menuOf(page.locator("[data-tab-group]"), "Bỏ nhóm");
+      await settled(page);
+      assert.deepEqual(await shownTabs(), FIVE);
+    }],
+    "the name typed for a new tab group outlives a change of the layout (R9)": [seeded(FIVE), async () => {
+      await menuOf(byName("Bảng hiệu A"), "Thêm vào nhóm tab", "Nhóm mới");
+      await page.getByLabel("Tên nhóm tab").waitFor();
+      await page.keyboard.type("Công");
+      await press("Control+b");
+      await page.keyboard.type(" trình");
+      await press("Enter");
+      await page.getByRole("button", { name: "Nhóm tab Công trình, 1 tab" }).waitFor();
+    }],
+    "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], { tabGroups: [OWN] }), async () => {
+      // Few enough tabs that the row never scrolls under the drag, whatever the width of the letters.
+      const chip = (tabs) => page.getByRole("button", { name: `Nhóm tab Công trình, ${tabs} tab` });
+      const between = await byName("Tủ bếp B").boundingBox();
+      await drag(page, byName("Kệ tivi D"), { x: between.x + 30, y: between.y + 16 });
+      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Tủ bếp B"]);
+      await chip(3).waitFor();
+      const first = await byName("Trang chủ").boundingBox();
+      await drag(page, byName("Tủ bếp B"), { x: first.x + 10, y: first.y + 16 });
+      assert.deepEqual(await shownTabs(), ["Tủ bếp B", "Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D"]);
+      await chip(2).waitFor();
+    }],
+    "Ctrl+Shift+arrow moves the focused tab, and the menu of the first one has no Sang trái (R10, cms-keymap R2)": [seeded(FIVE, { tabGroups: [OWN] }), async () => {
+      await byName("Bảng giá C").focus();
+      await press("Control+Shift+ArrowLeft");
+      assert.deepEqual([await shownTabs(), await focusAt()], [["Trang chủ", "Bảng giá C", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], "record:3"], "past the tab group as a whole");
+      await press("Control+Shift+ArrowLeft");
+      await press("Control+Shift+ArrowLeft");
+      assert.deepEqual([(await shownTabs())[0], await focusAt()], ["Bảng giá C", "record:3"]);
+      await menuOf(byName("Bảng giá C"), "Sắp lại");
+      assert.deepEqual(await page.getByRole("menu").last().getByRole("menuitem").allTextContents(), ["Sang phải"]);
+    }],
+    "a row that is too long scrolls while a dragged tab waits at its end; Esc takes both back (R4)": [seeded(NAMES), async () => {
+      const list = page.locator(".dock-inner .dv-tabs-container");
+      const scrolled = () => list.evaluate((node) => Math.round(node.scrollLeft));
+      const isAtEnd = () => page.waitForFunction(() => {
+        const node = globalThis.document.querySelector(".dock-inner .dv-tabs-container");
+        return node.scrollLeft >= node.scrollWidth - node.clientWidth - 2;
+      });
+      const box = await list.boundingBox();
+      const end = { x: box.x + box.width - 4, y: box.y + 20 };
+      await drag(page, byName("Bảng hiệu A"), end, async () => {
+        await isAtEnd();
+        await page.keyboard.press("Escape");
+      });
+      assert.deepEqual([await shownTabs(), await scrolled()], [NAMES, 0]);
+      await drag(page, byName("Bảng hiệu A"), end, isAtEnd);
+      assert.deepEqual((await shownTabs()).slice(-2), ["Tiệm bánh ngọt L", "Bảng hiệu A"]);
+    }],
+  };
+
+  if (PART === "layout") {
+    for (const [name, run] of Object.entries(review)) await runCase(name, run);
+    for (const [name, [prefs, run]] of Object.entries(manyTabs)) await runCase(name, run, { prefs });
+    break parts;
+  }
+
+  // (a) First open: the default layout (cms-layout R14), Trang chủ open in the workspace.
+  page = await open({ prefs: null });
+  await branch(page, "projects").waitFor({ state: "attached" });
+  // The editor is the cms root; an old /admin/ link lands there too.
+  const old = await page.request.fetch(`${baseUrl}/admin/`, { maxRedirects: 0 });
+  assert.equal(old.status(), 301);
+  assert.equal(new URL(old.headers().location, baseUrl).pathname, "/");
+  await nameIs(page, "Trang chủ"); // the record loads after the list
+  assert.deepEqual(await edgesOf(page), FIRST_EDGES);
+  assert.equal(await edgeSize(page, "right"), 320);
+  await edgeTab(page, "Nội dung").click();
+  await settled(page);
+  assert.equal(await edgeSize(page, "left"), 280);
+  // The record's tab has its name, and tells its status in words (cms-dock R5, cms-ui-system R10).
+  assert.deepEqual(await layoutOf(page), [...DEFAULT_EDGES, "ws: Trang chủ"]);
+  assert.equal(await tabOf(page, "record:open").getAttribute("aria-description"), "Đã đăng");
+  // R2: the tree of the site, closed at first. An arrow opens a branch; the name of a row without a record does the same, that of a page opens the page.
+  assert.deepEqual(await treeNames(page), ["Trang chủ", "Nhà ở", "Kinh doanh", "Công trình", "Quảng cáo", "News", "Giới thiệu", "Chung cả site"]);
+  await branch(page, "page-copy:home").locator(".row__arrow").click();
+  assert.deepEqual((await treeNames(page)).slice(0, 5), ["Trang chủ", "Ảnh hero", "Dải công trình", "Logo khách hàng", "Nhà ở"]);
+  assert.equal(await branch(page, "page-copy:home").getAttribute("aria-expanded"), "true");
+  for (const key of ["projects", "projects:residential", "projects:commercial", "news"]) await branch(page, key).locator(".row__name").click();
+  await page.locator('.row[data-type="project"]').first().waitFor();
+  await page.locator('.row[data-type="news"]').first().waitFor();
+  await nameIs(page, "Trang chủ");
+  assert.equal(await page.getByRole("button", { name: "Đăng xuất" }).getAttribute("data-tip"), "Đăng xuất (admin@localhost)");
+  await shot(page, "1-mac-dinh");
+
+  // (c) R2: EN is required (owner 2026-11-29), so there is no "Thiếu EN" filter.
+  assert.deepEqual(await page.locator(".content__tools .seg").allTextContents(), ["Tất cả", "Nháp", "Có lỗi"]);
+
+  // Search ignores Vietnamese marks.
+  await page.getByLabel("Tìm theo tên").fill("go soi");
+  assert.deepEqual(await rowNames(page, "project"), ["Căn hộ gỗ sồi ấm"]);
+  await page.getByLabel("Tìm theo tên").fill("");
+
+  // Create a News post: id and slug come from the name; it opens as Nháp. The same name again is a 409 that keeps the dialog.
+  const create = async (name) => {
+    await page.locator('.row[data-key="news"] .ui-btn').click();
+    const dialog = page.locator("dialog.dialog");
+    await dialog.getByLabel("Tên tiếng Việt").fill(name);
+    await dialog.getByLabel("Nhóm").selectOption("nha-o");
+    return dialog;
+  };
+  let dialog = await create("Chọn màu gỗ cho phòng ngủ");
+  assert.equal(await dialog.getByRole("textbox", { name: "Định danh" }).inputValue(), "chon-mau-go-cho-phong-ngu");
+  assert.equal(await dialog.getByLabel("Link tiếng Việt").inputValue(), "chon-mau-go-cho-phong-ngu");
+  await shot(page, "3-tao-bai");
+  await dialog.getByRole("button", { name: "Tạo" }).click();
+  await nameIs(page, "Chọn màu gỗ cho phòng ngủ");
+  assert.equal(await recordSays(page), "Nháp");
+  const created = page.locator('.row[data-type="news"][aria-current="true"]');
+  assert.equal(await created.locator(".row__name").textContent(), "Chọn màu gỗ cho phòng ngủ");
+  assert.equal(await created.getByRole("img", { name: "Nháp" }).count(), 1);
+  assert.equal(await page.locator("dialog.dialog").count(), 0);
+  dialog = await create("Chọn màu gỗ cho phòng ngủ");
+  await dialog.getByRole("button", { name: "Tạo" }).click();
+  await dialog.getByText("Tên định danh này đã có, đổi tên khác.").waitFor();
+  assert.equal(await dialog.getByLabel("Tên tiếng Việt").inputValue(), "Chọn màu gỗ cho phòng ngủ");
+  // An id typed by hand that breaks the pattern greys out Tạo and says why.
+  await dialog.getByRole("textbox", { name: "Định danh" }).fill("Sai Mau");
+  assert.equal(await dialog.getByRole("button", { name: "Tạo" }).isDisabled(), true);
+  await dialog.getByText("Định danh chỉ gồm chữ thường không dấu").waitFor();
+  await dialog.getByRole("button", { name: "Hủy" }).click();
+
+  // A name with markup stays text (no innerHTML with server strings).
+  await page.locator('.row[data-key="projects"] .ui-btn').click();
+  dialog = page.locator("dialog.dialog");
+  await dialog.getByLabel("Tên tiếng Việt").fill('<img src=x onerror="window.__xss=1">Bếp');
+  await dialog.getByRole("button", { name: "Tạo" }).click();
+  await page.locator(NAME).filter({ hasText: /Bếp$/ }).waitFor();
+  assert.ok((await rowNames(page, "project")).includes('<img src=x onerror="window.__xss=1">Bếp'));
+  assert.equal(await page.evaluate(() => window.__xss), undefined);
+
+  // Listens before the action: a fast answer comes back before a wait that starts after it.
+  const reordered = () => page.waitForResponse((response) => response.url().includes("/api/admin/reorder"));
+  // (d) Drag the second project above the first, move another with the keyboard, reload: the order stays.
+  const before = await rowNames(page, "project");
+  const rows = page.locator('.row[data-type="project"]');
+  await Promise.all([reordered(), dragRow(page, rows.nth(1), rows.nth(0))]);
+  const dragged = [before[1], before[0], ...before.slice(2)];
+  assert.deepEqual(await rowNames(page, "project"), dragged);
+  await rows.nth(2).focus();
+  await Promise.all([reordered(), page.keyboard.press("Alt+ArrowDown")]);
+  const moved = [...dragged.slice(0, 2), dragged[3], dragged[2], ...dragged.slice(4)];
+  await page.reload();
+  await page.locator('.row[data-type="project"]').first().waitFor();
+  assert.deepEqual(await rowNames(page, "project"), moved);
+  // The record opened last opens again. The rows render before the record does: its name reads "Đang tải" until it loads.
+  await page.locator(NAME).filter({ hasText: /Bếp$/ }).waitFor();
+  // A filter turns dragging off.
+  await page.locator(".seg", { hasText: "Nháp" }).click();
+  assert.equal(await page.locator('.row[data-type="project"] .drag-handle').count(), 0);
+  await page.locator(".seg", { hasText: "Tất cả" }).click();
+
+  // Cards by cluster then product: a product opens its own cards.
+  for (const key of ["cards", "cards:signage", "cards:signage/light-boxes"]) await branch(page, key).click();
+  await page.locator('.row[data-type="advertising-card"]').first().waitFor();
+  await shot(page, "4-card");
+
+  // Context menu: "Mở trên staging" opens the published record on staging; a draft has no page there, and a fixed record has no trash.
+  const project = page.locator('.row[data-type="project"]', { hasText: "Căn hộ gỗ sồi ấm" });
+  await page.context().route("https://staging.truongthinhads.vn/**", (route) => route.fulfill({ contentType: "text/html", body: "staging" }));
+  await project.click({ button: "right" });
+  const onStaging = page.getByRole("menuitem", { name: "Mở trên staging" });
+  await onStaging.waitFor();
+  const [staging] = await Promise.all([page.waitForEvent("popup"), onStaging.click()]);
+  await staging.waitForURL("https://staging.truongthinhads.vn/projects/can-ho-go-soi-am/");
+  await staging.close();
+  await page.locator('.row[data-type="news"]', { hasText: "Chọn màu gỗ" }).focus();
+  await page.keyboard.press("Shift+F10");
+  await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
+  assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Đưa vào thùng rác"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("menu").waitFor({ state: "detached" });
+  await page.locator('.row[data-type="page-copy"]').first().focus();
+  await page.keyboard.press("Shift+F10");
+  await onStaging.waitFor();
+  assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Mở trên staging"]);
+  // Another one before the browser has said that this one is closed.
+  await page.locator('.row[data-type="project"]').first().evaluate((row) => {
+    globalThis.document.querySelector("[role=menu]").hidePopover();
+    row.dispatchEvent(new globalThis.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  });
+  await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("menu").waitFor({ state: "detached" });
+
+  // (E12 carry-over) A new Advertising card opens as Nháp; it needs a product, which the dialog preselects.
+  await page.locator('.row[data-key="cards:signage/light-boxes"] .ui-btn').click();
+  dialog = page.locator("dialog.dialog");
+  assert.equal(await dialog.getByLabel("Sản phẩm chính").inputValue(), "signage/light-boxes", "+ of a product makes a card of it");
+  await dialog.getByLabel("Tên tiếng Việt").fill("Biển hiệu thử E13");
+  await dialog.getByRole("button", { name: "Tạo" }).click();
+  await nameIs(page, "Biển hiệu thử E13");
+  assert.equal(await recordSays(page), "Nháp");
+  await page.locator(".preview__note", { hasText: "Card chưa có ảnh" }).waitFor(); // cms-editor R3
+
+  // (E13) R3, R4, R8 on a seeded News post.
+  const post = (await api(page, "list?type=news")).items[1];
+  // Two new photos (a 1x1 PNG claimed as 1500x1000), so no other page already uses them (one photo, one page).
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const upload = async (name) => (await page.request.fetch(`${baseUrl}/api/admin/upload-media?slugBase=${name}&width=1500&height=1000&altVi=${encodeURIComponent(`Ảnh ${name}`)}&altEn=${name}`,
+    { ...RESET, method: "POST", data: png, headers: { "Content-Type": "image/png", Origin: baseUrl } })).json();
+  const free = [(await upload("anh-thu-mot")).id, (await upload("anh-thu-hai")).id];
+  assert.ok(free.every(Boolean), "uploads gave ids");
+  await page.locator('.row[data-type="news"]', { hasText: post.name }).click();
+  await nameIs(page, post.name);
+  const frame = page.frameLocator(MAIN);
+  await frame.locator("h1").first().waitFor();
+  assert.deepEqual(await page.locator(".viewport__label b").allTextContents(), ["Điện thoại", "Tablet", "Laptop"]);
+  const tabs = (name) => page.locator(".props__tabs button", { hasText: name });
+  const blocks = () => frame.locator("[data-block-index]").count();
+  // The site's own reveal motion finishes within a second; screenshots wait for it.
+  const settle = async () => {
+    await frame.locator("h1").first().waitFor();
+    await settled(page, 1200);
+  };
+
+  // R2 Gherkin of cms-viewports: a title typed in the panel is on every viewport, unsaved.
+  await page.locator('[data-field="title"] input').first().fill("Tiêu đề thử E13");
+  for (const name of ["Điện thoại", "Tablet", "Laptop"]) await viewport(page, name).locator("h1", { hasText: "Tiêu đề thử E13" }).waitFor();
+  await shot(page, "6-nhieu-khung");
+  assert.match(await recordSays(page), /, Chưa lưu 1 thay đổi$/);
+  assert.match(await tabOf(page, "record:open").getAttribute("aria-description"), /Chưa lưu 1 thay đổi/);
+  assert.ok(await draftHere(page, post.id));
+  // A click on a block selects it on the preview and opens its text fields.
+  await page.waitForFunction((main) => globalThis.document.querySelector(main)?.contentWindow?.TTOverlay, MAIN); // the overlay is attached
+  await frame.locator("[data-block-index]").first().waitFor();
+  await frame.locator("[data-block-index]").first().click();
+  await frame.locator(".tt-selected").first().waitFor();
+  assert.equal(await frame.locator(".tt-selected").count(), 1);
+  await page.locator(".block-fields h3").waitFor();
+  await shot(page, "7-chon-khoi");
+  await page.keyboard.press("Control+z");
+  assert.doesNotMatch(await recordSays(page), /Chưa lưu/, "undo takes the title edit back");
+  await page.locator('[data-field="title"] input').first().fill("Tiêu đề thử E13");
+
+  // Markup in a bare field never reaches the same-origin preview: the old HTML stays and the note says why.
+  const previewBefore = await page.evaluate(() => window.TTPreview.html());
+  const placeBefore = await page.locator(".viewport[data-main]").boundingBox();
+  await page.locator('[data-field="slugVi"] input').fill('"><img src=x onerror=PWN>');
+  await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor();
+  assert.equal(await page.evaluate(() => window.TTPreview.html()), previewBefore);
+  assert.deepEqual(await page.locator(".viewport[data-main]").boundingBox(), placeBefore, "the note does not push the canvas");
+  await page.click("#undo");
+  await page.locator(".preview__note", { hasText: "giữ bản cũ" }).waitFor({ state: "hidden" });
+
+  // R4 Gherkin: with 4 media the 6 to 11 layout is dimmed with its note; adding two opens it and the chain follows.
+  await tabs("Layout").click();
+  const six = page.locator(".layout", { hasText: "6 tới 11 media" });
+  assert.equal(await six.isDisabled(), true);
+  assert.match(await six.textContent(), /thêm 2 media để mở/);
+  await shot(page, "8-layout");
+  const chain = await blocks();
+  await tabs("Media của bài").click();
+  await page.locator("button", { hasText: "Thêm media" }).click();
+  for (const id of free) {
+    await page.locator(".picker .search").fill(id);
+    await page.locator(".picker .picker__tile").first().waitFor();
+    await page.locator(".picker .picker__tile", { hasText: id.slice(0, 11) }).first().click();
+  }
+  assert.equal(await page.locator(".media-row").count(), 6);
+  await settle();
+  await shot(page, "9-media-cua-bai");
+  await tabs("Layout").click();
+  await six.click();
+  await frame.locator("[data-block-index]").nth(chain).waitFor();
+  assert.ok((await blocks()) > chain, "the 6 to 11 chain has more blocks");
+  // The quote is the one block the author may add and take away.
+  const quote = page.locator(".switch", { hasText: "Có trích dẫn" }).locator("input");
+  const without = await blocks();
+  await quote.check();
+  await frame.locator("[data-block-index]").nth(without).waitFor();
+  await tabOf(page, "checks").click();
+  const quoteBlock = Number(await frame.locator("[data-block-index]:has(blockquote)").getAttribute("data-block-index"));
+  await page.locator(".chip", { hasText: `Khối ${quoteBlock + 1}, chữ` }).first().click(); // an empty quote has no place to press
+  await page.locator(".canvas-bar .switch", { hasText: "Có trích dẫn" }).locator("input").click();
+  await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
+  await page.locator(".canvas-bar .switch").waitFor({ state: "detached" });
+  await tabs("Layout").click();
+  await quote.check();
+  await frame.locator("[data-block-index]").nth(without).waitFor();
+  await quote.uncheck();
+  await frame.locator("[data-block-index]").nth(without).waitFor({ state: "detached" });
+  await shot(page, "5-bai-news");
+
+  // R8: save with the new empty blocks is a 400 that keeps the draft and lists what is missing; the request carries only mediaId and crop.
+  let saved;
+  page.on("request", (request) => request.url().endsWith("/api/admin/save") && (saved = request.postDataJSON()));
+  await page.click("#save");
+  await page.getByText(/Chưa lưu được: còn thiếu/).waitFor();
+  assert.ok(await draftHere(page, post.id), "the draft stays after a 400");
+  const placements = JSON.stringify(saved.data).match(/"mediaId":"[^"]+"[^{}]*/g) ?? [];
+  assert.ok(placements.length >= 6 && placements.every((text) => !/"src"|"width"|"altVi"/.test(text)), "placements are mediaId and crop only");
+  // The Kiểm tra hiển thị panel opens by itself in the right edge and names its count.
+  await page.locator(".panel--checks .chip").first().waitFor();
+  assert.match(await tabOf(page, "checks").textContent(), /^Kiểm tra hiển thị \(\d+\)$/);
+  await settle();
+  await shot(page, "10-con-thieu");
+  // cms-editor R4: each empty field is one chip naming its language and place; a VI chip and an EN chip per empty block.
+  const chips = await page.locator(".panel--checks .chip").allTextContents();
+  assert.ok(chips.length >= 2 && chips.every((text) => /^(VI|EN): Khối \d+, chữ$/.test(text)), chips.join(" | "));
+  assert.equal(chips.filter((text) => text.startsWith("EN")).length, chips.filter((text) => text.startsWith("VI")).length);
+  // Fill the empty block from its EN chip, then a version conflict: someone else saved first, so the dialog names them and the draft survives.
+  const gaps = await page.locator(".chip--en").count();
+  for (let index = 0; index < gaps; index += 1) {
+    await tabOf(page, "checks").click();
+    await page.locator(".chip--en").first().click();
+    await page.locator(".block-fields textarea").nth(0).fill("Đoạn mới thêm.");
+    await page.locator(".block-fields textarea").nth(1).fill("A new paragraph.");
+  }
+  assert.equal(await page.locator(".panel--checks .chip").count(), 0);
+  const current = await api(page, `get?type=news&id=${post.id}`);
+  await api(page, "save", { type: "news", id: post.id, version: current.version, data: { ...current.data, description: { ...current.data.description, vi: `${current.data.description.vi} (người khác sửa)` } } });
+  await page.click("#save");
+  const conflict = page.locator("dialog.conflict");
+  await conflict.waitFor();
+  await shot(page, "11-xung-dot");
+  assert.match(await conflict.textContent(), /admin@localhost đã lưu bản mới lúc/);
+  assert.ok(await draftHere(page, post.id));
+  await conflict.getByRole("button", { name: "Giữ bản của tôi" }).click();
+  await page.getByText(/^Đã lưu/).waitFor();
+  assert.doesNotMatch(await recordSays(page), /Chưa lưu/);
+  assert.equal(await draftHere(page, post.id), null, "a saved draft is gone");
+  assert.equal((await api(page, `get?type=news&id=${post.id}`)).data.title.vi, "Tiêu đề thử E13");
+
+  // No network: the save fails, says so and keeps the draft; the draft is listed in Nháp and survives a reload.
+  await tabs("Thông tin").click();
+  await page.locator('[data-field="title"] input').first().fill("Tiêu đề lần hai");
+  await page.route("**/api/admin/save", (route) => route.abort());
+  await page.click("#save");
+  await page.getByText("Chưa lưu được, nháp vẫn ở máy này. Thử lại sau.").waitFor();
+  await page.unroute("**/api/admin/save");
+  await page.reload();
+  await unsaved(page, "Chưa lưu 1 thay đổi").waitFor();
+  await edgeTab(page, "Nháp").click();
+  await page.locator(".drafts__row").first().waitFor();
+  assert.equal(await page.locator(".drafts__row").count(), 1);
+  await page.locator(".drafts__row button", { hasText: "Bỏ nháp" }).click();
+  await page.getByText("Chưa có nháp").waitFor();
+  assert.doesNotMatch(await recordSays(page), /Chưa lưu/);
+  await edgeTab(page, "Nội dung").click();
+
+  // A project opens the same tabs with its own fields (sector, type, SEO title) and its sector's frame.
+  await closeRecord(page);
+  await page.locator('.row[data-type="project"]', { hasText: "Căn hộ gỗ sồi ấm" }).click();
+  await nameIs(page, "Căn hộ gỗ sồi ấm");
+  await edgeTab(page, "Thuộc tính").click();
+  await tabs("Thông tin").click();
+  await page.locator('[data-field="sector"] select').waitFor();
+  assert.deepEqual(await page.locator('[data-field="type"] option').allTextContents(), ["Chọn loại", "Nhà phố", "Căn hộ", "Homestay"]);
+  await settle();
+  await shot(page, "12-cong-trinh");
+
+  // The dock. Back to the default edges; the workspace keeps its tab (cms-layout R14, cms-account R4). Cài đặt needs no right edge.
+  const defaults = async () => {
+    await page.locator(".dock-settings:visible").click();
+    await page.getByRole("button", { name: "Mặc định", exact: true }).click();
+    await settled(page);
+    assert.deepEqual(await edgesOf(page), [FIRST_EDGES[0], NO_RECORD[1]]);
+    await edgeTab(page, "Nội dung").click();
+    await tabOf(page, "record:open").click();
+    await settled(page);
+    assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
+  };
+  await defaults();
+
+  // R2, R6: Cài đặt is one tab; a pinned tab leads its group, has no close button and survives Delete; an edge tab never closes.
+  await page.keyboard.press("Control+,");
+  await page.locator(".panel--settings").waitFor();
+  await page.locator(".dock-settings:visible").click();
+  assert.equal(await tabOf(page, "settings").count(), 1);
+  await tabOf(page, "settings").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Ghim tab" }).click();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes("ws: Cài đặt*,Căn hộ gỗ sồi ấm"), "the pinned tab leads the workspace group");
+  await tabOf(page, "settings").focus();
+  await page.keyboard.press("Delete");
+  assert.equal(await tabOf(page, "settings").count(), 1, "Delete leaves a pinned tab");
+  await page.keyboard.press("Control+Shift+Enter");
+  await settled(page);
+
+  // R3, R10, R15: a row of the left edge has no menu; a tab of the right one moves into its upper or lower half, and back to the other tab.
+  await tabOf(page, "record:open").click();
+  await settled(page);
+  await edgeTab(page, "Nháp").click({ button: "right" });
+  await settled(page);
+  assert.equal(await page.getByRole("menuitem").count(), 0);
+  const rights = async () => (await edgesOf(page)).filter((line) => line.startsWith("right"));
+  const checksTo = async (names, name) => {
+    await edgeTab(page, "Kiểm tra hiển thị").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
+    assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Chuyển tới", ...names]);
+    await page.getByRole("menuitem", { name }).click();
+    await settled(page);
+  };
+  await checksTo(["Trên", "Dưới"], "Dưới");
+  assert.deepEqual(await rights(), ["right: Kiểm tra hiển thị", "right: Thuộc tính"]);
+  await checksTo(["Nhóm của Thuộc tính"], "Nhóm của Thuộc tính");
+  assert.deepEqual(await rights(), [`right: ${RIGHT}`]);
+
+  // R4: only the place that will take the tab lights up; a drop anywhere else leaves the panel where it was.
+  const workspace = await page.locator(".dock-inner").boundingBox();
+  const middle = { x: workspace.x + workspace.width / 2, y: workspace.y + workspace.height / 2 };
+  const lit = async (places) => assert.equal(await page.locator('.dock-drop, .dock-card:is([data-in="tabs"], [data-in="rows"])').count(), places);
+  const refused = async (name, to) => {
+    const before = await layoutOf(page);
+    await drag(page, name === "record" ? tabOf(page, "record:open") : edgeTab(page, name), to, () => lit(0));
+    assert.deepEqual(await layoutOf(page), before, `${name} stays where it was`);
+  };
+  await refused("Nháp", { x: 1280, y: 500 });
+  await refused("Kiểm tra hiển thị", { x: 190, y: 500 });
+  await refused("Media", middle);
+  await refused("record", { x: 1280, y: 500 });
+  await refused("record", { x: 190, y: 500 });
+  // Shift-drag would make a floating group over the workspace; floating groups are off.
+  await page.keyboard.down("Shift");
+  await refused("Media", middle);
+  await page.keyboard.up("Shift");
+  assert.equal(await page.locator(".dv-resize-container").count(), 0, "no floating group");
+  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 60 }, () => lit(1));
+  assert.ok((await layoutOf(page)).includes("left: Nháp,Nội dung,Media,Trạng thái,Nhật ký,Thùng rác"), "a drop above the first row puts it first");
+  await drag(page, edgeTab(page, "Nháp"), { x: 26, y: 110 });
+  assert.ok((await layoutOf(page)).includes("left: Nội dung,Nháp,Media,Trạng thái,Nhật ký,Thùng rác"), "within its edge it lands where the others made room");
+  await defaults();
+  // Along its row the tab moves and the layout waits for the release; Esc takes a drag back, and the release after it drops nothing.
+  const still = await layoutOf(page);
+  const near = { x: 1140, y: 70 };
+  await drag(page, edgeTab(page, "Kiểm tra hiển thị"), near, async () => { await lit(1); assert.deepEqual(await layoutOf(page), still); await page.keyboard.press("Escape"); });
+  assert.deepEqual(await layoutOf(page), still, "Esc takes a drag back");
+  assert.equal(await page.locator(".dock-card").count(), 0);
+  await drag(page, edgeTab(page, "Kiểm tra hiển thị"), near);
+  assert.ok((await layoutOf(page)).includes(`right: ${RIGHT.split(",").reverse()}`), "a tab changes its place in its row");
+  await defaults();
+
+  // R15: the lower half of the right edge splits it; the left edge is one column.
+  await drag(page, edgeTab(page, "Kiểm tra hiển thị"), { x: 1280, y: 800 }, () => lit(1));
+  assert.deepEqual(await rights(), ["right: Kiểm tra hiển thị", "right: Thuộc tính"]);
+  await refused("Media", { x: 190, y: 800 });
+  await shot(page, "13-chia-mep");
+  // A closed edge comes back split.
+  for (const state of ["right[tắt]", "right"]) {
+    await page.keyboard.press("Control+Alt+b");
+    await settled(page);
+    assert.deepEqual(await rights(), [`${state}: Kiểm tra hiển thị`, `${state}: Thuộc tính`]);
+  }
+  // Between two groups: under the smallest size it fades and springs back, at half of it the group joins the other one.
+  const between = async (height) => {
+    const { top, bottom } = await boxOf(page, "right", 1);
+    await page.mouse.move(1280, top);
+    await page.mouse.down();
+    await page.mouse.move(1280, bottom - height, { steps: 8 });
+    await settled(page, 60);
+  };
+  await between(110);
+  assert.equal(await hiding(page), 0, "110px of 120px is not hiding yet");
+  await page.mouse.up();
+  await settled(page);
+  assert.equal((await boxOf(page, "right", 1)).height, 120);
+  await between(50);
+  assert.equal(await hiding(page), 1);
+  await page.mouse.up();
+  await settled(page);
+  assert.deepEqual(await rights(), [`right: ${RIGHT}`], "the hidden group's tab joins the group above");
+
+  // R5: the sash of the left edge has three stops, and shows each of them under the pointer: as wide as the pointer is far, at least
+  // 200px; under 100px the icon strip; at 20px nothing. What shows at the release stays.
+  const leftAt = async (x) => {
+    await page.mouse.move(x, 450, { steps: 4 });
+    await settled(page, 60);
+    const { left } = await page.locator(".dock").evaluate((node) => node.dataset);
+    return left === "open" ? await edgeSize(page, "left") : left;
+  };
+  await sash(page, "left", []);
+  const stops = [];
+  for (const x of [330, 150, 100, 99, 21, 20, 60, 260]) stops.push(await leftAt(x));
+  assert.deepEqual(stops, [330, 200, 200, "strip", "strip", "off", "strip", 260]);
+  assert.equal(await hiding(page), 0, "no red on the way");
+  await page.mouse.up();
+  await settled(page);
+  assert.equal(await edgeSize(page, "left"), 260);
+  const wide = await inWorkspace(page);
+  await sash(page, "left", [60]);
+  await page.mouse.up();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
+  assert.equal(await inWorkspace(page), wide + 260 - 52);
+  await shot(page, "14-dai-icon");
+  await page.keyboard.press("Control+b");
+  await settled(page);
+  assert.equal(await edgeSize(page, "left"), 260, "it opens again at the size before the drag");
+  await sash(page, "left", [20]);
+  await page.mouse.up();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left[tắt]: ${LEFT}`));
+  assert.equal(await inWorkspace(page), wide + 260);
+  // The key goes back to the way chosen last.
+  for (const state of ["left", "left[tắt]"]) {
+    await page.keyboard.press("Control+b");
+    await settled(page);
+    assert.ok((await layoutOf(page)).includes(`${state}: ${LEFT}`), state);
+  }
+  // The zone at the side: a press opens at the last size, a drag at the dragged one.
+  await page.mouse.click(3, 450);
+  await settled(page);
+  assert.equal(await edgeSize(page, "left"), 260);
+  await page.keyboard.press("Control+b");
+  await settled(page);
+  await page.mouse.move(3, 450);
+  await page.mouse.down();
+  await page.mouse.move(300, 450, { steps: 10 });
+  await page.mouse.up();
+  await settled(page);
+  assert.equal(await edgeSize(page, "left"), 300);
+  // A press on the shown panel's row leaves the edge open; the button in the top bar folds it, and opens it again.
+  await edgeTab(page, "Nội dung").click();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`));
+  await page.getByRole("button", { name: "Thu mép trái" }).click();
+  await settled(page);
+  await sash(page, "left", []); // on the strip the zone lies over the sash
+  assert.equal(await leftAt(60), "strip");
+  await page.mouse.up();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
+  await edgeTab(page, "Nội dung").focus();
+  await page.keyboard.press("Enter");
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "Enter on the icon opens the edge");
+
+  // R5, R15: the right edge goes away whole. Half of the smallest size arms, one pixel more disarms, an early release
+  // springs back to the smallest size.
+  await sash(page, "right", [1440 - 141]);
+  assert.equal(await hiding(page), 0);
+  await page.mouse.move(1440 - 140, 450);
+  assert.equal(await hiding(page), 1, "the right edge arms at half of 280px");
+  await shot(page, "14-sap-an");
+  await page.mouse.move(1440 - 141, 450);
+  assert.equal(await hiding(page), 0, "disarmed past that");
+  await page.mouse.up();
+  await settled(page);
+  assert.equal(await edgeSize(page, "right"), 280);
+  await sash(page, "right", [1440 - 60]);
+  await page.mouse.up();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`));
+  assert.equal((await page.locator(".dock-inner").evaluate((node) => node.getBoundingClientRect())).right, 1440, "nothing of it stays");
+  await page.getByRole("button", { name: "Mở mép phải" }).click();
+  await settled(page);
+  assert.equal(await edgeSize(page, "right"), 280);
+  await page.getByRole("button", { name: "Ẩn mép phải" }).click();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`));
+
+  // R11: every one of those is a step; R14: a reload brings the layout back, without its history, and leaves the old key alone.
+  const last = await layoutOf(page);
+  await page.keyboard.press("Control+Alt+z");
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`right: ${RIGHT}`));
+  await page.keyboard.press("Control+Alt+y");
+  await settled(page);
+  assert.deepEqual(await layoutOf(page), last);
+  await page.evaluate(() => localStorage.setItem("tt-cms-layout", "bố cục cũ"));
+  const leftSize = await edgeSize(page, "left");
+  await page.reload();
+  await nameIs(page, "Căn hộ gỗ sồi ấm");
+  await settled(page);
+  assert.deepEqual(await layoutOf(page), last);
+  assert.equal(await edgeSize(page, "left"), leftSize);
+  await page.keyboard.press("Control+Alt+z");
+  await settled(page);
+  assert.deepEqual(await layoutOf(page), last, "nothing to undo");
+  assert.equal(await page.evaluate(() => localStorage.getItem("tt-cms-layout")), "bố cục cũ");
+  await defaults();
+
+  // R4, R15 on the keyboard: a sash is a named separator; arrows stop at the smallest size, Shift+arrow hides the area on that side.
+  const leftSash = page.getByRole("separator", { name: /^Đổi cỡ Nội dung và / });
+  assert.deepEqual(await leftSash.evaluate((node) => [node.ariaLabel, node.ariaValueNow, node.ariaValueMin, node.ariaValueMax]), ["Đổi cỡ Nội dung và Cài đặt, Căn hộ gỗ sồi ấm", "280", "200", "560"]);
+  await leftSash.focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await edgeSize(page, "left"), 296);
+  for (let step = 0; step < 10; step += 1) await page.keyboard.press("ArrowLeft");
+  assert.equal(await edgeSize(page, "left"), 200, "arrows do not hide");
+  await page.keyboard.press("Shift+ArrowRight");
+  assert.equal(await edgeSize(page, "left"), 200, "the workspace cannot be hidden");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left[dải]: ${LEFT}`));
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement.dataset.tabPanelId), await page.locator(".dock-inner .dv-active-group .dv-active-tab").getAttribute("data-tab-panel-id"), "the focus goes to the workspace");
+
+  // R4: a main panel dropped on half of a workspace group splits it.
+  const half = await page.locator(".dock-inner").boundingBox();
+  await drag(page, tabOf(page, "settings"), { x: half.x + half.width - 60, y: half.y + half.height / 2 });
+  const [recordAt, settingsAt] = [await tabOf(page, "record:open").boundingBox(), await tabOf(page, "settings").boundingBox()];
+  assert.ok(settingsAt.x > half.x + half.width / 2 - 1 && recordAt.x < half.x + half.width / 2, "the tab is in the new right half");
+  await page.keyboard.press("Control+Alt+z");
+  await settled(page);
+  assert.equal(await page.locator(".dock-inner .dv-groupview:visible").count(), 1);
+
+  // R1, R8: split the workspace, maximize one group, Esc closes the menu first and then brings the groups back. The left edge stays;
+  // the right one goes while the maximized group shows no record (R5).
+  await tabOf(page, "settings").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
+  await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
+  await settled(page);
+  const groups = () => page.locator(".dock-inner .dv-groupview:visible").count();
+  assert.equal(await groups(), 2);
+  await tabOf(page, "settings").focus();
+  await page.keyboard.press("Control+Alt+m");
+  await settled(page);
+  assert.equal(await groups(), 1);
+  assert.deepEqual((await edgesOf(page)).at(-1), `right[tắt]: ${RIGHT}`);
+  await tabOf(page, "settings").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Hiện lại bố cục" }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.deepEqual([await page.getByRole("menu").count(), await groups()], [0, 1], "Esc closes the menu only");
+  await tabOf(page, "settings").focus();
+  await page.keyboard.press("Escape");
+  await settled(page);
+  assert.equal(await groups(), 2);
+  assert.deepEqual((await edgesOf(page)).at(-1), `right: ${RIGHT}`);
+  // Closing the last tab of a group leaves the other one; closing all leaves the watermark and its rows (R13).
+  await tabOf(page, "settings").hover();
+  await page.getByRole("button", { name: "Đóng Cài đặt" }).click();
+  await settled(page);
+  assert.equal(await groups(), 1);
+  await tabOf(page, "record:open").focus();
+  await page.keyboard.press("Delete");
+  await page.getByText("Chọn một trang ở panel Nội dung để mở").waitFor();
+  await shot(page, "15-watermark");
+  await page.reload();
+  await page.locator('.row[data-type="project"]').first().waitFor({ state: "attached" });
+  await page.getByText("Chọn một trang ở panel Nội dung để mở").waitFor();
+  await page.locator(".dock-watermark button", { hasText: "Nội dung" }).click();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`), "a row of the watermark opens its edge");
+  await page.locator(".dock-watermark button", { hasText: "Cài đặt" }).click();
+  await page.locator(".panel--settings").waitFor();
+  // A short name too stays readable while the pointer is on its tab (owner 2026-12-26).
+  const settingsTab = page.locator(".dv-tab", { hasText: "Cài đặt" });
+  await settingsTab.hover();
+  const [nameBox, closeBox] = await Promise.all([settingsTab.locator(".dock-tab__name").boundingBox(), settingsTab.getByLabel("Đóng Cài đặt").boundingBox()]);
+  assert.ok(nameBox.x + nameBox.width <= closeBox.x, "the close button covers no part of the name");
+
+  // In a low window the six rows still leave the list of Nội dung room to scroll (R5).
+  await page.setViewportSize({ width: 1440, height: 600 });
+  await settled(page, 600);
+  const list = await page.locator(".content__groups").evaluate((node) => { let box = node; while (box.scrollHeight <= box.clientHeight) box = box.parentElement; return box.clientHeight; });
+  assert.ok(list >= 150 && list < 600, `the list scrolls in ${list}px`);
+
+  // R14: broken values fall back part by part, and nothing in them breaks the dock.
+  const reopen = async (change) => {
+    await page.goto("about:blank"); // sends what the page still had to save
+    await settled(page);
+    const { workspace } = (await api(page, "whoami")).prefs;
+    assert.deepEqual(await api(page, "prefs-set", { workspace: change(workspace) }), { ok: true });
+    await page.goto(`${baseUrl}/`);
+    await page.locator(".dock-tabs [role=tab]:visible").first().waitFor();
+    await settled(page);
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await settled(page);
+  await reopen((saved) => {
+    const { outer } = saved.layout;
+    outer.panels.constructor = { id: "constructor", contentComponent: "constructor" };
+    const groups = (node) => (node.type === "leaf" ? [node.data] : node.data.flatMap(groups));
+    const all = groups(outer.grid.root);
+    all.find(({ views }) => views.includes("content")).views = ["content", "constructor", "checks", "media-picker"];
+    all.find(({ views }) => views.includes("props")).views = ["props", "drafts"];
+    return saved;
+  });
+  assert.deepEqual(await layoutOf(page), [...NO_RECORD, "ws: Cài đặt"], "each panel is back at its own edge, the unknown one is gone");
+  await reopen(() => ({ v: 1, layout: "{" }));
+  assert.deepEqual(await edgesOf(page), [FIRST_EDGES[0], NO_RECORD[1]]);
+  await page.context().close();
+
+  // R14: 1024px starts with the edges open as far as the workspace keeps 320px; under it the left one starts on
+  // its strip and the right one hidden, and opening the right one sends the left one back (R5).
+  page = await open({ width: 1024, height: 768 });
+  await page.locator('.row[data-type="project"]').first().waitFor();
+  await settled(page);
+  assert.ok(await inWorkspace(page) >= 320 - 1, `the workspace has ${await inWorkspace(page)}px`);
+  await shot(page, "16-1024");
+  await page.context().close();
+  page = await open({ width: 768, height: 1024 });
+  await page.locator(".dock-tabs [role=tab]:visible").first().waitFor();
+  await settled(page);
+  assert.deepEqual(await edgesOf(page), [`left[dải]: ${LEFT}`, `right[tắt]: ${RIGHT}`]);
+  await edgeTab(page, "Nội dung").click();
+  await settled(page);
+  await page.keyboard.press("Control+Alt+b");
+  await settled(page);
+  assert.deepEqual(await edgesOf(page), [`left[dải]: ${LEFT}`, `right: ${RIGHT}`], "the left edge gave way");
+  const isWhole = () => page.evaluate(() => globalThis.document.querySelector(".dock-inner").getBoundingClientRect().right <= globalThis.document.querySelector(".dock-outer").getBoundingClientRect().right + 1);
+  assert.ok(await isWhole(), "the workspace is not cut");
+  // Shrinking the window hides the right edge first, and it comes back with its room (R5).
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await settled(page, 600);
+  await edgeTab(page, "Nội dung").click();
+  await settled(page);
+  assert.ok((await layoutOf(page)).includes(`left: ${LEFT}`));
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await settled(page, 600);
+  assert.ok(await isWhole(), "the workspace fits after the window shrinks");
+  assert.ok((await layoutOf(page)).includes(`right[tắt]: ${RIGHT}`), "the right edge gave way first");
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await settled(page, 600);
+  assert.deepEqual(await edgesOf(page), DEFAULT_EDGES);
+  await page.context().close();
+
+  // Reduced motion: an early release is back at the smallest size at once (R15).
+  page = await open();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator('.row[data-type="project"]').first().waitFor();
+  await sash(page, "right", [1440 - 180]);
+  await page.mouse.up();
+  assert.equal(await edgeSize(page, "right"), 280);
+  await page.context().close();
+
   // The preview canvas (cms-viewports).
   const mainName = () => page.locator(".viewport__label[data-main] b").textContent();
   const pickedSays = () => page.locator(".canvas-bar button").first().getAttribute("aria-label");
   const boxesNow = () => page.locator(".viewport").evaluateAll((nodes) => nodes.map((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return Object.fromEntries(Object.entries({ x, y, width, height }).map(([key, value]) => [key, Math.round(value * 10) / 10])); }));
   const zoomNow = async () => parseInt(await page.locator(".canvas__zoom").textContent(), 10);
-  // The site opens a page behind its veil, and takes a wheel once that is gone.
-  // The editor puts it back where it was as soon as it can scroll, and a frame later: a press before that lands where the page no longer is.
-  const pageReady = async (frame = MAIN) => {
-    await page.waitForFunction((selector) => {
-      const win = globalThis.document.querySelector(selector)?.contentWindow;
-      const motion = win?.TTOverlay && !win.document.documentElement.classList.contains("route-enter") && win.TruongThinhMotion;
-      return motion && motion.setLogicalScroll(motion.getLogicalScroll());
-    }, frame);
-    await page.evaluate(() => new Promise((done) => { globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => done(null))); }));
-  };
   const level = (a, b, text) => assert.ok(Math.abs(a - b) < 1.2, `${text}: ${a} and ${b}`);
   const dragTo = async (from, to, look) => {
     await page.mouse.move(from.x, from.y);
@@ -2761,14 +2935,6 @@ try {
   }, [name, place])));
   const ALL = ["Điện thoại", "Tablet", "Laptop"];
   const scrollOf = (name) => viewport(page, name).locator("body").evaluate(() => Math.round(globalThis.TruongThinhMotion.getLogicalScroll()));
-  const ABOVE = { "home-projects": [], "client-logo": ["logos"], "hero-slide": ["hero:home"] };
-  const openRow = async (type, text = "") => {
-    if (ABOVE[type]) await unfold(page, "page-copy:home", ...ABOVE[type]);
-    const row = page.locator(`.row[data-type="${type}"]`, { hasText: text }).first();
-    await row.click();
-    await row.and(page.locator('[aria-current="true"]')).waitFor();
-    await pageReady();
-  };
   const placeCases = {
     "a press on a text leads Thuộc tính to its field and the other viewports to the text; the caret stays on the page": async () => {
       await openRow("page-copy", "Nhà ở");
@@ -3289,167 +3455,6 @@ try {
   }
   for (const [name, run] of Object.entries(canvasCases)) {
     await runCase(name, run);
-  }
-
-  for (const [name, run] of Object.entries(review)) {
-    await runCase(name, run);
-  }
-
-  // Cases of a workspace with many tabs (cms-layout R4, R6, R7, R9, R10), seeded: the editor itself opens one record at a time until several
-  // records open side by side.
-  const NAMES = ["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D", "Quầy lễ tân E", "Căn hộ mẫu F", "Văn phòng G", "Biển hiệu H", "Bảng chỉ dẫn I", "Nhà phố ba tầng K", "Tiệm bánh ngọt L"];
-  const seeded = (names, { pinned = [], tabGroups } = {}) => {
-    const views = names.map((_, index) => (index ? `record:${index}` : "record:open"));
-    const panels = Object.fromEntries(views.map((id, index) => [id, { id, contentComponent: "record", title: names[index], renderer: "always", params: pinned.includes(index) ? { pinned: true } : {} }]));
-    const root = { type: "branch", size: 800, data: [{ type: "leaf", size: 800, data: { id: "1", views, activeView: views[0], ...(tabGroups && { tabGroups }) } }] };
-    return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: LEFT_OPEN.workspace.edges, tree: FIRST.workspace.tree, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
-  };
-  const byName = (name) => page.locator(".dock-inner .dv-tab", { hasText: name });
-  // What the workspace row shows, a chip as "[name]".
-  const shownTabs = () => page.locator(".dock-inner :is(.dv-tab, [data-tab-group])").evaluateAll((all) => all.filter((node) => node.checkVisibility()).map((node) => (node.dataset.tabGroup ? `[${node.textContent}]` : node.ariaLabel)));
-  const listed = () => page.locator('[role="option"]').allTextContents(); // by its attribute: getByRole also takes the options of a <select> in a hidden panel
-  const more = () => page.locator(".dock-inner").getByRole("button", { name: "Các tab của nhóm này" });
-  const menuOf = async (locator, ...path) => {
-    await locator.click({ button: "right" });
-    for (const name of path) await page.getByRole("menuitem", { name }).or(page.getByRole("menuitemradio", { name })).click();
-  };
-  const OWN = { id: "tg-1", label: "Công trình", color: "blue", collapsed: false, panelIds: ["record:1", "record:2"] };
-  const FIVE = NAMES.slice(0, 5);
-  const manyTabs = {
-    "the arrow after a row that is too long lists the tabs of that group and filters them (R7)": [seeded(NAMES), async () => {
-      await more().click();
-      assert.deepEqual(await listed(), NAMES);
-      await page.keyboard.type("bang");
-      assert.deepEqual(await listed(), ["Bảng hiệu A", "Bảng giá C", "Bảng chỉ dẫn I"]);
-      await page.locator('[role="option"] + button').first().click();
-      assert.deepEqual(await listed(), ["Bảng giá C", "Bảng chỉ dẫn I"], "the list stays open");
-      assert.equal(await byName("Bảng hiệu A").count(), 0);
-      await press("ArrowDown");
-      await press("Enter");
-      assert.deepEqual([await focusAt(), await listed()], ["record:9", []]);
-      // No name matches: a sentence, and Enter does nothing.
-      await more().click();
-      await page.keyboard.type("không có");
-      await page.getByText("Không có tab nào khớp").waitFor();
-      await press("Enter");
-      await press("Escape");
-      assert.equal(await page.locator('[role="option"]').count(), 0);
-      assert.equal(await more().evaluate((node) => node === globalThis.document.activeElement), true);
-    }],
-    "a row with room for its tabs has no arrow, and closing the others takes it away (R7, R10)": [seeded(NAMES, { pinned: [1] }), async () => {
-      await more().waitFor();
-      await menuOf(byName("Trang chủ"), "Đóng các tab khác");
-      await settled(page);
-      assert.deepEqual(await shownTabs(), ["Bảng hiệu A", "Trang chủ"], "the pinned tab stays (R6)");
-      assert.equal(await more().count(), 0);
-    }],
-    "a pinned tab of a saved layout has no close button (R6)": [seeded(FIVE, { pinned: [1] }), async () => {
-      assert.equal(await page.getByLabel("Đóng Bảng hiệu A").count(), 0);
-      assert.equal(await page.getByLabel("Đóng Trang chủ").count(), 1);
-    }],
-    "Ctrl+P reaches a panel of an edge that is off, and lists the tab used last first (R7)": [seeded(FIVE), async () => {
-      await press("Control+Alt+b");
-      await edgeIs("right", "off");
-      await press("Control+p");
-      await page.keyboard.type("kiem tra");
-      await press("Enter");
-      assert.equal(await focusAt(), "checks");
-      await edgeIs("right", "open");
-      await press("Control+p");
-      assert.deepEqual((await listed()).slice(0, 2), ["Kiểm tra hiển thị", "Trang chủ"]);
-      assert.equal((await listed()).length, FIVE.length + 8, "every tab of every group");
-      await press("Escape");
-      assert.deepEqual([await page.locator('[role="option"]').count(), await focusAt()], [0, "checks"]);
-    }],
-    "a tab group: made and named from the menu, folded by its chip, opened by going to one of its tabs, undone (R9, R11)": [seeded(FIVE), async () => {
-      await menuOf(byName("Bảng hiệu A"));
-      await page.getByRole("menuitem", { name: "Thêm vào nhóm tab" }).waitFor();
-      await press("n");
-      await page.getByRole("menuitem", { name: "Nhóm mới" }).click();
-      await page.getByLabel("Tên nhóm tab").waitFor();
-      await page.keyboard.type("Công trình");
-      await press("Enter");
-      await menuOf(byName("Bảng giá C"), "Thêm vào nhóm tab", "Công trình");
-      await settled(page);
-      const grouped = ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Bảng giá C", "Tủ bếp B", "Kệ tivi D"];
-      assert.deepEqual(await shownTabs(), grouped);
-      const chip = page.getByRole("button", { name: "Nhóm tab Công trình, 2 tab" });
-      await chip.click();
-      await settled(page);
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Tủ bếp B", "Kệ tivi D"]);
-      assert.equal(await chip.getAttribute("aria-expanded"), "false");
-      await byName("Trang chủ").focus();
-      await press("ArrowRight");
-      assert.equal(await focusAt(), "record:2", "the arrow passes the folded tabs");
-      await press("Control+p");
-      await page.keyboard.type("bảng giá");
-      await press("Enter");
-      assert.deepEqual([await shownTabs(), await focusAt()], [grouped, "record:3"]);
-      await press("Control+Alt+z");
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D"], "folding is no step");
-      // The colours are a row: the arrows go along it, and the menu marks the colour of now.
-      await menuOf(page.locator("[data-tab-group]"), "Màu", "Xám");
-      await menuOf(page.locator("[data-tab-group]"));
-      for (const key of ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "Enter"]) await press(key);
-      await menuOf(page.locator("[data-tab-group]"), "Màu");
-      assert.deepEqual(await page.getByRole("menuitemradio", { checked: true }).evaluateAll((all) => all.map((node) => node.ariaLabel)), ["Xanh dương"]);
-      await press("Escape");
-      await press("Escape");
-      await menuOf(page.locator("[data-tab-group]"), "Bỏ nhóm");
-      await settled(page);
-      assert.deepEqual(await shownTabs(), FIVE);
-    }],
-    "the name typed for a new tab group outlives a change of the layout (R9)": [seeded(FIVE), async () => {
-      await menuOf(byName("Bảng hiệu A"), "Thêm vào nhóm tab", "Nhóm mới");
-      await page.getByLabel("Tên nhóm tab").waitFor();
-      await page.keyboard.type("Công");
-      await press("Control+b");
-      await page.keyboard.type(" trình");
-      await press("Enter");
-      await page.getByRole("button", { name: "Nhóm tab Công trình, 1 tab" }).waitFor();
-    }],
-    "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], { tabGroups: [OWN] }), async () => {
-      // Few enough tabs that the row never scrolls under the drag, whatever the width of the letters.
-      const chip = (tabs) => page.getByRole("button", { name: `Nhóm tab Công trình, ${tabs} tab` });
-      const between = await byName("Tủ bếp B").boundingBox();
-      await drag(page, byName("Kệ tivi D"), { x: between.x + 30, y: between.y + 16 });
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Tủ bếp B"]);
-      await chip(3).waitFor();
-      const first = await byName("Trang chủ").boundingBox();
-      await drag(page, byName("Tủ bếp B"), { x: first.x + 10, y: first.y + 16 });
-      assert.deepEqual(await shownTabs(), ["Tủ bếp B", "Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D"]);
-      await chip(2).waitFor();
-    }],
-    "Ctrl+Shift+arrow moves the focused tab, and the menu of the first one has no Sang trái (R10, cms-keymap R2)": [seeded(FIVE, { tabGroups: [OWN] }), async () => {
-      await byName("Bảng giá C").focus();
-      await press("Control+Shift+ArrowLeft");
-      assert.deepEqual([await shownTabs(), await focusAt()], [["Trang chủ", "Bảng giá C", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], "record:3"], "past the tab group as a whole");
-      await press("Control+Shift+ArrowLeft");
-      await press("Control+Shift+ArrowLeft");
-      assert.deepEqual([(await shownTabs())[0], await focusAt()], ["Bảng giá C", "record:3"]);
-      await menuOf(byName("Bảng giá C"), "Sắp lại");
-      assert.deepEqual(await page.getByRole("menu").last().getByRole("menuitem").allTextContents(), ["Sang phải"]);
-    }],
-    "a row that is too long scrolls while a dragged tab waits at its end; Esc takes both back (R4)": [seeded(NAMES), async () => {
-      const list = page.locator(".dock-inner .dv-tabs-container");
-      const scrolled = () => list.evaluate((node) => Math.round(node.scrollLeft));
-      const isAtEnd = () => page.waitForFunction(() => {
-        const node = globalThis.document.querySelector(".dock-inner .dv-tabs-container");
-        return node.scrollLeft >= node.scrollWidth - node.clientWidth - 2;
-      });
-      const box = await list.boundingBox();
-      const end = { x: box.x + box.width - 4, y: box.y + 20 };
-      await drag(page, byName("Bảng hiệu A"), end, async () => {
-        await isAtEnd();
-        await page.keyboard.press("Escape");
-      });
-      assert.deepEqual([await shownTabs(), await scrolled()], [NAMES, 0]);
-      await drag(page, byName("Bảng hiệu A"), end, isAtEnd);
-      assert.deepEqual((await shownTabs()).slice(-2), ["Tiệm bánh ngọt L", "Bảng hiệu A"]);
-    }],
-  };
-  for (const [name, [prefs, run]] of Object.entries(manyTabs)) {
-    await runCase(name, run, { prefs });
   }
 
   // (b) Staff: the settings panel opens without its accounts part (cms-account R4).
@@ -4745,11 +4750,10 @@ try {
     await zoomed.close();
     await rm(profile, { recursive: true, force: true, maxRetries: 5 });
   }
-
-  assert.deepEqual(errors, []);
-  assert.deepEqual(failed, []);
-  console.log("[editor.e2e] PASS");
 } finally {
   localWorker.stop();
   await browser.close();
 }
+assert.deepEqual(errors, []);
+assert.deepEqual(failed, []);
+console.log(`[editor.e2e] PASS ${PART}`);
