@@ -2,7 +2,7 @@
 
 ## Overview
 
-Các panel dock của editor: Nội dung, Nháp, Trạng thái, Nhật ký, Thùng rác, Kiểm tra hiển thị và Bài (React). Panel Media ở [../media](../media/README.md). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
+Các panel dock của editor: Nội dung, Chưa lưu, Trạng thái, Nhật ký, Thùng rác, Kiểm tra hiển thị và Bài (React). Panel Media ở [../media](../media/README.md). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
 
 ## Interface
 
@@ -11,7 +11,7 @@ Các panel dock của editor: Nội dung, Nháp, Trạng thái, Nhật ký, Thù
 - `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`), `renew` (dòng của bản ghi vừa mở hay vừa lưu).
 - `content-tree.ts`: `contentTree(lists)` (danh sách đã tải thành cây của site), `search`, `rowsOf` (các dòng đang hiện, kèm dòng báo của nhánh), `branchesTo`, `arrange`, `PAGES` (các trang của bộ lọc Media) và `whereabouts` (đường của một bản ghi trong cây); không cần DOM.
 - `content-records.ts`: bộ lọc, `kindOf`, `nameOf(type, item)` (tên hiển thị), `stagingUrl`, dữ liệu bản ghi mới; không cần DOM.
-- `Drafts.tsx:Drafts({ open })`: panel Nháp, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ nháp".
+- `Drafts.tsx:Drafts({ open })`: panel Chưa lưu, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ thay đổi".
 - `Trash.tsx:Trash`, `trash-list.ts` (`loadTrash`, `useTrash`, `useTrashRows` cho thẻ nổi của dải, `daysLeft`): panel Thùng rác. `TrashConfirm.tsx`: hộp hỏi trước khi đưa một bản ghi vào thùng rác, dùng chung cho Nội dung và Thuộc tính.
 - `Log.tsx:Log({ open, openTrash })`, `log-words.ts` (tên lệnh, lý do từ chối bằng tiếng Việt): panel Nhật ký. `shown.ts:useShown`: chạy mỗi lần panel hiện ra.
 - `Status.tsx:Status({ open })`, `status-words.ts` (câu trạng thái của staging và site chính): panel Trạng thái. `status-store.ts:useBuildStatus`, `look`: câu trả lời `build-status` chung của cả editor, hỏi lại mỗi 15 hoặc 60 giây.

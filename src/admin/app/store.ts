@@ -13,7 +13,7 @@ export type Conflict = { current: { updatedBy: string | null; updatedAt: string 
 export type Session = ReturnType<typeof createSession>;
 
 /** Words for a record's status. */
-export const STATUS: Record<string, string> = { draft: "Nháp", published: "Đã đăng", trashed: "Trong thùng rác" };
+export const STATUS: Record<string, string> = { draft: "Chưa đăng", published: "Đã đăng", trashed: "Trong thùng rác" };
 /** Words for where a draft is (cms-account R5). */
 export const SYNC: Record<Sync, string> = {
   synced: "Nháp đã lên server", waiting: "Nháp chưa đồng bộ", large: "Nháp quá lớn để lên server, hãy Lưu", clash: "Khác nháp trên server, mở bài để chọn",

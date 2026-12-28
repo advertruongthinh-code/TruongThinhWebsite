@@ -25,7 +25,7 @@ tests:
   - tests/worker/account-settings.test.mjs
   - tests/worker/accounts.test.mjs
   - tests/worker/auth.test.mjs
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # CMS tài khoản, phiên và cài đặt
@@ -54,7 +54,7 @@ lại nội dung cũ. Trang sau đăng xuất là trang đăng nhập Access (Go
 không; bước 0 của PR 2 kiểm]`. Phiên Access hết hạn vẫn tới client dạng chuyển hướng như hiện nay, không phải 401.
 
 ```gherkin
-Given mất mạng, owner sửa thêm bài A, đầu panel Nháp và tab bài A báo "Nháp chưa đồng bộ"
+Given mất mạng, owner sửa thêm bài A, đầu panel Chưa lưu và tab bài A báo "Nháp chưa đồng bộ"
 When bấm nút Đăng xuất
 Then hộp thoại "Còn 1 nháp chưa lên server..." hiện ra
 And bấm "Ở lại" thì giữ nguyên; có mạng lại thì nháp tự gửi và cả hai chỗ đổi sang "Nháp đã lên server"
@@ -164,7 +164,7 @@ Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải 
 panel Nội dung để mở"; tải lại vẫn trống; chỉ lần đầu tài khoản dùng CMS (`firstUse`) mới tự mở Trang chủ.
 
 ```gherkin
-Given owner kéo Nháp lên đầu mép trái và chia mép phải thành hai nhóm
+Given owner kéo Chưa lưu lên đầu mép trái và chia mép phải thành hai nhóm
 When ở Cài đặt, phần Cá nhân, bấm "Lưu thành...", đặt tên "Viết bài", rồi chọn "Mặc định", rồi chọn lại "Viết bài"
 Then chọn "Mặc định" đưa panel phụ về chỗ gốc, các tab trang vẫn mở
 And chọn "Viết bài" đưa khung về như đã lưu
@@ -177,7 +177,7 @@ nháp mỗi người, không tính bản ghi trong thùng rác); thay [editor R8
 `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` ngay (kèm `rev` và cờ `dirty`), rồi `draft-put` 3 giây sau khi
 ngừng sửa và chậm nhất 30 giây một lần; lỗi mạng, 429, 503 thì thử lại sau 10, 30, 60 giây và khi trình duyệt báo
 `online`; trang ẩn thì gửi nốt. `accountKey` là 16 ký tự hex đầu của SHA-256 email, không phải bí mật; client chỉ đọc
-khóa của tài khoản đang đăng nhập và xóa bản sao không `dirty` của tài khoản khác. Đầu panel Nháp và tab bản ghi (mô tả của tab; chấm rỗng khi chưa lên
+khóa của tài khoản đang đăng nhập và xóa bản sao không `dirty` của tài khoản khác. Đầu panel Chưa lưu và tab bản ghi (mô tả của tab; chấm rỗng khi chưa lên
 server) báo "Nháp đã lên server" hoặc "Nháp chưa đồng bộ"; 413 thì báo "Nháp quá lớn để lên server, hãy Lưu", giữ nháp trên máy và chỉ gửi lại khi nháp nhỏ hơn.
 Trang mất chỗ (R3) hoặc đang đăng xuất thôi ghi nháp, cả trên máy lẫn lên server. Nháp trên 60.000 byte có thể không gửi kịp khi đóng tab; bản trên máy vẫn `dirty` và lên server ở lần mở CMS sau
 trên máy đó. Nháp khóa cũ `tt-cms-draft:<kiểu>:<id>` nằm yên trên máy: không hiện, không gửi, không bị xóa kể cả khi đăng xuất.
@@ -187,8 +187,8 @@ server, không ghi nhật ký. Worker không parse body (D1 kiểm `json_valid`)
 bản server; `dirty` và server còn đúng `rev` thì dùng bản trên máy và gửi lên; `rev` đã khác thì hỏi "Giữ bản trên máy
 này" hay "Lấy bản trên server", không ghi đè mà không hỏi; chưa chọn thì không gửi nháp và không Lưu. Mỗi lần gửi kèm một mã `put`, nên bản server do chính máy này gửi mà mất câu trả lời thì không hỏi. Mỗi bản ghi chỉ một `draft-put` đang gửi; Lưu hủy lần chờ, đợi
 lần đang gửi xong rồi mới `save`. `save` thành công xóa nháp của người gọi trong cùng batch, 409 `version` thì giữ; `save` và `draft-delete` gửi kèm `draft` `{ rev, puts }` mà trang đang biết và chỉ xóa đúng nháp đó, nên lệnh tới muộn không xóa nháp mới hơn;
-`purge` xóa nháp của mọi người cho bản ghi đó. Bỏ nháp, Lấy bản mới, Hủy thay đổi gọi `draft-delete` hoặc `draft-put`
-tương ứng; "Bỏ nháp" gửi ngay; bỏ lúc mất mạng thì `localStorage` giữ dấu đã bỏ (chỉ `rev`, không có nội dung) và trang mở sau gửi tiếp, trừ khi nơi khác đã ghi nháp mới hơn: khi đó nháp mới hơn được giữ. Panel Nháp đọc `draft-list` cộng nháp chưa lên server của máy này. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3).
+`purge` xóa nháp của mọi người cho bản ghi đó. "Bỏ thay đổi", "Lấy bản mới" và hoàn tác hết gọi `draft-delete` hoặc `draft-put`
+tương ứng; "Bỏ thay đổi" gửi ngay; bỏ lúc mất mạng thì `localStorage` giữ dấu đã bỏ (chỉ `rev`, không có nội dung) và trang mở sau gửi tiếp, trừ khi nơi khác đã ghi nháp mới hơn: khi đó nháp mới hơn được giữ. Panel Chưa lưu đọc `draft-list` cộng nháp chưa lên server của máy này. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3).
 
 ```gherkin
 Given owner sửa bài A, nháp đã lên server với rev 3

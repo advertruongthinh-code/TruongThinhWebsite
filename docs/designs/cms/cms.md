@@ -199,7 +199,7 @@ Owner quay staging hoặc site chính về deployment trước bằng lệnh `ro
 (input `version_id`, `target`), workflow chỉ nhận id một trong 10 deployment gần nhất và dùng token deploy Cloudflare sẵn có của `Deploy
 demo`; admin Worker không giữ token deploy. D1 không đổi theo, nên rollback staging đặt cờ tạm dừng trong D1 (rollback site chính thì không, vì site chính chỉ đổi khi có người bấm); trong lúc dừng,
 `snapshot` trả 423 nên mọi lần dựng, kể cả merge code, dừng ở bước lấy bản chụp. Owner sửa hoặc đưa bản ghi lỗi vào
-thùng rác rồi bấm "tiếp tục đăng"; bản sửa code khẩn cũng chờ tới lúc đó. Bản đầu không dọn biến thể public tự động: biến thể chỉ bị xóa khi
+thùng rác rồi bấm "Tiếp tục đưa lên staging"; bản sửa code khẩn cũng chờ tới lúc đó. Bản đầu không dọn biến thể public tự động: biến thể chỉ bị xóa khi
 `purge` bản gốc của nó, nên deployment cũ vẫn có đủ ảnh khi rollback, trừ media đã `purge`.
 
 ```gherkin
@@ -227,7 +227,7 @@ adapter của build. Preview chạy với cùng CSS, JS, motion của site trong
 ([editor R5](cms-editor.md#r5-soạn-chữ), [R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)); HTML của site không có mốc này.
 
 Nháp tự lưu ghi `localStorage` trước rồi lên server theo tài khoản ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)); đổi máy vẫn có
-phần đã lên server. "Nháp" ở nơi khác là bản ghi `draft`. Cách soạn (owner 2026-11-15): sửa ngay trên
+phần đã lên server. Bản ghi `draft` hiện trong CMS là "Chưa đăng". Cách soạn (owner 2026-11-15): sửa ngay trên
 preview, bấm chữ để sửa, bấm khung ảnh để kéo, phóng; layout khóa hiện hình thu nhỏ kèm số ảnh còn thiếu; xem
 nhiều cỡ màn hình cùng lúc theo [canvas xem thử](cms-viewports.md) (owner 2026-12-14).
 
@@ -278,4 +278,4 @@ Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slu
 
 Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) đã xong: biến repo `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` đã đặt (2026-12-27, #1915) nên staging dựng từ CMS; `cms_live` đã bật cùng ngày nên site thật chỉ phát hành bằng nút trong CMS, và "ok phát hành" từ repo dừng ở bước `inputs`.
 
-Admin đã chạy trên React + TypeScript (card #1304) và giao diện mới (card #1510): khung trang, bộ giao diện, dock hai mép ([bố cục](cms-layout.md)), panel Nội dung, Thuộc tính, Kiểm tra hiển thị, Media, Nháp, Trạng thái, Nhật ký, Thùng rác, Cài đặt; [canvas xem thử](cms-viewports.md) hiện nhiều cỡ màn hình cùng lúc thay cho sáu mốc bề rộng, ảnh cắt ngay trên canvas ([editor media R4](cms-editor-media.md#r4-khung-crop)). Mỗi tài khoản một nơi sửa, giao diện, bố cục và nháp lưu theo tài khoản trên server ([tài khoản CMS](cms-account.md)); thanh trên báo người khác đang sửa cùng bản ghi ([báo người đang sửa](cms-presence.md)). Panel Media có thư viện, tải ảnh và video lên, sửa mô tả, mở đúng chỗ đang dùng ([editor media R1, R2](cms-editor-media.md#r1-thư-viện-media)). Mở nhiều bài cùng lúc, mỗi bài một nháp; bài và viewport tách được ra cửa sổ trình duyệt riêng ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)); có [bảng phím](cms-keymap.md). Hẹn giờ đăng có card riêng #1352.
+Admin đã chạy trên React + TypeScript (card #1304) và giao diện mới (card #1510): khung trang, bộ giao diện, dock hai mép ([bố cục](cms-layout.md)), panel Nội dung, Thuộc tính, Kiểm tra hiển thị, Media, Chưa lưu, Trạng thái, Nhật ký, Thùng rác, Cài đặt; [canvas xem thử](cms-viewports.md) hiện nhiều cỡ màn hình cùng lúc thay cho sáu mốc bề rộng, ảnh cắt ngay trên canvas ([editor media R4](cms-editor-media.md#r4-khung-crop)). Mỗi tài khoản một nơi sửa, giao diện, bố cục và nháp lưu theo tài khoản trên server ([tài khoản CMS](cms-account.md)); thanh trên báo người khác đang sửa cùng bản ghi ([báo người đang sửa](cms-presence.md)). Panel Media có thư viện, tải ảnh và video lên, sửa mô tả, mở đúng chỗ đang dùng ([editor media R1, R2](cms-editor-media.md#r1-thư-viện-media)). Mở nhiều bài cùng lúc, mỗi bài một nháp; bài và viewport tách được ra cửa sổ trình duyệt riêng ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)); có [bảng phím](cms-keymap.md). Hẹn giờ đăng có card riêng #1352.

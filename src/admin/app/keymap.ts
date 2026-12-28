@@ -1,7 +1,7 @@
 // Every shortcut of the editor in one table, and the one keydown listener that reads it. Keys on a dock tab, a strip icon or
 // a sash stay in ../dock/; the preview iframe hands its Ctrl and Alt keys over (overlay.js).
 /** Where a key works (cms-keymap R1), in the order that decides between two rows of the same key. */
-export const ZONES = ["float", "canvas", "tab", "list", "record", "workspace", "always"] as const;
+export const ZONES = ["float", "canvas", "shown", "tab", "list", "record", "workspace", "always"] as const;
 export const KEY_GROUPS = ["Chung", "Soạn", "Bố cục", "Canvas"] as const;
 export type Key = {
   id: string;
@@ -16,13 +16,13 @@ export type Key = {
 };
 type Closable = { isOpen: () => boolean; close: () => void };
 
-const typing = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.("input:not([type=radio]), textarea") ?? false;
+const typing = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.("input:not([type=radio]), select, textarea, [contenteditable]") ?? false;
 const always = () => true;
 const onTab = (event: KeyboardEvent) => Boolean((event.target as Partial<Element> | null)?.closest?.(".dv-tab"));
 // Keys that a button or a menu item shows too.
 export const KEYS = { save: "Ctrl+S", undo: "Ctrl+Z", undoLayout: "Ctrl+Alt+Z", redoLayout: "Ctrl+Alt+Y" };
 
-/** Keys of the preview canvas (cms-keymap R2), which its buttons and menus show too. They run while the canvas itself has the focus. */
+/** Keys of the preview canvas (cms-keymap R2), which its buttons and menus show too. */
 export const CANVAS_KEYS = {
   zoomIn: "+", zoomOut: "-", fit: "Shift+1", fitPicked: "Shift+2", full: "Shift+0", rows: "Shift+H", columns: "Shift+V", next: "]", previous: "[", rotate: "R", add: "N",
   nav: "M", frame: "V", lasso: "L", hand: "H", all: "Ctrl+A", remove: "Delete", open: "Enter", none: "Esc",
@@ -34,6 +34,9 @@ const CANVAS_LABELS: Record<keyof typeof CANVAS_KEYS, string> = {
   frame: "Công cụ chọn bằng khung", lasso: "Công cụ chọn bằng lasso", hand: "Công cụ kéo canvas", all: "Chọn mọi viewport", remove: "Bỏ các viewport trong vùng chọn", open: "Mở viewport chính thành panel", none: "Bỏ chọn",
 };
 const onCanvas = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.(".canvas") ?? false;
+// These take away, open or pick, and mean something else on a button, a tab or a page: they wait for the focus of the canvas itself.
+const FOCUSED: (keyof typeof CANVAS_KEYS)[] = ["all", "remove", "open", "none"];
+const hasOwnKeys = (event: KeyboardEvent) => Boolean((event.target as Partial<Element> | null)?.closest?.("[popover], .crop"));
 
 /** Keys of dock commands that tooltips, tab menus and the empty workspace show too. */
 export const DOCK_KEYS = { tabs: "Ctrl+P", left: "Ctrl+B", right: "Ctrl+Alt+B", edges: "Ctrl+\\", settings: "Ctrl+,", shortcuts: "Ctrl+/", pin: "Ctrl+Shift+Enter", maximize: "Ctrl+Alt+M", close: "Ctrl+Alt+W" } as const;
@@ -62,7 +65,7 @@ export function keymap(on: {
   rowMove: (target: EventTarget | null) => ((step: number) => void) | undefined; // what moves the focused row of the Nội dung panel
   rowStep: (target: EventTarget | null) => ((step: number) => void) | undefined; // what goes from the focused row to its neighbour
   rowTurn: (target: EventTarget | null) => ((into: boolean) => void) | undefined; // what goes into the branch of the focused row, or out of it
-  canvas: CanvasCommands & { picked: () => boolean };
+  canvas: CanvasCommands & { picked: () => boolean; shown: () => boolean }; // `shown`: the canvas of the record in hand is on screen
 }): Key[] {
   const inDialog = (run: () => void) => () => { if (!on.dialogOpen()) run(); };
   const shownOnly = (id: string, group: Key["group"], label: string, shown: string): Key => ({ id, group, when: "canvas", keys: [], shown: [shown], label, enabled: () => false, run: null });
@@ -72,8 +75,9 @@ export function keymap(on: {
     { id: "dialog.close", group: "Chung", when: "float", keys: ["Esc"], label: "Đóng hộp thoại", enabled: on.dialogOpen, run: null }, // the browser closes a modal dialog
     { id: "peek.close", group: "Chung", when: "float", keys: ["Esc"], label: "Đóng thẻ nổi của dải", enabled: on.peek.isOpen, run: on.peek.close },
     ...(Object.keys(CANVAS_KEYS) as (keyof typeof CANVAS_KEYS)[]).map((name): Key => ({
-      id: `canvas.${name}`, group: "Canvas", when: "canvas", keys: name === "zoomIn" ? ["+", "Shift++", "="] : [CANVAS_KEYS[name]], shown: [CANVAS_KEYS[name]], label: CANVAS_LABELS[name],
-      enabled: (event: KeyboardEvent) => onCanvas(event) && (name !== "none" || on.canvas.picked()), run: on.canvas[name],
+      id: `canvas.${name}`, group: "Canvas", when: FOCUSED.includes(name) ? "canvas" : "shown", keys: name === "zoomIn" ? ["+", "Shift++", "="] : [CANVAS_KEYS[name]], shown: [CANVAS_KEYS[name]], label: CANVAS_LABELS[name],
+      enabled: (event: KeyboardEvent) => (FOCUSED.includes(name) ? onCanvas(event) && (name !== "none" || on.canvas.picked()) : !typing(event) && !hasOwnKeys(event) && !on.dialogOpen() && on.canvas.shown()),
+      run: on.canvas[name],
     })),
     shownOnly("canvas.wheel", "Canvas", "Zoom theo con trỏ", "Ctrl+lăn chuột"),
     shownOnly("canvas.space", "Canvas", "Kéo canvas tạm thời", "Giữ Space"),

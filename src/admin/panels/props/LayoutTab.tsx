@@ -21,7 +21,7 @@ export function LayoutTab({ page }: { page: Page }) {
       <p className="props__line">{`Bài có ${media.length} media`}
         <Help about="các dòng layout">Mỗi dòng là một layout. Hình bên trái là bố cục từ trên xuống: ô xanh là ảnh, ô vàng là slider, vạch xám là chữ. Số cạnh mỗi loại là số media layout nhận, ít nhất tới nhiều nhất.</Help>
       </p>
-      {data.layout === "legacy" && <button type="button" className="layout is-current" disabled><strong>Bố cục riêng (trang có trước CMS)</strong></button>}
+      {data.layout === "legacy" && <button type="button" className="layout is-current" disabled><strong>Layout riêng (trang có trước CMS)</strong></button>}
       {layoutChoices(kindOf(record.type), media.length).map(({ id, open, note }) => {
         const current = id === data.layout;
         const slides = rangeOf(id, true);

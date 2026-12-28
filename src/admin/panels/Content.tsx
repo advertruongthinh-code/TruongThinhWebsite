@@ -184,7 +184,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
             return (
               <li key={key} {...base} data-key={key} data-type={type} className={note ? "row row--note" : "row"} tabIndex={key === stop ? 0 : -1}
                 aria-labelledby={label} aria-expanded={isOpen} aria-current={item && isOpenRecord(type!, item.id) ? "true" : undefined}
-                title={[name, item?.status === "draft" && "Nháp", item?.updatedBy, item?.updatedAt && time(item.updatedAt)].filter(Boolean).join("\n")}
+                title={[name, item?.status === "draft" && "Chưa đăng", item?.updatedBy, item?.updatedAt && time(item.updatedAt)].filter(Boolean).join("\n")}
                 ref={(node) => {
                   if (!node) return;
                   keys.set(node, {
@@ -205,7 +205,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                   <span className="row__name">{name}</span>
                   {item && isOpenRecord(type!, item.id) && <span className="row__mark"><EditingMark at={recordKey(type!, item.id)} /></span>}
                   {/* One thing at the end of the line: what needs the user first, else the day. A draft also has its ring. */}
-                  {item?.status === "draft" && <span className="row__draft" role="img" aria-label="Nháp" />}
+                  {item?.status === "draft" && <span className="row__draft" role="img" aria-label="Chưa đăng" />}
                   {item ? item.variantError ? <Badge tone="danger">Lỗi media</Badge> : item.pending > 0 ? <Badge>Đang xử lý media</Badge>
                     : drafts.sync(recordKey(type!, item.id)) ? <Badge tone="warn">Chưa lưu</Badge> : item.updatedAt && <span className="row__when">{shortTime(item.updatedAt)}</span>
                     : children && lists[of ?? ""]?.done && <span className="count">{countOf(children)}</span>}

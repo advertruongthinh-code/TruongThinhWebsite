@@ -23,15 +23,15 @@ export function Paused({ status, owner }: { status: BuildStatus; owner: boolean 
   async function resume() {
     setBusy(true);
     const { error } = await call("resume-publish", { body: {} });
-    toast(error ? "Chưa tiếp tục được. Thử lại sau." : "Đã tiếp tục đăng, staging đang dựng lại.");
+    toast(error ? "Chưa tiếp tục được. Thử lại sau." : "Đã tiếp tục đưa lên staging, đang dựng lại.");
     await look();
     setBusy(false);
   }
   return (
     <div className="note">
-      Nội dung lưu bây giờ chưa lên staging. Sửa xong chỗ lỗi thì bấm tiếp tục đăng.
+      Nội dung lưu bây giờ chưa lên staging. Sửa xong chỗ lỗi thì bấm Tiếp tục đưa lên staging.
       {run && <> Lần quay về: <a className="link" href={run.html_url} target="_blank" rel="noopener noreferrer">{runText(run)}</a>.</>}
-      {owner && <div className="trash__does"><Button size="s" label="Tiếp tục đăng" busy={busy} onClick={resume} /></div>}
+      {owner && <div className="trash__does"><Button size="s" label="Tiếp tục đưa lên staging" busy={busy} onClick={resume} /></div>}
     </div>
   );
 }
@@ -40,7 +40,7 @@ export function Rollback({ status, owner, open }: { status: BuildStatus; owner: 
   const [asking, setAsking] = useState<{ target: Target; marker: Marker } | null>(null);
   async function back({ target, marker }: NonNullable<typeof asking>) {
     const { error } = await call("rollback", { body: { versionId: marker.versionId, target } });
-    toast(error ? failed(error) : target === "staging" ? "Đang quay staging về bản trước. Tự đăng đã tạm dừng." : "Đang quay site chính về bản trước.");
+    toast(error ? failed(error) : target === "staging" ? "Đang quay staging về bản trước. Tự đưa lên staging đã tạm dừng." : "Đang quay site chính về bản trước.");
     await look();
   }
   const list = (target: Target, title: string, markers: Marker[]) => markers.length > 0 && (
@@ -71,7 +71,7 @@ export function Rollback({ status, owner, open }: { status: BuildStatus; owner: 
       {asking && (
         <Confirm stay="Để nguyên" go="Quay về bản này" onGo={() => void back(asking)} onClose={() => setAsking(null)}
           text={asking.target === "staging"
-            ? `Staging quay về bản lên lúc ${time(asking.marker.at)}. Nội dung trong CMS giữ nguyên, nhưng những gì lưu sau đó chưa lên staging, tới khi bấm "Tiếp tục đăng".`
+            ? `Staging quay về bản lên lúc ${time(asking.marker.at)}. Nội dung trong CMS giữ nguyên, nhưng những gì lưu sau đó chưa lên staging, tới khi bấm "Tiếp tục đưa lên staging".`
             : `Khách sẽ thấy site chính như bản phát hành lúc ${time(asking.marker.at)}, sau vài phút. Staging và nội dung trong CMS không đổi.`} />
       )}
     </>

@@ -25,7 +25,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
   async function rebuild() {
     setAsking(true);
     const { error } = await call("rebuild", { body: {} });
-    toast(!error ? "Đã gọi dựng lại staging." : error === "paused" ? "Tự đăng đang tạm dừng nên chưa dựng lại được." : "Chưa gọi được lần dựng. Thử lại sau.");
+    toast(!error ? "Đã gọi dựng lại staging." : error === "paused" ? "Tự đưa lên staging đang tạm dừng nên chưa dựng lại được." : "Chưa gọi được lần dựng. Thử lại sau.");
     await look();
     setAsking(false);
   }

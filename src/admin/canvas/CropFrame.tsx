@@ -3,15 +3,15 @@ import { cropOf, movedBy, viewOf, wholeView, withRatio, zoomedAt, zoomOf } from 
 import { ratioLabel } from "../../cms/ratios.ts";
 import { Button } from "../ui/Button.tsx";
 import type { Size } from "../dock/rules.ts";
-import type { Point } from "./geometry.ts";
+import type { Rect } from "./geometry.ts";
 import { closePhoto, savePhoto, type Photo } from "./photo.ts";
 
 const PLAIN = "tt-cms-crop-plain"; // localStorage: only the frame, without the rest of the photo
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
-// The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: the corner of its viewport on screen; `zoom`: of that viewport; `room`: around it.
+// The crop frame (cms-editor-media R4, R5) over the photo of the page. `page`: its viewport on screen; `zoom`: of that viewport; `room`: around it.
 // The site may cut the lowest 5% of a photo of a card (R5): the frame dims it.
-export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Point; zoom: number; room: Size }) {
+export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Rect; zoom: number; room: Size }) {
   const { media, ref, ratios, rect, seen, wide } = photo;
   const [view, setView] = useState(() => viewOf(media, ratios, ref.legacySrc ? undefined : ref.crop));
   const [moving, setMoving] = useState(false);
@@ -78,14 +78,17 @@ export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Poi
   return (
     <div className="crop" role="group" aria-label="Cắt ảnh" onKeyDown={onKeyDown} onPointerDown={(event) => event.button !== 1 && event.stopPropagation()}>
       <div className="crop__shade" data-plain={plain || undefined} />
-      {plain ? <div className="crop__ground" style={{ left: place.left, top: place.top, width: rect.width * zoom, height: rect.height * zoom }} />
-        : <img {...image} className="crop__rest" style={{ ...size, left: place.left - crop[0] * scale, top: place.top - crop[1] * scale }} />}
-      <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh hoặc bấm mũi tên để dời, lăn chuột hoặc bấm + và - để phóng" data-moving={moving || undefined} style={place}
-        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => setMoving(false)} onPointerCancel={() => setMoving(false)}>
-        <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
-        {onCard && <i className="crop__edge" />}
+      {/* Plain, it keeps to the page as the photo does. */}
+      <div className="crop__on" data-plain={plain || undefined} style={plain ? { clipPath: `inset(${page.y}px calc(100% - ${page.x + page.width}px) calc(100% - ${page.y + page.height}px) ${page.x}px)` } : undefined}>
+        {plain ? <div className="crop__ground" style={{ left: place.left, top: place.top, width: rect.width * zoom, height: rect.height * zoom }} />
+          : <img {...image} className="crop__rest" style={{ ...size, left: place.left - crop[0] * scale, top: place.top - crop[1] * scale }} />}
+        <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh hoặc bấm mũi tên để dời, lăn chuột hoặc bấm + và - để phóng" data-moving={moving || undefined} style={place}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => setMoving(false)} onPointerCancel={() => setMoving(false)}>
+          <img {...image} style={{ ...size, left: -crop[0] * scale, top: -crop[1] * scale }} />
+          {onCard && <i className="crop__edge" />}
+        </div>
+        {seen && <div className="crop__seen" style={{ left: page.x + seen.x * zoom, top: page.y + seen.y * zoom, width: seen.width * zoom, height: seen.height * zoom }} />}
       </div>
-      {seen && <div className="crop__seen" style={{ left: page.x + seen.x * zoom, top: page.y + seen.y * zoom, width: seen.width * zoom, height: seen.height * zoom }} />}
       <div className="crop__bar" style={{ "--x": `${place.left + place.width / 2}px`, "--y": `${place.top + place.height + 12}px`, "--w": `${room.width}px`, "--h": `${room.height}px` } as React.CSSProperties}>
         {ratios.length > 1 && <div className="segs" role="group" aria-label="Tỷ lệ">
           {ratios.map((ratio) => <button key={ratioLabel(ratio)} type="button" className="seg" aria-pressed={ratioLabel(ratio) === ratioLabel(view.ratio)} onClick={() => setView((old) => withRatio(media, old, ratio))}>{ratioLabel(ratio)}</button>)}

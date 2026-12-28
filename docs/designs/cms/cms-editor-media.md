@@ -29,7 +29,7 @@ tests:
   - tests/cms/place-names.test.mjs
   - tests/cms/replace-media.test.mjs
   - tests/worker/media-search.test.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # CMS editor: media và khung crop
@@ -170,7 +170,7 @@ ghi của nó. Chưa có: vùng tô mờ theo mốc của khối phủ (R5); hi�
 | Phím mũi tên | Dời 1% mỗi lần bấm, giữ Shift là 10% |
 | Chip tỷ lệ | Chỉ các tỷ lệ chỗ đó cho phép theo layout-library R7; đổi tỷ lệ giữ tâm vùng crop |
 | "Đặt lại" | Về vùng lớn nhất ở giữa ảnh với tỷ lệ đang chọn |
-| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn. Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
+| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn, và chỉ hiện phần ảnh nằm trong viewport, không vẽ gì ra ngoài trang (owner 2026-12-28). Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
 | "Xong", Enter | Ghi `crop` vào nháp; Esc bỏ thay đổi |
 
 Ảnh của trang chuẩn cũng mở khung cắt bằng nút ở dòng của nó trong Thuộc tính, trên viewport chính. Trang đang tải lại (như ngay sau khi đổi ảnh)
@@ -241,7 +241,7 @@ dựng lại sau mỗi thay đổi với catalog vá từ nháp; số đếm chi
 ```gherkin
 Given card có hai ảnh cùng alt VI
 When mở panel Kiểm tra hiển thị
-Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ card ở Nháp
+Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ card ở Chưa đăng
 ```
 
 ### R7. Card công trình
@@ -255,7 +255,7 @@ dùng media này" và lệnh lưu trả 400 `card-foreign`; người soạn bỏ
 ```gherkin
 Given trang công trình có 6 media, card chưa có media nào
 When chọn 1 media cho card rồi Lưu
-Then bản ghi giữ Nháp, tab Còn thiếu ghi "Card công trình cần ít nhất 2 media"
+Then bản ghi giữ Chưa đăng, tab Còn thiếu ghi "Card công trình cần ít nhất 2 media"
 ```
 
 ### R8. Trạng thái xử lý

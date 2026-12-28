@@ -9,7 +9,7 @@ export const COMMANDS: Record<string, string> = {
   "upload-media": "Tải media lên", "update-media": "Sửa media", "retry-variant": "Xử lý lại media",
   release: "Phát hành", rollback: "Quay về bản trước", rebuild: "Dựng lại staging", "resume-publish": "Tiếp tục lên staging",
   "account-add": "Thêm tài khoản", "account-update": "Sửa tài khoản", "account-delete": "Xóa tài khoản", "account-signout": "Đăng xuất tài khoản", "access-synced": "Đồng bộ đăng nhập", "viewport-profiles-set": "Lưu profile màn hình",
-  claim: "Chuyển nơi sửa", "draft-put": "Gửi nháp", "draft-delete": "Bỏ nháp", "prefs-set": "Lưu bố cục", presence: "Báo đang sửa", "media-search": "Tìm media",
+  claim: "Chuyển nơi sửa", "draft-put": "Gửi nháp", "draft-delete": "Bỏ thay đổi", "prefs-set": "Lưu bố cục", presence: "Báo đang sửa", "media-search": "Tìm media",
 };
 
 const REASONS: Record<string, string> = {

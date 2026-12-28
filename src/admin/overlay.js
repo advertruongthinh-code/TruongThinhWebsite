@@ -171,10 +171,11 @@
     window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
   };
 
-  // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt, and F6, go to its key table, and
-  // one that the table takes does nothing here.
+  // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt, F6, and a letter or a sign outside a
+  // field go to its key table, and one that the table takes does nothing here.
   function toEditor(event) {
-    if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key !== "F6") return;
+    const sign = event.key.length === 1 && !event.target.closest?.("input, select, textarea, [contenteditable]");
+    if (!sign && !event.ctrlKey && !event.metaKey && !event.altKey && event.key !== "F6") return;
     if (!window.parent.document.dispatchEvent(new window.parent.KeyboardEvent("keydown", event))) event.preventDefault();
   }
   document.addEventListener("keydown", toEditor);

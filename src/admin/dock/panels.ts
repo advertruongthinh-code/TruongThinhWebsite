@@ -38,7 +38,7 @@ export const PANELS: readonly Panel[] = [
   main("settings", "Cài đặt", "settings"),
   edge("content", "Nội dung", "list", "left", true),
   edge("media", "Media", "images", "left"),
-  edge("drafts", "Nháp", "pencil", "left", true),
+  edge("drafts", "Chưa lưu", "pencil", "left", true),
   edge("status", "Trạng thái", "activity", "left"),
   edge("log", "Nhật ký", "history", "left"),
   edge("trash", "Thùng rác", "trash-2", "left", true),

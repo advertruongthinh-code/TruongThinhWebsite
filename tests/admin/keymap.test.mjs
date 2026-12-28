@@ -15,7 +15,7 @@ function setup(open = {}) {
     save: () => ran.push("save"), undo: () => ran.push("undo"), redo: () => ran.push("redo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
     maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), switchEdges: () => ran.push("both edges"), openSettings: () => ran.push("settings"),
     findTab: () => ran.push("tabs"), closeTab: () => ran.push("close tab"), showKeys: () => ran.push("keys"), findRecord: () => ran.push("search"), stepArea: (step) => ran.push(`area ${step}`), moveTab: (target, step) => ran.push(`tab ${step}`),
-    canvas: { ...Object.fromEntries(Object.keys(CANVAS_KEYS).map((name) => [name, () => ran.push(name)])), picked: () => Boolean(open.picked) },
+    canvas: { ...Object.fromEntries(Object.keys(CANVAS_KEYS).map((name) => [name, () => ran.push(name)])), picked: () => Boolean(open.picked), shown: () => !open.hidden },
     rowStep: (target) => (["row", "fixed row"].includes(target) ? (step) => ran.push(`go ${step}`) : undefined),
     rowTurn: (target) => (target === "row" ? (into) => ran.push(into ? "into" : "out") : undefined),
     rowMove: (target) => (target === "row" ? (step) => ran.push(`move ${step}`) : undefined),
@@ -43,7 +43,7 @@ test("the first zone wins between two rows of one key, and a key without Ctrl or
       assert.ok(ZONES.indexOf(when) <= ZONES.indexOf(later.when), `${id} before ${later.id}`);
     }
     const plain = keys.filter((key) => !/^(Ctrl|Alt)\+/.test(key) && !["Esc", "F6", "Shift+F6"].includes(key));
-    assert.ok(!plain.length || ["canvas", "tab", "list"].includes(when), id);
+    assert.ok(!plain.length || ["canvas", "shown", "tab", "list"].includes(when), id);
   }
 });
 
@@ -163,15 +163,32 @@ test("no key runs during IME composition", () => {
   assert.deepEqual(ran, []);
 });
 
-test("the keys of the canvas run only while the canvas itself has the focus; Shift with a digit goes by the place of the key", () => {
+test("the keys of the canvas; Shift with a digit goes by the place of the key", () => {
   const { ran, table, open } = setup({ picked: true, maximized: true });
   const target = { matches: (selector) => selector === ".canvas" };
-  for (const more of [{ target: null }, { target: { matches: () => false } }]) handleKey(table, press("r", more));
-  assert.deepEqual(ran, []);
   for (const event of [press("r"), press("+", { shiftKey: true }), press("="), press("-"), press("!", { shiftKey: true, code: "Digit1" }), press("@", { shiftKey: true, code: "Digit2" }), press("ư", { code: "BracketLeft" }),
     press("H", { shiftKey: true }), press("h"), press("a", { ctrlKey: true }), press("Escape")]) handleKey(table, { ...event, target, preventDefault() {} });
   assert.deepEqual(ran, ["rotate", "zoomIn", "zoomIn", "zoomOut", "fit", "fitPicked", "previous", "rows", "hand", "all", "none"]);
   open.picked = false;
   handleKey(table, { ...press("Escape"), target, preventDefault() {} });
   assert.equal(ran.at(-1), "close maximized", "nothing picked: Esc goes on to the maximized group");
+});
+
+test("a letter or a sign of the canvas runs from anywhere but a field; what takes away, opens or picks waits for the canvas (owner 2026-12-28)", () => {
+  const { ran, table, open } = setup({ picked: true });
+  const at = ({ field = false, inside = false } = {}) => ({ matches: (selector) => field && selector.includes("textarea"), closest: (selector) => (inside && selector.includes("[popover]") ? {} : null) });
+  for (const target of [null, at()]) handleKey(table, press("r", { target }));
+  assert.deepEqual(ran, ["rotate", "rotate"]);
+  ran.length = 0;
+  for (const event of [press("Delete"), press("Enter"), press("Escape"), press("a", { ctrlKey: true })]) {
+    handleKey(table, { ...event, target: at() });
+    assert.equal(event.prevented, false, event.key);
+  }
+  handleKey(table, press("r", { target: at({ field: true }) }));
+  handleKey(table, press("r", { target: at({ inside: true }) })); // a menu has letters of its own
+  open.dialog = true;
+  handleKey(table, press("r", { target: at() }));
+  Object.assign(open, { dialog: false, hidden: true });
+  handleKey(table, press("r", { target: at() }));
+  assert.deepEqual(ran, []);
 });

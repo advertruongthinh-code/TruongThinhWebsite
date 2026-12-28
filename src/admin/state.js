@@ -1,6 +1,6 @@
 // Shared editor state (CMS plan E12): the signed-in user and the record in hand. Panels listen to "open" on `state`.
 /** @typedef {import("../cms/place.ts").Place} Place */
-/** Who asked for a place: the window of the page that was pressed, or "props"; that one does not move. `focus`: its input takes the focus.
+/** Who asked for a place: the window of the page that was pressed, where no page moves then, or "props", which stays itself. `focus`: its input takes the focus.
  * @typedef {{ by?: Window | "props", focus?: boolean }} How */
 const OPEN_KEY = "tt-cms-open";
 export const state = Object.assign(new EventTarget(), {
@@ -30,7 +30,7 @@ export function lastOpen() {
 export const places = /** @type {Map<string, Place | null>} */ (new Map());
 export const placeAt = (at) => places.get(at) ?? null;
 
-/** Selects a place of the record in hand: every page of it and Thuộc tính go there.
+/** Selects a place of the record in hand: every page of it marks it, the selected viewport and Thuộc tính go there.
  * @param {Place | null} place
  * @param {How} [how] */
 export function select(place, how = {}) {

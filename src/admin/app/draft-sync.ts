@@ -181,7 +181,7 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     return rows;
   }
 
-  /** The names of the drafts on the server, for the Nháp panel and the "Chưa lưu" labels. */
+  /** The names of the drafts on the server, for the Chưa lưu panel and the "Chưa lưu" labels. */
   async function load() {
     const { error, data } = await call("draft-list");
     failed = error !== null;

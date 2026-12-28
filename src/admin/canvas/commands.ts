@@ -1,6 +1,6 @@
 // The commands of the preview canvas (cms-viewports R3 to R7) on the record in hand, for its keys, its bar and its two clusters.
 import type { CanvasCommands } from "../app/keymap.ts";
-import { closeViewports, focusPanel, openViewport } from "../dock/controller.ts";
+import { canvasShown, closeViewports, focusPanel, openViewport } from "../dock/controller.ts";
 import { store } from "../app/store.ts";
 import { boxOf, canvasNow, canvasOf, change, zoomBy } from "./store.ts";
 import { add, arranged, fitPicked, mainOf, nameOf, pick, pickNext, remove, rotate, type Tool } from "./views.ts";
@@ -12,7 +12,7 @@ export function takeBack(at: string, view: string) {
   closeViewports(at, canvasOf(at).apart.filter((id) => id !== view));
   focusPanel("record");
 }
-export const canvasCommands: CanvasCommands & { picked: () => boolean } = {
+export const canvasCommands: CanvasCommands & { picked: () => boolean; shown: () => boolean } = {
   zoomIn: () => zoomBy(STEP),
   zoomOut: () => zoomBy(1 / STEP),
   full: () => zoomBy(null),
@@ -37,4 +37,5 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean } = {
   all: () => change((canvas) => pick(canvas, canvas.views.map(({ id }) => id))),
   none: () => change((canvas) => pick(canvas, [])),
   picked: () => canvasNow().picked.length > 0,
+  shown: () => canvasShown(store.get().at),
 };
