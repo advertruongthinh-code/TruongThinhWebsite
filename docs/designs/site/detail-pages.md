@@ -21,7 +21,7 @@ tests:
   - tests/site/about-journey-touch.e2e.mjs
   - tests/site/soft/about-journey-phone.e2e.mjs
   - tests/site/soft/about-journey-motion.e2e.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Trang Residential, Commercial và About
@@ -311,7 +311,7 @@ E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:si
 | R2 | `assertPersistentNavigationContracts` (khung trang), `assertOwnerSourceBaselines` (copy hero, soft), `TT_E2E_RESIDENTIAL_HERO_ONLY`, `TT_E2E_COMMERCIAL_HERO_ONLY` (đỏ, xem Gate); thứ tự khối chưa có test |
 | R3 | `TT_E2E_DETAIL_HERO_ONLY` (một cue, không chapter; đỏ, xem Gate); thứ tự khối chưa có test |
 | R4 | `mobile-layout-parity.e2e.mjs --scope residential-commercial`, `home-about`; `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (soft: cỡ chữ, độ đậm); node lá, heading chưa có test |
-| R5 | `TT_E2E_DETAIL_HERO_ONLY` (zoom About, Advertising; Residential, Commercial có slideshow và nút dừng), `TT_E2E_HERO_CONTINUITY_ONLY` (xáo, preload, crossfade), `hero-slideshow.test.mjs` (script giống trang chủ), `footer-consistency.e2e.mjs` (nút dừng không chồng CTA), hai flag hero ở R2, `TT_E2E_WHEEL_ONLY` (`.hero-slides`) |
+| R5 | `TT_E2E_DETAIL_HERO_ONLY` (zoom About; zoom Advertising khi chuyển trang, mở trực tiếp thì chữ đứng yên từ khung đầu theo [shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache); Residential, Commercial có slideshow và nút dừng), `TT_E2E_HERO_CONTINUITY_ONLY` (xáo, preload, crossfade), `hero-slideshow.test.mjs` (script giống trang chủ), `footer-consistency.e2e.mjs` (nút dừng không chồng CTA), hai flag hero ở R2, `TT_E2E_WHEEL_ONLY` (`.hero-slides`) |
 | R6 | `TT_E2E_LOCALE_SCROLL_ONLY` (Residential), `TT_E2E_WHEEL_ONLY` (parallax About) |
 | R7 | `runGalleryCheck` trong `TT_E2E_M1_ONLY` (cao, tỷ lệ, caption, kéo chuột, chấm, không zoom); `block-pages.e2e.mjs` (vuốt chậm ở 384px); `mobile-layout-parity.e2e.mjs` ca `reduced` (mục rail 10 và 18 vào đúng khung), ca `text200` và `fallback` (caption không vượt track) |
 | R8 | `mobile-layout-parity.e2e.mjs`, `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (dải quy trình; soft: cỡ chữ, độ đậm) |
