@@ -1,7 +1,7 @@
 // Cross-record rules of the CMS (cms-plan part 2 K10, E10): each rule passes once and fails once; the repo data passes all.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { altDuplicate, crossErrors, mayShare, missingRatioClasses, poolEntry, poolLoss } from "../../src/cms/rules.ts";
+import { altDuplicate, crossErrors, mayBoth, mayShare, missingRatioClasses, poolEntry, poolLoss } from "../../src/cms/rules.ts";
 import { fullErrors } from "../../src/cms/contract.ts";
 import { mediaRefs } from "../../src/cms/media-ref.ts";
 import { seed } from "./seed.mjs";
@@ -22,6 +22,7 @@ test("media-reuse: a photo of another news, project or standard page is missing;
   const pages = new Map([["anh-b", [{ type: "page-copy", id: "residential" }]]]);
   assert.deepEqual(codes(crossErrors("page-copy", "home", { id: "home", slots: { "hero.image": { mediaId: "anh-b" } } }, { mediaById, usage: pages })), ["media-reuse missing"]);
   assert.deepEqual(codes(crossErrors("hero-slide", "slide-2", { id: "slide-2", mediaId: "anh-a" }, { mediaById, usage })), ["media-reuse missing"]);
+  assert.deepEqual([mayBoth("project", "hero-slide"), mayBoth("page-copy", "page-copy"), mayBoth("advertising-card", "advertising-card"), mayBoth("page-copy", "advertising-card"), mayBoth("hero-slide", "page-copy")], [false, false, false, true, true]);
   assert.equal(mayShare("other", "page"), true);
   assert.equal(mayShare("page", "page"), false);
 });

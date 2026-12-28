@@ -52,10 +52,12 @@ export function takeRecord(at: string) {
   inHand = sessions.get(at)!;
   events.dispatchEvent(new Event("open"));
 }
+/** Records in work without a tab: "Thay ở mọi chỗ" (media/replace.ts). */
+export const held = new Set<string>();
 /** Lets go of every record that no tab shows: the next time it opens, it comes from the server again. One that is being saved stays until then. */
 export function keepRecords(shown: () => readonly string[]) {
   for (const [at, { settled }] of sessions) {
-    if (shown().includes(at)) continue;
+    if (held.has(at) || shown().includes(at)) continue;
     const saving = settled();
     if (saving) void saving.then(() => keepRecords(shown));
     else sessions.delete(at);

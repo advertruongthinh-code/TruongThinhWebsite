@@ -11,6 +11,7 @@ source:
   - src/cms/card-model.ts
   - src/cms/crop.ts
   - src/cms/place-names.ts
+  - src/cms/replace-media.ts
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/content-tree.test.mjs
@@ -18,6 +19,7 @@ tests:
   - tests/cms/card-model.test.mjs
   - tests/cms/crop.test.mjs
   - tests/cms/place-names.test.mjs
+  - tests/cms/replace-media.test.mjs
 updated: 2026-12-27
 ---
 
@@ -46,6 +48,15 @@ Chỗ đang dùng xếp theo cây của panel Nội dung: mỗi bản ghi một 
 gỗ sồi"), dưới nó mỗi vị trí một dòng (section, khối, tab Card hoặc Ảnh bìa). Bấm một dòng thì mở đúng bản ghi và tới đúng ảnh
 ([editor R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)); nháp của mình đã đổi ảnh ở đó thì vẫn mở đúng khung và báo "Ảnh ở đây đã đổi trong nháp."
 Bản ghi có nháp có nhãn "Có nháp". Video dùng ảnh làm ảnh bìa và bản ghi trong thùng rác vẫn có trong danh sách, ghi rõ, không bấm được.
+
+Mỗi vị trí có nút "Thay ở chỗ này"; khi có từ hai vị trí thì đầu danh sách có thêm "Thay ở mọi chỗ đang dùng (n)". Bấm thì lưới hiện cả thư viện để
+chọn media mới, thanh trên ghi đang thay media nào, nút "Thôi" đưa lưới, ô tìm và con trỏ bàn phím về như trước. Chọn xong thì mỗi bản ghi có một nháp mới, chưa
+lưu gì, và một thông báo ghi số bản ghi đã đổi. Vùng cắt mới là vùng lớn nhất ở giữa khung. Media không thay vào được thì ô mờ đi và ghi lý do:
+"Đang thay ảnh này", "Đã có trong card …", "Đang dùng ở …" (một ảnh không ở hai công trình, [nội dung CMS](cms-content.md)), "Không vừa khung ở đây" (video ở khung không nhận video, SVG).
+Một bản ghi chưa đọc được hoặc đang có hai bản khác nhau thì không bản ghi nào đổi, thông báo nêu tên bản ghi đó. Ảnh trong tab Card của công trình đi theo ảnh của trang
+nên không có nút riêng; logo khách hàng và bản ghi trong thùng rác cũng không có. Các chỗ đang dùng mà không thể chung một ảnh (ảnh mẫu ở nhiều công trình) thì chỉ có nút từng chỗ.
+
+Thanh trên của panel đứng yên, chỉ phần dưới nó cuộn, nên ô đang có focus không bị che. Nút vừa bấm mà biến mất thì focus về chi tiết hoặc ô tìm; kết quả tìm rỗng và lỗi tải được trình đọc màn hình đọc lên.
 
 Ảnh nhỏ trong mọi danh sách là bản 480px (`media-file` có `small`): lưới ảnh gốc 1.500 tới 3.000px làm panel giật khi đổi cỡ.
 Media chưa có bản đó thì ô để trống, lưới không tải ảnh gốc. Thanh "Cỡ ảnh nhỏ" đổi cỡ ô từ 72 tới 240px, nhớ theo tài khoản cùng bố cục. Lưới chỉ vẽ ô

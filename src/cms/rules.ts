@@ -22,6 +22,8 @@ export const isPlaceholder = (src: unknown) => /(^|\/)placeholder[^/]*$/.test(St
 const OWN = new Set<string>(["news", "project"]);
 export const mayShare = (a: string, b: string) => !OWN.has(a) && !OWN.has(b) && !(a === "page" && b === "page");
 const ownerKind = (type: RecordType) => (OWN.has(type) ? type : type === "page-copy" ? "page" : "other");
+/** One photo in both records: what media-reuse and pool-dup of crossErrors let through, told by the types alone. */
+export const mayBoth = (a: RecordType, b: RecordType) => mayShare(ownerKind(a), ownerKind(b)) && !(a === "advertising-card" && b === "advertising-card");
 
 // Advertising pool (advertising-masonry R2): each cluster keeps a portrait, near-square, landscape and extreme ratio card.
 export const RATIO_CLASSES: Record<string, (ratio: number) => boolean> = {

@@ -1,13 +1,22 @@
 // The whole media library as the Media panel lists it (cms-editor-media R1, R8).
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Media } from "../../cms/contract.ts";
+import type { Place } from "../../cms/place.ts";
 import { call } from "../api.js";
+import { nameOf } from "../panels/content-records.ts";
+import { whereabouts } from "../panels/content-tree.ts";
 import { state } from "../state.js";
+
+/** A record that shows a media, at places with the names of Thuộc tính; as it is saved. */
+export interface Use { type: string; id: string; name: string | null; status: string; page?: string; sector?: string; product?: string; places: (Place & { name: string })[] }
+/** Its way in the tree of the site, and its own name at the end. */
+export const titleOf = (use: Use) => [...whereabouts(use.type, use).path, nameOf(use.type, { ...use, page: null })].join(" › ");
 
 export interface Item {
   id: string;
   status: string;
   updatedAt: string;
+  usedBy: Use[];
   usedByCount: number;
   data: Media;
   /** The whole photo or video as the site needs it; null when nothing has to be made. */

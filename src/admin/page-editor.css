@@ -149,10 +149,14 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .conflict button:hover { background: var(--hover); }
 
 /* The Media panel (src/admin/media): bar, files on their way in, one media, the grid. */
-.library { min-height: 100%; }
-.library__bar { position: sticky; z-index: 1; top: -12px; display: flex; flex-wrap: wrap; gap: 8px; margin: -12px -12px 0; padding: 12px; background: var(--paper); }
+/* Only what is under the bar scrolls, so a tile that gets the focus never lies behind it. */
+.library { display: flex; flex-direction: column; height: calc(100% + 24px); margin: -12px; }
+.library__scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 12px; }
+.library__bar { display: flex; flex: none; flex-wrap: wrap; gap: 8px; padding: 12px; }
 .library__bar > .search { flex: 1 1 180px; width: auto; }
-.library__bar > :is(select, [type="range"]) { flex: 1 1 100px; min-width: 0; }
+.library__bar > :is(select, label) { flex: 1 1 100px; min-width: 0; }
+.library__bar > label { display: grid; color: var(--muted); font: var(--type-caption); }
+.library__bar [type="range"] { width: 100%; min-width: 0; margin: 0; }
 .library__bar > select { height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); }
 .library__list { display: grid; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(var(--thumb, 120px), 100%), 1fr)); gap: 8px; }
 /* A tile out of sight is not drawn: the library has hundreds, and each change of the panel's width lays them all out. */
@@ -162,6 +166,11 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .library__list .picker__tile[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
 :is(.library__list, .picker__list) small { color: var(--muted); font: var(--type-caption); }
 .library__list .ui-badge { justify-self: start; }
+.library__swap { flex: 1 1 60%; margin: 0; }
+:is(.library__swap, .library__says):empty { position: absolute; margin: 0; }
+.picker__tile[aria-disabled="true"] { cursor: default; }
+.picker__tile[aria-disabled="true"]:hover { background: none; }
+.picker__tile[aria-disabled="true"] > :first-child { opacity: 0.35; }
 .library__blank { display: grid; place-content: center; aspect-ratio: 4 / 3; border-radius: var(--radius-s); background: var(--hover); }
 .queue, .media-detail { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .queue ul, .media-detail__uses, .media-detail__uses ul { margin: 0 0 8px; padding: 0; list-style: none; }
@@ -169,9 +178,11 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .queue li > :is(img, video) { width: 96px; aspect-ratio: 4 / 3; border-radius: var(--radius-s); object-fit: cover; }
 .queue li > div { grid-column: 2; max-width: 480px; }
 .queue__name, .media-detail__name { overflow: hidden; margin: 0 0 4px; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
-.media-detail { display: flex; flex-wrap: wrap; gap: 16px; scroll-margin-top: 68px; }
+.media-detail { display: flex; flex-wrap: wrap; gap: 16px; }
 .media-detail > :is(img, video) { flex: 1 1 240px; min-width: 0; max-height: 240px; background: var(--hover); object-fit: contain; }
 .media-detail > div { flex: 1 1 260px; min-width: 0; }
 .media-detail h3 { margin: 16px 0 4px; font: var(--type-title); }
 .media-detail__uses small { margin-left: 8px; color: var(--muted); }
+.media-detail__uses .link { min-width: 24px; min-height: 24px; }
+.media-detail > div > .ui-btn { max-width: 100%; height: auto; min-height: var(--size); white-space: normal; }
 .media-detail__does { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }

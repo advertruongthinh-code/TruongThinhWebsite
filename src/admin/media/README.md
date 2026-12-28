@@ -11,6 +11,7 @@ Thư viện media: xem, lọc, tải ảnh và video lên, sửa mô tả ảnh,
 - `Queue.tsx:useQueue(onSent)`, `Queue`: hàng chờ tải lên, gửi lần lượt từng file.
 - `upload.ts:refusalOf(file)`, `slugBaseOf(id)`, `send(file, words, { at })`: kiểm file trước khi gửi, phần đầu của id mới, và gửi một file (chờ rồi gửi lại khi 429). Video gửi hai lần: khung hình ở giây `at` thành ảnh bìa trước, rồi tới file video.
 - `Detail.tsx:Detail`: chi tiết một media và các chỗ đang dùng, theo cây của `../panels/content-tree.ts:whereabouts`; ô mô tả là `Alt` của `../panels/props/CardProps.tsx`.
+- `replace.ts`: "Thay ở chỗ này" và "Thay ở mọi chỗ đang dùng": `startSwap` đọc đủ các bản ghi rồi mới cho chọn, `refusalOf` là lý do một media không thay vào được, `finishSwap` ghi vào nháp của từng bản ghi, `endSwap` thả các bản ghi. Chỗ nào thay được là `isOpen`, `mayShareAll`.
 - `drop.ts`: ô cho kéo ảnh đi (`givesPhoto`: chỉ kéo từ chính ảnh, thả xong ảnh trượt vào khung hoặc về ô cũ), ô nhận ảnh (`takesPhoto`), đổi ảnh hoặc video ở một chỗ của trang (`replacePhoto`); `keepPage(win)` giữ cửa sổ khi thả file nhầm chỗ; `window.TTDrop` là cửa để `../overlay.js` hỏi ảnh dưới con trỏ có nhận được không.
 
 ## Invariants
@@ -19,6 +20,7 @@ Thư viện media: xem, lọc, tải ảnh và video lên, sửa mô tả ảnh,
 - Ô của lưới chỉ dùng bản 480px, không bao giờ tải ảnh gốc.
 - Panel được dựng một lần, nên chuyển panel hay thu mép thì hàng chờ vẫn gửi tiếp; đóng trang thì mất.
 - Bộ lọc chạy ở server; còn trang sau thì lưới tự tải tiếp khi cuối danh sách hiện ra.
+- Thay media: mọi bản ghi cùng đổi trong nháp hoặc không bản ghi nào đổi; không lưu gì lên server.
 - Media đang có chỗ dùng thì nút thùng rác tắt; server vẫn kiểm lại (409 `in-use`).
 
 ## Side Effects

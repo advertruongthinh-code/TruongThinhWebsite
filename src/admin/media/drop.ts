@@ -1,8 +1,8 @@
 // A photo on its way from the library (cms-editor-media R1): the fields and the places of the page that take it.
 import type { DragEvent } from "react";
-import { swapCardMedia } from "../../cms/card-model.ts";
 import type { CardData, Media, RecordType, SlotValue } from "../../cms/contract.ts";
-import { cropTo, fitCrops, listedAt, photoAt, swapPhoto, type PageMedia } from "../../cms/page-model.ts";
+import { fitCrops, listedAt, photoAt, swapPhoto, type PageMedia } from "../../cms/page-model.ts";
+import { putMedia } from "../../cms/replace-media.ts";
 import { SLOTS } from "../../cms/slots.generated.ts";
 import { sessionOf } from "../app/open-records.ts";
 import { recordAt } from "../canvas/preview.ts";
@@ -83,17 +83,11 @@ function dropAt(win: Window, at: string | number, nth: number, count: number) {
   if (typeof at === "number") return listedAt({ data, media }, at, nth) >= 0 && !photoAt(data, at, count) && photoAt(data, at, count - 1) ? () => replacePhoto(at, nth, photo) : undefined;
   if (at === "mediaItems") {
     const card = data as unknown as CardData;
-    if (photo.kind === "video" || !card.mediaItems?.[nth] || card.mediaItems.some(({ mediaId }) => mediaId === photo.id)) return;
-    return () => {
-      session.addMediaRecord(photo);
-      session.mutate((draft) => swapCardMedia(draft.data as unknown as CardData, nth, photo));
-    };
-  }
-  const slot = record.type === "page-copy" ? SLOTS[record.id][at] : undefined;
-  if (!slot || slot.kind === "text") return;
+    if (!card.mediaItems?.[nth] || card.mediaItems.some(({ mediaId }) => mediaId === photo.id)) return;
+  } else if (record.type !== "page-copy" || SLOTS[record.id][at]?.kind !== "media") return;
   return () => {
     session.addMediaRecord(photo);
-    session.mutate((draft) => { (draft.data as unknown as Open["data"]).slots[at] = { mediaId: photo.id, crop: cropTo(photo, slot.ratio ?? 1) }; });
+    session.mutate((draft) => putMedia(draft, [{ block: at, nth }], photo));
   };
 }
 // overlay.js asks from inside the page.

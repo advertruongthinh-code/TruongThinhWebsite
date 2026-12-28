@@ -2753,6 +2753,70 @@ try {
       await viewport(page, "Laptop").locator("h1").first().click();
       await fieldInSight("focal");
     },
+    "another photo takes the place of one everywhere, as drafts; one that a page keeps for itself cannot": async () => {
+      const read = async (type, id) => api(page, `get?type=${type}&id=${id}`);
+      const slideOf = async () => read("hero-slide", (await api(page, "list?type=hero-slide")).items.find((item) => item.page === "commercial").id);
+      const { data: { slots } } = await read("page-copy", "commercial");
+      const old = Object.values(slots).find(({ mediaId }) => mediaId && !mediaId.startsWith("placeholder")).mediaId;
+      const slide = await slideOf();
+      const save = async (data) => {
+        const saved = await api(page, "save", { type: "hero-slide", id: slide.id, version: (await slideOf()).version, data });
+        assert.ok(saved.version, JSON.stringify(saved));
+      };
+      await save({ ...slide.data, mediaId: old });
+      const next = (await read("advertising-card", (await api(page, "list?type=advertising-card")).items[0].id)).data.media.mediaId;
+      const taken = (await read("project", "can-ho-go-soi")).data.cover.mediaId;
+
+      await edgeTab(page, "Media").click();
+      const library = page.getByRole("group", { name: "Media", exact: true });
+      const words = library.getByLabel("Tìm media");
+      const only = async (id) => {
+        await words.fill(id);
+        await page.waitForFunction((want) => [...globalThis.document.querySelectorAll("ul.library__list img")].every((img) => img.src.includes(want)), id);
+        return library.locator(`.picker__tile:has(img[src*="id=${id}&"])`);
+      };
+      await (await only(old)).click();
+      const all = library.getByRole("button", { name: "Thay ở mọi chỗ đang dùng (2)" });
+      const swap = async () => {
+        await all.click();
+        await library.getByText(/^Chọn media thay cho .* ở 2 bản ghi$/).waitFor();
+      };
+      await swap();
+      assert.equal(await words.inputValue(), "", "the whole library to choose from");
+      const refused = await only(taken);
+      await refused.getByText("Đang dùng ở Công trình › Nhà ở › Căn hộ gỗ sồi ấm").waitFor();
+      await refused.press("Enter");
+      await library.getByRole("button", { name: "Thôi" }).click();
+      assert.equal(await words.inputValue(), old);
+      assert.equal(await all.evaluate((button) => button === globalThis.document.activeElement), true);
+      await swap();
+      await (await only(next)).click();
+      await page.locator("#toast", { hasText: "Đã thay ở 2 bản ghi, mở Nháp để xem và lưu." }).waitFor();
+      await shot(page, "media-thay-moi-cho");
+      assert.equal(await library.locator(".media-detail__uses").getByText("Có nháp").count(), 2);
+      const draft = (type, id) => page.evaluate((key) => JSON.parse(globalThis.localStorage.getItem(key)).data, `${DRAFTS}${type}:${id}`);
+      assert.equal((await draft("hero-slide", slide.id)).mediaId, next);
+      assert.equal(Object.values((await draft("page-copy", "commercial")).slots).filter(({ mediaId }) => mediaId === next).length, 1);
+      assert.equal((await slideOf()).data.mediaId, old, "nothing is saved");
+
+      const drop = async (...lefts) => {
+        await edgeTab(page, "Nháp").click();
+        for (const left of lefts) {
+          await page.locator(".drafts__row").first().getByRole("button", { name: "Bỏ nháp" }).click();
+          await page.waitForFunction((count) => globalThis.document.querySelectorAll(".drafts__row").length === count, left);
+        }
+      };
+      await drop(1, 0);
+      // At one place: the other record keeps its photo.
+      await edgeTab(page, "Media").click();
+      await library.getByRole("button", { name: /^Thay ở chỗ này: Kinh doanh, Ảnh lớn/ }).click();
+      await library.getByText(/^Chọn media thay cho .* ở Kinh doanh$/).waitFor();
+      await (await only(next)).click();
+      await page.locator("#toast", { hasText: "Đã thay ở 1 bản ghi" }).waitFor();
+      assert.equal(await library.locator(".media-detail__uses").getByText("Có nháp").count(), 1);
+      await drop(0);
+      await save(slide.data);
+    },
     "a use of a photo opens its record at that photo, in a page that was not there yet": async () => {
       const { cover, blocks } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
       const at = blocks.findLastIndex(({ images }) => images?.length);
@@ -2762,7 +2826,7 @@ try {
       await library.getByLabel("Tìm media").fill(mediaId);
       await library.locator(".library__list > li > button").nth(1).waitFor({ state: "detached" });
       await library.locator(".library__list > li > button").first().click();
-      await library.locator(".media-detail__uses li", { hasText: "Công trình › Nhà ở › Căn hộ gỗ sồi ấm" }).getByRole("button", { name: `Khối ${at + 1}:` }).last().click();
+      await library.locator(".media-detail__uses li", { hasText: "Công trình › Nhà ở › Căn hộ gỗ sồi ấm" }).getByRole("button", { name: new RegExp(`^Khối ${at + 1}:`) }).last().click();
       await nameIs(page, "Căn hộ gỗ sồi ấm");
       await goesTo(ALL, `[data-block-index="${at}"] img`);
       await shot(page, "place-of-use");
