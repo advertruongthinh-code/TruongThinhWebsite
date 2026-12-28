@@ -1814,10 +1814,15 @@ try {
   const boxesNow = () => page.locator(".viewport").evaluateAll((nodes) => nodes.map((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return Object.fromEntries(Object.entries({ x, y, width, height }).map(([key, value]) => [key, Math.round(value * 10) / 10])); }));
   const zoomNow = async () => parseInt(await page.locator(".canvas__zoom").textContent(), 10);
   // The site opens a page behind its veil, and takes a wheel once that is gone.
-  const pageReady = () => page.waitForFunction((main) => {
-    const win = globalThis.document.querySelector(main)?.contentWindow;
-    return win?.TTOverlay && !win.document.documentElement.classList.contains("route-enter");
-  }, MAIN);
+  // The editor puts it back where it was as soon as it can scroll, and a frame later: a press before that lands where the page no longer is.
+  const pageReady = async (frame = MAIN) => {
+    await page.waitForFunction((selector) => {
+      const win = globalThis.document.querySelector(selector)?.contentWindow;
+      const motion = win?.TTOverlay && !win.document.documentElement.classList.contains("route-enter") && win.TruongThinhMotion;
+      return motion && motion.setLogicalScroll(motion.getLogicalScroll());
+    }, frame);
+    await page.evaluate(() => new Promise((done) => { globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => done(null))); }));
+  };
   const level = (a, b, text) => assert.ok(Math.abs(a - b) < 1.2, `${text}: ${a} and ${b}`);
   const dragTo = async (from, to, look) => {
     await page.mouse.move(from.x, from.y);
@@ -2312,10 +2317,7 @@ try {
       const photo = phone.locator(`[data-slot="${SLOT}"]`);
       const frame = page.locator(".crop__frame");
       const now = () => page.evaluate((key) => JSON.parse(globalThis.localStorage.getItem(key) ?? "null"), `${DRAFTS}page-copy:residential`).then((draft) => draft?.data.slots[SLOT]);
-      await page.waitForFunction(() => {
-        const win = globalThis.document.querySelector('iframe[title="Xem trước Điện thoại"]').contentWindow;
-        return win.TTOverlay && !win.document.documentElement.classList.contains("route-enter");
-      });
+      await pageReady('iframe[title="Xem trước Điện thoại"]');
       assert.equal(await mainName(), "Laptop");
       const old = await photo.getAttribute("src");
       await photo.click();
@@ -2360,6 +2362,44 @@ try {
       assert.deepEqual(await now(), {});
     },
     // cms-viewports R7, R10: a viewport in a panel of its own is a page like the main one.
+    "a crop that is asked for while the page loads again opens once it is there, unless the author went on": async () => {
+      await page.locator('.row[data-type="page-copy"]', { hasText: "Nhà ở" }).first().click();
+      await nameIs(page, "Nhà ở");
+      await pageReady();
+      const frame = page.locator(".crop__frame");
+      const photo = viewport(page, "Laptop").locator('[data-slot="media.image-1"]');
+      await photo.click();
+      await frame.waitFor();
+      await page.keyboard.press("Escape");
+      const crop = page.locator('.slots [data-field="media.image-1"]').getByRole("button", { name: /^Cắt / });
+      /** The pages load again, and have no overlay to ask until `run` is through. */
+      const whileLoading = async (run) => {
+        let release;
+        const held = new Promise((resolve) => { release = resolve; });
+        await page.route("**/admin/overlay.js", (route) => held.then(() => route.continue()));
+        const asked = page.waitForRequest("**/admin/overlay.js");
+        await tabOf(page, "record:open").click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Làm mới" }).click();
+        await asked;
+        await run();
+        assert.equal(await frame.count(), 0, "there is no page to crop on yet");
+        release();
+        await pageReady();
+        await page.unroute("**/admin/overlay.js");
+      };
+      await whileLoading(() => crop.click());
+      await page.locator(".crop__frame:focus").waitFor();
+      const [seen, box] = [await photo.boundingBox(), await page.locator(".crop__seen").boundingBox()];
+      assert.ok(["x", "y", "width", "height"].every((side) => Math.abs(seen[side] - box[side]) < 3), `it lies on the photo: ${JSON.stringify([box, seen])}`);
+      await page.keyboard.press("Escape");
+      await frame.waitFor({ state: "detached" });
+      await whileLoading(async () => {
+        await crop.click();
+        await page.getByLabel("Tìm theo tên").focus();
+      });
+      await settled(page);
+      assert.equal(await frame.count(), 0, "it does not come over what the author does now");
+    },
     "a photo in a viewport of its own panel is cropped there; that panel closes with the tab of its record": async () => {
       const { type, name, at } = await pairPage();
       await page.locator(`.row[data-type="${type === "news" ? type : "project"}"]`, { hasText: name }).first().click();
