@@ -12,12 +12,17 @@ source:
   - src/cms/crop.ts
   - src/cms/place-names.ts
   - src/cms/replace-media.ts
+  - src/search/media-index.mjs
+  - scripts/cms/index-media.mjs
+  - scripts/cms/measure-media.mjs
+  - .github/workflows/cms-media-index.yml
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/content-tree.test.mjs
   - tests/admin/media-library.test.mjs
   - tests/cms/card-model.test.mjs
   - tests/cms/crop.test.mjs
+  - tests/cms/index-media.test.mjs
   - tests/cms/place-names.test.mjs
   - tests/cms/replace-media.test.mjs
 updated: 2026-12-27
@@ -265,6 +270,21 @@ When job biến thể xong và editor hỏi lại
 Then nhãn thành "Sẵn sàng" mà không cần tải lại trang, preview bỏ chữ "bản xem trước" ở khung dùng ảnh đó
 ```
 
+### R9. Tìm media theo nghĩa
+
+Owner duyệt 2026-12-27, sau bản đầu của CMS. Hiện có phần chỉ mục; ô tìm dùng chỉ mục này ở lần đẩy kế tiếp.
+
+- Mỗi ảnh của thư viện có một vector, tính từ chính ảnh (không kèm alt), cùng model và cỡ với [tìm kiếm Advertising](../site/advertising-search.md#r1-chỉ-mục-vector-lúc-deploy). Video tìm theo ảnh poster của nó. Logo SVG không có vector: tìm bằng chữ.
+- `scripts/cms/index-media.mjs` đọc danh sách ảnh qua `snapshot?part=media` ([dữ liệu CMS R2](cms-data.md#r2-bản-chụp)), chỉ gửi model những ảnh chưa có vector, bỏ vector của ảnh đã vào thùng rác, rồi ghi lại chỉ mục. Ảnh chưa xử lý xong hoặc model không nhận thì lần chạy sau làm tiếp. Workflow `cms-media-index.yml` chạy script này mỗi đêm, sau mỗi lần `cms-variants.yml` xử lý ảnh, và chạy tay; mỗi lúc một lượt.
+- Lưu và tải lên không chờ việc này.
+- Chỉ mục là một file `search/media-index.bin` ở bucket public. File không ghi tên media nào: mỗi vector chỉ kèm 16 ký tự đầu của mã băm ảnh gốc, không đủ để tính ra địa chỉ file của ảnh chưa đăng. Vector vẫn mang nghĩa của ảnh: ai tải file và chạy cùng model thì đoán được đại ý (như "biển hiệu tiệm bánh"), không xem được ảnh. Log của workflow cũng không ghi địa chỉ ảnh nào.
+
+```gherkin
+Given thư viện có một ảnh chưa có vector và một ảnh đã có
+When workflow CMS media index chạy
+Then chỉ ảnh chưa có được gửi cho model, và chỉ mục có đủ hai ảnh
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -290,6 +310,7 @@ mờ khi đang kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao t�
 | R5 | `tests/cms/ratios.test.mjs` (`keptPart`: phần còn thấy theo mốc và điểm giữ); `tests/admin/editor.e2e.mjs` (bấm mốc 384) |
 | R6 | `tests/cms/card-model.test.mjs`: vùng crop đúng tỷ lệ từng pixel, đổi khung, card mới dùng media thư viện dựng được site, lưu card giữ nguồn và chữ riêng của từng media, lời báo thiếu, nêu tên hai media trùng alt, cắt một media thì bản chép của ảnh bìa theo; `tests/cms/video-ref.test.mjs`: video trong card; `tests/admin/editor.e2e.mjs`: tạo card, điền từ thư viện, cắt ảnh, lưu, sửa alt, card có video |
 | R7 | `tests/admin/editor.e2e.mjs` (đổi khung, card dưới 2 media, đặt bìa, cắt ảnh, lưu, gỡ media card đang dùng khỏi bài); `tests/cms/card-model.test.mjs` (card công trình qua hợp đồng); `tests/cms/card-ref.test.mjs` (400 `card-foreign`) |
+| R9 | `tests/cms/index-media.test.mjs`: chỉ ảnh thiếu vector tới model, ảnh lỗi không chặn ảnh khác, chạy dở vẫn giữ phần đã tính, file và log không có tên hay địa chỉ media; `tests/worker/snapshot.test.mjs`: danh sách ảnh |
 
 ## Gate còn mở
 

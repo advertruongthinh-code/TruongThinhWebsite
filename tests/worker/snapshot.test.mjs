@@ -171,3 +171,18 @@ test("part=changes lists the content changes between two snapshots, for the serv
   const local = { ...env, CMS_LOCAL_ADMIN_EMAIL: "admin@localhost" };
   assert.equal((await route(new Request(`http://127.0.0.1/api/admin/snapshot?part=changes&since=${since}&until=${until}`), local)).status, 403);
 });
+
+test("?part=media lists the photos of the library, used or not and also while publishing is paused; no video, logo or trash", async () => {
+  const env = seed();
+  const insert = env.DB.sqlite.prepare(
+    `INSERT INTO records (type, id, status, version, pending, position, name, data, write_id, created_at, created_by, updated_at, updated_by)
+     VALUES ('media', ?, ?, 1, 0, 0, ?, ?, 'w', ?, 'seed', ?, 'seed')`,
+  );
+  const hash = `md5:${"0123456789abcdef".repeat(2)}`;
+  const photo = { hash, source: "r2", mime: "image/jpeg", kind: "image", width: 800, height: 600 };
+  env.DB.sqlite.exec("DELETE FROM records WHERE type = 'media'");
+  for (const [id, status, more] of [["anh", "published", {}], ["phim", "published", { kind: "video" }], ["logo", "published", { mime: "image/svg+xml" }], ["rac", "trashed", {}]]) insert.run(id, status, id, JSON.stringify({ id, ...photo, ...more }), NOW, NOW);
+  env.DB.sqlite.prepare("INSERT INTO settings VALUES ('publish_paused', '1')").run();
+  const response = await snapshot.run(new Request("https://x/api/admin/snapshot?part=media"), env);
+  assert.deepEqual(await response.json(), [{ id: "anh", key: "0123456789abcdef", hash, source: "r2", path: null, width: 800, height: 600 }]);
+});

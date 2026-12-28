@@ -8,13 +8,13 @@ import { encodeIndex, unavailableMeta } from "../../src/search/index-format.mjs"
 import { siblingSrc, variantKeyOf } from "../site/media-src.mjs";
 
 const PARALLEL = 4;
-const RETRY_MS = [1000, 2000, 4000];
-const CALL_TIMEOUT_MS = 30_000;
+export const RETRY_MS = [1000, 2000, 4000];
+export const CALL_TIMEOUT_MS = 30_000;
 const DEADLINE_MS = 4 * 60_000; // plan P2: the deploy job has timeout-minutes 10
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function resizedJpeg(file) {
+export async function resizedJpeg(file) {
   const { default: sharp } = await import("sharp");
   const jpeg = await sharp(file).resize({ width: 768, height: 768, fit: "inside" }).jpeg({ quality: 85 }).toBuffer();
   return jpeg.toString("base64");
@@ -30,7 +30,7 @@ export async function mediaImage(file, width, { fetch, readImage }) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await readImage(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
-    console.warn(`search:index skipped ${url}: ${error.message}`);
+    console.warn(`search:index skipped ${url.split("/").pop()}: ${error.message}`);
     return null;
   }
 }

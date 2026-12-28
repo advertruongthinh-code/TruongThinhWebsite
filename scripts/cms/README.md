@@ -72,6 +72,12 @@ repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen v
 - Biến repo `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN` được đọc lúc run được tạo: từ chối lượt `Release site` còn chờ owner duyệt trước khi đặt biến (duyệt sau thì nó có thể đưa nội dung cũ từ repo lên site chính), đặt hay xóa biến xong thì dispatch một run CI
   trên `main` và kiểm `build-info.json` của staging.
 
+## Chỉ mục tìm media
+
+`CMS media index` (`scripts/cms/index-media.mjs`) chạy mỗi đêm 01:30 giờ Việt Nam và sau mỗi lần xử lý ảnh; chạy tay lần đầu
+sau khi merge. Đỏ là model ngừng nhận ảnh, hoặc file chỉ mục đọc không được: phần đã tính vẫn được ghi, đêm sau tự làm tiếp. File chỉ mục hỏng thì xóa `search/media-index.bin` ở bucket public rồi chạy lại. Log chỉ có 16 ký tự đầu của mã băm ảnh, không có địa chỉ ảnh. Đổi model thì
+mọi ảnh được tính lại ở lần chạy kế tiếp. Chạy tay với `measure: true` thì log in điểm của các câu mẫu (`scripts/cms/measure-media.mjs`), để đặt ngưỡng cho ô tìm.
+
 ## Khác biệt của staging so với site thật
 
 `deploy-demo.yml` chạy `node scripts/cms/staging-diff.mjs` sau build, chỉ cho đích staging, ghi `.site-output/staging-diff.json`

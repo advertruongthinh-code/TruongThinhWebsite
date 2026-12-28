@@ -8,13 +8,14 @@ Lõi tìm kiếm theo nghĩa cho sản phẩm Advertising, dùng chung giữa ba
 | --- | --- |
 | Worker (entry `wrangler.static.toml`: `main = "src/search/worker.mjs"`) | `worker.mjs`, `embed-input.mjs`, `index-format.mjs`, `jpeg.mjs`, `score.mjs` |
 | Trình duyệt (esbuild gói vào `.site-output/advertising-products/search.mjs`) | `keywords.mjs`, `rank.mjs` |
-| Build (Node) | `embed-input.mjs`, `index-format.mjs` (qua `scripts/search/build-index.mjs`); `scripts/search/calibrate.mjs` dùng thêm `keywords.mjs`, `rank.mjs`, `score.mjs` |
+| Build (Node) | `embed-input.mjs`, `index-format.mjs` (qua `scripts/search/build-index.mjs`), `media-index.mjs` (qua `scripts/cms/index-media.mjs`); `scripts/search/calibrate.mjs` dùng thêm `keywords.mjs`, `rank.mjs`, `score.mjs` |
 
 ## Interface
 
 - `worker.mjs`: `default { fetch(request, env) }`; chỉ `POST /api/search` trả `{status: "ok", inputs: [{kind, scores}]}`, đường dẫn khác 404, method khác 405.
 - `embed-input.mjs`: `MODEL`, `DIMS`, `TEXT_BATCH`, `IMAGE_BATCH`, `cardMedia`, `documentText`, `queryText`, `mediaInput`, `modelRequest`, `readVectors`, `embedRest`. Định dạng gọi embedding có đúng một nơi.
 - `index-format.mjs`: `unit`, `quantize`, `encodeIndex`, `unavailableMeta`, `decodeIndex` (meta JSON cộng `.bin` int8, `DIMS` byte mỗi hàng).
+- `media-index.mjs`: `MEDIA_INDEX`, `mediaItem`, `encodeMedia`, `decodeMedia`: chỉ mục ảnh của thư viện CMS trong một file ([cms-editor-media R9](../../docs/designs/cms/cms-editor-media.md#r9-tìm-media-theo-nghĩa)).
 - `score.mjs`: `normalize`, `scoreInput`. `jpeg.mjs`: `jpegSize`.
 - `keywords.mjs`: `plain`, `canonical`, `decodeTelex`, `decodeVni`, `cardTerms`, `warmIndex`, `withoutPlace`, `keywordScores`, `modelQuery` (hai hàm sau tự bỏ tên địa phương).
 - `rank.mjs`: `rankSearch`, `nearMatches` (mẫu gần giống, khi `rankSearch` không trả card nào), `suggestProducts`, `keywordOnly`.

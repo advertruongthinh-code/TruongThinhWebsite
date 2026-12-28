@@ -144,6 +144,7 @@ Bản đồ trang (owner duyệt 2026-12-27): dải dọc ở mép phải panel 
 - Vạch đỏ, dày hơn: chỗ có lỗi phải sửa mới lưu được. Vạch vàng: chỗ còn thiếu để đăng, slot đang hiện chữ mẫu, và chỗ khác với bản đã lưu. Rê vạch thì hiện tên chỗ kèm lý do. Chỗ không nằm trên trang (link, tiêu đề SEO) không có vạch.
 - Panel hẹp hơn 320px thì dải còn 24px, chỉ có ô sáng và các vạch.
 - Trang đang tải lại thì dải trống nhưng giữ chỗ: ô nhập bên cạnh không dịch, nên nút đang bấm không chạy khỏi con trỏ. Bản ghi chưa có trang để xem (card chưa có ảnh) thì không có dải.
+- Viewport đang được vẽ mà mất đi, kể cả khi đóng cửa sổ riêng của nó hay hoàn tác việc mở cửa sổ, thì dải chuyển sang viewport khác của bản ghi đang thấy; không còn viewport nào thì dải trống.
 
 ```gherkin
 Given bài News có 5 media, đang ở layout "2 tới 5 media"

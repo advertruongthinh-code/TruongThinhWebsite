@@ -6,6 +6,7 @@ source:
   - src/db/migrations/**
   - scripts/cms/**
   - .github/workflows/cms-variants.yml
+  - .github/workflows/cms-media-index.yml
   - .github/workflows/rollback.yml
 tests:
   - tests/cms/projection.test.mjs
@@ -81,7 +82,7 @@ hoặc `slug_history` (lệnh, Cron) tăng `content_rev` trong cùng batch. Hàm
 (`src/cms/collect-snapshot.ts`) đọc mục lục, đọc mọi trang, đọc lại mục lục, và đọc lại từ đầu khi `stamp` khác (tối đa
 ba lần), kiểm số bản ghi từng kiểu bằng mục lục. `?part=changes&since=<ISO>&until=<ISO>` trả `{ since, until, truncated, items }`: danh sách
 thay đổi giữa hai `takenAt` cho HUD của staging ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)); `since`, `until`
-thiếu hoặc khác dạng của `takenAt` thì 400. Đang tạm dừng tự đăng thì trả 423. Worker ghép chuỗi, không phân tích từng bản ghi. Phía build, hàm thuần `snapshotToFiles` (`src/cms/projection.ts`)
+thiếu hoặc khác dạng của `takenAt` thì 400. `?part=media` trả mọi ảnh của thư viện (id, 16 ký tự đầu và cả mã băm, nơi lưu, kích thước; không có video, SVG, thùng rác) cho [chỉ mục tìm media](cms-editor-media.md#r9-tìm-media-theo-nghĩa), cả khi đang tạm dừng. Các lần đọc khác khi đang tạm dừng tự đăng thì trả 423. Worker ghép chuỗi, không phân tích từng bản ghi. Phía build, hàm thuần `snapshotToFiles` (`src/cms/projection.ts`)
 đổi bản chụp thành file chiếu, chỉ cho kiểu đang mở; file khác trong thư mục nội dung lấy từ repo:
 
 | Kiểu | File | Cách chiếu |
@@ -150,7 +151,7 @@ Key biến thể là 32 ký tự hex đầu của SHA-256 trên `<hash bản g�
 nguyên khung dùng thẳng `path`; còn lại dùng object `v/<key>/<mediaId>[-<bề rộng>].<webp|avif|jxl>` ở bucket public, cùng
 cỡ và chất lượng với [tải ảnh R1](../site/media-delivery.md#r1-biến-thể-ảnh-nội-dung), không có EXIF. `v/<key>/manifest.json` ghi
 sau cùng (kích thước, danh sách file, màu, ngưỡng JXL); có manifest nghĩa là biến thể đủ. Workflow `cms-variants.yml`
-sinh biến thể; admin Worker có một Cron Trigger mỗi phút (việc hằng ngày chạy theo giờ UTC trong cùng trigger), thấy
+sinh biến thể, rồi gọi `cms-media-index.yml` tính vector cho ảnh mới; admin Worker có một Cron Trigger mỗi phút (việc hằng ngày chạy theo giờ UTC trong cùng trigger), thấy
 manifest thì đặt `ready`, và khi bản ghi `published` hết `pending` thì đặt `live_version` rồi gọi lần dựng. Biến thể `pending` quá 45 phút (video: 90 phút), hoặc manifest ghi kích thước gốc khác
 bản ghi media, thành `error` kèm lý do; lần lưu kế tiếp dùng key đó gọi lại job. Job upload từng biến thể ngay khi
 sinh xong, mỗi lần gọi tối đa 8 biến thể.

@@ -170,7 +170,8 @@ for (const item of items) {
   try {
     const key = await (item?.k === "video" ? buildVideo(item) : build(item));
     done += 1;
-    console.log(`ok ${item.m} ${key} ${((Date.now() - start) / 1000).toFixed(1)}s`);
+    // The log of a run is public, and the key is the address of a photo that may not be on the site yet.
+    console.log(`ok ${item.m} ${bucket ? "" : `${key} `}${((Date.now() - start) / 1000).toFixed(1)}s`);
   } catch (error) {
     console.log(`error ${ID.test(item?.m ?? "") ? item.m : JSON.stringify(item?.m)} ${error.message}`);
   }
