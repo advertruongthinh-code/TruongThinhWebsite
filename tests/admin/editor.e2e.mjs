@@ -3331,6 +3331,15 @@ try {
       await settled(page);
       assert.deepEqual(await shownTabs(), FIVE);
     }],
+    "the name typed for a new tab group outlives a change of the layout (R9)": [seeded(FIVE), async () => {
+      await menuOf(byName("Bảng hiệu A"), "Thêm vào nhóm tab", "Nhóm mới");
+      await page.getByLabel("Tên nhóm tab").waitFor();
+      await page.keyboard.type("Công");
+      await press("Control+b");
+      await page.keyboard.type(" trình");
+      await press("Enter");
+      await page.getByRole("button", { name: "Nhóm tab Công trình, 1 tab" }).waitFor();
+    }],
     "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], { tabGroups: [OWN] }), async () => {
       // Few enough tabs that the row never scrolls under the drag, whatever the width of the letters.
       const chip = (tabs) => page.getByRole("button", { name: `Nhóm tab Công trình, ${tabs} tab` });
