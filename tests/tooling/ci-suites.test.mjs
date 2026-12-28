@@ -166,6 +166,7 @@ test("R4: the Suite: line names suites run in full beside smoke, stable or not; 
 test("R4: Suite: line parsing and the shared files that require it", async () => {
   const { declaredSuites, sharedFiles } = await import("../../scripts/ci/suites.mjs");
   assert.deepEqual(declaredSuites("x\nSuite: header, brand\n"), { valid: true, ids: ["header", "brand"], unknown: [] });
+  assert.deepEqual(declaredSuites("Suite: cms-editor").ids, ["cms-editor", "cms-layout"], "a suite brings the other part of its test");
   assert.deepEqual(declaredSuites("Suite: không - chỉ đổi comment"), { valid: true, ids: [], unknown: [] });
   assert.equal(declaredSuites("Suite: không - <lý do>").valid, false);
   assert.deepEqual(declaredSuites("Suite: header, nope"), { valid: false, ids: [], unknown: ["nope"] });

@@ -27,7 +27,7 @@ const DELAY = 300; // R2: a build this long after the last change
 const RETRY = 5000; // and this long after what it needs did not load
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; card?: ShownCard; catalog?: (built: Catalog) => Catalog }
-interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; pressed: number; page: Page | null; card?: ShownCard; onWindow: (win: Window) => void }
+interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; pressed: number; page: Page | null; card?: ShownCard; asked?: () => void; onWindow: (win: Window) => void }
 type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; stopTyping: () => void; settle: () => void; refuse: () => void; photo: (block: number | string, nth: number) => void; placeAt: (y: number) => number | string | undefined; topOf: (place: Place) => number | null } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
@@ -215,11 +215,16 @@ export function selectOnPage(doc: Document, y: number) {
 /** Where on that page a place is; null also on one that the browser is loading again. */
 export const topOnPage = (doc: Document, place: Place) => (doc.defaultView as unknown as Overlay | null)?.TTOverlay?.topOf(place) ?? null;
 
-/** Opens the crop frame of a photo again, as a click on it does. */
+/** Opens the crop frame of a photo again, as a click on it does. A page that is loading, as after another photo came in, does it once it is
+ * there, unless the user went on meanwhile. */
 export function showPhoto({ view, block, nth }: Picked) {
   const all = [...frames.values()].filter(({ at, id }) => at === store.get().at && id === view);
   const frame = all.find(({ tab }) => tab === keyNow()) ?? all.at(0); // or it is in a panel of its own
-  (frame?.node.contentWindow as Overlay | undefined)?.TTOverlay?.photo(block, nth);
+  if (!frame) return;
+  const from = document.activeElement;
+  const open = () => (frame.node.contentWindow as Overlay).TTOverlay?.photo(block, nth);
+  if (frame.loading) frame.asked = () => frame.at === store.get().at && document.activeElement === from && open();
+  else open();
 }
 
 /** "Làm mới" (cms-layout R10): the pages of a tab load again. */
@@ -290,6 +295,9 @@ Object.assign(window, { TTPreview: {
     win.addEventListener("pagehide", () => scrolls.set(key, win.TruongThinhMotion.getLogicalScroll()));
     sync(frame);
     tell();
+    if (frame.loading) return; // a newer page: that one answers
+    frame.asked?.();
+    frame.asked = undefined;
   },
 } });
 

@@ -56,14 +56,15 @@ export const sharedFiles = (files) =>
   files.filter((file) => !any(file, manifest.ignore) && !any(file, manifest.fastOnly) && any(file, manifest.shared));
 
 // `Suite:` line (R4): a PR changing a shared file names the suites it affects, comma-separated ids run in full, or waives
-// with `Suite: không - <lý do>`. `valid` is false when the line is missing, empty or names an unknown suite.
+// with `Suite: không - <lý do>`. `valid` is false when the line is missing, empty or names an unknown suite. A suite brings the ones of its
+// `with`: the parts of one test that run next to each other.
 export function declaredSuites(text = "") {
   const value = text.match(/^Suite: (.+)$/m)?.[1].trim();
   if (!value) return { valid: false, ids: [], unknown: [] };
   if (/^không - (?!<)\S/.test(value)) return { valid: true, ids: [], unknown: [] };
   const list = value.split(",").map((id) => id.trim()).filter(Boolean);
   const unknown = list.filter((id) => id === "fast" || !ids.includes(id));
-  return { valid: list.length > 0 && !unknown.length, ids: unknown.length ? [] : list, unknown };
+  return { valid: list.length > 0 && !unknown.length, ids: unknown.length ? [] : [...new Set(list.flatMap((id) => [id, ...(manifest.suites[id].with ?? [])]))], unknown };
 }
 
 // Suites a pull request runs (R4, owner 2026-12-12): a draft runs fast only; a ready PR adds the suites R3 picks that are

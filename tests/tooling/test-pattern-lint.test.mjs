@@ -1,6 +1,6 @@
 // Browser test pattern bans (ci-test-suites R15, eslint.config.mjs TEST_PATTERN_BANS, CSS_READ_BANS): fixed sleeps, wheel turns
 // and direct browser launches are errors in tests/site, allowed in the harness that wraps them, and not touched outside
-// tests/site; reading computed CSS is an error in hard tests, allowed under `if (SOFT)` and in tests/site/soft/.
+// tests/site, but for the fixed sleeps in tests/admin/*.e2e.mjs; reading computed CSS is an error in hard tests, allowed under `if (SOFT)` and in tests/site/soft/.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -34,6 +34,12 @@ test("CMS browser code may not write HTML from a string", async () => {
     assert.equal((await banned(`export const run = (row, h, name) => { ${code}; };\n`, "src/admin/sample.js")).length, 1, code);
   }
   assert.deepEqual(await banned("export const run = (row, name) => { row.textContent = name; };\n", "src/admin/sample.js"), []);
+});
+
+test("a browser test of the CMS may not sleep a fixed time; its unit tests are not touched", async () => {
+  const code = "export async function run(page) { await page.waitForTimeout(500); }\n";
+  assert.match((await banned(code, "tests/admin/sample.e2e.mjs"))[0] ?? "", /Fixed sleep/);
+  assert.deepEqual(await banned(code, "tests/admin/sample.test.mjs"), []);
 });
 
 test("CommonJS browser tests get the same bans", async () => {

@@ -173,7 +173,8 @@ ghi của nó. Chưa có: vùng tô mờ theo mốc của khối phủ (R5); hi�
 | "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn. Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
 | "Xong", Enter | Ghi `crop` vào nháp; Esc bỏ thay đổi |
 
-Ảnh của trang chuẩn cũng mở khung cắt bằng nút ở dòng của nó trong Thuộc tính, trên viewport chính. Đóng khung thì nút vừa mở khung có focus lại;
+Ảnh của trang chuẩn cũng mở khung cắt bằng nút ở dòng của nó trong Thuộc tính, trên viewport chính. Trang đang tải lại (như ngay sau khi đổi ảnh)
+thì khung mở khi trang xong, trừ khi focus đã rời nút. Đóng khung thì nút vừa mở khung có focus lại;
 khung mở bằng cú bấm trên trang thì canvas, hoặc panel của viewport đó, có focus.
 
 `crop` lưu là bốn số nguyên `[x, y, w, h]` tính bằng pixel của bản gốc. Luật riêng: `media-pair` bằng nhau đổi tỷ lệ
