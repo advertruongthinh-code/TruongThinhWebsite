@@ -2659,6 +2659,7 @@ try {
       await page.evaluate(() => globalThis.dispatchEvent(new CustomEvent("tt-cms-session", { detail: "moved" })));
       await win.getByRole("alert").waitFor();
       assert.equal(await win.locator(".canvas").isVisible(), false);
+      assert.deepEqual(errors, []); // the panels beside it let go of a page whose window is gone
     },
   };
   // cms-editor R11: the page and Thuộc tính lead to each other, and a link of the CMS leads to the very place.

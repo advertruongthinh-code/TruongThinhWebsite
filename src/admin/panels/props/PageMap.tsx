@@ -57,9 +57,10 @@ function Strip({ doc, marks }: { doc: Document; marks: Mark[] }) {
     strip.current!.ariaValueNow = String(map.current.end ? Math.round(y / map.current.end * 100) : 0);
   }
   useLayoutEffect(() => { // its end comes with that of the elements: a draw in between has none
-    const win = doc.defaultView!;
+    const win = doc.defaultView;
+    if (!win) return; // the page went in this very update: `useMapped` reads again after it
     let timer: ReturnType<typeof setTimeout> | undefined;
-    function draw() {
+    const draw = () => {
       timer = undefined;
       const { clientWidth, clientHeight } = strip.current!;
       if (!clientWidth || !doc.defaultView) return; // out of sight, or a page that is gone
@@ -67,7 +68,7 @@ function Strip({ doc, marks }: { doc: Document; marks: Mark[] }) {
       if (picture.current!.checkVisibility()) drawPage(doc, picture.current!, map.current);
       follow();
       setDrawn({});
-    }
+    };
     const soon = () => { timer ??= setTimeout(draw, REDRAW); };
     const sizes = new (windowOf(strip.current!).ResizeObserver)(soon);
     sizes.observe(strip.current!);
