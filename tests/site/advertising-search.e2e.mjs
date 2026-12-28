@@ -928,6 +928,57 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
   }
 });
 
+// search-bar R2: the panel's first line takes over from the row, chip on chip, so the row lies at its start; also when the panel opens
+// just as a pick sets the row gliding, while the browser moves it and the script does not know yet.
+test("search-bar R2 at 384px: the row lies at its start under a panel opened as the row begins to glide", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, PHONE);
+    await search(page, "đèn");
+    await page.locator(".search-bar__more").waitFor({ timeout: 10000 });
+    const rests = await page.evaluate(async () => {
+      const find = (selector) => globalThis.document.querySelector(selector);
+      const frame = () => new Promise(requestAnimationFrame);
+      const rest = async () => { // the row's place once it and the panel stood still for ten frames
+        let at = -1;
+        for (let still = 0; still < 10;) {
+          await frame();
+          const now = find(".search-bar__chiprow").scrollLeft;
+          still = now === at && !find(".search-bar__frame").getAnimations().length ? still + 1 : 0;
+          at = now;
+        }
+        return at;
+      };
+      const all = [];
+      find(".search-bar__more").click();
+      await rest();
+      for (let turn = 0; turn < 8; turn += 1) {
+        find(".search-bar__rest").click();
+        const glides = new Promise((begun) => {
+          const { scrollBy } = Element.prototype;
+          Element.prototype.scrollBy = function (...where) {
+            Element.prototype.scrollBy = scrollBy;
+            this.scrollBy(...where);
+            begun();
+          };
+        });
+        [...globalThis.document.querySelectorAll(".search-bar__all .search-bar__chip")].filter((chip) => chip.checkVisibility()).at(turn % 2 ? -1 : -2).click();
+        await glides;
+        for (let ahead = 0; ahead <= turn % 2; ahead += 1) await frame();
+        await scheduler.postTask(() => {}); // after the frame is on its way
+        for (const until = performance.now() + 20; performance.now() < until;); // a busy script: the glide goes on without it
+        find(".search-bar__more").click();
+        all.push(await rest());
+      }
+      return all;
+    });
+    assert.deepEqual(rests, Array(8).fill(0));
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 // search-bar R2: a mouse scrolls the chip row by dragging it or with the wheel; a drag is not a click.
 test("search-bar R2 at 1440px: dragging or wheeling over the chip row scrolls it", async () => {
   const browser = await launchBrowser();
