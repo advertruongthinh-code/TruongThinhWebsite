@@ -5,7 +5,8 @@ import { KIND, showMarks, type Item } from "./marks.ts";
 
 type Page = { url: string; urlEn: string; name: string | null; items: Item[] };
 type Diff = {
-  baseline: { state: "ok"; snapshotAt: string } | { state: "no-cms" | "unknown" };
+  version?: string;
+  baseline: { version?: string } & ({ state: "ok"; snapshotAt: string } | { state: "no-cms" | "unknown" });
   truncated: boolean;
   pages: Page[];
   unplaced: Item[];
@@ -70,6 +71,10 @@ function baselineText({ baseline, truncated }: Diff) {
     : "Lúc dựng không đọc được dữ liệu so sánh, chưa so được.";
 }
 
+// The builds that run (versioning R1); one from before the numbers has none.
+const versionText = ({ version = "chưa đánh số", baseline }: Diff) =>
+  `Phiên bản: staging ${version}, site chính ${baseline.version ?? (baseline.state === "unknown" ? "chưa đọc được" : "chưa đánh số")}.`;
+
 // The first visit shows the HUD with the panel folded. Storage can be blocked or hold anything; the defaults then stand.
 const saved = { on: true, open: false };
 try {
@@ -120,6 +125,7 @@ window.addEventListener("keydown", (event) => {
 for (const type of ["pointerleave", "blur"]) hint.addEventListener(type, () => hint.classList.remove("off"));
 const body = el("div", { class: "body", id: "body", tabindex: "0", role: "group", "aria-label": "Chi tiết" },
   el("p", {}, baselineText(diff)),
+  el("p", {}, versionText(diff)),
   el("a", { href: CMS_URL, target: "_blank", rel: "noopener" }, "Mở CMS"));
 
 const label = ({ type, id, name }: Item) => {
@@ -198,9 +204,9 @@ if (known) {
   body.append(el("h3", {}, `Code · ${code.length} thay đổi`),
     el("ul", {}, ...code.map(({ title, pr }) => el("li", {}, el("span", {}, title), ...(pr ? [el("small", {}, `#${pr}`)] : [])))));
 }
-const summary = [...(compared ? [`${pages.length} trang`] : []), `${code.length} thay đổi code`].join(" · ");
+const summary = [...(diff.version ? [`Bản ${diff.version}`] : []), ...(compared ? [`${pages.length} trang`] : []), ...(known ? [`${code.length} thay đổi code`] : [])].join(" · ");
 const panel = el("section", { class: "panel", "aria-label": TITLE },
-  el("header", {}, el("div", {}, el("h2", {}, TITLE), ...(known ? [el("small", {}, summary)] : [])), ...(compared ? [hint] : []), fold, hide), body);
+  el("header", {}, el("div", {}, el("h2", {}, TITLE), ...(summary ? [el("small", {}, summary)] : [])), ...(compared ? [hint] : []), fold, hide), body);
 fold.setAttribute("aria-controls", "body");
 
 function render() {

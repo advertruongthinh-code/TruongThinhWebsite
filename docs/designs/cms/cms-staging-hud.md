@@ -15,7 +15,7 @@ tests:
   - tests/tooling/fetch-snapshot.test.mjs
   - tests/tooling/live-output-clean.test.mjs
   - tests/site/staging-hud.e2e.mjs
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # CMS HUD trên trang staging
@@ -99,7 +99,7 @@ And HTML của trang không có thuộc tính nào mới
 ### R3. Bảng thống kê hai tab
 
 Bảng nổi ở góc trên phải, dưới thanh trên của site, thu về còn dòng tiêu đề và mở ra lại được (owner 2026-12-14). Dòng
-tiêu đề ghi số trang có thay đổi, số thay đổi code và nút "Ẩn HUD". Bảng có hai tab (owner 2026-12-14):
+tiêu đề ghi số phiên bản của staging ([số phiên bản R4](../shared/versioning.md)), số trang có thay đổi, số thay đổi code và nút "Ẩn HUD". Bảng có hai tab (owner 2026-12-14):
 
 | Tab | Nội dung |
 | --- | --- |
@@ -107,7 +107,7 @@ tiêu đề ghi số trang có thay đổi, số thay đổi code và nút "Ẩn
 | Các trang có thay đổi | Mỗi trang một dòng: tên, số mục Mới, Sửa, Xóa, nút mở trang đó; trang đang xem có nền đậm hơn. Dòng cuối là nhóm "Không gắn với một trang", ngay dưới là từng mục của nhóm đó |
 
 Mục đã xóa hẳn chỉ có loại và mã, không có tên; mục đang chờ xử lý ảnh ghi thêm "đang chờ ảnh, trang vẫn hiện bản trước". Dưới hai tab là phần Code: tiêu đề các lần gộp đã lên staging mà
-chưa lên site chính. Bảng ghi giờ của mốc so sánh và có nút "Mở CMS". Mở một trang khác thì bảng mở ở tab "Trang này".
+chưa lên site chính. Bảng ghi giờ của mốc so sánh, số phiên bản của staging và site chính, và có nút "Mở CMS". Mở một trang khác thì bảng mở ở tab "Trang này".
 Mọi chữ lấy từ dữ liệu (tên bản ghi, tên người, tiêu đề lần gộp) chèn bằng `textContent`, không bằng `innerHTML`.
 
 Bảng cuộn bên trong khi danh sách dài và chừa chỗ cho nút liên hệ góc dưới phải; lăn chuột, vuốt hoặc
@@ -221,7 +221,7 @@ Then không có staging-hud.js, staging-diff.json và không trang nào có th�
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `staging-diff.json` | `{ baseline: { state: 'ok' \| 'no-cms' \| 'unknown', commit?, snapshotAt? }, builtAt, truncated, pages: [{ url, urlEn, name, items }], unplaced: [items], code: [{ title, pr }] }`; mỗi item `{ type, id, name, kind, pending, by, at }`, `kind` là nhãn Mới, Sửa hoặc Xóa của R4, `pr` là số PR của lần gộp (R4) |
+| File | `staging-diff.json` | `{ version, baseline: { state: 'ok' \| 'no-cms' \| 'unknown', commit?, snapshotAt?, version? }, builtAt, truncated, pages: [{ url, urlEn, name, items }], unplaced: [items], code: [{ title, pr }] }`; mỗi item `{ type, id, name, kind, pending, by, at }`, `kind` là nhãn Mới, Sửa hoặc Xóa của R4, `pr` là số PR của lần gộp (R4) |
 | File | `build-info.json` của staging | Thêm `diffBaseline`, mốc mà `staging-diff.json` đã dùng (R4) |
 | File | `staging-hud.js` | Gom từ `src/staging-hud/` bằng esbuild; vẽ nút và bảng trong shadow root, khung và nhãn của dấu bằng một stylesheet gắn vào trang; chỉ có ở staging (R1, R5) |
 | File | `src/staging-hud/README.md` | Lối vào của vùng code HUD |

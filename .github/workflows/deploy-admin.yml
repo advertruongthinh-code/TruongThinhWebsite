@@ -39,7 +39,10 @@ jobs:
     # The Cloudflare deploy token lives in this environment, which only runs on main can use while the repo is public.
     environment: cloudflare-deploy
     steps:
+      # The full history: the build number of the CMS counts the merges on main (docs/designs/shared/versioning.md R1).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -47,6 +50,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm prepare:site && node scripts/cms/build-admin.mjs
+        env:
+          TT_BUILD_COMMIT: ${{ github.sha }}
       # No D1 migration here: the CI token has no D1 permission. Migrations are applied by hand at a gate.
       - run: pnpm demo:wrangler deploy --config wrangler.toml
         env:

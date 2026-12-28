@@ -7,6 +7,7 @@ import { Accounts, ROLES } from "../../ops/Accounts.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Confirm } from "../../ui/Confirm.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
+import { About } from "./About.tsx";
 import { Layouts } from "./Layouts.tsx";
 import { Profiles } from "./Profiles.tsx";
 
@@ -52,6 +53,7 @@ export function Settings({ user, onTheme, keys }: { user: User; onTheme: (pref: 
         <h2>Phím tắt</h2>
         {keys}
       </section>
+      <About />
     </>
   );
 }
