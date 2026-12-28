@@ -12,7 +12,7 @@ tests:
   - tests/worker/snapshot.test.mjs
   - tests/worker/bundle.test.mjs
   - tests/worker/cleanup.test.mjs
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # CMS xuất bản ra trang tĩnh
@@ -22,7 +22,8 @@ updated: 2026-12-27
 Owner và nhân viên tự đăng, sửa mọi nội dung VI/EN của site (card Advertising, công trình, News, chữ và ảnh trang
 chuẩn) qua trang admin; khách chỉ nhận file tĩnh, CMS ghi nội dung rồi dựng lại site. Spec này là phần nền tảng: ranh
 giới, quyền, trạng thái, lệnh admin, xuất bản, xem trước; kiểu nội dung, media, layout, menu, soạn chữ ở
-[nội dung CMS](cms-content.md).
+[nội dung CMS](cms-content.md); số phiên bản của CMS và site ở [số phiên bản](../shared/versioning.md).
+
 ## Bối cảnh và phương án
 
 Quyết định cũ "phát hành chính thức trên `truongthinhads.vn` cần xong CMS" (owner 2026-10-18) đã qua: site đã phát hành, CMS đang chạy và còn phát triển. Hiện CMS chạy hoàn toàn bằng code cố định: chưa lệnh admin, Cron hay workflow nào của CMS gọi AI hay AI agent, cùng dữ liệu vào thì cùng kết quả. Owner 2026-12-05 cho phép CMS gọi AI về sau; tính năng đó chờ design riêng (#1338) (thay câu CMS không gọi AI owner 2026-11-22). Chỗ duy nhất trên đường dựng có gọi model là `pnpm search:index` tính vector tìm kiếm ([nội dung CMS R9](cms-content.md#r9-tìm-kiếm-ngữ-nghĩa)); lỗi ở đó không chặn deploy.

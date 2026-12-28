@@ -23,6 +23,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `viewport-profiles.ts`: `PROFILES` (danh sách cỡ màn hình gốc của canvas xem thử), `profilesProblem` (kiểm danh sách owner lưu), `GROUP_NAMES`, `MAX_VIEWPORTS`, `MAX_PROFILES`, `SIDE`.
 - `draft-session.ts`, `preview-data.ts`: `createSession`, `recordKey`, `draftName`; `viewData`, `previewContext`, `renderPreview`, `standardPageOf`, `renderStandardPreview`, `renderCardPreview`, `unsafeFields`, `previewPath`.
 - `slots.generated.ts`: `SLOTS`, file sinh tự động.
+- `version.ts`: `CMS_RELEASES`, số phiên bản và "Có gì mới" của CMS ([versioning](../../docs/designs/shared/versioning.md) R2).
 
 ## Invariants
 

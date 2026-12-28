@@ -8,7 +8,7 @@ import { BASE_URL, VIEWPORTS, MOTION, assertHealthy, horizontalOverflow, isShown
 const script = await bundleHud();
 const CODE = [{ title: 'feat: <img src=x onerror="throw 1"> tìm kiếm', pr: 12 }, { title: "fix: sửa thẳng trên main", pr: null },
   ...Array.from({ length: 60 }, (_, index) => ({ title: `feat: việc ${index}`, pr: 100 + index }))];
-const DIFF = { baseline: { state: "no-cms", commit: "c" }, builtAt: "2026-12-26T00:00:00.000Z", truncated: false, pages: [], unplaced: [], code: CODE };
+const DIFF = { version: "0.02+1937", baseline: { state: "no-cms", commit: "c", version: "0.01+1930" }, builtAt: "2026-12-26T00:00:00.000Z", truncated: false, pages: [], unplaced: [], code: CODE };
 
 // Every third card is new, every third edited, the rest unchanged, whatever the grid shows first.
 const item = (type, id, kind, name) => ({ type, id, name, kind, pending: false, by: "an", at: "2026-12-24T03:20:00.000Z" });
@@ -56,6 +56,7 @@ try {
     await unfold.waitFor();
     assert.match(await panel.innerText(), /62 thay đổi code/, `${name}: the first visit shows the HUD, folded, with the count`);
     assert.equal(await panel.getByRole("listitem").count(), 0, `${name}: folded`);
+    assert.match(await panel.innerText(), /Bản 0\.02\+1937/, `${name}: the version of staging shows without opening the panel`);
 
     // R3: the panel lists every code change as plain text and scrolls inside.
     await unfold.click();
@@ -109,6 +110,7 @@ try {
   // The other two states of the baseline (R4); a missing file reads as unknown.
   for (const [diff, text, rows] of [
     [{ ...DIFF, baseline: { state: "ok", commit: "c", snapshotAt: "2026-12-20T01:10:00.000Z" } }, /08:10/, CODE.length],
+    [DIFF, /staging 0\.02\+1937, site chính 0\.01\+1930/, CODE.length],
     [{ ...DIFF, baseline: { state: "unknown" }, code: [] }, /chưa so được/, 0],
     [null, /chưa so được/, 0],
     [{}, /chưa so được/, 0],
@@ -137,6 +139,8 @@ try {
     await page.locator("[data-masonry-card]").first().waitFor();
     await unfold.click();
     assert.match(await panel.innerText(), new RegExp(`${CONTENT.pages.length} trang · ${CODE.length} thay đổi code`), name);
+    const [summary, hintIcon] = await Promise.all([panel.locator("header small"), panel.locator("header .hint")].map((part) => part.boundingBox()));
+    assert.ok(summary.x + summary.width <= hintIcon.x, `${name}: the summary stays clear of the icons`);
     await tab(/^Trang này · [1-9]/).waitFor();
     const assertMarks = async (where) => {
       const cards = await marks();

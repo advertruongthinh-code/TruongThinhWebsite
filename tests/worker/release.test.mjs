@@ -14,8 +14,8 @@ afterEach(() => { globalThis.fetch = realFetch; });
 const [NEW_CODE, OLD_CODE, OTHER_CODE] = ["a", "b", "c"].map((letter) => letter.repeat(40));
 const [NEW_CONTENT, OLD_CONTENT, OTHER_CONTENT] = ["1", "2", "3"].map((digit) => digit.repeat(64));
 const [RULES, NEW_RULES] = ["e", "f"].map((letter) => letter.repeat(64));
-const STAGING = { commit: NEW_CODE, snapshotId: NEW_CONTENT, snapshotAt: "2026-12-20T10:00:00.000Z", contract: RULES };
-const LIVE = { commit: OLD_CODE, snapshotId: OLD_CONTENT, snapshotAt: "2026-12-10T10:00:00.000Z", contract: RULES };
+const STAGING = { commit: NEW_CODE, snapshotId: NEW_CONTENT, snapshotAt: "2026-12-20T10:00:00.000Z", contract: RULES, version: "0.02+1937" };
+const LIVE = { commit: OLD_CODE, snapshotId: OLD_CONTENT, snapshotAt: "2026-12-10T10:00:00.000Z", contract: RULES, version: "0.01+1930" };
 const content = { scope: "content", commit: NEW_CODE, snapshotId: NEW_CONTENT };
 const all = { ...content, scope: "all" };
 const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -186,8 +186,8 @@ test("build-status: what runs, what blocks each kind, the newest release markers
 });
 
 test("build-status: a build-info.json with other shapes gives null fields, not foreign text", async () => {
-  const { body } = await setup({ live: { commit: "main", snapshotId: 1, snapshotAt: "today", contract: "<b>" } }).call("build-status");
-  assert.deepEqual(body.live, { commit: null, snapshotId: null, snapshotAt: null, contract: null });
+  const { body } = await setup({ live: { commit: "main", snapshotId: 1, snapshotAt: "today", contract: "<b>", version: "0.1<b>" } }).call("build-status");
+  assert.deepEqual(body.live, { commit: null, snapshotId: null, snapshotAt: null, contract: null, version: null });
 });
 
 test("build-status liveJob: phase and reason", async () => {

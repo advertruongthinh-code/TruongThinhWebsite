@@ -29,6 +29,8 @@ import { embedVietnameseText, finishPage } from "./page-finish.mjs";
 import { PUBLIC_ORIGIN, alternateLinks, cardHref, collectionLd, descriptionPatch, emit, escapeHtml, languageLinks, localeHtml, localized, localizedLd, ogImageTag, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, replaceCounted, routeLocale, siteRoot as sourceRoot, titleTag } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
 import { addStagingHud } from "./staging-hud.mjs";
+import { SITE_RELEASES } from "../../src/site/version.mjs";
+import { buildVersion } from "./build-version.mjs";
 
 // TT_SITE_OUT lets a test build into a temp dir instead of the shared .site-output.
 const outputRoot = process.env.TT_SITE_OUT || path.join(projectRoot, ".site-output");
@@ -394,6 +396,6 @@ for (const cluster of ADVERTISING_PAGES.filter(({ filter, cluster }) => filter =
 }
 if (stagingHud) await addStagingHud(outputRoot);
 // What this build is made of; a CMS content run reads it from staging to rebuild the same commit (docs/designs/cms/cms-data.md R6).
-await writeFile(path.join(outputRoot, "build-info.json"), `${JSON.stringify({ commit: process.env.TT_BUILD_COMMIT || null, snapshotId: process.env.TT_SNAPSHOT_ID || null, snapshotAt: process.env.TT_SNAPSHOT_AT || null, contract: await contentRulesHash() })}\n`, "utf8");
+await writeFile(path.join(outputRoot, "build-info.json"), `${JSON.stringify({ commit: process.env.TT_BUILD_COMMIT || null, snapshotId: process.env.TT_SNAPSHOT_ID || null, snapshotAt: process.env.TT_SNAPSHOT_AT || null, contract: await contentRulesHash(), version: buildVersion(SITE_RELEASES[0].v, process.env.TT_BUILD_COMMIT, projectRoot) })}\n`, "utf8");
 
 console.log(`[prepare-site] copied src/site, generated ${ADVERTISING_LEGACY_CATEGORIES.length} advertising compatibility pages, ${ADVERTISING_PAGES.length * 2} cluster and product pages, ${ADVERTISING_CARDS.length * 2} card pages, and embedded bilingual runtime text`);

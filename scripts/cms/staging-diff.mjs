@@ -69,7 +69,7 @@ try {
   baseline = { state: "unknown" };
   code = [];
 }
-const diff = { baseline, builtAt: new Date().toISOString(), ...content, code };
+const diff = { version: buildInfo.version, baseline, builtAt: new Date().toISOString(), ...content, code };
 writeFileSync(".site-output/staging-diff.json", `${JSON.stringify(diff)}\n`);
 writeFileSync(BUILD_INFO, `${JSON.stringify({ ...buildInfo, diffBaseline: baseline })}\n`);
 console.log(`staging-diff: baseline ${baseline.state}, ${content.pages.length + content.unplaced.length} content changes, ${code.length} code changes`);

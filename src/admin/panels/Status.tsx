@@ -11,7 +11,7 @@ import { Loading } from "../ui/Loading.tsx";
 import { nameOf } from "./content-records.ts";
 import { useShown } from "./shown.ts";
 import { look, useBuildStatus } from "./status-store.ts";
-import { liveText, runText, stagingText, stopText } from "./status-words.ts";
+import { liveText, runText, stagingText, stopText, versionOf } from "./status-words.ts";
 
 export function Status({ open }: { open: (type: string, id: string) => void }) {
   const { status, failed } = useBuildStatus();
@@ -37,9 +37,10 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
       {status && <>
         {!status.cmsLive && <p className="note">CMS chưa bật: staging và site chính còn dựng từ code, nội dung lưu ở đây chưa lên hai nơi đó.</p>}
         <dl className="status__sites">
-          <div><dt>Staging</dt><dd>{stagingText(status)}</dd></div>
+          <div><dt>Staging</dt><dd><span>{stagingText(status)}</span><small>Phiên bản: {versionOf(status.staging)}</small></dd></div>
           <div><dt>Site chính</dt><dd>
-            {liveText(status)}
+            <span>{liveText(status)}</span>
+            <small>Phiên bản: {versionOf(status.live)}</small>
             {job && job.phase !== "done" && <small>
               {job.phase === "failed" && `${job.kind === "release" ? "Lần phát hành" : "Lần quay về"} gần nhất lỗi. ${stopText(job.reason)} `}
               {job.url && <a className="link" href={job.url} target="_blank" rel="noopener noreferrer">Xem trên GitHub</a>}
