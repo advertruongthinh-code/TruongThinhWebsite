@@ -143,6 +143,8 @@ Then nhân viên nhận 409 kèm bản version 5, bài vẫn là bản của own
 API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`, `whoami`, `context`, `release-changes`, `draft-list`, `media-list`, `media-file`, `account-list`, `audit-log`, `build-status`, `snapshot`, `media-original` (thân, query, mã trả về ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)); mỗi lệnh validate bằng module dùng chung ở
 [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu), kiểm quyền theo R2, ghi nhật ký theo R4.
 
+Media đang dùng ở đâu chỉ do server tính, từ bản đã lưu: `get`, `media-list` trả từng bản ghi kèm từng vị trí ([media R1](cms-editor-media.md#r1-thư-viện-media)), bộ lọc của `media-list` áp lên cả thư viện.
+
 | Lệnh | Kết quả | Lỗi |
 | --- | --- | --- |
 | `create` | Bản ghi `draft` | 400 dữ liệu sai, 409 id hoặc slug trùng |
@@ -273,6 +275,6 @@ Khóa slot `page-copy` đã chốt ở [editor R6](cms-editor.md#r6-trang-chuẩ
 Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slug, preview URL, đường dựng và bảng lệnh ở
 [dữ liệu CMS](cms-data.md); chuỗi khối cố định ở [News R3](../site/news.md#r3-trang-bài), [công trình R4](../site/projects.md#r4-ảnh-và-video-công-trình).
 
-Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) còn mở và kết thúc bằng task bật hẳn dựng từ bản chụp: biến repo `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` đã đặt (2026-12-27, #1915) nên staging dựng từ CMS; `cms_live` chưa đặt nên site thật chưa phát hành được từ CMS, và "ok phát hành" từ repo dừng ở bước `inputs`.
+Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) đã xong: biến repo `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` đã đặt (2026-12-27, #1915) nên staging dựng từ CMS; `cms_live` đã bật cùng ngày nên site thật chỉ phát hành bằng nút trong CMS, và "ok phát hành" từ repo dừng ở bước `inputs`.
 
 Admin đã chạy trên React + TypeScript (card #1304) và giao diện mới (card #1510): khung trang, bộ giao diện, dock hai mép ([bố cục](cms-layout.md)), panel Nội dung, Thuộc tính, Kiểm tra hiển thị, Media, Nháp, Trạng thái, Nhật ký, Thùng rác, Cài đặt; [canvas xem thử](cms-viewports.md) hiện nhiều cỡ màn hình cùng lúc thay cho sáu mốc bề rộng, ảnh cắt ngay trên canvas ([editor media R4](cms-editor-media.md#r4-khung-crop)). Mỗi tài khoản một nơi sửa, giao diện, bố cục và nháp lưu theo tài khoản trên server ([tài khoản CMS](cms-account.md)); thanh trên báo người khác đang sửa cùng bản ghi ([báo người đang sửa](cms-presence.md)). Panel Media có thư viện, tải ảnh và video lên, sửa mô tả, mở đúng chỗ đang dùng ([editor media R1, R2](cms-editor-media.md#r1-thư-viện-media)). Mở nhiều bài cùng lúc, mỗi bài một nháp; bài và viewport tách được ra cửa sổ trình duyệt riêng ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)); có [bảng phím](cms-keymap.md). Hẹn giờ đăng có card riêng #1352.

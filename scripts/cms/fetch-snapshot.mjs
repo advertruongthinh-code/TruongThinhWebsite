@@ -50,10 +50,11 @@ try {
   cpSync(path.join(siteRoot, "content"), out, { recursive: true });
   const mediaOrigin = (env.CMS_MEDIA_ORIGIN ?? "").replace(/\/+$/, "");
   const files = snapshotToFiles(snapshot, { mediaOrigin });
-  if (mediaOrigin) files["variants.json"] = await variantsOf(files, mediaOrigin);
-  for (const [name, value] of Object.entries(files)) {
-    writeFileSync(path.join(out, name), `${JSON.stringify(value, null, 2)}\n`);
-  }
+  const variants = mediaOrigin ? await variantsOf(files, mediaOrigin) : {};
+  // Two media of the same bytes share the files of one key, which carry the id of the one that they were made for.
+  const built = (text) => text.replace(/(\/v\/([0-9a-f]{32})\/)[a-z0-9-]+(\.(?:webp|svg)")/g, (src, folder, key, end) => (variants[key]?.mediaId ? folder + variants[key].mediaId + end : src));
+  for (const [name, value] of Object.entries(files)) writeFileSync(path.join(out, name), built(`${JSON.stringify(value, null, 2)}\n`));
+  if (mediaOrigin) writeFileSync(path.join(out, "variants.json"), `${JSON.stringify(variants, null, 2)}\n`);
   console.log(`held: ${JSON.stringify(snapshot.held ?? [])}`);
   const deployed = await stagingBuild();
   let skip = Boolean(env.TT_BUILD_COMMIT) && deployed.commit === env.TT_BUILD_COMMIT && deployed.snapshotId === id;
