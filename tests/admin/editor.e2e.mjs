@@ -147,6 +147,8 @@ async function drag(page, from, to, look) {
 const rowNames = (page, type) => page.locator(`.row[data-type="${type}"] .row__name`).allTextContents();
 const treeNames = (page) => page.getByRole("tree", { name: "Nội dung" }).getByRole("treeitem").locator(".row__name").allTextContents();
 const branch = (page, key) => page.locator(`.row[data-key="${key}"]`);
+// The projects are open from the start (FIRST): when their list comes during a press, the rows below move and the press opens nothing.
+const projectsHere = (page) => page.locator('.row[data-type="project"]').first().waitFor();
 const unfold = async (page, ...keys) => { for (const key of keys) if (await branch(page, key).getAttribute("aria-expanded") === "false") await branch(page, key).locator(".row__arrow").click(); };
 const api = async (page, command, body) => (await page.request.fetch(`${baseUrl}/api/admin/${command}`, body
   ? { method: "POST", data: body, headers: { Origin: baseUrl } } : {})).json();
@@ -3844,6 +3846,7 @@ try {
   // (h) The top bar stands still (cms-ui-system R11, cms-presence R3): a long name, the unsaved mark, a running save and a sentence in
   // the slot for "someone else is editing" move nothing. A narrow bar shows Hoàn tác and Lưu as icons that keep their names.
   page = await open();
+  await projectsHere(page);
   await page.locator('.row[data-type="news"]').nth(2).click();
   await page.locator(NAME).filter({ hasNotText: /Trang chủ|Đang tải/ }).waitFor();
   const name = await page.textContent(NAME);
@@ -3892,6 +3895,7 @@ try {
     await part(name).getByRole("button", { name: "Thêm", exact: true }).click();
   };
   const read = (id) => api(page, `get?type=advertising-card&id=${id}`);
+  await projectsHere(page);
   for (const key of ["cards", "cards:signage/light-boxes"]) await branch(page, key).click();
   await branch(page, "cards:signage/light-boxes").locator(".ui-btn").click();
   // A new card: everything it lacks is told, then filled in.
