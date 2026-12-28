@@ -1,6 +1,6 @@
 // The map of the page beside the inputs of Thuộc tính (cms-editor R4): the page of the viewport in hand made small, what of it is in sight, and
 // marks where something is wrong, empty or not saved yet.
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { changedPlaces, nameOfPlace } from "../../../cms/changed-places.ts";
 import type { RecordData, SlotValue } from "../../../cms/contract.ts";
 import { recordKey } from "../../../cms/draft-session.ts";
@@ -56,10 +56,11 @@ function Strip({ doc, marks }: { doc: Document; marks: Mark[] }) {
     Object.assign(box.current!.style, { translate: `0 ${topOf(map.current, y)}px`, height: `${map.current.box}px` });
     strip.current!.ariaValueNow = String(map.current.end ? Math.round(y / map.current.end * 100) : 0);
   }
-  useEffect(() => {
-    const win = doc.defaultView!;
+  useLayoutEffect(() => { // its end comes with that of the elements: a draw in between has none
+    const win = doc.defaultView;
+    if (!win) return; // the page went in this very update: `useMapped` reads again after it
     let timer: ReturnType<typeof setTimeout> | undefined;
-    function draw() {
+    const draw = () => {
       timer = undefined;
       const { clientWidth, clientHeight } = strip.current!;
       if (!clientWidth || !doc.defaultView) return; // out of sight, or a page that is gone
@@ -67,7 +68,7 @@ function Strip({ doc, marks }: { doc: Document; marks: Mark[] }) {
       if (picture.current!.checkVisibility()) drawPage(doc, picture.current!, map.current);
       follow();
       setDrawn({});
-    }
+    };
     const soon = () => { timer ??= setTimeout(draw, REDRAW); };
     const sizes = new (windowOf(strip.current!).ResizeObserver)(soon);
     sizes.observe(strip.current!);

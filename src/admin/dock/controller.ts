@@ -508,7 +508,7 @@ export function setPanelTitle(id: string, title: string) {
 }
 /** A tab group that has the name of the tab goes by its new name too (R9). */
 function retitle(panel: IDockviewPanel, title: string) {
-  const own = tabGroupOf(panel);
+  const own = isOut(panel) ? undefined : tabGroupOf(panel);
   if (own?.label === panel.title) own!.setLabel(title);
   panel.api.setTitle(title);
 }

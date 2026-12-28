@@ -32,6 +32,7 @@ try {
     });
     await page.locator('#site-menu [data-language-option="en"]').click();
     await page.waitForFunction(() => document.documentElement.lang === "en");
+    await ready(page);
     const oldHeader = await page.evaluate(() => JSON.parse(sessionStorage.getItem("tt-test-locale-header") || "[]"));
     assert.ok(oldHeader.every(visibility => visibility === "hidden"), `${route}: old-language header stays hidden while the menu closes ${JSON.stringify(oldHeader)}`);
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-site-header]")).visibility), "visible", `${route}: new-language header shows after reload`);
@@ -55,8 +56,11 @@ try {
     await page.waitForFunction(() => /\/p\/[^/]+\/$/.test(new URL(location.href).pathname));
     await page.locator("[data-menu-open]").click();
     await page.locator('#site-menu [data-language-option="en"]').click();
-    await page.waitForFunction(() => document.documentElement.lang === "en" && !document.body.classList.contains("is-transitioning"));
-    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.documentElement.lang === "en");
+    // <html lang> is there before <body>, so let the reloaded page mount. Back leaves this document: goBack follows the navigation, where an
+    // evaluate of history.back() loses its context when the page goes first (#1844).
+    await ready(page);
+    await page.goBack({ waitUntil: "commit" });
     await page.waitForFunction(() => location.pathname.startsWith("/") && !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname));
     await page.waitForTimeout(1500);
     const back = await page.evaluate(() => ({ path: location.pathname, language: document.documentElement.lang }));

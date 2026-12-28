@@ -351,8 +351,8 @@ try {
   await page.locator("button", { hasText: "Thêm media" }).click();
   for (const id of free) {
     await page.locator(".picker .search").fill(id);
-    await page.locator(".picker__tile").first().waitFor();
-    await page.locator(".picker__tile", { hasText: id.slice(0, 11) }).first().click();
+    await page.locator(".picker .picker__tile").first().waitFor();
+    await page.locator(".picker .picker__tile", { hasText: id.slice(0, 11) }).first().click();
   }
   assert.equal(await page.locator(".media-row").count(), 6);
   await settle();
@@ -1950,9 +1950,9 @@ try {
     // R5, R7, cms-keymap R1
     "the keys of the canvas, its limits and the minimap": async () => {
       await pageReady();
-      await page.locator(".search").focus();
+      await page.locator(".search:visible").focus();
       await page.keyboard.type("r");
-      await page.locator(".search").fill("");
+      await page.locator(".search:visible").fill("");
       await viewLabel(page, "Laptop").click();
       await page.keyboard.press("r");
       assert.equal(await page.locator(".canvas-bar__size").textContent(), "900 x 1440");
@@ -2302,7 +2302,7 @@ try {
       const tool = (label) => page.locator(".canvas-bar").getByRole("button", { name: label, exact: true });
       await tool("Đổi media").click();
       await page.locator(".slots .picker .search:focus").waitFor();
-      await page.locator("button.picker__tile").filter({ hasNotText: "anh-thu" }).first().click();
+      await page.locator(".picker button.picker__tile").filter({ hasNotText: "anh-thu" }).first().click();
       await page.locator(".picker").waitFor({ state: "detached" });
       await settled(page);
       assert.notEqual((await now()).mediaId, mediaId);
@@ -2404,7 +2404,7 @@ try {
       await page.getByText(/^Chọn ảnh thay cho/).waitFor();
       await page.locator(".picker .search:focus").waitFor();
       // Not the two photos uploaded above: a post has one of them by now, and a photo is for one page.
-      const tile = page.locator("button.picker__tile").filter({ hasNotText: "anh-thu" }).first();
+      const tile = page.locator(".picker button.picker__tile").filter({ hasNotText: "anh-thu" }).first();
       await tile.waitFor();
       await shot(page, "bar-swap");
       await tile.click();
@@ -2659,6 +2659,7 @@ try {
       await page.evaluate(() => globalThis.dispatchEvent(new CustomEvent("tt-cms-session", { detail: "moved" })));
       await win.getByRole("alert").waitFor();
       assert.equal(await win.locator(".canvas").isVisible(), false);
+      assert.deepEqual(errors, []); // the panels beside it let go of a page whose window is gone
     },
   };
   // cms-editor R11: the page and Thuộc tính lead to each other, and a link of the CMS leads to the very place.
@@ -3903,6 +3904,7 @@ try {
     const [pageShot, heroShot] = [await upload("anh-trang-chu"), await upload("anh-hero-moi")];
     const tileOf = (scope, { id }) => scope.locator(".picker__tile", { has: page.locator(`img[src*="${id}"]`) });
     const choose = (scope, label) => scope.getByLabel("Link tới").selectOption({ label });
+    await page.locator('.row[data-type="project"]').first().waitFor(); // the branch above opens, and moves the row
     await page.locator('.row[data-type="menu"]').dblclick();
     await panel.getByRole("button", { name: /^Nhà ở · \d+ mục con$/ }).click();
     assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi menu" }).count(), await group(0).locator(".media-row__more > .media-list > li").count()); // the six groups stay
@@ -4023,6 +4025,7 @@ try {
     // R4: the kept point of the photo that fills the screen, dragged on the photo; of the cover, by its slider.
     await site.locator('[data-block-index="0"] .hero-title').click();
     const kept = panel.locator(".block-fields .focal");
+    await kept.locator("img").evaluate((image) => image.decode()); // it has no height before
     await kept.scrollIntoViewIfNeeded();
     const { width, height } = await kept.boundingBox();
     // By places in the photo, not of the window: the panel above it may still be growing.
@@ -4323,7 +4326,9 @@ try {
     await library.getByRole("slider", { name: "Cỡ ảnh nhỏ" }).press("End");
     assert.ok((await shelf.first().boundingBox()).width > tile.width);
     await library.getByRole("slider", { name: "Cỡ ảnh nhỏ" }).press("Home");
+    const newest = await shelf.first().getAttribute("title"); // uploaded above, for another page
     await library.getByLabel("Theo trang").selectOption({ label: "Giới thiệu" });
+    await library.getByTitle(newest, { exact: true }).waitFor({ state: "detached" });
     await shelf.filter({ hasText: "Chưa dùng" }).first().waitFor({ state: "detached" });
     await shelf.first().click();
     await library.locator(".media-detail__uses").getByText("Giới thiệu", { exact: false }).first().waitFor();
