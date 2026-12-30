@@ -5,9 +5,9 @@
     "candidate_seen": "2026-12-10"
   },
   "addyosmani/agent-skills": {
-    "adopted": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
-    "candidate": "702dac3bb2282d8c88c003acb15070e21331cd08",
-    "candidate_seen": "2026-12-23"
+    "adopted": "702dac3bb2282d8c88c003acb15070e21331cd08",
+    "candidate": "abeb209c43eb9fff62ab078d48c16d8d11d6257c",
+    "candidate_seen": "2026-12-30"
   },
   "juliusbrussee/caveman": {
     "adopted": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
@@ -16,8 +16,8 @@
   },
   "pbakaus/impeccable": {
     "adopted": "863e10a921be9122f24ed11539c09cc093e3e1b6",
-    "candidate": "627cccb231eb9d83bd38ef8bcdbbae0fca7d3048",
-    "candidate_seen": "2026-12-29"
+    "candidate": "98b3a9d307d5e2477bac5fba66b557c8728bf3ad",
+    "candidate_seen": "2026-12-30"
   },
   "dietrichgebert/ponytail": {
     "adopted": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
@@ -51,7 +51,7 @@
   },
   "coreyhaines31/marketingskills": {
     "adopted": "52e78c716af775e50b80f72025413872aa0b09b5",
-    "candidate": "52e78c716af775e50b80f72025413872aa0b09b5",
-    "candidate_seen": "2026-12-22"
+    "candidate": "47035bbd89c1b472dc54c011189d234d68e9c234",
+    "candidate_seen": "2026-12-30"
   }
 }
