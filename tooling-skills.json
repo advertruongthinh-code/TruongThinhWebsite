@@ -31,8 +31,8 @@
   },
   "google/elephant-goldfish-model": {
     "adopted": "636786c9706f999006deaf9d729e50580b3ae885",
-    "candidate": "b3f67f34b64fa86fee6fb5998915a2f1fb5cb496",
-    "candidate_seen": "2026-12-29"
+    "candidate": "74cb79cc3eaf0a0061aaeede6444529af1acfde0",
+    "candidate_seen": "2026-12-31"
   },
   "cloudflare/skills": {
     "adopted": "632f781b4a1f889050af7dbf70e83375135ba1ad",
