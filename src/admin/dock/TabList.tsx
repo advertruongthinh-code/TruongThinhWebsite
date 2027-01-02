@@ -85,7 +85,7 @@ export function MoreTabs({ group }: { group: DockviewGroupPanel }) {
   const shows = over || at !== null; // closing tabs in its list may give the row room again, and the list stays
   useEffect(() => {
     const row = group.element.querySelector<HTMLElement>(".dv-tabs-container")!;
-    const items = [...row.querySelectorAll("[data-tab-panel-id], [data-tab-group]")];
+    const items = [...row.querySelectorAll("[data-tab-panel-id]")];
     const measure = () => {
       if (row.closest(".is-dragging")) return; // a dragged tab widens the row for a while
       const wide = items.map((item) => item.getBoundingClientRect().width).filter(Boolean).reduce((sum, width) => sum + width + 4, 0); // 4: the margins

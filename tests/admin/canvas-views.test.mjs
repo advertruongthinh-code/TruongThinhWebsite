@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MAX_VIEWPORTS, PROFILES } from "../../src/cms/viewport-profiles.ts";
-import { add, arranged, cameraOf, firstCanvas, fitPicked, followed, fromSaved, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setApart, setProfile, setProfiles, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
+import { add, arranged, cameraOf, firstCanvas, fitPicked, followed, fromSaved, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setApart, setProfile, setProfiles, slotKey, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
 
 // The canvas of a record as data (cms-viewports R1, R4, R6, R7, R9).
 const box = { width: 1000, height: 700 };
@@ -109,4 +109,10 @@ test("the owner's profiles: a viewport takes the new size of its profile, and on
     assert.deepEqual(canvas.views.map(nameOf), ["Điện thoại", "Tùy chỉnh", "Máy bàn"]);
   }
   assert.deepEqual(sizes(firstCanvas()), ["400x900", "1440x900"]);
+});
+
+test("the place of a viewport's tab goes by its screen size, a second one of the same size by its turn (cms-layout R9)", () => {
+  const size = { id: "laptop", name: "Laptop", width: 1440, height: 900 };
+  const canvas = ["v1", "v2", "v3"].reduce((now, id, index) => ({ ...now, views: [...now.views, { ...size, id, profile: index === 1 ? "phone" : "laptop", rotated: false, x: 0, y: 0 }] }), { ...firstCanvas(), views: [] });
+  assert.deepEqual(canvas.views.map(({ id }) => slotKey(canvas, id)), ["laptop", "phone", "laptop 2"]);
 });

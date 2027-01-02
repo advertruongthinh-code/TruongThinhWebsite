@@ -2,8 +2,9 @@
 // the one before it joins that step.
 const DEPTH = 25;
 const MERGE_MS = 400;
-// Choosing a tab or a group, folding a tab group, maximizing a group, a new tab title and another record in a tab are not steps.
-const NOT_A_STEP = new Set(["activeGroup", "activeView", "collapsed", "maximizedNode", "title", "record", "kept"]);
+// Choosing a tab or a group, folding a page's tab group and its colour, maximizing a group, a new tab title and another record in a tab are
+// not steps. Dockview's own tab groups follow from the tabs, and their ids are new each time.
+const NOT_A_STEP = new Set(["activeGroup", "activeView", "tabGroups", "color", "folded", "maximizedNode", "title", "record", "kept"]);
 const keyOf = (snapshot: unknown): string => JSON.stringify(snapshot, (key, value) => (NOT_A_STEP.has(key) ? undefined : value));
 
 export function createHistory<T>(first: T, now: () => number = () => performance.now()) {

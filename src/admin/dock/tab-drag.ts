@@ -7,7 +7,7 @@ import { clamp, MOVE, paceAt, still } from "../ui/motion.ts";
 import { HALF_SHARE, slotAt, type Half } from "./rules.ts";
 
 export type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
-/** A row of tabs and chips of tab groups, or the rows of the left edge (`down`: they lie under each other). `from` and `to`: the first and
+/** A row of tabs, or the rows of the left edge (`down`: they lie under each other). `from` and `to`: the first and
     the last place the tab may take in it; `room` opens a row more, or takes it away again. `list` scrolls under the tabs, but not under
     the pinned ones at its start. */
 export interface Row { group: DockviewGroupPanel; tabs: HTMLElement[]; box: Box; down: boolean; pinned: boolean; from: number; to: number; list?: HTMLElement; room?: (more: boolean) => void }

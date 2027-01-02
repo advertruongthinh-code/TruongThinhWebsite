@@ -271,7 +271,9 @@ cho nhóm mép).
 - Ghim một tab tạm thì nó thành tab giữ.
 - Tab ghim không bị đóng bởi phím đóng tab, "Đóng các tab khác" hay "Đóng tất cả"; muốn đóng
   thì bỏ ghim trước.
-- Tab ghim không nằm trong tab group (R9): ghim một tab thì tab đó rời tab group.
+- Ghim tab trang có tab Viewport là ghim cả tab group (R9): nhóm vào phần ghim và thu lại, tab trang còn icon, mũi tên và "+n". Mở nhóm ra
+  thì các tab Viewport đứng ngay sau nó, không dính đầu hàng và đóng được như thường. Tab Viewport không ghim riêng. "Đóng các tab khác",
+  "Đóng tất cả" chừa cả nhóm ghim (agent đề xuất).
 - Tab ghim đưa ra cửa sổ rời thì thôi ghim.
 - Trạng thái ghim nằm trong `params.pinned` của panel (R14).
 
@@ -337,36 +339,53 @@ Then group đó phủ hết vùng workspace và nút số vẫn ghi "+2"
 
 ### R9. Tab group
 
-Người dùng tự gom tab, tự đặt tên và màu (owner chọn phương án A, 2026-12-14). Chỉ có ở group workspace.
+Một tab group là tab trang và các tab Viewport riêng của cùng trang đó trong một hàng tab; CMS tự nhóm, người dùng không tự tạo nhóm
+(owner 2026-12-28: "dùng color code cho các tab header cùng nhóm", "trong nhóm tab editor figma được xem là tab root, luôn xếp vị trí
+đầu tiên"). Chỉ có ở group workspace.
 
-- Mục "Thêm vào nhóm tab" của menu chuột phải mở menu con: "Nhóm mới", các tab group đang có trong group đó (nhóm hiện
-  tại có dấu chọn), và "Bỏ khỏi nhóm" khi tab đang trong một tab group.
-- "Nhóm mới" tạo một chip trước tab, tên mặc định "Nhóm" kèm số thứ tự, ô tên có focus sẵn để đổi; màu là màu đầu tiên
-  chưa dùng ở group đó trong sáu màu của [design system R9](cms-ui-system.md#r9-theme-dockview); đủ sáu màu rồi thì quay
-  lại từ màu đầu.
-- Bấm chip thì thu hoặc mở các tab của tab group. Menu chuột phải của chip: Đổi tên, Màu (sáu màu), Bỏ nhóm (tab còn
-  lại), Đóng các tab trong nhóm.
-- Kéo một tab sang group khác hoặc đưa tab ra cửa sổ rời thì tab rời tab group. Tab group không còn tab thì mất.
-- Tab ghim không vào tab group (R6).
-- Panel Viewport riêng tự vào tab group với tab bài của nó (owner 2026-12-28: "để gom nhóm các tab"): bài chưa ở tab group nào thì có
-  một nhóm mới mang tên bài, đổi tên bài thì tên nhóm đổi theo; bài đang ở tab group thì panel vào nhóm đó. Bài đã ghim hoặc ở group
-  khác thì chỉ các panel Viewport ở chung nhóm. Tab group chỉ còn một tab bài cùng tên thì mất.
-- Tab group lưu cùng bố cục (R14).
+**Thu, mở**
 
-- "Sang trái", "Sang phải" (R10) đi từng ô: trong tab group thì đổi chỗ với tab bên cạnh, ở đầu hoặc cuối nhóm thì ra khỏi
-  nhóm; tab ngoài nhóm đi qua cả tab group trong một bước, không vào nhóm (agent đề xuất).
-- Phím mũi tên trên dãy tab bỏ qua các tab của tab group đã thu.
-- Kéo tab vào tab group: thả giữa hai tab của nhóm, hoặc ngay sau chip. Thả lên chip hay sau tab cuối của nhóm thì tab ở
-  ngoài nhóm (giới hạn của Dockview bản miễn phí). Kéo tab ra khỏi nhóm thì tab rời nhóm.
-- Chọn một tab đang nằm trong tab group đã thu (chuyển tab nhanh, mở lại bản ghi) thì tab group mở ra.
+- Tab trang là tab gốc, luôn đứng đầu nhóm và có mũi tên ở đầu. Bấm mũi tên thì nhóm thu hoặc mở; bấm phần còn lại thì chọn tab.
+  Bàn phím: mục "Thu nhóm tab", "Mở nhóm tab" của menu tab gốc (R10, agent đề xuất).
+- Thu: các tab Viewport trượt vào sau tab gốc, tab gốc ghi "+n" (n là số tab đang ẩn). Đang chọn một tab bị ẩn thì tab gốc được chọn.
+  Phím mũi tên trên dãy tab bỏ qua tab đang ẩn.
+- Mở lại khi người dùng chọn một tab đang ẩn (chuyển tab nhanh, "Mở thành panel") hoặc đưa một tab Viewport về hàng.
+
+**Màu**
+
+- Cả nền tab nhuốm màu của nhóm theo [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview). CMS lấy màu đầu tiên
+  trong sáu màu của [design system R9](cms-ui-system.md#r9-theme-dockview) mà chưa trang nào đang mở dùng; đủ sáu thì quay lại màu đầu.
+  Đổi bằng mục "Màu" ở menu của tab gốc.
+- Trang chưa có tab Viewport thì tab không màu. Tab Viewport đã tách sang hàng khác vẫn giữ màu.
+- Tooltip và câu mô tả của tab Viewport ghi tên trang của nó, vì hai trang có thể cùng có "Viewport: Laptop" (agent đề xuất).
+
+**Chỗ đứng**
+
+- Mỗi trang nhớ thứ tự các tab Viewport theo cỡ màn hình, không theo id của viewport: bố cục canvas lưu theo loại nội dung nên id của
+  trang này có thể là của trang khác. Tab mở lần đầu xếp cuối.
+- Tab Viewport thả ở bất kỳ chỗ nào trên hàng có nhóm của nó, hoặc về từ cửa sổ riêng, thì trượt về đúng chỗ đã nhớ. Kéo nó trong đoạn
+  của nhóm, hoặc "Sang trái", "Sang phải", thì đổi thứ tự được nhớ.
+- Không tab nào đứng trước tab gốc trong nhóm. Tab khác thả vào giữa nhóm thì đứng ngay sau nhóm. "Sang trái", "Sang phải" ở tab gốc và
+  tab ngoài nhóm đi qua cả một nhóm.
+- Các tab Viewport ở hàng không có tab gốc vẫn đứng liền nhau và cùng màu, không có mũi tên. Tab gốc tới hàng đó thì đứng đầu.
+- Kéo tab gốc trong hàng của nó thì cả nhóm đổi chỗ. Sang hàng khác: nhóm đang thu thì cả nhóm đi cùng, đang mở thì chỉ tab gốc đi.
+  "Mở thành cửa sổ riêng" ở tab gốc thì nhóm mở ra và chỉ tab gốc đi, vì mỗi cửa sổ rời chứa một panel (R12).
+- "Chia phải" cho hai tab gốc của một trang: mỗi hàng nhóm theo tab gốc của hàng đó, cùng màu, thu và mở cùng lúc. Hai tab gốc về cùng
+  một hàng thì còn một, là tab đã ở sẵn hàng đó.
+
+**Đóng**
+
+- Đóng tab gốc cuối cùng của trang thì mọi tab Viewport của trang đóng theo, kể cả ở hàng hay cửa sổ khác; nháp vẫn giữ. Đóng một tab
+  Viewport thì viewport hiện lại trên canvas ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)).
+
+Màu, thứ tự và trạng thái thu lưu cùng bố cục cho các trang đang mở (R14).
 
 ```gherkin
-Given group workspace có tab "A", "B", "C"
-When người dùng chuột phải tab "A", chọn "Thêm vào nhóm tab" rồi "Nhóm mới", gõ "Công trình"
-And chuột phải tab "B", chọn "Thêm vào nhóm tab" rồi "Công trình"
-Then chip "Công trình" đứng trước "A" và "B"
-When người dùng bấm chip "Công trình"
-Then "A" và "B" ẩn, dãy tab còn chip và "C"
+Given trang "Trang chủ" có hai tab Viewport "Laptop", "Điện thoại" trên cùng hàng
+When người dùng đưa "Laptop" sang group phải, rồi kéo nó về thả ở cuối hàng cũ
+Then thứ tự là "Trang chủ", "Laptop", "Điện thoại"
+When người dùng bấm mũi tên ở đầu tab "Trang chủ"
+Then hàng còn "Trang chủ +2"
 ```
 
 ### R10. Menu chuột phải
@@ -374,17 +393,17 @@ Then "A" và "B" ẩn, dãy tab còn chip và "C"
 Mọi menu chuột phải của dock dùng component menu chung của CMS, không dùng menu của Dockview. Danh sách mục theo `kind`
 của panel đọc từ `panels.ts`.
 
-Dấu "·" là vạch chia giữa hai cụm; "›" là mục có menu con; chữ trong ngoặc là chữ tắt của mục (L, N, R: agent đề xuất).
+Dấu "·" là vạch chia giữa hai cụm; "›" là mục có menu con; chữ trong ngoặc là chữ tắt của mục (L, R: agent đề xuất).
 
 | Chỗ bấm | Mục |
 | --- | --- |
-| Tab của group workspace | Đóng tab, Đóng các tab khác, Đóng tất cả · Làm mới (L) · Ghim tab, Phóng to group, Thêm vào nhóm tab › (N) · Sắp lại › (Sang trái, Sang phải), Chuyển tới › (Trái, Phải, Trên, Dưới, Chia phải, Chia dưới, từng group workspace khác), Mở thành cửa sổ riêng (R) |
+| Tab của group workspace | Đóng tab, Đóng các tab khác, Đóng tất cả · Làm mới (L) · Ghim tab (không có ở tab Viewport), Phóng to group · Thu nhóm tab hoặc Mở nhóm tab, Màu › (chỉ tab trang có tab Viewport) · Sắp lại › (Sang trái, Sang phải), Chuyển tới › (Trái, Phải, Trên, Dưới, Chia phải, Chia dưới, từng group workspace khác), Mở thành cửa sổ riêng (R) |
 | Tab ở mép phải | Chuyển tới › (Trên, Dưới khi mép chia được; Nhóm của panel kia khi mép đã chia) |
 | Dòng hoặc icon ở mép trái | Không có mục nào |
-| Chip của tab group | Đổi tên, Màu ›, Bỏ nhóm, Đóng các tab trong nhóm |
 
 Menu tab theo menu tab của panel bên trên claude.ai (owner 2026-12-15, theo claude.ai):
 
+- "Đóng các tab khác" ở một tab Viewport giữ tab đó và tab trang của nó; ở tab trang thì giữ cả tab group (R9).
 - "Làm mới" chạy việc ở cột Làm mới của R2.
 - "Trái", "Phải", "Trên", "Dưới" chuyển tab sang group mới ở phía đó, như kéo tab vào nửa đó của group (R4). "Chia
   phải", "Chia dưới" mở thêm tab của cùng bản ghi ở group mới bên phải hoặc bên dưới, theo
@@ -409,10 +428,10 @@ Then menu đóng và các khung xem thử của tab đó tải lại
 ### R11. Lịch sử bố cục
 
 - Mỗi thay đổi bố cục là một bước: thêm, đóng, di chuyển, sắp lại, ghim tab, chia, ẩn một nhóm mép (R15), mở, thu về dải hoặc tắt hẳn một mép,
-  kéo đổi cỡ, tạo, sửa, bỏ tab group, áp "Bố cục mặc định" hoặc một bố cục có tên.
+  kéo đổi cỡ, đổi thứ tự tab trong tab group, áp "Bố cục mặc định" hoặc một bố cục có tên.
 - Thay đổi cách nhau dưới 400 ms gộp thành một bước. Giữ tối đa 25 bước.
-- Không tạo bước: đổi tab hoặc group đang chọn, mép phải tự ẩn, tự hiện (R5), đổi tên tab, thu hoặc mở một tab group, phóng to, mở hoặc đóng thẻ nổi của dải, mở hoặc đưa về cửa
-  sổ rời, đổi cỡ cửa sổ. Vì vậy ghim và tab group mà tab mất khi đưa ra cửa sổ rời (R6, R9) không về khi hoàn tác.
+- Không tạo bước: đổi tab hoặc group đang chọn, mép phải tự ẩn, tự hiện (R5), đổi tên tab, thu, mở hoặc đổi màu một tab group, phóng to, mở hoặc đóng thẻ nổi của dải, mở hoặc đưa về cửa
+  sổ rời, đổi cỡ cửa sổ. Vì vậy ghim mà tab mất khi đưa ra cửa sổ rời (R6) không về khi hoàn tác.
 - Hoàn tác và làm lại bố cục chỉ qua phím của [bảng phím](cms-keymap.md#r2-bảng-phím); khác hoàn tác nội dung.
 - Hoàn tác không mở cửa sổ rời. Bước bị lùi có trước lúc tách thì cửa sổ rời đóng và panel về chỗ cũ (R12).
 - Hoàn tác không dựng lại panel đang mở: chữ đang gõ, vị trí cuộn và khung xem thử giữ nguyên. Chỉ hoàn tác việc đóng tab
@@ -445,7 +464,7 @@ sổ hoặc tải lại CMS thì panel về chỗ cũ. Spec này thêm:
   của cửa sổ chính theo nó. Bấm vào khung xem thử hay tab của một bài ở cửa sổ chính thì bài đó là bài đang làm, kể cả tab
   đang mở sẵn ở trước.
 - Tách ra và đưa về không là bước của lịch sử bố cục (R11). Hoàn tác, làm lại bố cục thì
-  đưa mọi cửa sổ rời về trước. Tab từng nằm trong tab group (R9) thì về đứng cạnh nhóm.
+  đưa mọi cửa sổ rời về trước. Tab Viewport thì về đúng chỗ trong tab group của nó (R9).
 - Hộp thoại chọn bản để giữ hiện ở cửa sổ chính; dải đầu của cửa sổ rời báo điều đó. Trang chặn
   ([tài khoản R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) hiện ở mọi cửa sổ.
 - Cửa sổ rời đổi theme cùng lúc với cửa sổ chính. Đưa panel ra và đưa về thì khung xem thử tải lại một lần mỗi chiều; chữ
@@ -493,9 +512,10 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
 | --- | --- |
 | `v` | Số dạng lưu; chỉ đổi khi dạng lưu đổi, thêm bớt panel không đổi `v` |
 | `dockview` | Bản major.minor của Dockview đã ghi `layout` |
-| `layout` | `{ outer, inner }`: `toJSON()` của hai dock (mục Cách dựng). `outer` có các nhóm mép và cỡ của chúng (R15); `inner` là workspace, kèm `params.pinned` của từng panel (R6) và tab group (R9) |
+| `layout` | `{ outer, inner }`: `toJSON()` của hai dock (mục Cách dựng). `outer` có các nhóm mép và cỡ của chúng (R15); `inner` là workspace, kèm `params.pinned` của từng panel (R6). Tab group của Dockview trong đó không được đọc lại: CMS dựng theo R9, nên bố cục cũ có nhóm tự tạo thì mất nhóm, còn tab |
 | `edges` | Trạng thái của từng mép (mở, dải, tắt hẳn) và trạng thái thu chọn lần cuối (R5); `before` là trạng thái lúc Ctrl+\ ẩn cả hai mép. Mép phải lưu lựa chọn của người dùng, không lưu việc tự ẩn (R5); đã lưu là dải thì đọc thành tắt hẳn |
 | `canvas` | Bố cục canvas theo loại nội dung ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) |
+| `tabs` | `{ "<loại>:<id>": { color, order, folded } }` của các trang đang mở (R9): màu, thứ tự tab Viewport theo cỡ màn hình, đang thu hay không. Màu lạ, trang không còn mở thì bỏ; bố cục có tên không giữ và không đổi |
 | `tree` | Các nhánh đang mở của panel Nội dung ([editor R2](cms-editor.md#r2-panel-nội-dung)); bố cục có tên không giữ và không đổi |
 | `thumb` | Cỡ ảnh nhỏ ở panel Media, 72 tới 240px, mặc định 120; bố cục có tên không giữ và không đổi |
 
@@ -622,7 +642,7 @@ của thư viện:
 
 ## UI
 
-Mọi phần nhìn thấy của dock (dãy tab, tab ghim, chip tab group, nút tràn tab, danh sách tab, dòng và dải icon của mép trái, nút của mép ở
+Mọi phần nhìn thấy của dock (dãy tab, tab ghim, màu và mũi tên của tab group, nút tràn tab, danh sách tab, dòng và dải icon của mép trái, nút của mép ở
 thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn, vùng thả, menu chuột phải, watermark, cửa sổ rời) theo
 [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); spec này không giữ luật giao diện.
 
@@ -636,7 +656,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 | R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab", "Đóng các tab khác" bỏ qua tab ghim, tab ghim giữ kiểu ghim sau khi tải lại); cần thêm: tab cửa sổ rời không ghim được |
 | R7 | `tests/admin/editor.e2e.mjs` (nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, đóng một dòng thì danh sách vẫn mở, hết tràn thì hết nút, phím chuyển tab nhanh tới panel phụ, tab mới dùng đứng trước) |
 | R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về; số group đang ẩn, chọn một group ở danh sách bằng chuột và phím) |
-| R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép phải chỉ có "Chuyển tới", chia và gộp bằng menu; tạo, đặt tên, thêm, thu, bỏ tab group; thả tab vào và kéo tab ra khỏi nhóm; phím dời tab đi qua nhóm; menu của tab đầu không có "Sang trái"; chữ tắt N); `tests/admin/dock-model.test.mjs` (chỗ thả nào vào nhóm, từng ô khi dời, tên và màu nhóm mới); "Chia phải" mở thêm tab cùng bản ghi, "Làm mới" chỉ tải lại khung của tab đó, "Đóng tab" ở tab cuối của group; cần e2e bấm vào khung xem thử thì menu đóng |
+| R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép phải chỉ có "Chuyển tới", chia và gộp bằng menu; tab group: thu bằng mũi tên khi đang chọn tab Viewport, mở bằng chuyển tab nhanh, tách rồi về đúng chỗ, kéo đổi thứ tự và hoàn tác, đóng tab trang, kéo tab trang khi mở và khi thu, ghim, đổi màu; phím dời tab; menu của tab đầu không có "Sang trái"); `tests/admin/dock-model.test.mjs` (thứ tự của một hàng, từng ô khi dời, thứ tự được nhớ, màu của trang mới, đọc mục `tabs` hỏng); "Chia phải" mở thêm tab cùng bản ghi, "Làm mới" chỉ tải lại khung của tab đó, "Đóng tab" ở tab cuối của group; cần e2e bấm vào khung xem thử thì menu đóng |
 | R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử, cửa sổ đổi cỡ lúc vạch đang bật về vẫn giữ bước đó) |
 | R12 | `tests/admin/editor.e2e.mjs` (tách tab Bài: xem thử, sửa, hoàn tác nội dung, menu, zoom, bấm tab ở cửa sổ chính thì làm tiếp bài ở đó; đóng, F5, nút đưa về, hoàn tác bố cục và tải lại CMS đều trả tab về chỗ cũ; bài khác không thay tab đã tách; trình duyệt chặn cửa sổ), `tests/admin/dock-model.test.mjs` (chỗ cũ trong bố cục lưu) |
 | R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở, "Tạo bài mới" mở hộp thoại tạo bài News); `tests/admin/accounts.e2e.mjs` (Trang chủ nạp xong sau thì Cài đặt vẫn ở trước) |
@@ -666,7 +686,8 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 - **Tab ghim**: tab giữ đầu group, không bị đóng nhầm.
 - **Tab tạm**: tab mở bằng một lần bấm, bị thay khi mở bản ghi khác.
 - **Tab giữ**: tab không bị thay khi mở bản ghi khác.
-- **Tab group**: các tab trong một group gom sau một chip có tên và màu, thu gọn được.
+- **Tab group**: tab trang và các tab Viewport riêng của trang đó trong một hàng, cùng màu, thu gọn được.
+- **Tab gốc**: tab trang của một tab group, luôn đứng đầu nhóm.
 - **Tràn tab**: các tab không đủ chỗ trên dãy tab, mở được qua nút mũi tên.
 - **Chuyển tab nhanh**: danh sách tìm mọi tab của mọi group bằng bàn phím.
 - **Cửa sổ rời (popout)**: cửa sổ trình duyệt riêng chứa một panel tách khỏi cửa sổ chính.

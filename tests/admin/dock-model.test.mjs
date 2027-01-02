@@ -5,7 +5,7 @@ import test from "node:test";
 import { createHistory } from "../../src/admin/dock/history.ts";
 import { defaultWorkspace, DOCKVIEW, framed, frameOf, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
 import { panelOf, PANELS } from "../../src/admin/dock/panels.ts";
-import { canClose, canDrop, canSplit, closeEdge, dropAt, fade, isHiding, nextTabGroup, pinnedFirst, slideState, slotAt, stepAt, TAB_COLORS, toggleBoth, toggleEdge } from "../../src/admin/dock/rules.ts";
+import { arranged, canClose, canDrop, canSplit, closeEdge, fade, isAmongIts, isHiding, nextColor, pinnedFirst, remembered, slideState, slotAt, stepped, TAB_COLORS, toggleBoth, toggleEdge } from "../../src/admin/dock/rules.ts";
 
 const DOCK = { width: 1388, height: 850 };
 const EDGE_IDS = PANELS.filter((panel) => panel.kind === "edge").map((panel) => panel.id);
@@ -81,31 +81,50 @@ test("pinned tabs come first and survive closing all; an edge tab never closes (
   assert.equal(canClose(panelOf("content"), {}), false);
 });
 
-test("a new tab group takes the first free number and colour, and starts over after six (R9)", () => {
-  assert.deepEqual(nextTabGroup([]), { label: "Nhóm 1", color: "grey" });
-  assert.deepEqual(nextTabGroup([{ label: "Nhóm 2", color: "grey" }]), { label: "Nhóm 3", color: "blue" });
-  const all = Object.keys(TAB_COLORS).map((color) => ({ label: color, color }));
-  assert.equal(all.length, 6);
-  assert.deepEqual(nextTabGroup(all), { label: "Nhóm 7", color: "grey" });
+// A row of tabs: "P" is the tab of the page P, "P.a" the tab of its viewport a, "x" any other tab; "!" pins it.
+const rowOf = (...names) => names.map((name) => {
+  const id = name.replace("!", "");
+  const [page, slot] = id.split(".");
+  return { id, ...(/^[A-Z]/.test(id) && { page }), ...(slot && { slot }), ...(id !== name && { pinned: true }) };
+});
+const ids = (tabs) => tabs?.map(({ id }) => id);
+
+test("a page takes the first colour that no open page has, and the first one again after six (R9)", () => {
+  const colors = Object.keys(TAB_COLORS);
+  assert.equal(colors.length, 6);
+  assert.deepEqual([[], ["blue"], ["green", "yellow"], colors].map(nextColor), ["blue", "green", "blue", "blue"]);
 });
 
-test("a dropped tab joins a tab group between two of its tabs or right after its chip, nowhere else (R9)", () => {
-  const tabs = [{ id: "a" }, { id: "b", tabGroup: "g" }, { id: "c", tabGroup: "g" }, { id: "d" }];
-  const [a, chip, b, c, d] = [{ tab: "a" }, { chip: "g" }, { tab: "b" }, { tab: "c" }, { tab: "d" }];
-  const row = [undefined, a, chip, b, c, d, undefined];
-  assert.deepEqual(row.slice(1).map((after, index) => dropAt(tabs, row[index], after)), [{ index: 0 }, { index: 1 }, { tabGroup: "g", index: 0 }, { tabGroup: "g", index: 1 }, { index: 3 }, { index: 4 }]);
-  assert.deepEqual(dropAt(tabs, chip, d), { index: 3 }, "behind the chip of a folded tab group");
-  assert.deepEqual(dropAt([{ id: "a" }], chip, a), { tabGroup: "g", index: 0 }, "the only tab of the tab group stays in it");
+test("a row: each page in one piece, its tab first, its viewports in the order it remembers (R9)", () => {
+  const order = () => ["a", "b", "c"];
+  const of = (names, moved) => ids(arranged(rowOf(...names), order, moved));
+  assert.deepEqual(of(["x", "P.b", "P", "y", "P.a"]), ["x", "P", "P.a", "P.b", "y"], "where the tab of the page is");
+  assert.deepEqual(of(["P", "x", "P.a", "P.b"]), ["P", "P.a", "P.b", "x"], "another tab dropped inside goes after the piece");
+  assert.deepEqual(of(["P.a", "x", "P", "P.b"]), ["x", "P", "P.a", "P.b"], "nothing stays before the tab of the page");
+  assert.deepEqual(of(["P.b", "x", "P.a"]), ["P.a", "P.b", "x"], "without the tab of the page");
+  assert.deepEqual(of(["P.b", "x", "P.a"], "P.b"), ["x", "P.a", "P.b"], "the one that moved goes to the others, not they to it");
+  assert.deepEqual(of(["P.new", "P", "P.c", "Q.a", "Q"]), ["P", "P.c", "P.new", "Q", "Q.a"], "one that is not remembered goes last");
+  assert.deepEqual(of(["x", "P!", "P.b", "P.a", "Q!", "Q.a", "s!"]), ["P", "P.a", "P.b", "Q", "Q.a", "s", "x"], "a pinned page comes with its viewports");
 });
 
-test("one step left or right: inside a tab group, out of it, past another one as a whole, never across the pinned tabs (R6, R10)", () => {
-  const tabs = [{ id: "p", pinned: true }, { id: "a" }, { id: "b", tabGroup: "g" }, { id: "c", tabGroup: "g" }, { id: "d" }];
-  const steps = (id) => [stepAt(tabs, id, -1), stepAt(tabs, id, 1)];
+test("one step left or right: a viewport inside its page, any other tab past a whole page, never across the pinned ones (R6, R9, R10)", () => {
+  const row = rowOf("p!", "x", "P", "P.a", "P.b", "y");
+  const steps = (id, of = row) => [ids(stepped(of, id, -1)), ids(stepped(of, id, 1))];
   assert.deepEqual(steps("p"), [undefined, undefined]);
-  assert.deepEqual(steps("a"), [undefined, { index: 3 }]);
-  assert.deepEqual(steps("b"), [{ index: 2 }, { tabGroup: "g", index: 1 }]);
-  assert.deepEqual(steps("c"), [{ tabGroup: "g", index: 0 }, { index: 3 }]);
-  assert.deepEqual(steps("d"), [{ index: 2 }, undefined]);
+  assert.deepEqual(steps("x"), [undefined, ["p", "P", "P.a", "P.b", "x", "y"]]);
+  assert.deepEqual(steps("P"), [["p", "P", "P.a", "P.b", "x", "y"], ["p", "x", "y", "P", "P.a", "P.b"]]);
+  assert.deepEqual(steps("P.a"), [undefined, ["p", "x", "P", "P.b", "P.a", "y"]]);
+  assert.deepEqual(steps("P.b"), [["p", "x", "P", "P.b", "P.a", "y"], undefined]);
+  assert.deepEqual(steps("P.a", rowOf("x", "P.a")), [["P.a", "x"], undefined], "alone in its row it is as any other tab");
+});
+
+test("a viewport dropped among the tabs of its page takes a new place there, also among those that are elsewhere (R9)", () => {
+  const among = (...names) => isAmongIts(rowOf(...names), "P.a");
+  assert.deepEqual([among("P", "P.a", "x", "P.b"), among("P", "P.b", "P.a"), among("P.a", "P.b")], [true, true, true]);
+  assert.deepEqual([among("P.a", "P", "P.b"), among("P", "P.b", "x", "P.a"), among("x", "P.a")], [false, false, false]);
+  const after = (order, ...names) => remembered(order, rowOf(...names), "P.a");
+  assert.deepEqual(after(["a", "b", "c", "d"], "P", "P.b", "P.a", "P.d"), ["b", "a", "c", "d"]);
+  assert.deepEqual(after(["b", "c", "a"], "P", "P.a", "P.c"), ["b", "a", "c"]);
 });
 
 test("default layout: panels at home, the left edge on its strip, the right one open, closed under 1024px, only on screen with a record (R5, R14)", () => {
@@ -157,9 +176,21 @@ test("read keeps the places it was given: a split edge, order, shown tab, sizes,
   assert.equal(value.layout.outer.grid.root.data[0].data.activeView, "log");
   assert.deepEqual([value.edges, value.canvas], [edges, { news: { zoom: 0.3 } }]);
   assert.deepEqual(innerOf(value), [["a", "b"], ["settings"], ["c"]]);
-  assert.deepEqual(value.layout.inner.grid.root.data[0].data, { id: "a+b", views: ["a", "b"], activeView: "b", tabGroups });
+  assert.deepEqual(value.layout.inner.grid.root.data[0].data, { id: "a+b", views: ["a", "b"], activeView: "b" }, "the tabs of a group made by hand stay, the group goes (R9)");
   assert.deepEqual([value.layout.inner.panels.a.params, value.layout.inner.panels.a.title, value.layout.inner.activeGroup], [params, "Bài a", "c"]);
   assert.deepEqual(read(JSON.parse(JSON.stringify(value))), value, "reading what was read changes nothing");
+});
+
+test("read keeps the colour, the order and the fold of the pages that are open, and drops what is broken (R9, R14)", () => {
+  const at = (id) => record(id, { record: `news:${id}` });
+  const inner = dock(leaf(["a", "b", "c", "d"]), { a: at("a"), b: at("b"), c: at("c"), d: at("d") });
+  const good = { color: "blue", order: ["laptop", "phone"], folded: true };
+  const tabs = (value) => read(saved({ inner }, { tabs: value })).tabs;
+  assert.deepEqual(tabs({ "news:a": good, "news:gone": good }), { "news:a": good });
+  assert.deepEqual(tabs({ "news:a": { color: "pink", order: ["x"] }, "news:b": { color: "red", order: "x" }, "news:c": { color: "red", order: ["x", 3, "x", null] }, "news:d": null }),
+    { "news:b": { color: "red", order: [] }, "news:c": { color: "red", order: ["x"] } });
+  for (const value of [undefined, null, 3, "x", [], JSON.parse('{"__proto__":{"color":"red"}}')]) assert.deepEqual(tabs(value), {});
+  assert.deepEqual(read(saved({ inner }, { tabs: { "news:a": good }, dockview: "8.10" })).tabs, {}, "no page is open then");
 });
 
 test("read drops unknown and Viewport riêng panels and sends missing edge panels home", () => {
@@ -391,13 +422,14 @@ test("history: tab and group choice, maximizing and replaced layouts are no step
   assert.deepEqual(history.undo(), { width: 1200 });
 });
 
-test("history: folding a tab group is no step, its colour is one (R9, R11)", () => {
-  const shot = (collapsed, color = "blue") => ({ inner: dock(leaf(["a", "b"], { tabGroups: [{ id: "g", collapsed, color, panelIds: ["a"] }] })) });
-  const { history, after } = historyAt(shot(false));
-  after(1000, shot(true));
+test("history: folding a page and its colour are no steps, the order of its viewports is one (R9, R11)", () => {
+  const shot = (order, page = {}) => ({ inner: dock(leaf(["a", "b"])), tabs: { "news:a": { color: "blue", order, ...page } } });
+  const { history, after } = historyAt(shot(["x", "y"]));
+  after(1000, shot(["x", "y"], { folded: true }));
+  after(1000, shot(["x", "y"], { color: "red" }));
   assert.equal(history.undo(), undefined);
-  after(1000, shot(true, "red"));
-  assert.deepEqual(history.undo(), shot(true));
+  after(1000, shot(["y", "x"], { color: "red" }));
+  assert.deepEqual(history.undo(), shot(["x", "y"], { color: "red" }));
 });
 
 test("history: a new tab title is no step and keeps redo (R11)", () => {
