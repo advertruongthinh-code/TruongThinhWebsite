@@ -42,6 +42,7 @@ export const PANELS: readonly Panel[] = [
   edge("status", "Tình trạng site", "activity", "left"),
   edge("log", "Nhật ký", "history", "left"),
   edge("trash", "Thùng rác", "trash-2", "left", true),
+  edge("asset", "Asset", "layout-grid", "right"),
   edge("props", "Thuộc tính", "sliders-horizontal", "right"),
   edge("checks", "Chỗ cần sửa", "circle-alert", "right"),
 ];

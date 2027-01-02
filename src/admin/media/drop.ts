@@ -5,11 +5,12 @@ import { fitCrops, listedAt, photoAt, swapPhoto, type PageMedia } from "../../cm
 import { putMedia } from "../../cms/replace-media.ts";
 import { SLOTS } from "../../cms/slots.generated.ts";
 import { sessionOf } from "../app/open-records.ts";
+import { idOf, typeOf } from "../app/page-parts.ts";
+import { openRecord } from "../app/record.ts";
 import { recordAt } from "../canvas/preview.ts";
 import { workIn } from "../dock/controller.ts";
 import { pages } from "../dock/popout.ts";
 import { session } from "../drafts.js";
-import { select } from "../state.js";
 import { MOVE, still } from "../ui/motion.ts";
 
 let dragged: Media | null = null;
@@ -98,9 +99,10 @@ Object.assign(window, { TTDrop: {
     const { left, top, width } = win.frameElement!.getBoundingClientRect();
     const zoom = width / win.innerWidth;
     slide({ clientX: left + event.clientX * zoom, clientY: top + event.clientY * zoom }, win.frameElement!, { left: left + to.left * zoom, top: top + to.top * zoom, width: to.width * zoom, height: to.height * zoom });
-    workIn(win.frameElement!); // now its record is the one in hand
+    workIn(win.frameElement!);
+    const page = recordAt(win);
+    void openRecord(typeOf(page), idOf(page), { block: at, nth }, { by: win }); // at once, as it is open: a photo of the page may have been in hand
     dropAt(win, at, nth, count)?.();
-    select({ block: at, nth }, { by: win });
   },
 } });
 

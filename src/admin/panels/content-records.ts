@@ -6,7 +6,7 @@ import { cardHref } from "../../../scripts/site/lib-pure.mjs";
 
 /** A row of the `list` command. */
 export type Item = {
-  id: string; status: string; name?: string | null; slugVi?: string | null; published?: string | null; product?: string | null; page?: string | null; sector?: string | null;
+  id: string; status: string; name?: string | null; slugVi?: string | null; published?: string | null; product?: string | null; page?: string | null; sector?: string | null; mediaId?: string; src?: string; legacySrc?: string;
   pending: number; variantError: boolean; updatedBy?: string | null; updatedAt?: string | null;
 };
 export type Creatable = "news" | "project" | "advertising-card" | "hero-slide" | "client-logo";

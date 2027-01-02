@@ -9,9 +9,11 @@ import type { Place } from "../../cms/place.ts";
 import { textName } from "../../cms/errors-vi.ts";
 import { slotName } from "../../cms/site-model.ts";
 import { MISMATCH, evenSides, textsOf } from "../../cms/texts.ts";
-import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData, type Catalog } from "../../cms/preview-data.ts";
-import { sessionOf } from "../app/open-records.ts";
-import { store } from "../app/store.ts";
+import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData, withParts, type Catalog } from "../../cms/preview-data.ts";
+import { everyRecord, keyOf, recordsOf, sessionOf } from "../app/open-records.ts";
+import { idOf, isPart, pageOf, typeOf } from "../app/page-parts.ts";
+import { openRecord } from "../app/record.ts";
+import { store, type Session } from "../app/store.ts";
 import { workIn } from "../dock/controller.ts";
 import { pages } from "../dock/popout.ts";
 import { h } from "../dom.js";
@@ -67,35 +69,41 @@ export function usePreview(at: string) {
 
 // ---------- Build ----------
 
+const slides = new Map<string, string>(); // by page: the hero photo that was chosen last, which stands alone on it
+type Loaded = { record: { type: RecordType; id: string }; data: RecordData; mediaById: Parameters<typeof viewData>[2] };
+/** A record as the page would show it. null: a shape error or markup in a bare field, which is not rendered, as the frames are same-origin. */
+async function viewOf(at: string, locale: string) {
+  const { record, data, mediaById } = sessionOf(at)!.state as Loaded;
+  const now = await viewData(record.type, data, mediaById);
+  if (unsafeFields(now).length || (await shapeErrors(record.type, now, await validationContext(record, mediaById))).some(({ code }) => !MISMATCH.has(code))) return null;
+  evenSides(record.type, now, locale);
+  return { type: record.type, data: now };
+}
+
 /** The page of the record on staging, for a published one. */
 export const pathOf = (type: string, data: unknown, locale: string): string => previewPath(type as RecordType, data as PageData, locale);
 
 async function build(at: string) {
   const preview = previews.get(at)!;
   const mine = preview.turn += 1;
-  const { record, data, mediaById } = sessionOf(at)!.state as { record: { type: RecordType; id: string }; data: RecordData; mediaById: Parameters<typeof viewData>[2] };
-  const { type } = record;
   const { locale } = canvasOf(at);
   try {
     const [context, files, headInline] = await Promise.all([loadContext(), loadRepoFiles(), loadHeadInline()]);
     // The other records of the page come from people too: one with markup in a bare field stops the preview.
     const unsafe = unsafeFields(context);
     if (unsafe.length) throw new Error(`context ${unsafe[0]}`);
-    const now = await viewData(type, data, mediaById);
-    // A draft with a shape error or markup in a bare field is not rendered: the frames are same-origin, the old page stays.
-    if (unsafeFields(now).length || (await shapeErrors(type, now, await validationContext(record, mediaById))).some(({ code }) => !MISMATCH.has(code))) {
-      if (mine !== preview.turn) return;
+    const views = await Promise.all([at, ...recordsOf(at).flatMap(([key]) => (key === at ? [] : [key]))].map((key) => viewOf(key, locale)));
+    if (mine !== preview.turn) return;
+    if (views.includes(null)) { // the old page stays
       frames.forEach((frame) => frame.at === at && (frame.node.contentWindow as Overlay).TTOverlay?.refuse());
       return say(preview, `${preview.page ? "Xem trước giữ bản cũ" : "Chưa xem trước được"} vì có chỗ chưa hợp lệ. Xem panel Chỗ cần sửa.`, !preview.page);
     }
-    evenSides(type, now, locale);
+    const [{ type, data: now }, ...parts] = views as NonNullable<(typeof views)[number]>[];
     const options = { locale, finish: { hasFile: (url: string) => files.has(url), mediaOrigin: "", headInline } };
     const standard = standardPageOf(type, now);
     const card = type === "advertising-card" ? renderCardPreview(now as any, await loadAdvertising(), context, { ...options, editor: true }) : undefined;
-    // The site shows its hero slides in a random order: here the open one is the only one.
-    const alone = { ...context, shared: { ...context.shared, "hero-slide": [] } };
     const html = card === null ? null : card ? card.html : standard
-      ? renderStandardPreview(type, await loadStandardPage(standard), now, type === "hero-slide" ? alone : context, { ...options, orderScript: await loadHeroOrder(), editor: true })
+      ? renderStandardPreview(type, await loadStandardPage(standard), now, withParts(context, parts, slides.get(at)), { ...options, orderScript: await loadHeroOrder(), editor: true })
       : renderPreview(type, await loadFrame(KINDS[kindOf(type)].frame(now)), now as PageData, previewContext(context, context.shared.contact[0], type, now as PageData, { editor: true }), options);
     if (mine !== preview.turn) return;
     if (html === null) return say(preview, "Card chưa có ảnh nên chưa xem trước được.", true);
@@ -112,7 +120,7 @@ async function build(at: string) {
   }
 }
 export function rebuild(at: string, delay = 0) {
-  if (at === store.get().at) closePhoto(); // it is of the page before
+  if (at === store.get().page) closePhoto(); // it is of the page before
   const preview = previews.get(at)!;
   clearTimeout(preview.timer);
   if (!composing) preview.timer = setTimeout(build, delay, at); // an input method that is still at a word: `compositionend` builds
@@ -126,8 +134,8 @@ function between(from: Page, to: Page) {
   return last.changes;
 }
 
-const pageOf = ({ at }: Frame) => previews.get(at)?.page ?? null;
-const keyOf = ({ at, id }: Frame) => `${at} ${id}`;
+const builtOf = ({ at }: Frame) => previews.get(at)?.page ?? null;
+const scrollKey = ({ at, id }: Frame) => `${at} ${id}`;
 /** The one that was pressed or picked last, else the first. */
 const latest = (list: Frame[]) => list.reduce<Frame | undefined>((best, frame) => (best && best.pressed >= frame.pressed ? best : frame), undefined);
 /** Marks what is selected. Each viewport keeps its own scroll: only the selected one goes there, once (cms-editor R11). True: it went. */
@@ -137,10 +145,17 @@ function show(frame: Frame) {
   if (goes.get(frame.at) === null) goes.set(frame.at, latest([...frames.values()].filter(({ at, shown }) => at === frame.at && shown))!);
   const scroll = goes.get(frame.at) === frame;
   if (scroll) goes.delete(frame.at);
-  return TTOverlay.select(placeAt(frame.at), { scroll });
+  return TTOverlay.select(placeOn(frame.at), { scroll });
 }
+/** What is selected on a page: a place of another record that the page holds has the recordKey before its name, as on the page (preview-data.ts). */
+function placeOn(page: string) {
+  const at = pageOf(store.get().at) === page ? store.get().at : page;
+  const place = placeAt(at);
+  return place && placeOf(at, place);
+}
+export const placeOf = (at: string, place: Place): Place => (isPart(at) ? { ...place, block: `${at} ${place.block}` } : place);
 function sync(frame: Frame) {
-  const page = pageOf(frame);
+  const page = builtOf(frame);
   if (!page || !frame.shown || frame.page === page || frame === typed) return; // a record that just opened has no page yet
   const same = frame.page?.at === page.at && frame.page.locale === page.locale;
   if (same && frame.loading) return; // `ready` comes back here
@@ -217,12 +232,12 @@ export const topOnPage = (doc: Document, place: Place) => (doc.defaultView as un
 /** Opens the crop frame of a photo again, as a click on it does. A page that is loading, as after another photo came in, does it once it is
  * there, unless the user went on meanwhile. */
 export function showPhoto({ view, block, nth }: Picked) {
-  const all = [...frames.values()].filter(({ at, id }) => at === store.get().at && id === view);
+  const all = [...frames.values()].filter(({ at, id }) => at === store.get().page && id === view);
   const frame = all.find(({ tab }) => tab === keyNow()) ?? all.at(0); // or it is in a panel of its own
   if (!frame) return;
   const from = document.activeElement;
   const open = () => (frame.node.contentWindow as Overlay).TTOverlay?.photo(block, nth);
-  if (frame.loading) frame.asked = () => frame.at === store.get().at && document.activeElement === from && open();
+  if (frame.loading) frame.asked = () => frame.at === store.get().page && document.activeElement === from && open();
   else open();
 }
 
@@ -231,14 +246,14 @@ export function reloadFrames(at: string, tab: string) {
   if (!previews.get(at)?.page) return rebuild(at);
   for (const frame of frames.values()) if (frame.tab === tab) sync(Object.assign(frame, { page: null }));
 }
-/** The record that the page in a frame is of. */
+/** The page in a frame, by its recordKey. */
 export const recordAt = (win: Window) => frameOf(win)!.at;
 const frameOf = (win: Window) => frames.get(win.frameElement as HTMLIFrameElement);
 Object.assign(window, { TTPreview: {
   // The browser loads a frame again by itself when its element moves in the page, so the page is the one of this moment.
   html(win?: Window) {
     const frame = win && frameOf(win);
-    const page = frame ? pageOf(frame) : null;
+    const page = frame ? builtOf(frame) : null;
     if (frame) Object.assign(frame, { page, loading: true });
     return page?.html ?? "";
   },
@@ -254,6 +269,9 @@ Object.assign(window, { TTPreview: {
   select(win: Window, block: number | string | null, text?: string, ...photo: [] | [nth: number, count: number, rect: Shown]) {
     const { at, id } = frameOf(win)!;
     const [nth, count] = photo;
+    const [, part, name] = (typeof block === "string" && /^(\S+:\S+) (.+)$/.exec(block)) || [];
+    if (part) return void openRecord(typeOf(part), idOf(part), { block: name }, { by: win });
+    if (store.get().at !== at) void openRecord(typeOf(at), idOf(at), null, { by: win }); // from a photo of the page back to its own words
     select(block === null ? null : { block, ...(text && { field: canvasOf(at).locale === "en" ? `${text}.en` : text }), ...(nth !== undefined && knows(sessionOf(at)!.state.data as PageData, block, nth, count!) && { nth }) }, { by: win });
     if (block !== null && photo.length) openPhoto(id, block, ...photo);
   },
@@ -288,7 +306,7 @@ Object.assign(window, { TTPreview: {
   ready(win: Overlay) {
     const frame = frameOf(win);
     if (!frame?.page) return;
-    const key = keyOf(frame);
+    const key = scrollKey(frame);
     frame.loading = false;
     if (!show(frame)) win.TTOverlay!.scrollTo(scrolls.get(key) ?? 0);
     win.addEventListener("pagehide", () => scrolls.set(key, win.TruongThinhMotion.getLogicalScroll()));
@@ -302,13 +320,14 @@ Object.assign(window, { TTPreview: {
 
 /** Follows a record while its tab has it. */
 export function startPreview(at: string) {
-  const { events } = sessionOf(at)!;
   const preview: Preview = { page: null, turn: 0, timer: undefined, view: NEW };
   previews.set(at, preview);
   const gone = new AbortController();
   const { signal } = gone;
-  events.addEventListener("open", () => rebuild(at), { signal });
-  events.addEventListener("change", () => rebuild(at, DELAY), { signal });
+  for (const [name, delay] of [["open", 0], ["change", DELAY]] as const) {
+    everyRecord.addEventListener(name, (event) => { if (pageOf(keyOf((event as CustomEvent<Session>).detail)) === at) rebuild(at, delay); }, { signal });
+  }
+  for (const name of ["trashed", "shared"]) state.addEventListener(name, () => rebuild(at), { signal }); // a photo or a logo of the page went, came back or moved
   document.addEventListener("compositionstart", () => clearTimeout(preview.timer), { signal });
   document.addEventListener("compositionend", () => rebuild(at, DELAY), { signal });
   rebuild(at);
@@ -323,10 +342,16 @@ document.addEventListener("compositionstart", () => { composing = true; }, true)
 document.addEventListener("compositionend", () => { composing = false; }, true);
 state.addEventListener("place", (event) => {
   const { by } = (event as CustomEvent<How>).detail;
-  const { at } = store.get();
+  const { page: at } = store.get();
   leavePicked(state.place, by);
   if (typeof by === "object") goes.delete(at); // it was pressed on a page: that one stays too
   else if (asked.get(at) !== state.place) goes.set(at, null);
   asked.set(at, state.place);
   frames.forEach((frame) => frame.at === at && show(frame));
+});
+state.addEventListener("open", () => {
+  const { at, page } = store.get();
+  if (typeOf(at) !== "hero-slide" || slides.get(page) === idOf(at)) return;
+  slides.set(page, idOf(at));
+  if (previews.has(page)) rebuild(page);
 });

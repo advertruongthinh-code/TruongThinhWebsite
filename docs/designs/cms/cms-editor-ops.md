@@ -21,7 +21,7 @@ tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/ops-panels.test.mjs
   - tests/admin/accounts.e2e.mjs
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 # CMS editor: vận hành và phát hành
@@ -176,7 +176,7 @@ Then site chính chạy bản trước, staging không đổi, tự đăng lên 
 
 ### R4. Thùng rác
 
-"Đưa vào thùng rác" (menu chuột phải của panel Nội dung, và chi tiết media, đã có code), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (panel Thuộc tính, đã có code) gọi `trash`; bản ghi cố định (trang chuẩn, dải công trình, menu, liên hệ) không có mục đó. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
+"Đưa vào thùng rác" (menu chuột phải của panel Nội dung, và chi tiết media, đã có code), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (vùng trên của Thuộc tính, đã có code) gọi `trash`; bản ghi cố định (trang chuẩn, dải công trình, menu, liên hệ) không có mục đó. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
 bản ghi đang `published`, câu "Trang này sẽ biến mất khỏi staging ở lần dựng sau, và khỏi site chính ở lần phát hành
 sau." Người xóa có nháp của bản đó thì hộp thoại nói nháp cũng mất. Đang mở bản đó thì workspace về trang chuẩn. Kết quả có `referencedBy` thì editor liệt kê chỗ bị ảnh hưởng (menu, dải công trình trang chủ). Các mã 409
 (`in-use`, `home-projects-min`, `home-news-min`, `last-slide`, `pool-min`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.

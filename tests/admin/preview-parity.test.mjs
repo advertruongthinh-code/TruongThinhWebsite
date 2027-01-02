@@ -105,19 +105,23 @@ test("an unsaved change of a shared record is on its page", async () => {
   assert.notEqual(strip, await edited("home-projects", undefined, () => {}));
 });
 
-test("in the editor a record of every page has a mark at each of its places", async () => {
+test("in the editor a page has a mark at each place of its records, and at each place of the records that it holds", async () => {
   const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
-  const marks = async (type, data, locale) => [...(await standard(type, data, finish, locale, true)).matchAll(/<\w+ data-place="([^"]+)"[^>]*>(?:\s*<img[^>]* alt="([^"]*)")?/g)].map(([, name, alt]) => [name, alt]);
+  const marks = async (type, data, locale) => [...(await standard(type, data, finish, locale, true)).matchAll(/<\w+ data-(?:place|part)="([^"]+)"[^>]*>(?:\s*<img[^>]* alt="([^"]*)")?/g)].map(([, name, alt]) => [name, alt]);
   const names = async (type, data, locale) => [...new Set((await marks(type, data, locale)).map(([name]) => name))].sort();
   const [[strip], [menu], [contact]] = ["home-projects", "menu", "contact"].map((type) => context.shared[type]);
   for (const locale of ["vi", "en"]) {
-    assert.deepEqual(await names("home-projects", strip, locale), strip.ids.map((_id, nth) => `ids.${nth}`));
     assert.deepEqual(await names("menu", menu, locale), menu.groups.map((_group, nth) => `groups.${nth}`));
     assert.deepEqual(await names("contact", contact, locale), [...Object.keys(contact.channels).map((key) => `channels.${key}`), ...["floating", "home-1", "home-2", "menu"].map((key) => `cta.${key}`)].sort());
-    for (const page of ["home", "residential", "commercial"]) assert.deepEqual(await names("hero-slide", context.shared["hero-slide"].find((slide) => slide.page === page), locale), ["focal"]);
+    for (const page of context.shared["page-copy"]) {
+      const heroes = context.shared["hero-slide"].filter((slide) => slide.page === page.id).map(({ id }) => `hero-slide:${id} focal`);
+      const own = page.id === "home" ? [...strip.ids.map((_id, nth) => `home-projects:main ids.${nth}`), ...context.shared["client-logo"].map(({ id }) => `client-logo:${id} logo`)] : [];
+      assert.deepEqual(await names("page-copy", page, locale), [...heroes, ...own].sort(), page.id);
+    }
   }
   const logo = context.shared["client-logo"][3];
-  assert.deepEqual(await marks("client-logo", logo), [["logo", logo.name]]);
+  const home = context.shared["page-copy"].find(({ id }) => id === "home");
+  assert.ok((await marks("page-copy", home)).filter(([name]) => name === `client-logo:${logo.id} logo`).some(([, alt]) => alt === logo.name), "the mark is on the logo itself");
 });
 
 // Owner 2026-12-27: the client logos of the CMS were from before the EN name, and no page with them had a preview.

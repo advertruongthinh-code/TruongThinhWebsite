@@ -1,5 +1,11 @@
 // Version of the CMS and what is new in it, newest first (docs/designs/shared/versioning.md R2). The build number comes from build-info.json.
 export const CMS_RELEASES = [
+  { v: "0.09", date: "2027-01-02", items: [
+    "Mỗi trang là một dòng ở cây Nội dung; ảnh hero, dải công trình và logo nằm trong trang của chúng",
+    "Panel Asset ở mép phải: mọi ảnh và video của trang đang mở, thêm, xếp, gỡ ngay ở đó",
+    "Thuộc tính có hai vùng: trên là chỗ đang chọn, dưới là những gì chung của trang; không còn tab",
+    "Một lần Lưu cho cả trang, gồm chữ, ảnh hero, dải công trình và logo",
+  ] },
   { v: "0.08", date: "2027-01-02", items: [
     "Một thanh công cụ duy nhất ở giữa mép dưới canvas",
     "Bản đồ trang nằm ở mép phải canvas, chỉ để cuộn; ẩn hoặc hiện bằng nút trên thanh",

@@ -1,17 +1,19 @@
-import { useState, type ReactNode } from "react";
-import { addCardMedia, frameOf, setCardCrop, setCardFrame, setCardMedia, setCardProducts, swapCardMedia, videoFrame } from "../../../cms/card-model.ts";
-import type { CardData, CardMedia, Media } from "../../../cms/contract.ts";
+import { Fragment, useState, type ReactNode } from "react";
+import { frameOf, setCardCrop, setCardFrame, setCardMedia, setCardProducts, swapCardMedia, videoFrame } from "../../../cms/card-model.ts";
+import type { CardData, Media } from "../../../cms/contract.ts";
 import { CARD_RATIOS, ratioLabel, type Ratio } from "../../../cms/ratios.ts";
 import { ADVERTISING_TAG_REGISTRY } from "../../../site/advertising-products/photo-tags.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../../site/advertising-products/taxonomy.mjs";
 import { call } from "../../api.js";
 import { openCardPhoto } from "../../canvas/photo.ts";
 import { takesPhoto } from "../../media/drop.ts";
+import { select } from "../../state.js";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
+import { Fold } from "../../ui/Fold.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
-import { endSwap, nameOfImage, pick, Picker, Row } from "./MediaTab.tsx";
+import { endSwap, pick, Picker } from "./media-parts.tsx";
 import { edit, inputOf, session, setView, swapNow, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));
@@ -26,29 +28,46 @@ export const ProductOptions = ({ without = [] }: { without?: string[] }) => ADVE
   </optgroup>
 ));
 
-// Thuộc tính panel of an Advertising card (cms-editor-media R6), in the order of the work.
-export function CardProps({ card }: { card: Card }) {
-  const { data, problems } = card;
-  const errorAt = (name: string) => problems.find((problem) => inputOf(problem) === name)?.text;
-  const text = (label: string, field: "title" | "description", rows?: number) => (["Vi", "En"] as const).map((side) => {
-    const name = side === "En" ? `${field}.en` : field;
-    return <Field key={side} label={`${label} (${side.toUpperCase()})`} name={name} rows={rows} value={data[`${field}${side}`] ?? ""} error={errorAt(name)} onInput={(value) => edit([`${field}${side}`], value)} />;
-  });
+const errorIn = ({ problems }: Card) => (name: string) => problems.find((problem) => inputOf(problem) === name)?.text;
+
+/** What is selected on the page of an Advertising card (cms-editor R4): its name, its description or one of its photos. */
+export function CardPicked({ card }: { card: Card }) {
+  const { data, place, swap } = card;
+  const errorAt = errorIn(card);
+  const { block, nth } = swap ?? place ?? {};
+  if (block === "mediaItems" && nth !== undefined && data.mediaItems?.[nth]) return <CardPhoto key={data.mediaItems[nth].id} card={card} nth={nth} />;
+  if (block !== "title" && block !== "description") return <Hint />;
+  const label = block === "title" ? "Tên" : "Mô tả";
+  return (
+    <Fragment key={block}>
+      <h3>{label}</h3>
+      {(["Vi", "En"] as const).map((side) => {
+        const name = side === "En" ? `${block}.en` : block;
+        return <Field key={side} label={`${label} (${side.toUpperCase()})`} name={name} rows={block === "description" ? 6 : undefined} value={data[`${block}${side}`] ?? ""} error={errorAt(name)} onInput={(value) => edit([`${block}${side}`], value)} />;
+      })}
+    </Fragment>
+  );
+}
+/** What of a card cannot be pressed on its page (cms-editor-media R6). */
+export function CardShared({ card }: { card: Card }) {
+  const errorAt = errorIn(card);
+  const { titleVi, descriptionVi, mediaItems } = card.data;
+  const bare = !mediaItems?.length; // a card without a photo has no page to press on
   return (
     <>
-      <div className="props__head">
-        <h3>Card</h3>
-        {problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${problems.length}`}</Badge>}
-      </div>
-      {text("Tên", "title")}
-      {text("Mô tả", "description", 6)}
-      <Products data={data} error={errorAt("productIds")} />
-      <Tags data={data} error={errorAt("tagIds")} />
-      <Frame data={data} error={errorAt("frame")} />
-      <CardMediaList card={card} error={errorAt("mediaItems")} />
+      {(bare || !titleVi) && <Empty field="title" filled={Boolean(titleVi)}>tên</Empty>}
+      {(bare || !descriptionVi) && <Empty field="description" filled={Boolean(descriptionVi)}>mô tả</Empty>}
+      <Products data={card.data} error={errorAt("productIds")} />
+      <Tags data={card.data} error={errorAt("tagIds")} />
+      <Frame data={card.data} error={errorAt("frame")} />
     </>
   );
 }
+export const Hint = () => <p className="props__none">Bấm một chữ hoặc ảnh trên trang để sửa.</p>;
+/** A text that nobody can press on the page: it is empty, or the page is not there yet. */
+export const Empty = ({ field, filled = false, children }: { field: string; filled?: boolean; children: string }) => (
+  <p className="props__line"><button type="button" className="link" onClick={() => select({ block: field, field }, { focus: true })}>{`${filled ? "Sửa" : "Thêm"} ${children}`}</button></p>
+);
 
 export const Part = ({ title, name, help, error, children }: { title: string; name: string; help?: string; error?: string; children: ReactNode }) => (
   <section className="block-fields" data-field={name}>
@@ -73,7 +92,7 @@ function Products({ data, error }: { data: CardData; error?: string }) {
   const ids = data.productIds ?? [];
   const set = (next: string[]) => change((draft) => setCardProducts(draft, next));
   return (
-    <Part title="Sản phẩm" name="productIds" help="Sản phẩm chính quyết định cụm của card trên trang Sản phẩm quảng cáo." error={error}>
+    <Fold title="Sản phẩm" name="productIds" help="Sản phẩm chính quyết định cụm của card trên trang Sản phẩm quảng cáo." error={error}>
       <ul className="picks">{ids.map((id, index) => (
         <li key={id}>
           <span>{labelOf(ADVERTISING_PRODUCTS, id)}</span>
@@ -82,7 +101,7 @@ function Products({ data, error }: { data: CardData; error?: string }) {
         </li>
       ))}</ul>
       <Adder label="Thêm sản phẩm" onAdd={(id) => set([...ids, id])}><ProductOptions without={ids} /></Adder>
-    </Part>
+    </Fold>
   );
 }
 
@@ -93,12 +112,12 @@ function Tags({ data, error }: { data: CardData; error?: string }) {
   const known = TAGS.filter(({ id, group, productId }) => !tags.includes(id) && (group === "use" || (group === "variant" && data.productIds?.includes(productId!))));
   const set = (next: string[]) => change((draft) => { draft.tagIds = next; });
   return (
-    <Part title="Tag" name="tagIds" help="Loại cụ thể của sản phẩm, dùng cho tìm kiếm và card liên quan." error={error}>
+    <Fold title="Tag" name="tagIds" help="Loại cụ thể của sản phẩm, dùng cho tìm kiếm và card liên quan." error={error}>
       <ul className="picks">{tags.filter((id) => !/^(group|format)-/.test(id)).map((id) => (
         <li key={id}><span>{labelOf(TAGS, id)}</span><Button size="s" kind="ghost" icon="x" iconOnly label={`Bỏ ${labelOf(TAGS, id)}`} onClick={() => set(tags.filter((other) => other !== id))} /></li>
       ))}</ul>
       {known.length > 0 && <Adder label="Thêm tag" onAdd={(id) => set([...tags, id])}>{known.map(({ id, labelVi }) => <option key={id} value={id}>{labelVi}</option>)}</Adder>}
-    </Part>
+    </Fold>
   );
 }
 
@@ -111,66 +130,47 @@ export const Frames = ({ current, disabled, onChoose }: { current?: Ratio; disab
 function Frame({ data, error }: { data: CardData; error?: string }) {
   const items = data.mediaItems ?? [];
   return (
-    <Part title="Khung card" name="frame" help="Mọi media của card dùng chung một khung. Đổi khung thì mọi media về vùng cắt lớn nhất ở giữa." error={error}>
+    <Fold title="Khung card" name="frame" help="Mọi media của card dùng chung một khung. Đổi khung thì mọi media về vùng cắt lớn nhất ở giữa." error={error}>
       <Frames current={frameOf(items)} disabled={!items.length || Boolean(videoFrame(items))} onChoose={(ratio) => change((draft, mediaById) => setCardFrame(draft, ratio, mediaById))} />
       {!items.length && <p className="note">Thêm media trước rồi chọn khung.</p>}
       {videoFrame(items) && <p className="note">Video không cắt được, nên card giữ khung của video. Gỡ video để đổi khung.</p>}
-    </Part>
+    </Fold>
   );
 }
 
 /** Under a photo of a card. Without `onCrop` it has no original of its own to cut from. */
-export const PhotoActions = ({ cover, onCover, onCrop }: { cover: boolean; onCover: () => void; onCrop?: () => void }) => (
+export const PhotoActions = ({ cover, onCover, onCrop, children }: { cover: boolean; onCover: () => void; onCrop?: () => void; children?: ReactNode }) => (
   <div className="media-row__does">
+    {children}
     {cover ? <Badge>Bìa</Badge> : <Button size="s" kind="ghost" label="Đặt làm bìa" onClick={onCover} />}
     {onCrop && <Button size="s" kind="ghost" icon="crop" label="Cắt ảnh" onClick={onCrop} />}
   </div>
 );
 
-function CardMediaList({ card: { data, mediaById, picking, swap }, error }: { card: Card; error?: string }) {
-  const items = data.mediaItems ?? [];
+function CardPhoto({ card: { data, mediaById, swap }, nth }: { card: Card; nth: number }) {
+  const items = data.mediaItems!;
+  const item = items[nth];
+  const media = mediaById.get(item.mediaId);
   const frame = frameOf(items);
-  const setList = (list: CardMedia[]) => change((draft) => setCardMedia(draft, list));
-  const add = async (record: Media) => {
-    if (await pick(record)) change((draft) => addCardMedia(draft, record));
-  };
   const used = new Set(items.map(({ mediaId }) => mediaId));
-  const swapped = swap && items[swap.nth];
-  if (swapped) {
-    const put = async (record: Media) => {
-      if (!await pick(record) || swapNow() !== swap) return;
-      change((draft) => swapCardMedia(draft, swap.nth, record));
-      endSwap(`mediaItems.${swap.nth}`);
-    };
-    return (
-      <Part title="Media của card" name={`mediaItems.${swap.nth}`}>
-        <div {...takesPhoto(put, used)}>
-          <p className="props__line">{`Chọn media thay cho "${nameOfImage(swapped, mediaById)}"`}</p>
-          <Button label="Bỏ" icon="x" onClick={() => endSwap(`mediaItems.${swap.nth}`)} />
-          <Picker autoFocus videos={frame && [frame]} onPick={put} used={used} />
-        </div>
-      </Part>
-    );
-  }
+  const field = `mediaItems.${nth}`;
+  const put = async (record: Media) => {
+    const asked = swapNow();
+    if (!await pick(record) || swapNow() !== asked) return;
+    change((draft) => swapCardMedia(draft, nth, record));
+    endSwap(field);
+  };
   return (
-    <Part title={`Media của card · ${items.length}`} name="mediaItems" help="Kéo để đổi thứ tự. Video chỉ có trong danh sách chọn khi đúng khung của card." error={error}>
-      <div {...takesPhoto(add, used)}>
-        <ol className="media-list">{items.map((item, index) => {
-          const media = mediaById.get(item.mediaId);
-          return (
-            <Row key={item.id} name={`${item.kind === "video" ? "Video: " : ""}${media?.altVi || item.altVi || item.id}`} image={item.kind === "video" ? { mediaId: item.posterId, src: item.posterSrc } : item} field={`mediaItems.${index}`} index={index} list={items} setList={setList} from="card">
-              <div className="media-row__more">
-                <PhotoActions cover={item.id === data.coverMediaId} onCover={() => change((draft) => setCardMedia(draft, items, item.id))}
-                  onCrop={media && media.kind !== "video" && frame ? () => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))) : undefined} />
-                {media && <Alt media={media} />}
-              </div>
-            </Row>
-          );
-        })}</ol>
-        <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
-        {picking && <Picker videos={frame ? [frame] : CARD_RATIOS} onPick={add} used={used} />}
-      </div>
-    </Part>
+    <div data-field={field} {...takesPhoto(put, used)}>
+      <h3>{`${item.kind === "video" ? "Video" : "Ảnh"} ${nth + 1} của card`}</h3>
+      <p className="props__line">{media?.altVi || item.altVi || item.id}</p>
+      <PhotoActions cover={item.id === data.coverMediaId} onCover={() => change((draft) => setCardMedia(draft, items, item.id))}
+        onCrop={media && media.kind !== "video" && frame ? () => openCardPhoto(item, media, frame, (crop) => change((draft) => setCardCrop(draft, item.id!, crop))) : undefined}>
+        <Button size="s" label={swap ? "Thôi" : "Đổi media"} icon={swap ? "x" : "replace"} aria-expanded={swap !== null} onClick={() => setView({ swap: swap ? null : { block: "mediaItems", nth } })} />
+      </PhotoActions>
+      {swap && <Picker autoFocus videos={frame && [frame]} onPick={put} used={used} />}
+      {media && <Alt key={media.id} media={media} />}
+    </div>
   );
 }
 

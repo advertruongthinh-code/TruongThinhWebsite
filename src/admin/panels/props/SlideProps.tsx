@@ -9,7 +9,7 @@ import { nameOf, pageName } from "../content-records.ts";
 import { TrashConfirm } from "../TrashConfirm.tsx";
 import { Alt, Part } from "./CardProps.tsx";
 import { FocalPoint, Slider } from "./FocalPoint.tsx";
-import { Picker, thumbOf } from "./MediaTab.tsx";
+import { Picker, thumbOf } from "./media-parts.tsx";
 import { edit, session, type Open } from "./page.ts";
 import { Head } from "./SiteProps.tsx";
 
@@ -64,7 +64,7 @@ export function LogoProps({ logo: { record, data, problems } }: { logo: Open<"cl
   const input = (key: keyof LogoData) => (value: string) => edit([key], value);
   return (
     <>
-      <Head title="Logo khách hàng" missing={problems.length} help="Tên là mô tả của logo cho người dùng trình đọc màn hình và máy tìm kiếm. Kéo dòng logo trong panel Nội dung để đổi thứ tự." />
+      <Head title="Logo khách hàng" missing={problems.length} help="Tên là mô tả của logo cho người dùng trình đọc màn hình và máy tìm kiếm. Đổi thứ tự ở panel Asset: kéo logo, hoặc nhấn Alt + mũi tên." />
       <img className="logo-thumb" data-field="logo" src={thumbOf(data)} alt="" />
       <Field label="Tên (VI)" name="vi" value={data.name ?? ""} error={errorAt("vi")} onInput={input("name")} />
       <Field label="Tên (EN)" name="en" value={data.nameEn ?? ""} error={errorAt("en")} onInput={input("nameEn")} />

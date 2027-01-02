@@ -26,20 +26,19 @@ test("closed, the tree is the pages and sections of the site in its order", () =
   assert.deepEqual(shown(LISTS, () => false), ["Trang chủ", "Nhà ở", "Kinh doanh", "Công trình", "Sản phẩm quảng cáo", "News", "Giới thiệu", "Chung cả site"]);
 });
 
-test("open, every record has one place, under the page, sector or product it belongs to", () => {
+test("open, every record with a page of its own has one place; a page is a leaf", () => {
   const lines = shown(LISTS);
-  assert.deepEqual(lines.slice(0, 19), [
-    "Trang chủ", "  Ảnh hero", "    xuong", "  Dải công trình", "  Logo khách hàng", "    logo-a", "    logo-b",
-    "Nhà ở", "  Ảnh hero", "    Chưa có mục nào",
-    "Kinh doanh", "  Ảnh hero", "    quay",
+  assert.deepEqual(lines.slice(0, 9), [
+    "Trang chủ", "Nhà ở", "Kinh doanh",
     "Công trình", "  Công trình nhà ở", "    bep", "    tu", "  Công trình kinh doanh", "    shop",
   ]);
-  assert.deepEqual(lines.slice(19, 21), ["  Chưa chọn mảng", "    nhap"]);
+  assert.deepEqual(lines.slice(9, 11), ["  Chưa chọn mảng", "    nhap"]);
   assert.deepEqual(lines.slice(-7), ["News", "  moi", "  cu", "Giới thiệu", "Chung cả site", "  Menu toàn màn hình", "  Thông tin liên hệ"]);
   assert.ok(lines.join("\n").includes(`    ${first.labelVi}\n      card-a\n      card-b\n    ${second.labelVi}\n      card-c`));
   const records = rowsOf(contentTree(LISTS), LISTS, all).flatMap((row) => (row.item ? [row.key] : []));
   assert.equal(new Set(records).size, records.length);
-  assert.equal(records.length, Object.values(LISTS).flatMap(({ items }) => items).length);
+  const held = ["home-projects", "hero-slide", "client-logo"]; // what a page holds is in Asset (R4)
+  assert.equal(records.length, Object.entries(LISTS).flatMap(([type, { items }]) => (held.includes(type) ? [] : items)).length);
 });
 
 test("a branch shows its own rows only when it and its parents are open", () => {
@@ -66,15 +65,18 @@ test("the pages are there before their list is; a branch says that its list is o
 test("the line of a branch goes on beside a row while another row of that branch follows", () => {
   const rows = rowsOf(contentTree(LISTS), LISTS, all);
   const lines = (...names) => names.map((key) => rows.find((row) => row.key === key).lines);
-  assert.deepEqual(lines("page-copy:home", "hero:home", "hero-slide:home-hero-xuong", "logos", "client-logo:logo-a", "client-logo:logo-b"), [[], [true], [true, false], [false], [false, true], [false, false]]);
+  assert.deepEqual(lines("projects", "projects:residential", "project:bep", "project:tu", "projects:none", "project:nhap"), [[], [true], [true, true], [true, false], [false], [false, false]]);
   const waiting = { ...LISTS, news: list([item("a")], { done: false, error: true }) };
   assert.deepEqual(rowsOf(contentTree(waiting), waiting, (key) => key === "news").filter(({ level }) => level > 1).map((row) => row.lines), [[true], [false]], "a note is a row of the branch too");
 });
 
-test("a search keeps the records that match and their parents, a page that matches without its branch", () => {
+test("a search keeps the records that match and their parents, and the page that holds one that matches", () => {
   const found = (takes) => rowsOf(search(contentTree(LISTS), takes), LISTS, all).map((row) => row.key);
   assert.deepEqual(found((_type, { id }) => id === "tu"), ["projects", "projects:residential", "project:tu"]);
-  assert.deepEqual(found((type, { id }) => type === "hero-slide" && id === "home-hero-xuong"), ["page-copy:home", "hero:home", "hero-slide:home-hero-xuong"]);
+  assert.deepEqual(found((type, { id }) => type === "hero-slide" && id === "home-hero-xuong"), ["page-copy:home"]);
+  assert.deepEqual(found((type) => type === "client-logo"), ["page-copy:home"]);
+  const strip = search(contentTree(LISTS, ["Căn hộ gỗ sồi"]), (type, { name }) => type === "home-projects" && name === "Căn hộ gỗ sồi");
+  assert.deepEqual(strip.map(({ key }) => key), ["page-copy:home"], "by the name of a project in its strip");
   const [home] = rowsOf(search(contentTree(LISTS), (_type, { id }) => id === "home"), LISTS, all);
   assert.deepEqual([home.key, home.children], ["page-copy:home", undefined]);
   assert.deepEqual(found(() => false), []);
@@ -100,19 +102,20 @@ test("every list that the tree needs is named, for a search to load", () => {
 test("the branches to open for a new record are the ones above its row, and a branch counts the records in it", () => {
   const rows = rowsOf(contentTree(LISTS), LISTS, all);
   const above = (row) => (row.parent ? [...above(row.parent), row.parent.key] : []);
-  for (const [key, scope] of [["hero-slide:commercial-quay", "commercial"], ["client-logo:logo-a"], ["project:bep", "residential"], ["project:nhap", null], ["advertising-card:card-c", second.id], ["news:cu"]]) {
+  for (const [key, scope] of [["project:bep", "residential"], ["project:nhap", null], ["advertising-card:card-c", second.id], ["news:cu"]]) {
     assert.deepEqual(branchesTo(key.split(":")[0], scope), above(rows.find((row) => row.key === key)), key);
   }
+  assert.deepEqual([branchesTo("hero-slide", "commercial"), branchesTo("client-logo")], [["page-copy:commercial"], ["page-copy:home"]], "what a page holds is at the page");
   assert.deepEqual(["projects", "cards", "site"].map((key) => countOf(rows.find((row) => row.key === key).children)), [4, 3, 2]);
 });
 
 test("the pages of the media filter are what media-list takes, and a record knows its branches and its turn", () => {
   const of = (name) => PAGES.find((page) => page.name === name).at;
   assert.deepEqual([of("Trang chủ"), of("Kinh doanh"), of("Công trình"), of("News")], ["page-copy/home,hero-slide@home,client-logo", "page-copy/commercial,hero-slide@commercial", "project", "news"]);
-  assert.equal(PAGES.some(({ key }) => ["menu:main", "contact:main", "site", "home-projects:main"].includes(key)), false, "nothing there shows a photo");
+  assert.equal(PAGES.some(({ key }) => ["menu:main", "contact:main", "site"].includes(key)), false, "nothing there shows a photo");
   assert.ok(PAGES.every(({ at }) => at.split(",").length <= 40 && at.split(",").every((term) => /^[a-z-]{1,40}(?:[/@][a-z0-9/-]{0,80})?$/.test(term))));
   const uses = [["news", { id: "n" }], ["project", { id: "p", sector: "residential" }], ["hero-slide", { id: "commercial-hero-2", page: "commercial" }], ["page-copy", { id: "home" }], ["media", { id: "clip" }], ["advertising-card", { id: "k", product: first.id }]];
   assert.deepEqual(uses.toSorted((a, b) => whereabouts(...a).turn - whereabouts(...b).turn).map(([type]) => type), ["page-copy", "hero-slide", "project", "advertising-card", "news", "media"]);
-  assert.deepEqual(whereabouts(...uses[2]).path, ["Kinh doanh", "Ảnh hero"]);
+  assert.deepEqual(whereabouts(...uses[2]).path, ["Kinh doanh"]);
   assert.deepEqual([whereabouts(...uses[1]).path, whereabouts(...uses[3]).path, whereabouts(...uses[5]).path.length], [["Công trình", "Công trình nhà ở"], [], 3]);
 });

@@ -14,7 +14,7 @@ import { canvasNow } from "./store.ts";
 // The group of the bar that is there only while a photo, a video or the quote of the page is picked (cms-viewports R7). `apart`: the viewport of a
 // panel of its own; a photo has its buttons over the viewport it was pressed in.
 export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
-  const inHand = useApp().at === of;
+  const inHand = useApp().page === of;
   const view = useView();
   const last = usePicked();
   const { apart: others } = canvasNow();
@@ -47,7 +47,7 @@ export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
     });
     else if (slot) session.mutate((draft) => { (draft.data as unknown as PageCopyData).slots[slot] = {}; });
     else session.setMedia(media!.toSpliced(at, 1));
-    if (session.fit()) pageProps!.show("media"); // it says what the layout misses
+    if (session.fit()) pageProps!.show("asset"); // it says what the layout misses
     toPlane(currentTarget);
   };
   return (

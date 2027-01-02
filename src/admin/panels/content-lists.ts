@@ -1,6 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, MESSAGES } from "../api.js";
-import { toast } from "../app/store.ts";
+import { everyRecord } from "../app/open-records.ts";
+import { recordName, toast, type Session } from "../app/store.ts";
+import { state } from "../state.js";
 import type { Item } from "./content-records.ts";
 import { arrange } from "./content-tree.ts";
 
@@ -8,7 +10,7 @@ import { arrange } from "./content-tree.ts";
 export type List = { items: Item[]; next: string | null; loading: boolean; done: boolean; error: boolean };
 export const NOTHING: List = { items: [], next: null, loading: false, done: false, error: false };
 
-// The lists of the Nội dung panel by type (cms-editor R2): the commands `list` and `reorder`.
+// The lists of the panels Nội dung and Asset by type (cms-editor R2): the commands `list` and `reorder`.
 export function useLists() {
   const [lists, setLists] = useState<Record<string, List>>({});
   const latest = useRef(lists); // what a request reads when it comes back, long after its render
@@ -70,5 +72,21 @@ export function useLists() {
     if (at >= 0) put(type, { items: items.with(at, { ...items[at], status, pending, updatedAt, updatedBy, name, sector: data?.sector, product: data?.productIds?.[0] }) });
   }
 
-  return { lists, load, reorder, renew };
+  useEffect(() => {
+    const gone = new AbortController();
+    const { signal } = gone;
+    everyRecord.addEventListener("open", (event) => {
+      const one = (event as CustomEvent<Session>).detail;
+      const { record, data } = one.state;
+      renew(record!.type, { ...record, data, name: recordName(one) } as unknown as Item);
+    }, { signal });
+    // A record went to the trash, or came back from it; one of a kind that a page holds was made or moved (Asset.tsx).
+    for (const name of ["trashed", "shared"]) state.addEventListener(name, (event) => {
+      const { detail: type } = event as CustomEvent<string>;
+      if (latest.current[type]) void load(type, { whole: true, reset: true });
+    }, { signal });
+    return () => gone.abort();
+  }, []);
+
+  return { lists, load, reorder };
 }

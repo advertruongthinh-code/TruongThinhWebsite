@@ -5,7 +5,7 @@ import { prepareImage } from "../../site/search/images.mjs";
 import { setThumb, useThumb } from "../dock/controller.ts";
 import { THUMB } from "../dock/layout.ts";
 import { PAGES } from "../panels/content-tree.ts";
-import { smallOf } from "../panels/props/MediaTab.tsx";
+import { smallOf } from "../panels/props/media-parts.tsx";
 import { useShown } from "../panels/shown.ts";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";

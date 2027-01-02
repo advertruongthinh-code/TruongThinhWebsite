@@ -11,7 +11,7 @@ import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { Adder } from "./CardProps.tsx";
-import { Row } from "./MediaTab.tsx";
+import { Row } from "./media-parts.tsx";
 import { session, type Open } from "./page.ts";
 
 // Thuộc tính panel of the shared records (cms-editor R7). `group` merges the typing of one field into one undo step.

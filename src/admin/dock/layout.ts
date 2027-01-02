@@ -163,6 +163,14 @@ function readOuter(dock: Json, size: Size) {
   const grid = readGrid(dock, () => true, size);
   walk(grid.root, grid.horizontal);
 
+  // Asset is over the others of its edge (cms-layout R3); a layout from before it had a place is split once, and the next save keeps what the user made of it.
+  const asset = (views: string[]): Leaf => ({ type: "leaf", size: size.height / 2, data: { id: "", views, activeView: views[0] } });
+  if (!seen.has("asset")) {
+    const [top, second] = groups.right;
+    if (second) top.data = { ...top.data, views: ["asset", ...top.data.views], activeView: "asset" };
+    else groups.right = [asset(["asset"]), top ? { ...top, size: size.height / 2 } : asset(PANELS.filter(({ id, edge }) => edge === "right" && id !== "asset" && seen.add(id)).map(({ id }) => id))];
+    seen.add("asset");
+  }
   for (const edge of EDGES) {
     while (groups[edge].length > EDGE_GROUPS[edge]) {
       const [into, extra] = groups[edge].splice(-2);
@@ -171,7 +179,7 @@ function readOuter(dock: Json, size: Size) {
   }
   for (const { id, edge } of PANELS) {
     if (!edge || seen.has(id)) continue;
-    const [home] = groups[edge];
+    const home = groups[edge].at(-1);
     if (home) home.data.views.push(id);
     else groups[edge].push({ type: "leaf", size: sizes[edge], data: { id: "", views: [id], activeView: id } });
   }
