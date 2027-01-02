@@ -15,7 +15,7 @@ tests:
   - tests/tooling/release-workflow.test.mjs
   - tests/tooling/content-rules-hash.test.mjs
   - tests/worker/schema.test.mjs
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 # Dữ liệu và đường xuất bản của CMS
@@ -261,6 +261,8 @@ gì), không tăng `version`; khi tập có bản ghi `published` thì đặt `b
 `build-status` tính `lastSaveAt`, và `contentBuild` (`pending`, `failed`, `idle`) kèm `buildRun` của lần dựng nội dung gần nhất; card Advertising giữ đúng các `position` mà card của sản phẩm đó đang chiếm. `build-status` giữ phần đọc GitHub 30 giây trong Cache API. `trash` một card Advertising làm cụm thiếu loại khung thì 409
 `pool-min` kèm `missing` (các cụm mất loại khung); `purge` media mà site chính còn dùng thì 409 `live-on-production`.
 
+**Xóa hẳn media** (owner 2026-12-28) xóa luôn file public của nó, tức các thư mục `v/<key>/` mà không media nào khác có cùng byte đang dùng. Site chính tự khai nó dùng những key nào trong `mediaKeys` của `build-info.json`; trúng một key thì 409 `live-on-production`. Không đọc được site chính, hoặc bản dựng từ CMS không có `mediaKeys`, thì 503 `live-unreadable`; đang phát hành hoặc rollback site chính thì 409 `release-running`. Media không có file public riêng (SVG đã gửi có một thư mục) thì không cần hỏi site chính. Một bài vừa lưu có dùng ảnh trong lúc đang hỏi site chính thì 409 `changed`. Staging không được hỏi: sau rollback nó có thể thiếu ảnh tới lần dựng sau (agent đề xuất). Dòng `variants` ở lại với `status` `error`, `error` `purge`; sau ít nhất hai giờ, Cron 18:15 UTC xóa lại thư mục (job biến thể chạy muộn có thể vừa ghi vào) rồi đổi thành `purged`. Gửi lại đúng file đó thì biến thể được làm lại. Cron dọn thùng rác theo cùng luật: media mà site chính còn dùng thì để lại ngày sau.
+
 **Phát hành.** Worker đọc `/build-info.json` của staging và site chính qua hai service binding `SITE_STAGING`, `SITE_LIVE` (không qua
 tên miền nên không gặp Cloudflare Access; `pnpm cms:dev` không có hai binding này, đọc ra `null`). Bản đích: `all` lấy `commit` của
 staging, `content` lấy `commit` của site chính đang chạy, cả hai lấy `snapshotId` của staging. `release` dừng ở mã đầu tiên:
@@ -305,7 +307,7 @@ từng dựng từ CMS thì `since` là `null`, `items` rỗng. Không đọc đ
 | Code | `src/cms/layouts.ts`, `src/cms/legacy-layouts.ts` | Bảng layout khóa; chuỗi khối đóng băng của trang có trước CMS |
 | Biến môi trường | `TT_CONTENT_DIR` | Thư mục nội dung build đọc, mặc định `src/site/content` |
 | Biến và secret CI | `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN`, `SITE_ORIGIN`, `CMS_ADMIN_ORIGIN`, `R2_PUBLIC_BUCKET`; service token, token R2 chỉ ghi bucket public | R6 |
-| File sinh | `build-info.json` ở gốc site | `commit`, `snapshotId`, `snapshotAt`, `contract` (R6) của bản đang chạy; bản staging thêm `diffBaseline` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)) |
+| File sinh | `build-info.json` ở gốc site | `commit`, `snapshotId`, `snapshotAt`, `contract` (R6), `mediaKeys` (key các thư mục media public bản đó dùng, R7) của bản đang chạy; bản staging thêm `diffBaseline` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)) |
 
 ## UI
 

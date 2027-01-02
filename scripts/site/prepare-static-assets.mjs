@@ -382,6 +382,7 @@ await Promise.all((await readdir(outputRoot, { recursive: true })).filter((file)
 }));
 if (stagingHud) await addStagingHud(outputRoot);
 // What this build is made of; a CMS content run reads it from staging to rebuild the same commit (docs/designs/cms/cms-data.md R6).
-await writeFile(path.join(outputRoot, "build-info.json"), `${JSON.stringify({ commit: process.env.TT_BUILD_COMMIT || null, snapshotId: process.env.TT_SNAPSHOT_ID || null, snapshotAt: process.env.TT_SNAPSHOT_AT || null, contract: await contentRulesHash(), version: buildVersion(SITE_RELEASES[0].v, process.env.TT_BUILD_COMMIT, projectRoot) })}\n`, "utf8");
+// mediaKeys: the folders of the public media bucket that it shows, which the CMS must not delete.
+await writeFile(path.join(outputRoot, "build-info.json"), `${JSON.stringify({ commit: process.env.TT_BUILD_COMMIT || null, snapshotId: process.env.TT_SNAPSHOT_ID || null, snapshotAt: process.env.TT_SNAPSHOT_AT || null, contract: await contentRulesHash(), version: buildVersion(SITE_RELEASES[0].v, process.env.TT_BUILD_COMMIT, projectRoot), mediaKeys: Object.keys(variants).sort() })}\n`, "utf8");
 
 console.log(`[prepare-site] copied src/site, generated ${ADVERTISING_LEGACY_CATEGORIES.length} advertising compatibility pages, ${ADVERTISING_PAGES.length * 2} cluster and product pages, ${ADVERTISING_CARDS.length * 2} card pages, and embedded bilingual runtime text`);

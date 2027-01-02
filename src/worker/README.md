@@ -26,10 +26,11 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 - Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột D1 mà Worker đọc).
 - `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`, `POOL_SQL` (card `published` của nhóm Advertising, lệnh `context` gửi cho trình duyệt). `usage` và `homeNews` của `validationContext` chỉ tính bản ghi `published`: nháp không giữ ảnh, không chặn bài đã đăng.
 - `media.ts`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`, `LOOK` (khóa của một ảnh trong chỉ mục tìm media).
-- `release.ts`: `readBuildInfo`, `readSettings`, `readRun`, `releaseState`, `releaseBlock`, `startLiveJob`, `isStagingBehind` (bản đang chạy của staging và site chính, lý do chặn phát hành); `changes.ts:changesSince` (thay đổi nội dung giữa hai bản chụp, từ nhật ký).
+- `release.ts`: `readBuildInfo`, `siteMediaKeys` (key media public mà một site đang dùng), `readSettings`, `readRun`, `releaseState`, `releaseBlock`, `startLiveJob`, `isStagingBehind` (bản đang chạy của staging và site chính, lý do chặn phát hành); `changes.ts:changesSince` (thay đổi nội dung giữa hai bản chụp, từ nhật ký).
 - `dispatch.ts`: `githubGet`, `dispatchWorkflow` (trả id của run), `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
 - `variants.ts:settleVariants`: đánh dấu variant `ready` hoặc `error` theo `manifest.json` trong `MEDIA_PUBLIC`.
 - `backup.ts`: `exportDatabase`, `exportIfMissing`, `pruneBackups`, `latestBackupAt`; bản dump nằm dưới `backups/d1/` của `MEDIA_ORIGINALS`.
+- `public-files.ts`: `ownKeys`, `liveGuard`, `owePublicFiles`, `deletePublicFiles`, `settlePublicFiles`: xóa file public của media bị `purge`, không xóa khi site chính còn dùng.
 - `cleanup.ts`: `purgeOldTrash` (thùng rác quá 30 ngày, dòng nhật ký email `cron`, lệnh `purge`), `removeOrphans` (file gốc của media đã xóa hẳn quá 30 ngày), `pruneAudit` (nhật ký quá 1 năm).
 - `cron.ts:runCron`: một trigger `* * * * *`; các việc hằng ngày chọn theo giờ UTC (bảng ở đầu file).
 

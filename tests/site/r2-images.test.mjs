@@ -78,6 +78,8 @@ test("a snapshot with R2 images builds full pictures, media og:image, preconnect
   }
   assert.ok(readFileSync(path.join(output, "media-lib/colors.mjs"), "utf8").includes(`"${"d4".repeat(16)}":["#102030"`), "colors.mjs has the fixture key");
   assert.deepEqual(JSON.parse(readFileSync(path.join(output, "assets/content/jxl-thresholds.json"), "utf8"))[`v/${KEY}/m-cover.jxl`], { 960: 50000 });
+  const { mediaKeys } = JSON.parse(readFileSync(path.join(output, "build-info.json"), "utf8"));
+  assert.deepEqual(mediaKeys, Object.keys(variants).sort(), "the CMS reads here which files it must not delete");
 });
 
 test("a missing manifest stops the build and names the key", { timeout: 60_000 }, () => {
