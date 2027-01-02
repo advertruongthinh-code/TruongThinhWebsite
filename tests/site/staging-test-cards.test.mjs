@@ -28,7 +28,7 @@ test("a production build refuses the test products", () => {
 test("a release by hand stops while the shell still has TT_TEST_CARDS", () => {
   const guard = JSON.parse(readFileSync("package.json", "utf8")).scripts["release:site"].match(/^node -e "([^"]+)" && /)?.[1];
   assert.ok(guard, "release:site starts with the guard");
-  const exit = (value) => spawnSync(process.execPath, ["-e", guard], { env: env({ TT_TEST_CARDS: value }) }).status;
+  const exit = (value) => spawnSync(process.execPath, ["-e", guard], { env: env({ TT_TEST_CARDS: value, TT_CONTENT_DIR: "/snapshot" }) }).status;
   assert.deepEqual([exit("1"), exit("")], [1, 0]);
 });
 

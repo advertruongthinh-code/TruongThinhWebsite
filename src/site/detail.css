@@ -2452,7 +2452,7 @@ body.is-masonry-browse .masonry-grid {
   transition: none;
 }
 
-/* Card name as Pinterest's board name on pin hover (measured 2026-11-10): 16px bold on a 24px line, centred in the 48px flat
+/* Card name as Pinterest's board name on pin hover (measured 2026-11-10): 16px at the site's 600, on a 24px line, centred in the 48px flat
    part of the shade (top 24px), 28px from the card edges, one line then an ellipsis. Hidden until hover; it stays the
    link's accessible name (aria-labelledby). */
 .masonry-card__title {
@@ -2465,7 +2465,7 @@ body.is-masonry-browse .masonry-grid {
   overflow: hidden;
   color: #fff;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
   text-shadow: var(--text-shadow-d);
   text-transform: uppercase;

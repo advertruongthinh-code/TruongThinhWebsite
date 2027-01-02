@@ -78,7 +78,8 @@ export function detailFrameOptions({ view, expand }, { layoutViewportWidth, view
 
 // Heights the info column needs at a width: its natural height, or with `basePrimary` the least it can shrink to. The solver asks for both at
 // the same width: measure once, each measurement forces one style and layout pass of info (decision phone-frame-budget).
-export function createInfoMeasure({ view, info, description, descriptionBox }, ratio) {
+// `texts`: every description the box will show; the natural height is that of the tallest one.
+export function createInfoMeasure({ view, info, description, descriptionBox }, ratio, texts = []) {
   const measures = new Map();
   const measureOnce = (width, mode) => {
     view.dataset.detailLayout = mode;
@@ -101,10 +102,17 @@ export function createInfoMeasure({ view, info, description, descriptionBox }, r
       }, 0);
       const lineHeight = parseFloat(getComputedStyle(description).lineHeight);
       const gap = parseFloat(getComputedStyle(info).rowGap) || 0;
+      const shownHeight = description.offsetHeight;
+      const shown = [...description.childNodes];
+      const tallest = Math.max(shownHeight, ...texts.map((text) => {
+        renderDescription(description, text);
+        return description.offsetHeight;
+      }));
+      if (texts.length) description.replaceChildren(...shown);
       return {
-        naturalHeight,
+        naturalHeight: naturalHeight + tallest - shownHeight,
         // A long description keeps at least three lines so the scroll area stays readable (owner 2026-10-24).
-        floor: Math.ceil(controlsHeight + Math.min(3 * lineHeight, description.offsetHeight)
+        floor: Math.ceil(controlsHeight + Math.min(3 * lineHeight, shownHeight)
           + controls.length * gap) + 1,
       };
     } finally {

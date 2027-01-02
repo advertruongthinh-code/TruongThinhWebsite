@@ -29,7 +29,7 @@ Spec sở hữu (theo glob `source:`):
 
 - `media-queue.mjs`: tạo `Image` và `decode()` để tải; `setTimeout` cho từng lượt tải; đọc `matchMedia("(hover: none) and (pointer: coarse)")` lúc import.
 - `responsive-image.mjs`: đọc cùng `matchMedia` lúc import; thử giải mã một ảnh `data:` (không tốn mạng).
-- `video-source.mjs`: chèn `<script async src="/assets/vendor/hls.light-1.7.4.min.js">` vào `document.head`; đặt `data-video-source` trên `<video>`; tải playlist `item.hlsSrc`; thêm listener `playing`, `seeked` (gỡ khi `releaseVideoSource`).
+- `video-source.mjs`: chèn `<script async src="/assets/vendor/hls.light-<phiên bản>.min.js">` vào `document.head`; đặt `data-video-source` trên `<video>`; tải playlist `item.hlsSrc`; thêm listener `playing`, `seeked` (gỡ khi `releaseVideoSource`).
 
 ## Verification
 

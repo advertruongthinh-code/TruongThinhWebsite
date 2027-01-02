@@ -7,6 +7,6 @@ Trang không tìm thấy theo mẫu 404 của Espacio: số lớn và một câu
 
 - Container cao `100svh`: header, cụm chữ giữa phần còn lại, footer ở đáy.
 - Số `404`: `clamp(4rem, min(30vw, 22svh), 10rem)` 600, line-height 1 (160px ở 1440, 117px ở 390).
-- Câu: 1rem 700 chữ hoa, cách số 2rem.
+- Câu: 1rem 600 chữ hoa, cách số 2rem.
 - Motion: cả cụm `scale 1.1 → 1` `2.5s` `--ease`, câu rồi số hiện dần `1s expo.out`
   ([Motion](../../motion.md#text)). Floating CTA không hiện vì footer luôn trong viewport.

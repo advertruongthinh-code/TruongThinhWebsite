@@ -4488,8 +4488,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       },
     } : null;
     const frame = { view: photoView, info: photoInfo, description: photoDescription, descriptionBox: photoDescriptionBox, expand: photoExpand };
-    const ratio = thumbRatio(cards.find((card) => card.id === browse.photo));
-    const measureInfo = createInfoMeasure(frame, ratio);
+    const record = cards.find((card) => card.id === browse.photo);
+    const ratio = thumbRatio(record);
+    // Touch shows the whole description and related stays still when the media changes: the room is that of the longest one (advertising-detail R2, R4).
+    const measureInfo = createInfoMeasure(frame, ratio, env.phone.matches && record?.mediaDescriptions
+      ? [...new Set(record.mediaItems.map((item) => mediaDescription(record, item.id, locale === "en")))] : []);
     relatedLayout = compileRelatedLayout({
       cards: directEntryPhase === "primary" ? cards.filter((card) => card.id === browse.photo)
         : directEntryPhase === "warm" ? cards.filter((card, index) => index < 12 || card.id === browse.photo) : cards,
@@ -4927,6 +4930,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     heroFrame.classList.remove("is-media-error");
     photoView.dataset.masonryActiveMediaId = item.id;
     if (photoDescription) renderDescription(photoDescription, mediaDescription(record, item.id, english));
+    if (photoDescriptionScroll) photoDescriptionScroll.scrollTop = 0;
     // Changing media within the same card keeps the viewer's sound choice like Pinterest; opening a new card goes back to muted.
     if (!slide) {
       photoVideo.muted = true;
@@ -5379,7 +5383,6 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     if (videoHandoff?.mediaId === selected.id && selected.kind === "video") photoVideo.currentTime = videoHandoff.time;
     videoHandoff = null;
     browseHistory.captureDetail({ ...browse.detail, mediaId: selected.id });
-    if (photoDescriptionScroll) photoDescriptionScroll.scrollTop = 0;
     renderBreadcrumb(record, english);
     renderSuggestionLinks(browse, english);
     if (reveal) revealPhotoView(browse, generation);

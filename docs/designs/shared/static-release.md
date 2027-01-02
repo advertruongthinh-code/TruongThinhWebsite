@@ -4,6 +4,7 @@ status: live
 source:
   - scripts/site/prepare-static-assets.mjs
   - scripts/site/lib.mjs
+  - scripts/site/vendor-assets.mjs
   - scripts/site/non-public-source-assets.mjs
   - scripts/site/sync-brand-lockup.mjs
   - scripts/tooling/serve-static-parity.mjs
@@ -22,6 +23,7 @@ source:
   - scripts/ci/staging-commit.sh
 tests:
   - tests/site/static-locales.test.mjs
+  - tests/site/vendor-assets.test.mjs
   - tests/site/advertising-products-detail-routes.test.mjs
   - tests/site/advertising-products-static.test.mjs
   - tests/site/advertising-pages.test.mjs
@@ -35,7 +37,7 @@ tests:
   - tests/tooling/deploy-paths.test.mjs
   - tests/tooling/pc-ci-workflows.test.mjs
   - tests/tooling/release-workflow.test.mjs
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 # Phát hành tĩnh
@@ -96,7 +98,7 @@ And .site-output/advertising-products/catalog-artifact.mjs tồn tại
 
 ### R4. Font và thư viện tự host
 
-Build chép từ `node_modules` vào `/assets/vendor/`, version trong tên file (danh sách ở `vendorAssets` của `prepare-static-assets.mjs`): lazysizes, GSAP, SplitText, Locomotive Scroll, Barba, Swiper (ESM, `swiper.css` ghép ba file, bỏ `:root`, `:host`, `@keyframes`
+Build chép từ `node_modules` vào `/assets/vendor/`, tên file mang đúng version đang cài: build sửa số trong HTML, CSS, JS của output theo `package.json` của gói, nên nâng gói là trình duyệt tải file mới (danh sách ở `vendorAssets` của `scripts/site/vendor-assets.mjs`): lazysizes, GSAP, SplitText, Locomotive Scroll, Barba, Swiper (ESM, `swiper.css` ghép ba file, bỏ `:root`, `:host`, `@keyframes`
 preloader vì chèn lúc cuộn làm style recalc toàn document), hls.js (bản light, trang Advertising nạp cùng lúc tải
 artifact khi trình duyệt có Media Source, [video-delivery R3](../site/video-delivery.md#r3-runtime-chọn-nguồn)) và Plus Jakarta Sans (latin, latin-ext, vietnamese,
 normal và italic, kèm LICENSE). `@font-face` đầu `style.css` dùng `font-display: swap`;
@@ -220,7 +222,7 @@ Then PR có status owner-gate và không mang nhãn hold; chỉ owner gắn hold
 `not_found_handling = "404-page"`, `main` và binding theo [spec tìm kiếm](../site/advertising-search.md#giao-diện-và-dữ-liệu). Path không có file trả 404 kèm `404.html` gần nhất:
 `/en/*` dùng `en/404.html`, path khác dùng `404.html` bản VI; build dựng hai file từ `src/site/404.html` qua `localeHtml`.
 Hai bản (owner 2026-11-22): "demo" là bản thử `truong-thinh-staging` ở <https://staging.truongthinhads.vn/> (cấu hình gốc); bản thật `truong-thinh-site` (`[env.production]`, owner đổi từ `truong-thinh-demo` 2026-11-29; apex được chuyển một lần trên dashboard, bộ đếm rate limit giữ nguyên nhờ `namespace_id`) ở <https://truongthinhads.vn/>. Cả hai `workers_dev = false`, `preview_urls = false`; binding `ai`, `ratelimits` khai lại trong env (env không kế thừa), rate limit tách namespace (staging 7303/7304, thật 7301/7302).
-`pnpm build:demo` build rồi dựng chỉ mục tìm kiếm (`pnpm search:index`, [R1](../site/advertising-search.md#r1-chỉ-mục-vector-lúc-deploy)); `pnpm deploy:demo` chạy nó rồi `pnpm demo:wrangler deploy --config wrangler.static.toml --env=""` lên staging; `pnpm release:site` làm y vậy với `--env production`. Build ghi `build-info.json` ở gốc site: `{ commit, snapshotId, snapshotAt }` từ `TT_BUILD_COMMIT`, `TT_SNAPSHOT_ID`, `TT_SNAPSHOT_AT` (thiếu thì `null`), thêm `contract` ([đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)) và `version` ([số phiên bản](versioning.md)). `demo:wrangler` gọi `wrangler@4.124.0` qua `pnpm dlx`, không vào lockfile. Workflow `Deploy demo` (`.github/workflows/deploy-demo.yml`, input `target`)
+`pnpm build:demo` build rồi dựng chỉ mục tìm kiếm (`pnpm search:index`, [R1](../site/advertising-search.md#r1-chỉ-mục-vector-lúc-deploy)); `pnpm deploy:demo` chạy nó rồi `pnpm demo:wrangler deploy --config wrangler.static.toml --env=""` lên staging; `pnpm release:site` làm y vậy với `--env production`, và dừng ngay khi không có bản chụp CMS (`TT_CONTENT_DIR`), để nội dung trong repo không đè nội dung CMS trên site chính; khi CMS tắt thì phát hành bằng workflow `Release site`. Build ghi `build-info.json` ở gốc site: `{ commit, snapshotId, snapshotAt }` từ `TT_BUILD_COMMIT`, `TT_SNAPSHOT_ID`, `TT_SNAPSHOT_AT` (thiếu thì `null`), thêm `contract` ([đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)) và `version` ([số phiên bản](versioning.md)). `demo:wrangler` gọi `wrangler@4.124.0` qua `pnpm dlx`, không vào lockfile. Workflow `Deploy demo` (`.github/workflows/deploy-demo.yml`, input `target`)
 chạy khi bộ `fast` của CI xanh trên `main` ([R5 bộ test CI](ci-test-suites.md#r5-check-tổng-giữ-tên-static-release)) và ở lần dựng nội dung CMS (input `content`, [đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)); workflow `Release site` (`.github/workflows/release.yml`, chạy tay `workflow_dispatch`, chỉ từ `main`) gọi nó với `target: production`. Job (`timeout-minutes: 15`) chạy `pnpm qa:content`, `pnpm prepare:site`, `pnpm search:index`, `pnpm qa:static` rồi `pnpm demo:wrangler deploy` với cờ `--env` của target (các bước của `pnpm build:demo`, tách ra để token Cloudflare chỉ vào bước `search:index`, cần Workers AI, và bước deploy; build và các bước kiểm chạy không có token, #1357 PR-0); đích staging còn đọc bản chụp CMS khi biến `CMS_SNAPSHOT_URL` có giá trị và ghi `staging-diff.json` ([HUD staging R4](../cms/cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)); đích `production` dựng từ repo đúng commit được gọi, hoặc từ commit và bản chụp mà lần phát hành từ CMS nêu ([đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)), và dừng trước lệnh deploy nếu `.site-output/` có file hoặc thẻ nạp của HUD staging ([HUD staging R5](../cms/cms-staging-hud.md#r5-hud-chỉ-có-ở-staging)). Cả hai đích ghi dấu deployment. Hàng đợi `concurrency` tách theo target. Secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` không nằm trong repo hay chat; log Actions ghi commit và Worker version ID. Merge vào `main` là đồng ý deploy staging; bản thật chỉ phát hành khi owner nói "ok phát hành" (agent dispatch `Release site` hoặc owner bấm Run workflow). Agent không deploy tay, chỉ `--dry-run`; owner deploy tay staging được bằng `wrangler login` qua task VS Code `Demo: Deploy Cloudflare (main)` (chỉ chạy trên `main` sạch). Rollback: `pnpm demo:wrangler rollback --config wrangler.static.toml [--env production]` hoặc dashboard.
 Hai chế độ theo biến repo `CI_RUNNER` ([CI trên PC](../../../scripts/tooling/pc-ci/README.md#deploy)): rỗng thì `ci.yml` gọi `Deploy demo` như trên; có giá trị thì `Deploy demo` tự chạy trên runner PC khi `push` lên `main` chạm danh sách `on.push.paths` (không gồm `package.json`, lockfile, `patches/`), ở lượt mỗi tuần Chủ nhật 21:00 UTC và khi `workflow_dispatch`; biến `STAGING_DEPLOY=batched` đổi lượt `push` thành lượt mỗi 6 giờ chỉ deploy khi có file site đổi so với commit của staging. Lần dựng nội dung CMS luôn đi qua job `content-deploy` của `ci.yml` (runner PC khi owner chạy trên `main`, không thì runner GitHub). Lượt không có input lấy `target` là `staging`; hàng đợi `concurrency` đặt ở mức job. `Release site` chờ job `check-main`: lượt `static-release` mới nhất (bỏ lượt `skipped`) của commit phải `success`; phát hành từ CMS thì cần một lượt `success`. Phát hành xong, `Release site` gọi dựng lại staging.
 Lượt `Release site` không có input đứng ở environment GitHub `production` cho tới khi owner duyệt trên GitHub, rồi `check-main` mới kiểm (#1858, owner chọn 2026-12-27: nhân viên phát hành từ CMS không chờ, chỉ lần phát hành ngoài CMS chờ). Environment này không giữ secret, chỉ có luật Required reviewers là owner (tắt "Prevent self-review", vì lượt chạy mang tài khoản của owner); luật nằm trong Settings của repo, ngoài code, và gói Free chỉ có nó khi repo public: thiếu luật hoặc repo private thì lượt chạy không dừng. Từ chối thì không deploy. Lượt đang chờ duyệt giữ hàng đợi `release-site`, chặn cả quay về bản cũ của site chính, nên không phát hành nữa thì bấm từ chối. Bước duyệt chặn lượt chạy nhầm, không chặn người giữ quyền GitHub của owner: họ duyệt được, và chạy được `rollback.yml`, lượt có input hoặc workflow đã sửa trên nhánh khác.
@@ -288,7 +290,7 @@ Không có UI riêng; giao diện trang thuộc spec capability và [Design Syst
 | R1 | `pnpm prepare:site`; loại template và đồng bộ lockup chưa có test riêng |
 | R2 | `tests/site/advertising-products-static.test.mjs` |
 | R3 | Chưa có test (màu logo Access là hình thức, không vào hard gate, card #1672) |
-| R4 | `pnpm qa:static` (không host ngoài, thứ tự vendor); preload, subset font chưa có test |
+| R4 | `tests/site/vendor-assets.test.mjs` (tên file theo version đang cài); `pnpm qa:static` (không host ngoài, thứ tự vendor); preload, subset font chưa có test |
 | R5 | `tests/site/static-locales.test.mjs` |
 | R6 | chưa có test |
 | R7 | `tests/site/advertising-products-detail-routes.test.mjs` |

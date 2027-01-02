@@ -9,7 +9,7 @@ tests:
   - tests/site/primary-video-keyframes.test.mjs
   - tests/site/video-delivery.e2e.mjs
   - tests/site/video-delivery-measure.mjs
-updated: 2026-11-23
+updated: 2027-01-02
 ---
 
 # Video thích ứng mạng (adaptive bitrate)
@@ -90,7 +90,7 @@ Card đang dừng (chưa vào màn hoặc đã cuộn qua) tải xong một segm
 thì tải tiếp từ vị trí phát. Ở 4G chậm card ngoài màn tải hết clip giành băng thông nên segment đầu của card vừa hiện
 đến chậm. Primary và viewer không áp luật này.
 
-hls.js bản `1.7.4` (Apache-2.0), dùng bản light (bỏ phụ đề, track tiếng riêng, DRM, quảng cáo chèn): 119 KB gzip, 386 KB
+hls.js (Apache-2.0), dùng bản light (bỏ phụ đề, track tiếng riêng, DRM, quảng cáo chèn): 119 KB gzip, 386 KB
 chưa nén (đo từ gói npm). Ghim đúng version trong `package.json` như các vendor khác, `prepare-static-assets.mjs` chép
 `dist/hls.light.min.js` sang `assets/vendor/`; runtime catalog nạp khi artifact có `hlsSrc`, không chặn render: đợi tới
 card video đầu thì ở 4G chậm card đầu đã hiện mà thư viện chưa về (tải sớm cùng luật card đang dừng cho ít video không kịp chạy nhất). Không có Media Source thì không tải. Không
@@ -208,7 +208,7 @@ And không frame nào quanh điểm đổi là frame đen, poster hay skeleton
 | --- | --- | --- |
 | Data | `hlsSrc` trong `mediaItems[]` video | Playlist tổng cho card và detail (R2, R3, R5) |
 | Data | `src`, `cardSrc` | File bậc 960 và 480, nguồn khi không có Media Source (R3) |
-| Vendor | `hls.js` `1.7.4`, `assets/vendor/hls.light-1.7.4.min.js` | Player, thay phần bậc thấp (R3, R4) |
+| Vendor | `hls.js`, `assets/vendor/hls.light-<phiên bản>.min.js` | Player, thay phần bậc thấp (R3, R4) |
 | File | `<id>/master.m3u8`, `<bậc>.m3u8`, `<bậc>.mp4` | Thang chất lượng (R1, R2) |
 | Script | `scripts/site/build-video-ladder.mjs` | Sinh thư mục thang chất lượng từ một video gốc |
 

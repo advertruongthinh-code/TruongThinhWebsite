@@ -46,6 +46,8 @@ test("a production build refuses TT_STAGING_HUD", () => {
 test("a release by hand stops while the shell still has TT_STAGING_HUD or TT_SITE_OUT", () => {
   const guard = JSON.parse(readFileSync("package.json", "utf8")).scripts["release:site"].match(/^node -e "([^"]+)" && /)?.[1];
   assert.ok(guard, "release:site starts with the guard");
-  const exit = (extra) => spawnSync(process.execPath, ["-e", guard], { env: env(extra) }).status;
+  const exit = (extra) => spawnSync(process.execPath, ["-e", guard], { env: env({ TT_CONTENT_DIR: "/snapshot", ...extra }) }).status;
   assert.deepEqual([exit({ TT_STAGING_HUD: "1" }), exit({ TT_SITE_OUT: "/x" }), exit({})], [1, 1, 0]);
+  // Without a CMS snapshot the build takes the content of the repo and puts old content over the live site (static-release R11).
+  assert.equal(exit({ TT_CONTENT_DIR: "" }), 1);
 });

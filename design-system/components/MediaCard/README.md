@@ -17,7 +17,7 @@ Một ô sản phẩm trong masonry Advertising (masonry chính và related). Ru
   `figcaption.masonry-card__title` (`aria-hidden`, tên VI/EN theo ngôn ngữ,
   link lấy tên qua `aria-labelledby`; id related có tiền tố
   `advertising-related-title-`) nằm trên trái trong canvas như tên board của pin
-  Pinterest: chữ trắng `1rem` 700, dòng 24px, cách mép trên 24px, cách mép trái
+  Pinterest: chữ trắng `1rem` 600, dòng 24px, cách mép trên 24px, cách mép trái
   và phải 28px, chữ hoa có bóng D, một dòng rồi dấu ba chấm
   (owner 2026-11-10). Mọi UI của card nằm trong media nên card cao đúng bằng media.
 - Lưới kết quả tìm kiếm (`.masonry-grid[data-masonry-names]`): tên nằm dưới ảnh, 14px/600
