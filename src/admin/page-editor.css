@@ -41,14 +41,11 @@
 .props__cover > .media-row__thumb { margin-top: 20px; }
 .props__focal { grid-column: 1 / -1; }
 .props__line { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin: 0 0 8px; color: var(--muted); font: var(--type-caption); }
-<<<<<<< HEAD
 .text-kind { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; color: var(--muted); font: var(--type-caption); }
 .text-kind > span { white-space: nowrap; }
 .text-tools { display: flex; flex-wrap: wrap; align-items: center; }
 .text-tools__link { width: 300px; margin: 0; inset: auto; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); color: var(--ink); box-shadow: var(--shadow-pop); }
 .text-tools__link h3 { margin: 0 0 8px; }
-=======
->>>>>>> origin/main
 .props__none { margin: 0; color: var(--muted); }
 /* The input of the place that was pressed on the page, or that a link led to (cms-editor R11). */
 [data-here] { border-radius: var(--radius-s); outline: 2px solid var(--resize); outline-offset: 3px; }

@@ -6,10 +6,7 @@ import { blockTexts, fitCrops, pageMedia, setPhoto } from "../../../cms/page-mod
 import { textName } from "../../../cms/errors-vi.ts";
 import { BLOCK_NAMES } from "../../../cms/place-names.ts";
 import { COVER_FRAMES, RATIOS } from "../../../cms/ratios.ts";
-<<<<<<< HEAD
 import { textsOf } from "../../../cms/texts.ts";
-=======
->>>>>>> origin/main
 import { useRecord } from "../../app/open-records.ts";
 import { panelHost } from "../../app/panel-hosts.ts";
 import { useApp } from "../../app/store.ts";
@@ -33,10 +30,7 @@ import { CardTab } from "./CardTab.tsx";
 import { ContactProps, HomeProjectsProps, MenuProps } from "./SiteProps.tsx";
 import { LogoProps, SlideProps } from "./SlideProps.tsx";
 import { Samples, SlotPicked } from "./StandardProps.tsx";
-<<<<<<< HEAD
 import { TextPair } from "./TextTools.tsx";
-=======
->>>>>>> origin/main
 import { edit, fieldAt, inputOf, isPage, lookAt, placeOfRow, rowOf, session, setView, swapNow, useView, valueAt, type Card, type Open, type Page, type View } from "./page.ts";
 
 // Goes to the input of the selected place and marks it; the focus stays where it is unless it was asked for (cms-editor R11). A panel that is out
@@ -215,16 +209,12 @@ function BlockTexts({ page, index }: { page: Page; index: number }) {
   return (
     <div data-field={`blocks.${index}`}>
       <h3>{BLOCK_NAMES[block.type] ?? block.type}</h3>
-<<<<<<< HEAD
       {texts.map(({ path }) => {
         const name = ["blocks", index, ...path].join(".");
         const both = <Both key={name} page={page} label={textName(path)} path={["blocks", index, ...path]} rows={3} />;
         const kind = kinds.get(name);
         return kind === undefined || kind === "plain" ? both : <TextPair key={name} kind={kind} name={name}>{both}</TextPair>;
       })}
-=======
-      {texts.map(({ path }) => <Both key={path.join(".")} page={page} label={textName(path)} path={["blocks", index, ...path]} rows={3} />)}
->>>>>>> origin/main
       {!texts.length && <p className="note">Khối này không có chữ để sửa. Bấm vào ảnh để sửa ảnh.</p>}
     </div>
   );
