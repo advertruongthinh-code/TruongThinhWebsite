@@ -241,7 +241,8 @@ const noteText = (page) => page.evaluate(() => document.querySelector(".search-b
 test("R8, R4: one image by the button, replaced by the next, without EXIF in the request; SVG and video are turned away", async () => {
   const browser = await launchBrowser();
   try {
-    const { context, page } = await open(browser, WIDE, PAGE, { ids: VECTOR_IDS });
+    // The delay leaves time to measure the bar before the results move it.
+    const { context, page } = await open(browser, WIDE, PAGE, { delay: 800, ids: VECTOR_IDS });
     const bodies = [];
     page.on("request", (request) => request.url().endsWith("/api/search") && bodies.push(request.postDataJSON()));
     const height = () => page.evaluate(() => document.querySelector(".search-bar__shell").getBoundingClientRect().height);
@@ -252,15 +253,18 @@ test("R8, R4: one image by the button, replaced by the next, without EXIF in the
     // search-bar R3: the thumbnail takes the image button's place and the block keeps its height.
     assert.equal(await page.locator(".search-bar [data-search-image]").isVisible(), false);
     assert.equal(await height(), before, "the bar does not grow");
+    // A new image searches at once, without the search button (search-bar R9).
+    await announced(page, /kết quả/);
+    assert.equal(bodies.length, 1, "the first image searched by itself");
     await page.evaluate(() => { document.querySelector("[data-search-file]").multiple = true; });
     await page.setInputFiles("[data-search-file]", await Promise.all([210, 260].map((h) => makeJpeg(page, h))));
     await page.waitForFunction((old) => document.querySelector(".search-bar [data-search-thumb] img").src !== old, first);
     assert.equal(await page.locator(".search-bar [data-search-thumb] img").count(), 1, "still one image");
-
-    await barStill(page);
-    await page.click(".search-bar .search-bar__go");
+    await page.waitForFunction(() => !document.querySelector("[data-masonry-pending]"));
     await announced(page, /kết quả/);
+    assert.equal(bodies.length, 2, "the image that replaces it searches again by itself");
     const sent = bodies.at(-1);
+    assert.notEqual(sent.images[0], bodies[0].images[0], "with the new image");
     assert.equal(sent.images.length, 1);
     assert.equal(sent.text, undefined, "no text sent when the input is empty");
     const bytes = Buffer.from(sent.images[0], "base64");
@@ -302,8 +306,9 @@ test("R8, R10: text and the image survive a reload (#q= in the URL)", async () =
     await page.waitForFunction(() => !document.querySelector(".search-bar [data-search-thumb]").hidden);
     // Text with an image writes #q=; the reload reads the hash and must still restore the image of the same session.
     await page.fill(".search-bar input", "hộp đèn");
+    await barStill(page);
     await page.click(".search-bar .search-bar__go");
-    await announced(page, /kết quả/);
+    await announced(page, /kết quả cho “hộp đèn”/);
     assert.match(page.url(), /#q=/);
     await page.reload({ waitUntil: "load" });
     await page.waitForFunction(() => !document.querySelector(".search-bar [data-search-thumb]")?.hidden, null, { timeout: 20000 });
@@ -504,7 +509,6 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
     await page.fill(".search-bar input", "");
     await page.setInputFiles("[data-search-file]", await makeJpeg(page, 20));
     await page.waitForFunction(() => !document.querySelector(".search-bar [data-search-thumb]").hidden);
-    await page.click(".search-bar [type=submit]");
     await note(/^Lỗi tìm ảnh/);
     await context.close();
   } finally {
