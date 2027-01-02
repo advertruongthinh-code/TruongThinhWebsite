@@ -5,6 +5,7 @@ import { closeTab, focusPanel, hasEmptyTab, maximize, maximized, moveTabAt, pinT
 import { Dock } from "../dock/Dock.tsx";
 import { peekCard, type Peeks } from "../dock/EdgePeek.tsx";
 import { Compare } from "../ops/Compare.tsx";
+import { Asset } from "../panels/Asset.tsx";
 import { Checks } from "../panels/Checks.tsx";
 import { Content, rowMove, rowStep, rowTurn, useContentRows } from "../panels/Content.tsx";
 import { Drafts, useDraftRows } from "../panels/Drafts.tsx";
@@ -28,7 +29,7 @@ import { Gate } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, Panel } from "./Panel.tsx";
 import { mountPanels } from "./panel-hosts.ts";
-import { goTo, openRecord, saveRecord, startRecord, turnToRecord } from "./record.ts";
+import { goTo, openRecord, saveRecord, startRecord, turnToPage } from "./record.ts";
 import { followSession, store, useApp } from "./store.ts";
 import { Shortcuts, ShortcutsDialog } from "./Shortcuts.tsx";
 import { Toast } from "./Toast.tsx";
@@ -98,7 +99,7 @@ export function Editor() {
         workspace: user.prefs?.workspace ?? null,
         firstUse: user.firstUse,
         onLayout: (workspace) => prefs.set("workspace", workspace),
-        onRecord: turnToRecord,
+        onRecord: turnToPage,
         onWindow: (win) => {
           const { TTPreview, TTDrop } = window as unknown as Record<string, unknown>;
           Object.assign(win, { TTPreview, TTDrop }); // for the pages in its frames
@@ -151,6 +152,7 @@ export function Editor() {
       {user && <>
         <Records />
         <Panel id="content"><Content open={open} /></Panel>
+        <Panel id="asset"><Asset /></Panel>
         <Panel id="props"><PageProps /></Panel>
         <Panel id="drafts"><Drafts open={open} /></Panel>
         <Panel id="checks"><Checks go={(place) => void goTo({ ...state.open!, place, focus: true })} /></Panel>

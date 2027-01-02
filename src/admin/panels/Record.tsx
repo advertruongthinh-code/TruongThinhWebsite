@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { keepRecords, useRecord } from "../app/open-records.ts";
+import { drafts, keepRecords, useRecord } from "../app/open-records.ts";
 import { Panel } from "../app/Panel.tsx";
 import { windowOf } from "../ui/place.ts";
-import { fillTab } from "../app/record.ts";
+import { fillTab, loadDrafted } from "../app/record.ts";
 import { Canvas } from "../canvas/Canvas.tsx";
 import { hasPageMap } from "../canvas/page-map.ts";
 import { PageMap } from "../canvas/PageMap.tsx";
@@ -28,6 +28,13 @@ export function Records() {
 function Open({ at }: { at: string }) {
   const { loaded, name, changes } = useRecord(at);
   useEffect(() => (loaded ? startPreview(at) : undefined), [at, loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    const look = () => void loadDrafted(at);
+    look();
+    drafts.events.addEventListener("change", look); // the list of the server may come later
+    return () => drafts.events.removeEventListener("change", look);
+  }, [at, loaded]);
   useEffect(() => { if (name) setPanelTitle(at, name); }, [at, name]);
   useEffect(() => { if (changes) keepTab(at); }, [at, changes]);
   return <Viewports at={at} />;

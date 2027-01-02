@@ -26,8 +26,8 @@ export function canvasOf(key: string): Canvas {
 export function keepCanvases(shown: readonly string[]) {
   for (const key of canvases.keys()) if (!shown.includes(recordIn(key))) canvases.delete(key);
 }
-/** The one of the record in hand, in the tab that was used last. */
-export const keyNow = (): string => canvasInUse(store.get().at);
+/** The one of the page in hand, in the tab that was used last. */
+export const keyNow = (): string => canvasInUse(store.get().page);
 export const canvasNow = (): Canvas => canvasOf(keyNow());
 
 export function change(command: (canvas: Canvas) => Canvas, key = keyNow()) {

@@ -111,7 +111,8 @@ try {
 
   // The first edit asks at once; with a draft the sentence is the other one.
   answer = others(["b"], 99);
-  await page.locator('[data-field="title"] input').first().fill(`${name} khác`);
+  await page.frameLocator(".viewport[data-main] iframe").locator("h1").first().click(); // the name is pressed on the page, then typed beside it
+  await page.locator('.panel--props [data-field="title"] input').first().fill(`${name} khác`);
   await slot.locator(".presence__text", { hasText: "Bài này đã có bản lưu mới hơn. Lưu sẽ hỏi giữ bản nào." }).waitFor();
 
   await beat(others([]), "");

@@ -4,12 +4,15 @@
 (() => {
   const parent = window.parent?.TTPreview;
   if (!parent) return;
-  // The slots around the marks of a shared record (preview-data.ts:MARKS) are of another record.
-  const NAMED = document.querySelector("[data-place]") ? "[data-place]" : "[data-slot]";
+  // On the page of the menu or the contact record only its own places count (preview-data.ts:MARKS); on another page the slots, and the photos and
+  // logos that are records of their own.
+  const KINDS = document.querySelector("[data-place]") ? ["data-place"] : ["data-slot", "data-part"];
+  const NAMED = KINDS.map((kind) => `[${kind}]`).join();
+  const LYING = ".hero-slide:not(.is-active)"; // a hero photo that waits for its turn lies over the one that shows
   const PLACES = `[data-block-index], ${NAMED}`;
   // A slot may lie under the link of its card: then the one below the pointer counts.
-  const blockOf = ({ target, clientX, clientY }) => target.closest?.(PLACES) ?? document.elementsFromPoint(clientX, clientY).find((node) => node.matches(NAMED));
-  const idOf = ({ dataset }) => (dataset.blockIndex === undefined ? dataset.place ?? dataset.slot : Number(dataset.blockIndex));
+  const blockOf = ({ target, clientX, clientY }) => target.closest?.(PLACES) ?? document.elementsFromPoint(clientX, clientY).find((node) => node.matches(NAMED) && !node.matches(LYING));
+  const idOf = ({ dataset }) => (dataset.blockIndex === undefined ? dataset.place ?? dataset.part ?? dataset.slot : Number(dataset.blockIndex));
   // The element of a text that can be typed on the page: blocks.mjs names those of a block, a slot of a standard page is named already.
   const textOf = (event) => event.target.closest?.("[data-text]") ?? [blockOf(event)].find((node) => node?.matches("[data-slot]:not(img)"));
   let hovered = null;
@@ -154,7 +157,7 @@
   // The menu and a contact link are on the page more than once: the first one that shows.
   const isDrawn = (node) => node.checkVisibility({ visibilityProperty: true });
   const nodeOf = (index) => {
-    const nodes = [...document.querySelectorAll(typeof index === "string" ? NAMED.replace("]", `="${index}"]`) : `[data-block-index="${index}"]`)];
+    const nodes = [...document.querySelectorAll(typeof index === "string" ? KINDS.map((kind) => `[${kind}="${index}"]`).join() : `[data-block-index="${index}"]`)];
     return nodes.find(isDrawn) ?? nodes[0];
   };
   const inSight = (node) => {

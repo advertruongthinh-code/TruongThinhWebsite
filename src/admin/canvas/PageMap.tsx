@@ -6,27 +6,37 @@ import type { RecordData, SlotValue } from "../../cms/contract.ts";
 import { recordKey } from "../../cms/draft-session.ts";
 import type { Place } from "../../cms/place.ts";
 import { SLOTS } from "../../cms/slots.generated.ts";
+import { recordsOf } from "../app/open-records.ts";
+import { pageOf } from "../app/page-parts.ts";
+import { recordName } from "../app/store.ts";
 import { lineOf, placeIn } from "../panels/Checks.tsx";
 import { useView, type View } from "../panels/props/page.ts";
 import { isEmpty } from "../panels/props/StandardProps.tsx";
 import { windowOf } from "../ui/place.ts";
 import { dragged, drawPage, mapOf, pressed, scrollOf, topOf, type PageMap as Shape } from "./page-map.ts";
-import { scrollPage, topOnPage, useMapped, useMappedView } from "./preview.ts";
+import { placeOf, scrollPage, topOnPage, useMapped, useMappedView } from "./preview.ts";
 import { nameOf, type Canvas } from "./views.ts";
 
 const REDRAW = 300; // ms: the first draw waits this long for the changes that come with it
 
 interface Mark { place: Place; name: string; bad?: boolean; unsaved?: boolean }
-function marksOf(view: View): Mark[] {
+function marksOf(page: string, view: View): Mark[] {
   const { type, id } = view.record!;
+  const at = recordKey(type, id);
   const data = view.data as RecordData;
   const slots = type === "page-copy" ? Object.entries((data as { slots: Record<string, SlotValue> }).slots) : [];
   const named = (place: Place, what: string) => ({ place, name: [nameOfPlace(type, id, data, place), what].filter(Boolean).join(": ") });
+  const unsaved = recordsOf(page).flatMap(([key, one]) => {
+    const { record, data: now, saved } = one.state;
+    return (saved ? changedPlaces(record!.type, saved as RecordData, now as unknown as RecordData) : []).map((place) => ({
+      place: placeOf(key, place), name: `${nameOfPlace(record!.type, record!.id, now as unknown as RecordData, place) || recordName(one)}: chưa lưu`, unsaved: true,
+    }));
+  });
   return [
-    ...(view.saved ? changedPlaces(type, view.saved as RecordData, data) : []).map((place) => ({ ...named(place, "chưa lưu"), unsaved: true })),
+    ...unsaved,
     ...slots.filter(([slot, value]) => SLOTS[id][slot] && isEmpty(SLOTS[id][slot].kind, value)).map(([block]) => named({ block }, "đang hiện chữ mẫu")),
     // Last, so that they lie over the others.
-    ...view.problems.map((problem) => ({ place: placeIn(view, problem), name: (problem.level === "shape" ? "Lỗi: " : "") + lineOf(problem), bad: problem.level === "shape" })).sort((a, b) => Number(a.bad) - Number(b.bad)),
+    ...view.problems.map((problem) => ({ place: placeOf(at, placeIn(view, problem)), name: (problem.level === "shape" ? "Lỗi: " : "") + lineOf(problem), bad: problem.level === "shape" })).sort((a, b) => Number(a.bad) - Number(b.bad)),
   ];
 }
 
@@ -35,11 +45,11 @@ export function PageMap({ at, tab, canvas }: { at: string; tab: string; canvas: 
   const doc = useMapped(at, tab);
   const shown = useMappedView(at, tab);
   const of = canvas.views.find(({ id }) => id === shown);
-  const inHand = view.record && recordKey(view.record.type, view.record.id) === at; // only that one has been checked
+  const inHand = view.record && pageOf(recordKey(view.record.type, view.record.id)) === at; // only that one has been checked
   return ( // its room stays while a page loads, so that the canvas does not move
     <section className="page-map" aria-label="Bản đồ trang">
       <p className="page-map__name" title={of && nameOf(of)}>{of && nameOf(of)}</p>
-      {doc && <Strip key={at} doc={doc} name={of ? `Cuộn trang ${nameOf(of)}` : "Cuộn trang"} marks={inHand ? marksOf(view) : []} />}
+      {doc && <Strip key={at} doc={doc} name={of ? `Cuộn trang ${nameOf(of)}` : "Cuộn trang"} marks={inHand ? marksOf(at, view) : []} />}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { useId, useState, type PointerEvent } from "react";
 import type { MediaRef } from "../../../cms/media-ref.ts";
 import { keptPart, type Ratio } from "../../../cms/ratios.ts";
-import { thumbOf } from "./MediaTab.tsx";
+import { thumbOf } from "./media-parts.tsx";
 
 type Point = NonNullable<MediaRef["focal"]>;
 const CENTRE: Point = { x: 50, y: 50 };

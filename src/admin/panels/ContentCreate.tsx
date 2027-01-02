@@ -10,7 +10,7 @@ import { slugOf } from "../slug.mjs";
 import { Button } from "../ui/Button.tsx";
 import { Field } from "../ui/Field.tsx";
 import { ProductOptions } from "./props/CardProps.tsx";
-import { Picker } from "./props/MediaTab.tsx";
+import { Picker } from "./props/media-parts.tsx";
 import { CREATE_TITLE, newRecord, pageName, projectTypes, SECTORS, type Named } from "./content-records.ts";
 
 const RULE = "chỉ gồm chữ thường không dấu, số và gạch ngang, tối đa 80 ký tự.";

@@ -2,15 +2,15 @@
 
 ## Overview
 
-Panel Thuộc tính của editor CMS: bài News và trang dự án có các tab Thông tin, Media của bài và Layout, trang dự án thêm tab Card; card quảng cáo, trang chuẩn, ảnh hero, logo, Menu, Liên hệ và Dải công trình mỗi loại có một trang ô sửa. Mọi chỉnh sửa đi qua phiên nháp (`../../drafts.js`), tab chỉ đọc lại từ đó. Spec sở hữu: [cms-editor.md](../../../../docs/designs/cms/cms-editor.md).
+Panel Thuộc tính của editor CMS, hai vùng chia bằng `../../ui/Split.tsx`: trên là chỗ đang chọn trên trang, dưới là những gì chung của trang (phân loại, link, mô tả, ảnh bìa, layout, sản phẩm, tag) trong các phần `../../ui/Fold.tsx`. Menu và Liên hệ mỗi loại là một biểu mẫu, không chia. Mọi chỉnh sửa đi qua phiên nháp (`../../drafts.js`), các ô chỉ đọc lại từ đó. Spec sở hữu: [cms-editor.md](../../../../docs/designs/cms/cms-editor.md).
 
 ## Interface
 
-- `PageProps.tsx:PageProps`: panel, dải tab và tab Thông tin (kèm chữ của khối đang chọn). `MediaTab.tsx`, `LayoutTab.tsx`: hai tab kia; `Row`, `Picker` và `pick` (đưa media đã chọn vào nháp, video thì kèm poster) của `MediaTab.tsx` dùng chung với card; `takesPhoto(onPick, used)` là props cho một trường nhận ảnh kéo từ `Picker` không có `onPick`.
-- `CardTab.tsx:CardTab`: tab Card của trang dự án, card lấy media của chính bài.
-- `CardProps.tsx:CardProps`: ô sửa của card quảng cáo; `ProductOptions`: danh sách sản phẩm theo cụm cho một ô chọn; `PhotoActions`: nút bìa và "Cắt ảnh" dưới một ảnh của card, dùng chung với `CardTab.tsx`.
+- `PageProps.tsx:PageProps`: panel, hai vùng của bài News và trang dự án, việc viền và cuộn tới ô đang chọn. `LayoutTab.tsx`: phần Layout; `CardTab.tsx:CardTab`: phần "Card ngoài danh sách" của trang dự án, card lấy media của chính bài.
+- `media-parts.tsx`: `Picker`, `Tiles`, `Row` và `pick` (đưa media đã chọn vào nháp, video thì kèm poster), dùng chung với `../Asset.tsx` và card.
+- `CardProps.tsx:CardPicked`, `CardShared`: hai vùng của card quảng cáo; `ProductOptions`: danh sách sản phẩm theo cụm cho một ô chọn; `PhotoActions`: nút bìa và "Cắt ảnh" dưới một ảnh của card, dùng chung với `CardTab.tsx`.
 - `SiteProps.tsx:MenuProps`, `ContactProps`, `HomeProjectsProps`: ô sửa của dữ liệu chung.
-- `StandardProps.tsx:StandardProps`: ô sửa của bốn trang chuẩn, theo slot; section của slot đang chọn tự mở.
+- `StandardProps.tsx:SlotPicked`: slot đang chọn của một trang chuẩn; `Samples`: số chỗ còn dùng chữ hoặc ảnh mẫu.
 - `FocalPoint.tsx:FocalPoint`: chọn điểm giữ của một ảnh phủ, dùng cho ảnh đầu bài, ảnh bìa và ảnh hero; `Slider`: thanh trượt phần trăm.
 - `SlideProps.tsx:SlideProps`, `LogoProps`: ô sửa của một ảnh hero và một logo khách hàng, kèm nút gỡ (`../../app/record.ts:trashRecord`).
 - `page.ts:startPageProps({ onCount, reveal })`: nghe phiên nháp, kiểm bài sau mỗi thay đổi; `onCount` nhận số mục còn thiếu, `reveal` mở panel. Trả `{ show, showErrors, linkTaken, swap }` cho `../../app/record.ts`.

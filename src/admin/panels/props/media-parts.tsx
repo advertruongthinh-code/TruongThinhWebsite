@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import type { Media, PageData, ProjectData } from "../../../cms/contract.ts";
-import { fitMessage } from "../../../cms/errors-vi.ts";
+import type { Media, PageData } from "../../../cms/contract.ts";
 import type { MediaRef } from "../../../cms/media-ref.ts";
-import { listedAt, type PageMedia } from "../../../cms/page-model.ts";
-import { isFrameOf, RATIOS, type Ratio } from "../../../cms/ratios.ts";
+import type { PageMedia } from "../../../cms/page-model.ts";
+import { isFrameOf, type Ratio } from "../../../cms/ratios.ts";
 import { call } from "../../api.js";
-import { replacePhoto, takesPhoto } from "../../media/drop.ts";
 import { Button } from "../../ui/Button.tsx";
 import { dragRow } from "../../ui/drag-list.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Loading } from "../../ui/Loading.tsx";
 import { More } from "../../ui/More.tsx";
-import { Help } from "../../ui/Tooltip.tsx";
 import { say, toast } from "../../app/store.ts";
-import { session, setView, swapNow, type Page } from "./page.ts";
+import { session, setView, type Page } from "./page.ts";
 
 export const fileOf = (id: string) => `/api/admin/media-file?id=${encodeURIComponent(id)}`;
 /** For a photo in a list: many originals of 3000px at once make every change of a panel's size stutter. */
@@ -22,10 +19,10 @@ export const smallOf = (id: string) => `${fileOf(id)}&small`;
 export const thumbOf = (image: MediaRef) => (image.mediaId && !image.legacySrc ? smallOf(image.mediaId) : image.src);
 export const nameOfImage = (image: MediaRef, mediaById: Page["mediaById"]) => image.altVi || mediaById.get(image.mediaId)?.altVi || image.mediaId || "Ảnh có sẵn";
 
-/** Ends the choice of another photo: the library had the focus, and its row has it next. */
+/** Ends the choice of another photo: the library had the focus, and the button that opened it has it next. */
 export function endSwap(field: string) {
   flushSync(() => setView({ swap: null }));
-  document.querySelector<HTMLElement>(`.panel--props [data-field="${field}"] button`)?.focus();
+  document.querySelector<HTMLElement>(`.panel--props [data-field="${field}"] button[aria-expanded]`)?.focus();
 }
 
 // What the page holds now: its blocks follow the media list only once a layout takes it.
@@ -42,49 +39,6 @@ export async function pick(record: Media) {
   }
   session.addMediaRecord(record);
   return true;
-}
-
-// Media của bài: the ordered media of the page; the layout takes them in this order.
-export function MediaTab({ page }: { page: Page }) {
-  const { data, media, mediaById, picking, swap } = page;
-  const fit = session.fit();
-  const add = async (record: Media) => {
-    if (await pick(record)) session.setMedia([...session.state.media!, record.kind === "video" ? { video: { mediaId: record.id } } : { image: { mediaId: record.id } }]);
-  };
-  // A medium may be in the list twice: its key also counts the ones before it.
-  const idOf = ({ image, video }: PageMedia) => image?.mediaId ?? image?.src ?? video?.mediaId;
-  const keyOf = (item: PageMedia, index: number) => `${idOf(item)} ${media.slice(0, index).filter((other) => idOf(other) === idOf(item)).length}`;
-  const setMedia = (list: PageMedia[]) => session.setMedia(list);
-  const here = onPage({ data, media });
-  const lost = ((data as ProjectData).card?.media ?? []).filter((image) => !image.legacySrc && !here.has(image.mediaId));
-  const at = swap ? listedAt(page, swap.block, swap.nth) : -1;
-  const swapped = media[at]; // none: the page has changed since
-  if (swapped) {
-    const { type, position } = data.blocks![swap!.block as number];
-    const videos = type === "media-single" && position === "wide" ? RATIOS["media-single"].video : undefined;
-    const put = async (record: Media) => {
-      if (!await pick(record) || swapNow() !== swap) return;
-      replacePhoto(swap!.block as number, swap!.nth, record);
-      endSwap(`media.${at}`);
-    };
-    return (
-      <div {...takesPhoto(put)}>
-        <p className="props__line">{`Chọn ${videos ? "media" : "ảnh"} thay cho "${nameOfImage(swapped.video ?? swapped.image ?? {}, mediaById)}"`}</p>
-        <Button label="Bỏ" icon="x" onClick={() => endSwap(`media.${at}`)} />
-        <Picker autoFocus videos={videos} onPick={put} />
-      </div>
-    );
-  }
-  return (
-    <div {...takesPhoto(add)}>
-      <p className="props__line">{`${media.length} media`}<Help about="thứ tự media">Thứ tự ở đây là thứ tự layout đặt media vào các khối. Kéo để đổi.</Help></p>
-      {fit && <p className="warn">{fitMessage(fit)}</p>}
-      {lost.length > 0 && <p className="warn">{`Card đang dùng media này: ${lost.map((image) => nameOfImage(image, mediaById)).join("; ")}. Gỡ ở tab Card trước, hoặc thêm lại vào công trình.`}</p>}
-      <ol className="media-list">{media.map((item, index) => <Row key={keyOf(item, index)} name={`${item.video ? "Video: " : ""}${nameOfImage(item.video ?? item.image ?? {}, mediaById)}`} image={item.video ? { mediaId: mediaById.get(item.video.mediaId)?.posterId } : item.image ?? {}} index={index} list={media} setList={setMedia} field={`media.${index}`} from="trang" />)}</ol>
-      <Button label={picking ? "Xong" : "Thêm media"} icon={picking ? "x" : "plus"} aria-expanded={picking} onClick={() => setView({ picking: !picking })} />
-      {picking && <Picker videos={RATIOS["media-single"].video} onPick={add} />}
-    </div>
-  );
 }
 
 // One entry of an ordered list, with what the list adds below it. `image`: null for an entry without a picture.

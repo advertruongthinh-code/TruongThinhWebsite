@@ -22,7 +22,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt), `blockInput` (ô chữ của lỗi trong một khối).
 - `projection.ts`, `collect-snapshot.ts`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
 - `viewport-profiles.ts`: `PROFILES` (danh sách cỡ màn hình gốc của canvas xem thử), `profilesProblem` (kiểm danh sách owner lưu), `GROUP_NAMES`, `MAX_VIEWPORTS`, `MAX_PROFILES`, `SIDE`.
-- `draft-session.ts`, `preview-data.ts`: `createSession` (bỏ thay đổi trả về bản đã lưu ngay, không chờ server), `recordKey`, `draftName`; `viewData`, `previewContext`, `renderPreview`, `standardPageOf`, `renderStandardPreview`, `renderCardPreview`, `unsafeFields`, `previewPath`.
+- `draft-session.ts`, `preview-data.ts`: `createSession` (bỏ thay đổi trả về bản đã lưu ngay, không chờ server), `recordKey`, `draftName`; `viewData`, `previewContext`, `renderPreview`, `standardPageOf`, `renderStandardPreview`, `withParts` (trang với các ảnh hero, dải công trình, logo đang mở), `renderCardPreview`, `unsafeFields`, `previewPath`.
 - `slots.generated.ts`: `SLOTS`, file sinh tự động.
 - `version.ts`: `CMS_RELEASES`, số phiên bản và "Có gì mới" của CMS ([versioning](../../docs/designs/shared/versioning.md) R2).
 

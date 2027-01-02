@@ -27,7 +27,7 @@ function edgesOf({ layout: { outer } }) {
   return { left, right };
 }
 const innerOf = (value) => groupsOf(value.layout.inner.grid.root);
-const DEFAULT_EDGES = { left: [["content", "media", "drafts", "status", "log", "trash"]], right: [["props", "checks"]] };
+const DEFAULT_EDGES = { left: [["content", "media", "drafts", "status", "log", "trash"]], right: [["asset"], ["props", "checks"]] };
 
 test("panel table: unique ids, one edge for an edge panel, none for a main panel (R2, R3)", () => {
   assert.equal(new Set(PANELS.map((panel) => panel.id)).size, PANELS.length);
@@ -132,7 +132,7 @@ test("default layout: panels at home, the left edge on its strip, the right one 
   assert.deepEqual(edgesOf(value), DEFAULT_EDGES);
   assert.deepEqual(innerOf(value), []);
   const [left, middle, right] = value.layout.outer.grid.root.data;
-  assert.deepEqual([left.size, middle.size, right.size, left.data.activeView, right.data.activeView, right.visible], [280, 1388, 320, "content", "props", false]);
+  assert.deepEqual([left.size, middle.size, right.size, left.data.activeView, right.data.map(({ data, size }) => [data.activeView, size]), right.visible], [280, 1388, 320, "content", [["asset", 425], ["props", 425]], false]);
   assert.deepEqual(value.edges, { left: { state: "strip", closed: "strip" }, right: { state: "open", closed: "off" } });
   const states = (width) => Object.values(defaultWorkspace(DOCK, width).edges).map(({ state }) => state);
   assert.deepEqual([states(1024), states(1023)], [["strip", "open"], ["strip", "off"]]);
@@ -156,22 +156,22 @@ test("read brings a layout with three edges, also a named one, to two: panels go
   const states = { left: { state: "open", closed: "off" }, right: { state: "off", closed: "off" }, bottom: { state: "open", closed: "off" } };
   const inner = dock(branch(leaf(["a"]), leaf(["settings"])), mains("a", "settings"));
   const value = read(saved({ outer: three, inner }, { edges: states }));
-  assert.deepEqual(edgesOf(value), { left: [["media", "content", "drafts", "status", "log", "trash"]], right: [["props", "checks"]] });
+  assert.deepEqual(edgesOf(value), { left: [["media", "content", "drafts", "status", "log", "trash"]], right: [["asset"], ["props", "checks"]] });
   assert.deepEqual([innerOf(value), value.edges], [[["a"], ["settings"]], { left: states.left, right: states.right }]);
   const [left, , right] = value.layout.outer.grid.root.data;
-  assert.deepEqual([left.data.activeView, right.data.activeView, right.size], ["media", "props", 380]);
+  assert.deepEqual([left.data.activeView, right.data[1].data.activeView, right.size], ["media", "props", 380]);
   const named = read(framed({ v: VERSION, dockview: DOCKVIEW, outer: { grid: three.grid }, edges: states }, inner, { canvas: {}, tree: [] }));
   assert.deepEqual([edgesOf(named), named.edges], [edgesOf(value), value.edges]);
 });
 
 test("read keeps the places it was given: a split edge, order, shown tab, sizes, edge states, canvas", () => {
-  const outer = outerWith({ ...leaf(["trash", "content", "media", "log", "drafts", "status"], { activeView: "log" }), size: 333 }, branch(leaf(["checks"]), leaf(["props"])));
+  const outer = outerWith({ ...leaf(["trash", "content", "media", "log", "drafts", "status"], { activeView: "log" }), size: 333 }, branch(leaf(["checks"]), leaf(["props", "asset"])));
   const params = { pinned: true, type: "news" };
   const tabGroups = [{ id: "tg-1", label: "Công trình", color: "blue", collapsed: true, panelIds: ["b"] }];
   const inner = dock(branch(leaf(["a", "b"], { activeView: "b", tabGroups }), branch(leaf(["settings"]), leaf(["c"]))), { ...mains("b", "settings", "c"), a: record("a", params) }, { activeGroup: "c" });
   const edges = { left: { state: "off", closed: "off" }, right: { state: "open", closed: "off" } };
   const value = read(saved({ outer, inner }, { edges, canvas: { news: { zoom: 0.3 } } }));
-  assert.deepEqual(edgesOf(value), { left: [["trash", "content", "media", "log", "drafts", "status"]], right: [["checks"], ["props"]] });
+  assert.deepEqual(edgesOf(value), { left: [["trash", "content", "media", "log", "drafts", "status"]], right: [["checks"], ["props", "asset"]] }, "the user has put Asset elsewhere (R3)");
   assert.equal(value.layout.outer.grid.root.data[0].size, 333);
   assert.equal(value.layout.outer.grid.root.data[0].data.activeView, "log");
   assert.deepEqual([value.edges, value.canvas], [edges, { news: { zoom: 0.3 } }]);
@@ -213,7 +213,22 @@ test("read moves a panel off a place it may not be in: forbidden edge, workspace
 
 test("read merges the groups an edge may not have into the ones before them (R15)", () => {
   const outer = outerWith(branch(...["content", "drafts", "trash", "log", "status", "media"].map((id) => leaf([id]))), branch(leaf(["props"]), leaf(["trash"]), leaf(["checks"])));
-  assert.deepEqual(edgesOf(read(saved({ outer }))), { left: [["content", "drafts", "trash", "log", "status", "media"]], right: [["props"], ["checks"]] });
+  assert.deepEqual(edgesOf(read(saved({ outer }))), { left: [["content", "drafts", "trash", "log", "status", "media"]], right: [["asset", "props"], ["checks"]] });
+});
+
+test("a layout from before Asset is split once: over the others, or the first tab of the top group of two (R14)", () => {
+  const rightOf = (right) => {
+    const value = read(saved({ outer: outerWith(leaf(["content"]), right) }));
+    return [edgesOf(value).right, value.layout.outer.grid.root.data[2].data.map(({ data }) => data.activeView), value];
+  };
+  const one = rightOf({ ...leaf(["checks", "props"], { activeView: "props" }), size: 400 });
+  assert.deepEqual(one.slice(0, 2), [[["asset"], ["checks", "props"]], ["asset", "props"]]);
+  assert.equal(one[2].layout.outer.grid.root.data[2].size, 400, "the edge keeps its width");
+  assert.deepEqual(rightOf(branch(leaf(["props"]), leaf(["checks"]))).slice(0, 2), [[["asset", "props"], ["checks"]], ["asset", "checks"]]);
+  const own = branch(leaf(["props", "checks"]), leaf(["asset"]));
+  assert.deepEqual(rightOf(own)[0], [["props", "checks"], ["asset"]], "what the user made of it stays");
+  const closed = JSON.parse(JSON.stringify(rightOf(leaf(["props", "checks"]))[2]));
+  assert.deepEqual(read(closed), closed, "reading it again changes nothing");
 });
 
 test("one key hides both edges, then gives each back what it was, also from a saved layout (R5)", () => {

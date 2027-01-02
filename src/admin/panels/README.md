@@ -2,11 +2,12 @@
 
 ## Overview
 
-Các panel dock của editor: Nội dung, Chưa lưu, Tình trạng site, Nhật ký, Thùng rác, Chỗ cần sửa và Bài (React). Panel Thư viện media ở [../media](../media/README.md). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
+Các panel dock của editor: Nội dung, Asset, Chưa lưu, Tình trạng site, Nhật ký, Thùng rác, Chỗ cần sửa và Bài (React). Panel Thư viện media ở [../media](../media/README.md). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
 
 ## Interface
 
 - `Content.tsx:Content({ open })`: cây bản ghi, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove`, `rowStep`, `rowTurn(target)` trả hàm dời dòng đang focus, sang dòng cạnh, vào hoặc ra nhánh cho bảng phím (`../app/keymap.ts`); `useContentRows()`: các dòng đang hiện, theo thứ tự của panel, cho thẻ nổi của dải. Sự kiện `create` trên `../state.js` mở hộp thoại tạo bài News.
+- `Asset.tsx:Asset`: panel Asset, ảnh và video của trang đang mở theo từng nhóm; thêm, xếp, gỡ.
 - `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`). `CreateSlide`: chọn trang và ảnh để thêm ảnh hero. `LogoCreate.tsx:CreateLogo`: chọn file SVG và gõ hai tên để thêm logo khách hàng.
 - `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`), `renew` (dòng của bản ghi vừa mở hay vừa lưu).
 - `content-tree.ts`: `contentTree(lists)` (danh sách đã tải thành cây của site), `search`, `rowsOf` (các dòng đang hiện, kèm dòng báo của nhánh), `branchesTo`, `arrange`, `PAGES` (các trang của bộ lọc Media) và `whereabouts` (đường của một bản ghi trong cây); không cần DOM.
@@ -19,7 +20,7 @@ Các panel dock của editor: Nội dung, Chưa lưu, Tình trạng site, Nhật
 - `Viewport.tsx:Viewports`: một viewport của bài trong panel riêng, zoom và dời riêng (camera nằm trong component, không lưu). Dock giữ panel nào đang mở, `Viewports` chép sang canvas (`setApart`) và đóng hết khi đổi bài.
 - `Checks.tsx:Checks({ go })`: panel Chỗ cần sửa (React), chỗ còn thiếu của bài đang mở; bấm một mục thì `go(place)` đưa tới đúng ô. Dữ liệu ở `props/page.ts`.
 - `settings/Settings.tsx:Settings({ user, onTheme })`: panel Cài đặt, phần Cá nhân (email, vai trò, giao diện, bố cục có tên ở `settings/Layouts.tsx`, "Đăng xuất khỏi mọi máy") và phần Tài khoản cho owner ([../ops](../ops/README.md)); theo [cms-account.md](../../../docs/designs/cms/cms-account.md) R4. Bảng profile màn hình ở `settings/Profiles.tsx`, theo [cms-viewports.md](../../../docs/designs/cms/cms-viewports.md) R8. Mục Giới thiệu (số phiên bản, "Có gì mới") ở `settings/About.tsx`.
-- Thư mục con: [./props/README.md](./props/README.md) - panel Thuộc tính của bài News và dự án.
+- Thư mục con: [./props/README.md](./props/README.md) - panel Thuộc tính.
 
 ## Invariants
 

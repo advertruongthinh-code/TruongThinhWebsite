@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment } from "react";
 import type { Media, SlotValue } from "../../../cms/contract.ts";
 import { sectionName, sectionOf } from "../../../cms/place-names.ts";
 import { putMedia } from "../../../cms/replace-media.ts";
@@ -11,68 +11,41 @@ import { takesPhoto } from "../../media/drop.ts";
 import { select } from "../../state.js";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
-import { nameOf } from "../content-records.ts";
-import { Alt } from "./CardProps.tsx";
-import { endSwap, nameOfImage, Picker, thumbOf } from "./MediaTab.tsx";
+import { Alt, Hint } from "./CardProps.tsx";
+import { endSwap, nameOfImage, Picker, thumbOf } from "./media-parts.tsx";
 import { edit, session, setView, type Open } from "./page.ts";
-import { Head } from "./SiteProps.tsx";
 
 type Slots = Record<string, SlotValue>;
 export const isEmpty = (kind: string, value: SlotValue) => (kind === "text" ? !value.vi?.trim() : !value.src && !value.mediaId);
 
-// Thuộc tính panel of a standard page (cms-editor R6): its slots by section, one section open at a time. The one of the selected slot opens.
-export function StandardProps({ page: { record, data, mediaById, place, how, problems, swap } }: { page: Open<"page-copy"> }) {
-  const slot = typeof place?.block === "string" ? place.block : null;
-  const [open, setOpen] = useState(slot && sectionOf(slot));
-  const [seen, setSeen] = useState(how);
-  if (how !== seen) {
-    setSeen(how);
-    if (slot) setOpen(sectionOf(slot));
-  }
-  const [asked, setAsked] = useState(swap);
-  if (swap !== asked) {
-    setAsked(swap);
-    if (swap) setOpen(sectionOf(swap.block as string));
-  }
-
-  const kinds = SLOTS[record.id];
-  const slots: Slots = data.slots;
-  const ids = Object.keys(kinds).filter((id) => slots[id]);
-  const empty = ids.filter((id) => isEmpty(kinds[id].kind, slots[id]));
+/** The text or the photo that is selected on a standard page (cms-editor R6). */
+export function SlotPicked({ page: { record, data, mediaById, place, problems, swap } }: { page: Open<"page-copy"> }) {
+  const id = String((swap ?? place)?.block);
+  const kind = SLOTS[record.id][id];
+  const value: SlotValue | undefined = (data.slots as Slots)[id];
+  if (!kind || !value) return <Hint />;
   const errorAt = (field: string) => problems.find((problem) => problem.field === field)?.text;
+  const rows = kind.kind === "text" && kind.marks === "body" ? 5 : (value.vi ?? "").length > 60 ? 3 : 1;
   return (
-    <>
-      <Head title={nameOf("page-copy", record)} missing={problems.length} help="Bấm một chữ hay một ảnh trên xem trước để tới đúng ô của nó. Chữ nằm giữa hai dấu * là chữ nghiêng." />
-      {empty.length > 0 && (
-        <div className="warn">
-          {`${empty.length} chỗ đang hiện chữ mẫu trên site: `}
-          {empty.map((id, index) => <span key={id}>{index > 0 && ", "}<button type="button" className="link" onClick={() => select({ block: id }, { focus: true })}>{slotName(id)}</button></span>)}
-        </div>
-      )}
-      {[...Map.groupBy(ids, sectionOf)].map(([section, own]) => (
-        <section key={section} className="slots">
-          <button type="button" className="slots__toggle" aria-expanded={open === section} onClick={() => setOpen(open === section ? null : section)}>
-            <span className="media-row__name">{sectionName(record.id, slots, section)}</span>
-            {own.some((id) => errorAt(id) || errorAt(`${id}.en`)) && <span className="field__error">Thiếu</span>}
-          </button>
-          {open === section && own.map((id) => {
-            const kind = kinds[id];
-            const value = slots[id];
-            const rows = kind.kind === "text" && kind.marks === "body" ? 5 : (value.vi ?? "").length > 60 ? 3 : 1;
-            return (
-              <div key={id} className="slots__slot">
-                {kind.kind === "text"
-                  ? (["vi", "en"] as const).map((side) => {
-                    const name = side === "en" ? `${id}.en` : id;
-                    return <Field key={side} name={name} label={`${slotName(id)} (${side.toUpperCase()})`} rows={rows} value={value[side] ?? ""} error={errorAt(name)} onInput={(typed) => edit(["slots", id, side], typed)} />;
-                  })
-                  : <Photo id={id} label={slotName(id)} value={value} picking={swap?.block === id} name={nameOfImage(value, mediaById)} media={mediaById.get(value.mediaId)} error={errorAt(id) ?? errorAt(`${id}.en`)} />}
-              </div>
-            );
-          })}
-        </section>
-      ))}
-    </>
+    <Fragment key={id}>
+      <h3>{`${sectionName(record.id, data.slots, sectionOf(id))} · ${slotName(id)}`}</h3>
+      {kind.kind === "text"
+        ? (["vi", "en"] as const).map((side) => {
+          const name = side === "en" ? `${id}.en` : id;
+          return <Field key={side} name={name} label={`${slotName(id)} (${side.toUpperCase()})`} help={side === "vi" ? "Chữ nằm giữa hai dấu * là chữ nghiêng." : undefined} rows={rows} value={value[side] ?? ""} error={errorAt(name)} onInput={(typed) => edit(["slots", id, side], typed)} />;
+        })
+        : <Photo id={id} label={slotName(id)} value={value} picking={swap?.block === id} name={nameOfImage(value, mediaById)} media={mediaById.get(value.mediaId)} error={errorAt(id) ?? errorAt(`${id}.en`)} />}
+    </Fragment>
+  );
+}
+/** The places of a standard page that still show what the template has. */
+export function Samples({ page: { record, data } }: { page: Open<"page-copy"> }) {
+  const empty = Object.entries(SLOTS[record.id]).filter(([id, { kind }]) => data.slots[id] && isEmpty(kind, data.slots[id]));
+  return empty.length > 0 && (
+    <div className="warn">
+      {`${empty.length} chỗ đang hiện chữ mẫu trên site: `}
+      {empty.map(([id], index) => <span key={id}>{index > 0 && ", "}<button type="button" className="link" onClick={() => select({ block: id }, { focus: true })}>{slotName(id)}</button></span>)}
+    </div>
   );
 }
 
@@ -87,7 +60,6 @@ function Photo({ id, label, value, picking, name, media, error }: { id: string; 
   const has = !isEmpty("media", value);
   return (
     <div data-field={id} {...takesPhoto(pick)}>
-      <p className="slots__label">{label}</p>
       <div className="media-row media-row--slot">
         {has ? <img className="media-row__thumb" src={thumbOf(value)} alt="" loading="lazy" /> : <span className="media-row__thumb" />}
         <span className="media-row__name" title={name}>{has ? name : "Chưa có ảnh"}</span>
@@ -96,7 +68,7 @@ function Photo({ id, label, value, picking, name, media, error }: { id: string; 
         {has && <Button size="s" kind="ghost" icon="x" iconOnly label={`Gỡ ${label.toLowerCase()}`} onClick={() => { put({}); endSwap(id); }} />}
       </div>
       {error && <p className="field__error">{error}</p>}
-      {media && !value.legacySrc && <Alt media={media} />}
+      {media && !value.legacySrc && <Alt key={media.id} media={media} />}
       {picking && <Picker autoFocus onPick={pick} />}
     </div>
   );

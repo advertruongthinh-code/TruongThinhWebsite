@@ -28,7 +28,7 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean; shown: ()
   open: () => {
     const canvas = canvasNow();
     const main = canvas.views.find(({ id }) => id === mainOf(canvas));
-    if (main) openViewport(store.get().at, main.id, slotKey(canvas, main.id), nameOf(main));
+    if (main) openViewport(store.get().page, main.id, slotKey(canvas, main.id), nameOf(main));
   },
   minimap: flipMinimap,
   frame: () => setTool("frame"),
@@ -37,5 +37,5 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean; shown: ()
   all: () => change((canvas) => pick(canvas, canvas.views.map(({ id }) => id))),
   none: () => change((canvas) => pick(canvas, [])),
   picked: () => canvasNow().picked.length > 0,
-  shown: () => canvasShown(store.get().at),
+  shown: () => canvasShown(store.get().page),
 };

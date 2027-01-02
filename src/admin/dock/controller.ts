@@ -847,7 +847,9 @@ function load(value: unknown, starts = false) {
   inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });
   rightOpen = edgeGroups("right")[0].api.isVisible;
   const sizes = savedSizes(next.layout.outer);
-  for (const edge of EDGES) if (!isOpen(edge)) resizeEdge(edge, sizes[edge]); // a closed edge opens at its own size
+  // A closed edge opens at its own size. An open one may be off: once Dockview has cleared an edge of two groups, it lays the next layout out in the width of that edge.
+  for (const edge of EDGES) resizeEdge(edge, sizes[edge]);
+  layOut();
   pin();
   show();
   layOut();

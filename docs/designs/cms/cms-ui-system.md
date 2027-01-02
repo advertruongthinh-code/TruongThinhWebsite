@@ -9,7 +9,7 @@ tests:
   - tests/admin/tokens.test.mjs
   - tests/admin/admin-colors.test.mjs
   - tests/admin/ui-kit.e2e.mjs
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 # CMS design system
@@ -231,6 +231,8 @@ Then không còn icon mặc định nào của Dockview
 | --- | --- |
 | Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng. Dòng của panel Nội dung là một dòng chữ: tên bên trái, cắt bằng dấu ba chấm; bên phải là ngày sửa cuối kiểu `--muted` (giờ nếu là hôm nay, ngày/tháng trong năm, thêm năm nếu cũ hơn), hoặc nhãn "Lỗi media", "Đang xử lý media", "Chưa lưu" thay chỗ của ngày (owner 2026-12-26: "Một dòng, có ngày bên phải"). Bài nháp có một vòng nhỏ sau tên; tooltip của dòng ghi đủ tên, trạng thái, người sửa và giờ |
 | Tay kéo của dòng | Sáu chấm ở cuối dòng, vùng bấm rộng 24px, hiện khi rê hoặc focus dòng, dùng chung cho mọi danh sách xếp được ở Nội dung và Thuộc tính (owner 2026-12-27: "tay kéo là vùng để kéo"). Chỉ tay kéo mới kéo được. Kéo thì dòng nhấc lên và đi theo chuột trong danh sách của nó, các dòng khác nhường chỗ như khi kéo tab; thả thì dòng trượt vào chỗ rồi thứ tự mới mới được ghi. Chuột ở gần đầu hoặc cuối vùng cuộn thì danh sách tự cuộn. Esc, hoặc chuyển sang cửa sổ khác, thì dòng về chỗ cũ. Danh sách một dòng, đang tìm hoặc đang lọc thì không có tay kéo. Bàn phím: Alt+mũi tên ở Nội dung, nút Lên và Xuống ở Thuộc tính |
+| Phần gập được | `<details>` thật: tên phần, số mục, nút của phần ở bên phải; mũi tên quay khi mở. Dùng ở Asset và vùng "Chung của trang" của Thuộc tính (owner 2026-12-28) |
+| Vạch chia trong panel | `role="separator"` có focus, kéo bằng chuột, dời bằng mũi tên từng 5%, Home và End tới 15% và 85%, bấm đúp về giữa; máy nhớ chỗ của vạch. Dùng ở Thuộc tính (owner 2026-12-28) |
 | Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
 | Ô bật tắt | `<input type="checkbox">` thật và nhãn trên một dòng, cách nhau 8px. Ô ghi vào dữ liệu có thể bị từ chối ("Hiện ở trang chủ" của bài News) thì câu lỗi nằm ngay dưới, chữ chú thích màu `--danger`, và cả ô cách ô kế tiếp 12px như ô nhập |
 | Menu, popover | Nền `--pop`, bo 14px (đo trên claude.ai 2026-12-15), lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`; chữ tắt hoặc phím của mục canh phải, chữ 13px `--muted`, không khung. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |

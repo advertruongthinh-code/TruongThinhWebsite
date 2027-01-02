@@ -6,6 +6,7 @@ import { nameOf } from "../panels/content-records.ts";
 import type { Clash } from "./DraftDialog.tsx";
 import type { Sync } from "./draft-sync.ts";
 import type { Prefs } from "./prefs.ts";
+import { pageOf } from "./page-parts.ts";
 import { editors, NOBODY } from "./presence.ts";
 
 export type User = { email: string; accountKey: string; role: string; stagingOrigin: string | null; prefs: Prefs | null; firstUse: boolean; profiles?: readonly Profile[] | null };
@@ -25,7 +26,8 @@ const initial = {
   toast: { text: "", shown: false, turn: 0 },
   said: "", // for a screen reader alone: what the eye sees happen
   pref: null as string | null, // light, dark or system once the theme is running
-  at: "", // recordKey of the open record
+  at: "", // recordKey of the record in hand
+  page: "", // recordKey of the page that holds it: its tab, its canvas
   version: 0, // the one its text goes on from
   name: "Đang tải",
   status: "",
@@ -86,7 +88,7 @@ export function syncRecord(target: Store, session: Session, state: EventTarget, 
   const clash = session.drafts.clash(at);
   const before = target.get().sync;
   const flipped = before === undefined || (before === null) !== (sync === null);
-  target.set({ at, version: session.state.baseVersion, name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), sync, ...(ask && { conflict: clash ? null : conflict, clash }) });
+  target.set({ at, page: pageOf(at), version: session.state.baseVersion, name: recordName(session), status: record.status, changes, canUndo: session.canUndo(), saving: session.saving(), sync, ...(ask && { conflict: clash ? null : conflict, clash }) });
   if (flipped) state.dispatchEvent(new Event("draft"));
 }
 

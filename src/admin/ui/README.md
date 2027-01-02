@@ -8,6 +8,8 @@ Token và các bộ phận nhỏ của giao diện admin. Dock và thanh trên d
 
 - `tokens.css`: mọi màu, cỡ chữ, khoảng cách, cỡ, bo góc, bóng. `ui.css`: kiểu của các bộ phận, vòng focus, thanh cuộn. `dockview-theme.css`: theme `dockview-theme-tt` của Dockview và mọi phần nhìn thấy của dock. `../editor.css` nạp ba file bằng `@import`.
 - `icons.ts:ICONS`, `IconName`; `Icon.tsx:Icon({ name })`: icon Lucide, 16px, luôn ẩn với trình đọc màn hình.
+- `Fold.tsx:Fold({ title, count, name, open, help, error, actions, children })`: một phần gập được của panel, trên `<details>`.
+- `Split.tsx:Split({ keep, label, names, top, bottom })`: hai vùng của panel, vạch chia kéo hoặc dời bằng phím, nhớ chỗ trong máy theo khóa `keep`.
 - `Button.tsx:Button({ label, short, kind, size, icon, iconOnly, keys, busy, caret, ...thuộc tính của <button> })`: `kind` là `primary`, `secondary` (mặc định), `ghost`, `danger`; `size` là `s`, `m` (mặc định), `l`; `label` luôn là tên cho trình đọc màn hình, `short` là chữ ngắn hiện trên nút khi tên quá dài.
 - `Menu.tsx:MenuButton({ items, ...Button })`: nút và menu của nó. `Menu({ label, items, at, onClose })`: gắn vào trang là mở, `at` là phần tử hoặc `{ x, y }`. `MenuEntry` là `{ label, keys, run }`, `{ label, keys, items }` (menu con) hoặc `null` (vạch chia); `checked` thành mục chọn một trong vài, có dấu chọn; `swatch` (một màu CSS) thành ô tròn, các ô liền nhau xếp một hàng. `openAtPointer(event, open)`: dùng trong `onContextMenu`.
 - `Tooltip.tsx:Tooltips()`: đặt một lần ở gốc trang; hiện `data-tip`, `data-tip-keys` của bất kỳ phần tử nào. `Help({ about, children })`: icon giải thích, dạng duy nhất của chữ hướng dẫn.

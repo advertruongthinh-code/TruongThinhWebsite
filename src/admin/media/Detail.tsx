@@ -8,7 +8,7 @@ import { toast } from "../app/store.ts";
 import { drafts } from "../drafts.js";
 import { whereabouts } from "../panels/content-tree.ts";
 import { Alt } from "../panels/props/CardProps.tsx";
-import { fileOf } from "../panels/props/MediaTab.tsx";
+import { fileOf } from "../panels/props/media-parts.tsx";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Confirm } from "../ui/Confirm.tsx";

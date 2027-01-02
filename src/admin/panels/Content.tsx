@@ -2,12 +2,14 @@ import { memo, useEffect, useId, useReducer, useRef, useState, useSyncExternalSt
 import { flushSync } from "react-dom";
 import { recordKey } from "../../cms/draft-session.ts";
 import { EditingMark } from "../app/PresenceSlot.tsx";
+import { pageOf } from "../app/page-parts.ts";
 import { openRecord } from "../app/record.ts";
 import { say } from "../app/store.ts";
 import { keepTab, recordsShown, setTree, useDock, useTree } from "../dock/controller.ts";
 import type { Peek } from "../dock/EdgePeek.tsx";
 import { shortTime, time } from "../dom.js";
 import { drafts } from "../drafts.js";
+import { loadContext } from "../site-context.js";
 import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -16,15 +18,14 @@ import { Icon } from "../ui/Icon.tsx";
 import { Menu, openAtPointer, type MenuEntry } from "../ui/Menu.tsx";
 import { More } from "../ui/More.tsx";
 import { useLists } from "./content-lists.ts";
-import { CREATE_TITLE, FILTERS, fold, isFixed, nameOf, stagingUrl, type Creatable, type Item } from "./content-records.ts";
+import { CREATE_TITLE, FILTERS, fold, isFixed, nameOf, stagingUrl, type Named } from "./content-records.ts";
 import { branchesTo, contentTree, countOf, rowsOf, search, TREE_TYPES, type Row } from "./content-tree.ts";
-import { CreateDialog, CreateSlide } from "./ContentCreate.tsx";
-import { CreateLogo } from "./LogoCreate.tsx";
+import { CreateDialog } from "./ContentCreate.tsx";
 import { TrashConfirm } from "./TrashConfirm.tsx";
 
-const isOpenRecord = (type: string, id: string) => state.open?.type === type && state.open.id === id;
+const isOpenRecord = (type: string, id: string) => state.open !== null && pageOf(recordKey(state.open.type, state.open.id)) === recordKey(type, id);
 const flip = (keys: readonly string[], key: string) => (keys.includes(key) ? keys.filter((other) => other !== key) : [...keys, key]);
-const MOVABLE = ["project", "advertising-card", "client-logo"]; // the others follow the site, or their dates
+const MOVABLE = ["project", "advertising-card"]; // the others follow the site, or their dates
 
 // The rows on show in the panel, in its order, for the card of its strip icon (cms-layout R5).
 let shown: Peek = { rows: [], empty: "Đang tải" };
@@ -54,13 +55,13 @@ export const rowStep = (target: EventTarget | null) => {
 // Content panel (cms-editor R2): the records as the tree of the site. The panel mounts once (Panel.tsx), so its search and filter are plain
 // state and outlive every change of the layout. memo: the frame draws again on every key typed into a record, this list only for its own.
 export const Content = memo(function Content({ open }: { open: (type: string, id: string) => void }) {
-  const { lists, load, reorder, renew } = useLists();
+  const { lists, load, reorder } = useLists();
   const opened = useTree();
   const [text, setText] = useState("");
   const [filter, setFilter] = useState(FILTERS[0]);
   const [shut, setShut] = useState<string[]>([]); // branches closed during this search, which opens them all
   const [focused, setFocused] = useState<string>(); // the tree is one stop of Tab: this row, else the open record, else the first
-  const [creating, setCreating] = useState<{ type: Creatable; scope?: string } | null>(null);
+  const [creating, setCreating] = useState<{ type: Named; scope?: string } | null>(null);
   const [menu, setMenu] = useState<{ name: string; items: MenuEntry[]; at: { x: number; y: number } } | null>(null);
   const [trashing, setTrashing] = useState<Row | null>(null);
   const tree = useRef<HTMLUListElement>(null);
@@ -72,21 +73,23 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   useEffect(() => {
     const gone = new AbortController();
     for (const type of ["open", "draft"]) state.addEventListener(type, redraw, { signal: gone.signal });
-    state.addEventListener("open", () => state.open && renew(state.open.type, state.open as unknown as Item), { signal: gone.signal });
     state.addEventListener("create", () => setCreating({ type: "news" }), { signal: gone.signal }); // "Tạo bài mới" of the empty workspace
-    state.addEventListener("trashed", (event) => load((event as CustomEvent<string>).detail, { whole: true, reset: true }), { signal: gone.signal });
     return () => gone.abort();
   }, []);
 
   const query = fold(text.trim());
   const filtering = query !== "" || filter !== FILTERS[0];
-  const nodes = contentTree(lists);
+  const [strip, setStrip] = useState<string[]>([]);
+  useEffect(() => {
+    if (filtering) loadContext().then(({ projects, shared }: { projects: { id: string; title: { vi: string } }[]; shared: Record<string, { ids: string[] }[]> }) => setStrip((shared["home-projects"]?.[0].ids ?? []).map((id) => projects.find((project) => project.id === id)?.title.vi ?? id)), () => {});
+  }, [filtering]);
+  const nodes = contentTree(lists, strip);
   const rows = filtering
     ? rowsOf(search(nodes, (type, item) => filter.takes(item) && fold(nameOf(type, item)).includes(query)), lists, (key) => !shut.includes(key))
     : rowsOf(nodes, lists, (key) => opened.includes(key));
 
   // The lists of what is on show; a search looks in all of them. Rows that can change places need their whole list, News loads as it scrolls.
-  const wanted = filtering ? TREE_TYPES : [...new Set(rows.flatMap(({ key, of, item, type }) => [...(of && opened.includes(key) ? [of] : []), ...(item ? [type!] : [])]))];
+  const wanted = filtering ? TREE_TYPES : [...new Set([...rows.flatMap(({ key, of, item, type }) => [...(of && opened.includes(key) ? [of] : []), ...(item ? [type!] : [])]), "hero-slide", "client-logo"])];
   useEffect(() => {
     for (const type of wanted) {
       const list = lists[type];
@@ -156,14 +159,14 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
     else event.preventDefault(); // no entry applies, so there is no menu
   };
 
-  async function created(type: Creatable, id: string, scope?: string) {
+  async function created(type: Named, id: string, scope?: string) {
     setTree([...new Set([...opened, ...branchesTo(type, scope)])]);
     await load(type, { whole: true, reset: true });
     open(type, id);
   }
 
   const reach = rows.filter(({ note }) => note !== "more");
-  const stop = [focused, state.open ? recordKey(state.open.type, state.open.id) : undefined].find((key) => reach.some((row) => row.key === key)) ?? reach[0]?.key;
+  const stop = [focused, state.open ? pageOf(recordKey(state.open.type, state.open.id)) : undefined].find((key) => reach.some((row) => row.key === key)) ?? reach[0]?.key;
 
   return (
     <>
@@ -177,7 +180,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
         <ul className="tree" role="tree" aria-label="Nội dung" ref={tree}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setFocused(undefined); }}>
           {rows.map((row, index) => {
-            const { key, name, icon, level, parent, lines, type, item, children, create, scope, note, of } = row;
+            const { key, name, icon, level, parent, lines, type, item, parts = [], children, create, scope, note, of } = row;
             const base = { role: "treeitem", "aria-level": level, "aria-setsize": parent?.of && lists[parent.of]?.next ? -1 : undefined, style: { "--level": level - 1 } as object };
             if (note === "more") return <More key={`${key}:${lists[of!]!.next}`} {...base} load={() => load(of!)} />; // a new page is a new end of the list: the key makes it look again whether it is in sight
             const isOpen = children && (filtering ? !shut.includes(key) : opened.includes(key));
@@ -209,8 +212,8 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                   {item && withTab.includes(recordKey(type!, item.id)) && <span className="row__mark"><EditingMark at={recordKey(type!, item.id)} /></span>}
                   {/* One thing at the end of the line: what needs the user first, else the day. A draft also has its ring. */}
                   {item?.status === "draft" && <span className="row__draft" role="img" aria-label="Chưa đăng" />}
-                  {item ? item.variantError ? <Badge tone="danger">Lỗi media</Badge> : item.pending > 0 ? <Badge>Đang xử lý media</Badge>
-                    : drafts.sync(recordKey(type!, item.id)) ? <Badge tone="warn">Chưa lưu</Badge> : item.updatedAt && <span className="row__when">{shortTime(item.updatedAt)}</span>
+                  {item ? [item, ...parts.map((part) => part.item)].some(({ variantError }) => variantError) ? <Badge tone="danger">Lỗi media</Badge> : item.pending > 0 ? <Badge>Đang xử lý media</Badge>
+                    : [{ type: type!, item }, ...parts].some((one) => drafts.sync(recordKey(one.type, one.item.id))) ? <Badge tone="warn">Chưa lưu</Badge> : item.updatedAt && <span className="row__when">{shortTime(item.updatedAt)}</span>
                     : children && lists[of ?? ""]?.done && <span className="count">{countOf(children)}</span>}
                 </span>
                 {place && place.all.length > 1 && <span className="drag-handle" aria-hidden="true" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
@@ -227,9 +230,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
       </div>
       {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={menu.items} />}
       {trashing && <TrashConfirm record={{ ...trashing.item!, type: trashing.type! }} name={nameOf(trashing.type!, trashing.item!)} onClose={() => setTrashing(null)} />}
-      {creating?.type === "hero-slide" ? <CreateSlide page={creating.scope} onClose={() => setCreating(null)} onCreated={(id, page) => created("hero-slide", id, page)} />
-        : creating?.type === "client-logo" ? <CreateLogo onClose={() => setCreating(null)} onCreated={(id) => created("client-logo", id)} />
-          : creating && <CreateDialog type={creating.type} product={creating.scope} onClose={() => setCreating(null)} onCreated={(id, scope) => created(creating.type, id, scope)} />}
+      {creating && <CreateDialog type={creating.type} product={creating.scope} onClose={() => setCreating(null)} onCreated={(id, scope) => created(creating.type, id, scope)} />}
     </>
   );
 });

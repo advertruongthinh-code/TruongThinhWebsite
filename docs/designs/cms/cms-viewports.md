@@ -225,9 +225,9 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
 - Nhóm Ngữ cảnh nằm giữa nhóm Cả canvas và nhóm Cả bản ghi, nên hiện hay ẩn không đẩy nút nào khác. Ảnh hoặc video vừa bấm trên trang
   còn được chọn sau khi đóng khung cắt, tới khi chọn chỗ khác.
   "Cắt ảnh" mở lại khung cắt (ảnh đã cuộn khỏi màn hình thì trang cuộn về ảnh), bấm lần nữa thì đóng. "Đổi media" mở thư
-  viện trong tab Media trong trang; bấm một ảnh thì ảnh đó thay đúng chỗ ấy, trong khối và trong danh sách media, layout giữ nguyên.
+  viện ở vùng trên của Thuộc tính; bấm một ảnh thì ảnh đó thay đúng chỗ ấy, trong khối và trong danh sách media, layout giữ nguyên.
   Khung một media rộng hết trang nhận cả ảnh lẫn video 16:9, nên ở đó đổi được qua lại giữa hai loại; khung khác chỉ có ảnh để chọn.
-  "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở tab Media trong trang, nơi ghi lý do.
+  "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở phần Layout ở Thuộc tính, nơi ghi lý do.
   Đổi xong thì nút đầu ở dòng của ảnh đó có focus; gỡ xong thì canvas hoặc panel dưới thanh nút có focus.
   Hai nút này mờ khi các khối chưa theo kịp danh sách media.
   Ở trang chuẩn, "Đổi media" mở thư viện ngay tại ô của ảnh đó trong Thuộc tính, "Gỡ khỏi khung" để slot hiện ảnh mẫu (editor R6).

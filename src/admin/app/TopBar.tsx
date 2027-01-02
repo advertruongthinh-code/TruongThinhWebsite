@@ -10,8 +10,9 @@ import { Segmented, type Option } from "../ui/Segmented.tsx";
 import { KEYS } from "./keymap.ts";
 import { Boundary } from "./Panel.tsx";
 import { PresenceSlot } from "./PresenceSlot.tsx";
-import { discardDraft, saveRecord } from "./record.ts";
-import { recordName, useApp } from "./store.ts";
+import { useRecord } from "./open-records.ts";
+import { discardPage, saveRecord } from "./record.ts";
+import { useApp } from "./store.ts";
 import { useCmsVersion } from "./version.ts";
 
 const THEMES: Option[] = [
@@ -32,15 +33,17 @@ function Versions() {
 
 // Top bar (cms-editor R1, R10). The open record's name, status and unsaved changes are on its tab (dock/Dock.tsx).
 export function TopBar({ onTheme }: OnTheme) {
-  const { changes, canUndo, saving, user, gate } = useApp();
-  const [dropping, setDropping] = useState<{ type: string; id: string; name: string } | null>(null); // asked about
+  const { canUndo, user, gate, ...own } = useApp();
+  const page = useRecord(own.page);
+  const { name, changes, saving } = page.loaded ? page : own; // the record in hand is there also after its tab closed
+  const [dropping, setDropping] = useState(""); // the name of the page that is asked about
   return (
     <header className="topbar">
       <EdgeToggle edge="left" />
       <h1 className="topbar__brand">Trường Thịnh CMS</h1>
       <div className="topbar__actions">
         <Button id="undo" kind="ghost" icon="undo-2" label="Hoàn tác" keys={KEYS.undo} disabled={!canUndo} onClick={() => session.undo()} />
-        <Button id="drop" kind="ghost" icon="rotate-ccw" label="Bỏ thay đổi" disabled={changes === 0 || saving} onClick={() => setDropping({ ...session.state.record!, name: recordName(session) })} />
+        <Button id="drop" kind="ghost" icon="rotate-ccw" label="Bỏ thay đổi" disabled={changes === 0 || saving} onClick={() => setDropping(name)} />
         <Button id="save" kind="primary" icon="save" label="Lưu" keys={KEYS.save} busy={saving} disabled={changes === 0 && !saving} onClick={saveRecord} />
         {user && !gate && <Boundary fallback={null}><ReleaseButton /></Boundary>}
       </div>
@@ -48,7 +51,7 @@ export function TopBar({ onTheme }: OnTheme) {
       <PresenceSlot />
       <ThemePicker onTheme={onTheme} />
       <EdgeToggle edge="right" />
-      {dropping && <DropConfirm name={dropping.name} onGo={() => void discardDraft(dropping.type, dropping.id)} onClose={() => setDropping(null)} />}
+      {dropping && <DropConfirm name={dropping} onGo={() => void discardPage()} onClose={() => setDropping("")} />}
     </header>
   );
 }

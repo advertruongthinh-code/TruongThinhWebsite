@@ -6,7 +6,7 @@ source:
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/dock-model.test.mjs
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 # CMS bố cục
@@ -114,7 +114,8 @@ trường `peek` (R5). Panel phụ không có nút đóng và không có lệnh 
 | Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Trái | Sau Chưa lưu | Không |
 | Nhật ký | `log` | Ai làm gì, lúc nào | Trái | Sau Trạng thái | Không |
 | Thùng rác | `trash` | Bản ghi đã xóa trong 30 ngày | Trái | Sau Nhật ký | Có |
-| Thuộc tính | `props` | Trường của bản ghi hoặc chỗ đang chọn | Phải | Panel đang hiện của mép phải; mép mở khi có bài trên màn hình (R5) | Không |
+| Asset | `asset` | Ảnh và video của trang đang mở ([editor R4](cms-editor.md)) | Phải | Một mình ở nhóm trên của mép phải (R14); mép mở khi có bài trên màn hình (R5) | Không |
+| Thuộc tính | `props` | Chỗ đang chọn và những gì chung của trang | Phải | Panel đang hiện của nhóm dưới | Không |
 | Chỗ cần sửa | `checks` | Chỗ còn thiếu và lỗi theo viewport của bản ghi đang mở | Phải | Sau Thuộc tính | Không |
 
 Mép trái giữ thứ của cả CMS, mép phải giữ thứ của bài đang mở. Media chỉ có một panel, ở mép trái
@@ -125,7 +126,7 @@ kéo để đổi (R4). Ở mép trái mỗi panel là một dòng icon kèm ch�
 ```gherkin
 Given bố cục mặc định, một bài đang mở
 When người dùng nhìn hai mép
-Then mép trái là dải sáu icon từ "Nội dung" tới "Thùng rác", mép phải có tab "Thuộc tính" và "Chỗ cần sửa"
+Then mép trái là dải sáu icon từ "Nội dung" tới "Thùng rác", mép phải có nhóm trên với tab "Asset", nhóm dưới với tab "Thuộc tính" và "Chỗ cần sửa"
 ```
 
 ### R4. Kéo thả và dock vào mép
@@ -502,7 +503,7 @@ Then mép trái mở ở panel Thư viện media
 
 ### R14. Bố cục mặc định và lưu
 
-Bố cục mặc định dựng từ `panels.ts`: workspace một group (trống, trừ lần đầu dùng CMS); mỗi mép một nhóm mép; mỗi panel phụ ở mép của nó,
+Bố cục mặc định dựng từ `panels.ts`: workspace một group (trống, trừ lần đầu dùng CMS); mép trái một nhóm mép, mép phải hai nhóm, trên là Asset, dưới là Thuộc tính và Chỗ cần sửa (owner 2026-12-28); mỗi panel phụ ở mép của nó,
 theo thứ tự và trạng thái cột Lúc đầu của R3, nên mép trái bắt đầu ở dải icon (owner 2026-12-27); bố cục đã lưu không đổi; trạng thái thu chọn lần cuối của mép trái là dải, của mép phải là tắt hẳn (R5); mép trái mở rộng 280 px, mép phải 320 px (owner 2026-12-26); cửa sổ hẹp theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép).
 
 Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố cục đang dùng lưu trên server trong
@@ -522,7 +523,7 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
 
 - Trước khi lưu, panel đang ở cửa sổ rời được ghi vào group cũ của nó, nên tải lại hay lỗi trang vẫn còn tab đó.
 - Đọc bố cục: panel lạ thì bỏ, kể cả id panel của bản cũ; panel Viewport riêng thì bỏ, viewport của nó ở trên canvas
-  ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); panel phụ thiếu thì về cuối mép của nó; panel chính thiếu thì không
+  ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); panel phụ thiếu thì về cuối mép của nó, riêng Asset của bố cục lưu trước CMS 0.09 thì vào một nhóm mới ở trên, hoặc đứng đầu nhóm trên khi mép phải đã chia đôi; panel chính thiếu thì không
   mở; panel phụ ở mép không phải của nó thì về cuối mép của nó theo thứ tự ở R3, panel chính ở mép thì về group workspace; mép
   có nhiều nhóm mép hơn mức tối đa của R15 thì các nhóm thừa gộp vào nhóm đứng trước chúng; mép dưới của bản cũ bị bỏ qua. Thứ tự
   người dùng đã xếp trong một mép được giữ.
@@ -541,7 +542,7 @@ Then mép trái một cột có đủ sáu dòng, không có mép dưới, các 
 
 ### R15. Chia mép phải và kéo để ẩn
 
-Mép phải chia được thành hai nhóm mép trên dưới, để thấy cả Thuộc tính và Chỗ cần sửa; mép trái là một cột, không chia (owner
+Mép phải chia được thành hai nhóm mép trên dưới, để thấy cả Asset và Thuộc tính, hoặc cả Thuộc tính và Chỗ cần sửa; mép trái là một cột, không chia (owner
 2026-12-26). Mọi vạch chia kéo được để ẩn, như panel của claude.ai (owner 2026-12-25); vạch của mép trái theo R5. Panel phụ vẫn chỉ vào mép, panel chính vẫn không vào mép (R4).
 
 Chia mép:

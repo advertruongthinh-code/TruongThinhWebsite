@@ -4,7 +4,7 @@ import type { MediaRef } from "../../../cms/media-ref.ts";
 import { ratioLabel } from "../../../cms/ratios.ts";
 import { openCardPhoto } from "../../canvas/photo.ts";
 import { Frames, Part, PhotoActions } from "./CardProps.tsx";
-import { nameOfImage, onPage, Row, Tiles } from "./MediaTab.tsx";
+import { nameOfImage, onPage, Row, Tiles } from "./media-parts.tsx";
 import { session, type Page } from "./page.ts";
 
 type Card = NonNullable<ProjectData["card"]>;

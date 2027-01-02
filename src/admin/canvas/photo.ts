@@ -80,7 +80,7 @@ export function openPhoto(view: string, block: number | string, nth: number, cou
     before = { tab: keyNow(), camera: canvas.camera };
     change((now) => ({ ...now, camera: fit([{ ...rect, x: home.x + rect.x, y: home.y + rect.y }], { width: box.width, height: box.height - BAR }) }));
   }
-  show({ at: store.get().at, tab: keyNow(), view, rect, seen: slot ? frame : undefined, ref, media, ratios, wide: slot ? null : wideFrame(data.blocks[block], nth), write: (crop) => writePhoto(block, nth, crop) });
+  show({ at: store.get().page, tab: keyNow(), view, rect, seen: slot ? frame : undefined, ref, media, ratios, wide: slot ? null : wideFrame(data.blocks[block], nth), write: (crop) => writePhoto(block, nth, crop) });
 }
 /** The crop frame of a photo of a card (cms-editor-media R6, R7), which has no place on the page: it is in the middle of the canvas. */
 export function openCardPhoto(ref: MediaRef, media: Media, ratio: Ratio, write: (crop: Crop) => void) {
@@ -89,7 +89,7 @@ export function openCardPhoto(ref: MediaRef, media: Media, ratio: Ratio, write: 
   const step = Math.min(room.width / ratio[0], room.height / ratio[1]);
   const [width, height] = [ratio[0] * step, ratio[1] * step];
   before = null;
-  show({ at: store.get().at, tab: keyNow(), rect: { x: (box.width - width) / 2, y: (box.height - BAR - height) / 2, width, height }, ref, media, ratios: [ratio], write: (view) => write(cropOf(view)) });
+  show({ at: store.get().page, tab: keyNow(), rect: { x: (box.width - width) / 2, y: (box.height - BAR - height) / 2, width, height }, ref, media, ratios: [ratio], write: (view) => write(cropOf(view)) });
 }
 export function closePhoto() {
   if (!photo) return;

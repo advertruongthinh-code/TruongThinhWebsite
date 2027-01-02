@@ -7,7 +7,7 @@ source:
   - src/admin/canvas/photo.ts
   - src/admin/panels/props/CardProps.tsx
   - src/admin/panels/props/CardTab.tsx
-  - src/admin/panels/props/MediaTab.tsx
+  - src/admin/panels/props/media-parts.tsx
   - src/cms/card-model.ts
   - src/cms/crop.ts
   - src/cms/place-names.ts
@@ -29,7 +29,7 @@ tests:
   - tests/cms/place-names.test.mjs
   - tests/cms/replace-media.test.mjs
   - tests/worker/media-search.test.mjs
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 # CMS editor: media và khung crop
@@ -40,7 +40,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 Card và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: Card (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Thư viện media (R1, R2, R8); upload video (R3). Chưa có: đặt video vào card công trình.
+và thứ tự gọi lệnh. Đã có code: Card (R6) và card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Thư viện media (R1, R2, R8); upload video (R3). Chưa có: đặt video vào card công trình.
 
 ## Hành vi
 
@@ -54,7 +54,7 @@ nhận chữ hoặc một ảnh (R9); bộ lọc: Tất cả, Ảnh, Video, Đan
 ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, chỗ đang dùng, alt VI và EN, tag, nút "Đưa vào thùng rác".
 
 Chỗ đang dùng xếp theo cây của panel Nội dung: mỗi bản ghi một nhóm, tên nhóm là đường trong cây ("Trang chủ", "Công trình › Nhà ở › Căn hộ
-gỗ sồi"), dưới nó mỗi vị trí một dòng (section, khối, tab Card hoặc Ảnh bìa). Bấm một dòng thì mở đúng bản ghi và tới đúng ảnh
+gỗ sồi"), dưới nó mỗi vị trí một dòng (section, khối, card ngoài danh sách hoặc Ảnh bìa). Bấm một dòng thì mở đúng bản ghi và tới đúng ảnh
 ([editor R11](cms-editor.md#r11-nhảy-hai-chiều-và-một-cửa-vào)); nháp của mình đã đổi ảnh ở đó thì vẫn mở đúng khung và báo "Ảnh ở đây đã đổi trong nháp."
 Bản ghi có nháp có nhãn "Có nháp". Video dùng ảnh làm ảnh bìa và bản ghi trong thùng rác vẫn có trong danh sách, ghi rõ, không bấm được.
 
@@ -62,7 +62,7 @@ Mỗi vị trí có nút "Thay ở chỗ này"; khi có từ hai vị trí thì 
 chọn media mới, thanh trên ghi đang thay media nào, nút "Thôi" đưa lưới, ô tìm và con trỏ bàn phím về như trước. Chọn xong thì mỗi bản ghi có một nháp mới, chưa
 lưu gì, và một thông báo ghi số bản ghi đã đổi. Vùng cắt mới là vùng lớn nhất ở giữa khung. Media không thay vào được thì ô mờ đi và ghi lý do:
 "Đang thay ảnh này", "Đã có trong card …", "Đang dùng ở …" (một ảnh không ở hai công trình, [nội dung CMS](cms-content.md)), "Không vừa khung ở đây" (video ở khung không nhận video, SVG).
-Một bản ghi chưa đọc được hoặc đang có hai bản khác nhau thì không bản ghi nào đổi, thông báo nêu tên bản ghi đó. Ảnh trong tab Card của công trình đi theo ảnh của trang
+Một bản ghi chưa đọc được hoặc đang có hai bản khác nhau thì không bản ghi nào đổi, thông báo nêu tên bản ghi đó. Ảnh trong card của công trình đi theo ảnh của trang
 nên không có nút riêng; logo khách hàng và bản ghi trong thùng rác cũng không có. Các chỗ đang dùng mà không thể chung một ảnh (ảnh mẫu ở nhiều công trình) thì chỉ có nút từng chỗ.
 
 Thanh trên của panel đứng yên, chỉ phần dưới nó cuộn, nên ô đang có focus không bị che. Nút vừa bấm mà biến mất thì focus về chi tiết hoặc ô tìm; kết quả tìm rỗng và lỗi tải được trình đọc màn hình đọc lên.
@@ -78,13 +78,13 @@ không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bả
 (409 `in-use`); media dùng ở hơn 37 bản ghi thì alt không đổi được một lần (409 `too-many-uses`), và CMS nói rõ lý do đó.
 
 Kéo một ảnh từ panel Thư viện media thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
-trang chuẩn là đổi ảnh đó, thả lên video của bài thì ảnh thay video (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào tab Media trong trang là thêm vào cuối
+trang chuẩn là đổi ảnh đó, thả lên video của bài thì ảnh thay video (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào nhóm ảnh của trang ở Asset là thêm vào cuối
 danh sách, thả vào card là thêm media cho card. Ảnh đang được chỗ khác dùng ghi "Đang dùng" ở lưới chọn ảnh. Còn nơi dùng thì nút "Đưa vào thùng rác" tắt và có câu "Gỡ media khỏi các
 chỗ này trước khi xóa."; nơi dùng vừa thêm ở chỗ khác thì lệnh `trash` trả 409 `in-use` và editor báo cùng ý đó.
 
 Chưa kéo được video và SVG. Đang kéo một
-ảnh thì mọi chỗ nhận ảnh ở Thuộc tính có viền: ô ảnh của trang chuẩn và ảnh hero (thả là đổi ảnh), tab Media trong trang (thêm
-vào cuối, hoặc thay ảnh đang chọn đổi), Media của card quảng cáo (thêm; ảnh card đã có thì không nhận). Không dùng chuột
+ảnh thì mọi chỗ nhận ảnh ở Thuộc tính có viền: ô ảnh của trang chuẩn và ảnh hero (thả là đổi ảnh), nhóm ảnh của trang ở Asset (thêm
+vào cuối), ô "Đổi media" đang mở (thay ảnh đang chọn), nhóm ảnh của card quảng cáo ở Asset (thêm; ảnh card đã có thì không nhận). Không dùng chuột
 kéo được thì chọn cùng ảnh đó bằng nút "Đổi ảnh", "Thêm media" ngay ở trường.
 
 Chỉ kéo được từ chính ảnh trong ô, không từ dòng chữ dưới ảnh; theo con trỏ là ảnh nhỏ đó. Thả trúng thì ảnh trượt vào khung nhận nó, thả
@@ -139,7 +139,7 @@ không đọc được thì ghi "Không đọc được video này, xuất lại
 
 Bước 3 lỗi thì poster đã gửi nằm lại trong thư viện ở trạng thái chưa dùng; bấm "Tải lên" lại thì dùng đúng poster đó, không gửi thêm. Video hiện
 "Đang xử lý" tới khi thang chất lượng xong (tới 90 phút); trong lúc đó preview phát bản gốc qua `media-file`. Video chỉ
-đặt được vào chỗ nhận video ([nội dung CMS R5](cms-content.md#r5-layout-khóa-theo-số-media)), khung 16:9, không crop. Trong bài News và công trình đó là khối một media rộng hết trang: tab Media trong trang thêm video như ảnh
+đặt được vào chỗ nhận video ([nội dung CMS R5](cms-content.md#r5-layout-khóa-theo-số-media)), khung 16:9, không crop. Trong bài News và công trình đó là khối một media rộng hết trang: nhóm "Ảnh trong bài" của Asset thêm video như ảnh
 (chỉ video 16:9 có trong danh sách chọn), danh sách ghi "Video: " trước tên; video rơi vào khung khác thì tab báo và chưa lưu được tới khi đổi
 thứ tự hoặc layout.
 
@@ -209,7 +209,7 @@ Then phần ảnh ngoài khung 461 × 1013 tô mờ, phần trong khung rõ
 
 ### R6. Card
 
-Card mở từ panel Nội dung hoặc bấm card trên preview lưới. Panel Thuộc tính có các mục, theo thứ tự làm:
+Card mở từ panel Nội dung hoặc bấm card trên preview lưới. Chữ và ảnh bấm trên trang thì sửa ở vùng trên của Thuộc tính; sản phẩm, tag và khung ở vùng "Chung của trang"; danh sách ảnh ở Asset ([editor R4](cms-editor.md)). Các mục, theo thứ tự làm:
 
 1. Tên VI, EN và mô tả VI, EN. Mô tả là chữ thuần nhiều dòng theo [nội dung CMS R8](cms-content.md#r8-soạn-chữ): ô
    nhập không có nút trình bày, dòng bắt đầu bằng "• " hiện thành danh sách ở preview.
@@ -226,7 +226,7 @@ Card mở từ panel Nội dung hoặc bấm card trên preview lưới. Panel T
    "Lưu alt cho n chỗ dùng" như R1, bấm là lưu ngay cho mọi chỗ dùng ảnh.
 
 Trên trang của card ở chế độ sửa (owner 2026-12-27): bấm ảnh đang hiện thì mở khung cắt ngay trên ảnh đó, thanh viewport có Đổi media
-và Gỡ khỏi khung. Đổi media mở thư viện ở mục Media của Thuộc tính; ảnh mới nhận khung của card, thay ảnh bìa thì thành ảnh bìa.
+và Gỡ khỏi khung. Đổi media mở thư viện ở vùng trên của Thuộc tính; ảnh mới nhận khung của card, thay ảnh bìa thì thành ảnh bìa.
 Kéo một ảnh từ thư viện thả vào ảnh đang hiện cũng thay nó; video và ảnh card đã có thì không nhận. Ảnh đổi thì trang tải lại và ở đúng
 ảnh vừa đổi. Chữ sửa theo [editor R5](cms-editor.md#r5-soạn-chữ).
 
@@ -247,16 +247,16 @@ Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ
 
 ### R7. Card công trình
 
-Tab Card của một công trình: chọn khung card trong 8 tỷ lệ, rồi chọn từ 2 media trở lên trong danh sách media của
+Phần "Card ngoài danh sách" ở vùng "Chung của trang" của một công trình: chọn khung card trong 8 tỷ lệ, rồi chọn từ 2 media trở lên trong danh sách media của
 chính trang đó (không upload riêng cho card), kéo thả thứ tự, chọn ảnh bìa (media đầu tiên), crop từng media theo khung card (mặc định cắt giữa; nút "Cắt ảnh" mở khung crop, chỉ có ở ảnh còn trong media của trang). Alt lấy
 từ media của trang, không sửa ở đây. Ảnh cắt sẵn từ trước khi có CMS chỉ hợp khung cũ: đổi khung thì ảnh đó được gỡ khỏi card, và
-tab nói trước điều này. Gỡ một media khỏi tab Media trong trang khi card còn dùng thì tab đó ghi "Card đang
+phần này nói trước điều đó. Gỡ một ảnh ở Asset khi card còn dùng thì Thuộc tính ghi "Card đang
 dùng media này" và lệnh lưu trả 400 `card-foreign`; người soạn bỏ nó khỏi card trước.
 
 ```gherkin
 Given trang công trình có 6 media, card chưa có media nào
 When chọn 1 media cho card rồi Lưu
-Then bản ghi giữ Chưa đăng, tab Còn thiếu ghi "Card công trình cần ít nhất 2 media"
+Then bản ghi giữ Chưa đăng, panel Chỗ cần sửa ghi "Card công trình cần ít nhất 2 media"
 ```
 
 ### R8. Trạng thái xử lý
