@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { localeHtml } from "../../scripts/site/lib-pure.mjs";
-import { listHtml, markedInner, marksErrors, parseMarks, plainText, skeleton, typoWarnings } from "../../src/cms/inline-marks.ts";
+import { escapeMarks, listHtml, markedInner, marksErrors, parseMarks, plainText, skeleton, typoWarnings } from "../../src/cms/inline-marks.ts";
 
 const ctx = { news: new Map([["n1", { slugVi: "tin-a", slugEn: "post-a" }]]), projects: new Map(), clusters: [], projectTypes: [] };
 const codes = (errors) => errors.map(({ code }) => code);
@@ -104,6 +104,14 @@ test("typo warnings: a broken line ends with punctuation, a lone word after a br
 test("the EN page swaps every segment even when the text contains data-en=", () => {
   const html = `<p>${markedInner("x data-en=\nabc", "y data-en=\ndef", ctx)}</p>`;
   assert.equal(localeHtml(html, "en"), '<p><span data-en="y data-en=" data-vi="x data-en=" data-seg>y data-en=</span><br><span data-en="def" data-vi="abc" data-seg>def</span></p>');
+});
+
+test("a name typed in the Create dialog holds its characters, never marks", () => {
+  for (const typed of ["[Mới] Tủ", "a__b", "5* sao", "**x**", "2^3^", "a\\b\\*", "Tủ bếp"]) {
+    const stored = escapeMarks(typed);
+    assert.deepEqual([marksErrors(stored, stored, "name"), plainText(stored), skeleton(parseMarks(stored))], [[], typed, ""], typed);
+  }
+  assert.equal(escapeMarks("Tủ_bếp 2"), "Tủ_bếp 2", "nothing to hold back");
 });
 
 test("render never throws on EN that has not been validated, plainText never throws", () => {

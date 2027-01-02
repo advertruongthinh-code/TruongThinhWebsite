@@ -108,6 +108,9 @@ export const plainText = (text: unknown) => {
   return errors.length ? String(text ?? "") : tokens.map((token) => (token.t === "br" ? "\n" : token.s)).join("");
 };
 
+/** Words that were typed where no mark can be meant, as a marked text that reads the same. */
+export const escapeMarks = (text: string) => (scan(text).errors.length || plainText(text) !== text ? text.replace(/[*_^[\\]/g, "\\$&") : text);
+
 // Paragraphs split by a blank line, as the block renderer does.
 export const paragraphs = (text: unknown) => String(text ?? "").split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
 // A paragraph whose every line starts with "• " (ul) or "<n>. " (ol) is a list; returns null otherwise.

@@ -2,6 +2,7 @@ import { nounOf } from "../../cms/nouns.ts";
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { HERO_PAGES, ID, type Media } from "../../cms/contract.ts";
+import { escapeMarks } from "../../cms/inline-marks.ts";
 import { recordKey } from "../../cms/draft-session.ts";
 import { NEWS_GROUPS } from "../../../scripts/site/blocks.mjs";
 import { call, MESSAGES } from "../api.js";
@@ -38,7 +39,7 @@ export function CreateDialog({ type, product, onClose, onCreated }: { type: Name
     event.preventDefault();
     const chosen = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     setBusy(true);
-    const result = await call("create", { body: { type, id, data: newRecord(type, { id, name: name!.trim(), slug, chosen }) } });
+    const result = await call("create", { body: { type, id, data: newRecord(type, { id, name: page ? escapeMarks(name!.trim()) : name!.trim(), slug, chosen }) } });
     setBusy(false);
     if (!result.error) {
       dialog.current?.close(); // gives the focus back; its event then takes the dialog off the page
