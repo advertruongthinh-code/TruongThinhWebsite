@@ -20,7 +20,7 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 
 - `router.ts:route`, `COMMANDS`: bảng lệnh và đường kiểm tra chung. Thứ tự cố định: đường không phải `/api/admin/` trả asset; lệnh lạ 404; `auth.ts:requireActor` (403 hoặc 401 `signed-out`); khớp người hay service với cờ `service` của lệnh; method; với lệnh ghi: Origin, `Content-Type` JSON, rate limit (`ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT`), header `X-CMS-Client` và "một nơi soạn một tài khoản"; cờ `owner`; rồi mới `run`.
 - `auth.ts`: `requireActor`, `verifyAccessJwt`, `hasAllowedOrigin`, `bootstrapOwner` (chèn owner đầu tiên khi `accounts` còn trống).
-- `access.ts`: `readPolicyEmails`, `writePolicyEmails`, `addPolicyEmail`, `removePolicyEmail`, `revokeUser`, `checkAccessDrift` (đồng bộ chính sách Access với bảng `accounts`).
+- `access.ts`: `readPolicyEmails`, `writePolicyEmails`, `addPolicyEmail`, `removePolicyEmail`, `revokeUser`, `checkAccessDrift`, `noteAccess` (ghi lần khóa mà Cloudflare chưa nhận) (đồng bộ chính sách Access với bảng `accounts`).
 - `session.ts`: `clientOf`, `alive`, `activeOf`, `readSession`, `retryRevokes`, `LEASE_SECONDS`.
 - `http.ts`: `json`, `HttpError`, `readJson`, `isPlainObject`, `auditStatement`; kiểu `Target`, `Guard`.
 - Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột D1 mà Worker đọc).
