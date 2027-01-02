@@ -4,7 +4,7 @@ import { windowOf } from "../ui/place.ts";
 import { CropFrame } from "../canvas/CropFrame.tsx";
 import { STEP } from "../canvas/commands.ts";
 import type { Point } from "../canvas/geometry.ts";
-import { ZoomBar } from "../canvas/NavCluster.tsx";
+import { ZoomButtons } from "../canvas/CanvasTools.tsx";
 import { usePhoto } from "../canvas/photo.ts";
 import { usePlane } from "../canvas/plane.ts";
 import { usePreview } from "../canvas/preview.ts";
@@ -82,7 +82,7 @@ function Viewport({ at, canvas, view }: { at: string; canvas: Canvas; view: View
           </div>
           <div className="viewport__label" style={{ left: x, top: y, width: view.width * zoom }}><ViewLabel view={view} /></div>
           {photo?.at === at && photo.view === view.id ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={zoom} page={{ x, y, width: view.width * zoom, height: view.height * zoom }} room={box} />
-            : <div className="canvas__float canvas__nav"><ZoomBar label="Điều hướng viewport" zoom={zoom} on={{ zoomIn: () => zoomBy(STEP), zoomOut: () => zoomBy(1 / STEP), full: () => zoomBy(null), fit: () => setCamera(null) }} /></div>}
+            : <div className="canvas__float canvas__nav" role="toolbar" aria-label="Điều hướng viewport"><ZoomButtons zoom={zoom} on={{ zoomIn: () => zoomBy(STEP), zoomOut: () => zoomBy(1 / STEP), full: () => zoomBy(null), fit: () => setCamera(null) }} /></div>}
         </>}
       </div>
     </>

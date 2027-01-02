@@ -34,6 +34,7 @@ let rightOpen = false;
 let canvas: Workspace["canvas"] = {};
 let tree: string[] = [];
 let thumb = THUMB.first;
+let pageMap = true;
 let history: ReturnType<typeof createHistory<ReturnType<typeof snapshot>>>;
 let save: (workspace: Workspace | null) => void;
 let dragged: IDockviewPanel | null = null;
@@ -796,7 +797,7 @@ function commit() {
   followRecord(); // after the step that brought or took the record
   keep(snapshot());
 }
-const own = () => ({ canvas, tree, thumb, tabs: pages });
+const own = () => ({ canvas, tree, thumb, pageMap, tabs: pages });
 function keep(now: ReturnType<typeof snapshot>) {
   save(writeWorkspace({ ...now, ...own() }));
   changed();
@@ -823,6 +824,13 @@ export function setThumb(next: number) {
   listeners.forEach((listener) => listener());
   saveNow();
 }
+/** The map of the page beside the canvas, the same choice for every page (cms-viewports R5). */
+export const usePageMap = () => useSyncExternalStore(subscribe, () => pageMap);
+export function flipPageMap() {
+  pageMap = !pageMap;
+  listeners.forEach((listener) => listener());
+  saveNow();
+}
 
 /** Loads a layout, whatever it is; the panels it keeps stay the same elements, so nothing in them starts again. */
 function load(value: unknown, starts = false) {
@@ -833,7 +841,7 @@ function load(value: unknown, starts = false) {
   edges = readNow().edges;
   show(); // the strip takes its room first
   const next = readNow();
-  ({ edges, canvas, tree, thumb, tabs: pages } = next);
+  ({ edges, canvas, tree, thumb, pageMap, tabs: pages } = next);
   layOut(); // Dockview stretches a layout to the size it has: the one from before the strip came or went
   outer.fromJSON(next.layout.outer, { reuseExistingPanels: true });
   inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });

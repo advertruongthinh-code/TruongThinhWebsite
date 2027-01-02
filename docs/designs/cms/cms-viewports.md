@@ -12,8 +12,9 @@ tests:
   - tests/admin/preview-parity.test.mjs
   - tests/admin/canvas-geometry.test.mjs
   - tests/admin/canvas-views.test.mjs
+  - tests/admin/page-map.test.mjs
   - tests/worker/viewport-profiles.test.mjs
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 # CMS canvas xem thử và profile màn hình
@@ -107,7 +108,7 @@ Then không có bắt dính và không có đường gióng
 
 ### R4. Chọn nhiều viewport
 
-Một cụm ba công cụ nổi giữa mép dưới canvas: chọn bằng khung (mặc định), chọn bằng lasso, kéo canvas. Với hai công cụ
+Ba công cụ ở đầu thanh công cụ của canvas (R5): chọn bằng khung (mặc định), chọn bằng lasso, kéo canvas. Với hai công cụ
 chọn, kéo trên nền canvas vẽ vùng chọn; vùng chọn thay vùng cũ, giữ Shift thì thêm vào vùng cũ. Kiểu chọn theo hướng vẽ
 (owner 2026-12-14, theo cách của AutoCAD):
 
@@ -133,22 +134,58 @@ When người dùng kéo khung cùng chỗ đó nhưng từ phải sang trái
 Then cả hai viewport được chọn và thanh viewport ghi "2 viewport"
 ```
 
-### R5. Cụm điều hướng và minimap
+### R5. Một thanh công cụ, minimap và bản đồ trang
 
-Góc dưới phải canvas có cụm điều hướng: hàng nút (zoom ra, mức zoom, zoom vào, vừa khung, vừa vùng chọn) nằm trên
-minimap, cùng bề rộng (owner 2026-12-14). Bấm mức zoom thì về 100%. "Vừa khung" đặt zoom và pan để thấy mọi viewport;
-"Vừa vùng chọn" làm vậy với vùng chọn và mờ đi khi vùng chọn trống. Phím M ẩn hoặc hiện cả cụm.
+Owner 2026-12-28: "map cuộn sẽ thược editor figma, có thể expand / collapse đc, mini map của editor figma nên bố trí lại vị trí, thiết kế lại hành vi".
 
-Minimap vẽ vị trí các viewport và khung vùng đang nhìn. Tỷ lệ của minimap lấy theo các viewport (chừa 15% lề), không đổi
-khi canvas pan hay zoom; chỉ đổi khi thêm, bỏ hoặc dời viewport (owner 2026-12-14). Bấm hoặc kéo trên minimap thì canvas
-pan để chỗ đó ở giữa vùng nhìn. Bấm vào cụm điều hướng không chọn và không pan canvas.
+**Thanh công cụ.** Giữa mép dưới canvas có một thanh duy nhất, trái sang phải: ba công cụ của R4; zoom ra, mức zoom, zoom
+vào, vừa khung; nút "Bản đồ trang", nút "Minimap"; nút "?". Bấm mức zoom thì về 100%. "Vừa khung" đặt zoom và pan để thấy mọi
+viewport. "Vừa vùng chọn" làm vậy với vùng chọn, chỉ có phím Shift+2. Panel bài hẹp dưới 560px thì không có
+minimap, bản đồ trang và hai nút của chúng; ba công cụ, zoom và "?" vẫn còn, vì zoom trình duyệt 125% đã đủ làm panel hẹp như vậy. Bấm vào thanh không chọn và không pan canvas.
+
+**Minimap** ở góc dưới bên trái, vẽ vị trí các viewport và khung vùng đang nhìn.
+
+- Tự hiện khi có viewport không nằm trọn trong vùng nhìn, tự ẩn khi thấy hết.
+- Phím M hoặc nút "Minimap" đảo điều đang thấy và giữ như vậy cho mọi canvas tới khi tải lại CMS; tải lại thì về tự động.
+- Bấm ô của một viewport thì chọn nó và đưa nó vào giữa vùng nhìn, zoom giữ nguyên. Kéo, hoặc bấm chỗ trống, thì canvas pan để
+  chỗ đó ở giữa vùng nhìn.
+- Tỷ lệ của minimap lấy theo các viewport (chừa 15% lề), không đổi khi canvas pan hay zoom;
+  chỉ đổi khi thêm, bỏ hoặc dời viewport (owner 2026-12-14).
+
+**Bản đồ trang** là cột rộng 88px ở mép phải canvas, vẽ cả trang web thu nhỏ; canvas nhường chỗ cho nó.
+
+- Chỉ nút "Bản đồ trang" trên thanh ẩn và hiện nó. Ẩn thì không còn dải nào ở mép canvas (owner 2026-12-28: "ẩn map cuộn là minimize luôn").
+  Lần đầu dùng thì bản đồ hiện (agent đề xuất). Lựa chọn lưu theo người, dùng chung cho mọi trang.
+- Trang của card (lưới ảnh masonry) và lúc sửa Menu không có bản đồ và không có nút của nó (owner 2026-12-28: "trang có masonry ko giữ
+  bản đồ trang!").
+- Trang trên bản đồ là trang của viewport đang thấy được bấm gần nhất (bấm trong trang hoặc bấm nhãn, ở canvas này hoặc ở panel
+  Viewport riêng của bản ghi), kể cả khi đã bỏ chọn; chưa bấm viewport nào thì là viewport đầu tiên đang thấy. Đầu bản đồ ghi
+  tên viewport đó. Bản đồ vẽ từ chính trang đang mở ở đó (màu nền, ảnh đã tải, mỗi dòng chữ một vạch), không mở thêm khung, và vẽ
+  lại sau khi nội dung đổi. Phần đứng yên trên màn hình (thanh menu, nút nổi) không vẽ.
+- Bản đồ chỉ cuộn viewport: không chọn đối tượng, không đưa con trỏ vào ô nhập nào. Ô sáng là phần đang thấy. Bấm ngoài ô sáng thì
+  trang cuộn để chỗ đó vào giữa; kéo thì trang đi theo. Trang dài hơn bản đồ thì bản đồ trôi theo khi trang cuộn. Khi cuộn, không ô
+  nào ở Thuộc tính được tô sáng (owner 2026-12-28: "không tô sáng").
+- Là một `scrollbar` với bàn phím: mũi tên, Page Up, Page Down, Home, End. Trình đọc màn hình đọc tên các chỗ chưa lưu ở mô tả.
+- Vạch đỏ, dày hơn: chỗ có lỗi phải sửa mới lưu được. Vạch vàng: chỗ còn thiếu để đăng, slot đang hiện chữ mẫu, và chỗ khác với bản
+  đã lưu. Rê vạch thì hiện tên chỗ kèm lý do. Chỗ không nằm trên trang (link, tiêu đề SEO) không có vạch. Chỉ bản ghi đang làm có vạch.
+- Trang đang tải lại thì bản đồ trống nhưng giữ chỗ, nên canvas không dịch. Viewport đang được vẽ mà mất đi thì bản đồ chuyển sang
+  viewport khác của bản ghi đang thấy; không còn viewport nào thì bản đồ trống.
 
 ```gherkin
-Given canvas đang zoom 30%
+Given canvas đang zoom 100%, viewport Laptop nằm một phần ngoài vùng nhìn
+Then minimap hiện ở góc dưới bên trái
 When người dùng lăn chuột trên nền canvas để pan sang phải
 Then các ô viewport trên minimap đứng yên và chỉ khung vùng nhìn dời sang phải
-When người dùng bấm vào góc trái minimap
-Then canvas pan để góc đó nằm giữa vùng nhìn
+When người dùng bấm ô của Tablet trên minimap
+Then Tablet được chọn và nằm giữa vùng nhìn
+When người dùng bấm "Vừa khung"
+Then minimap tự ẩn
+
+Given Bản đồ trang đang hiện ở trang Nhà ở
+When người dùng bấm giữa bản đồ
+Then viewport đang chọn cuộn tới giữa trang, chỗ đang chọn không đổi
+When người dùng bấm nút "Bản đồ trang" rồi mở trang Kinh doanh
+Then không có bản đồ và không có dải nào ở mép canvas
 ```
 
 ### R6. Tự xếp
@@ -266,7 +303,7 @@ Then bảng ghi "Tối đa 4 profile mở sẵn", không lưu được, và serv
 
 Mỗi người có một bố cục canvas đã lưu cho mỗi loại nội dung, trong khóa `canvas` của bố cục
 ([bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu)). Bố cục gồm các viewport (mỗi viewport có `id`, profile, bề
-rộng, bề cao, xoay, vị trí), zoom, pan, công cụ đang dùng và việc ẩn cụm điều hướng. Vùng chọn không lưu.
+rộng, bề cao, xoay, vị trí), zoom, pan và công cụ đang dùng. Vùng chọn không lưu.
 
 - Mỗi bản ghi đang mở giữ trạng thái canvas riêng trong bộ nhớ; kéo viewport ở bản ghi này không dời viewport ở bản ghi
   kia.
@@ -329,21 +366,22 @@ Then không viewport nào được chọn, canvas pan và trang bên trong khôn
 | --- | --- | --- |
 | Data | khóa `viewport-profiles` trong bảng `settings` | Mảng `{ id, name, group, width, height, open }` (R8) |
 | Lệnh | `viewport-profiles-set`; trường `profiles` của `whoami` | Ghi chỉ owner, thay cả danh sách, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn; đọc cho mọi người, `null` khi chưa ai lưu (R8) |
-| Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profile, width, height, rotated, x, y }], camera, tool, nav } }`; `camera` là `{ zoom, pan }`, `null` khi đang "Vừa khung"; `profile` giữ `id` của profile đã bị xóa (R8, R9) |
+| Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profile, width, height, rotated, x, y }], camera, tool } }`; `camera` là `{ zoom, pan }`, `null` khi đang "Vừa khung"; `profile` giữ `id` của profile đã bị xóa (R8, R9) |
 | File | `src/admin/canvas/` | Canvas đang chạy; từng file ở [README](../../../src/admin/canvas/README.md) |
-| DOM | canvas, khung viewport, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
+| Data | khóa `pageMap` trong `account_prefs.workspace` | Bản đồ trang đang hiện hay ẩn, mặc định hiện (R5) |
+| DOM | canvas, khung viewport, vùng chọn, đường gióng, thanh công cụ, minimap, bản đồ trang | R1, R3, R4, R5, R10 |
 
 ## UI
 
-Theo [design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung): dòng "Toolbar canvas" cho thanh viewport và hai cụm
-nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, dòng "Bảng dữ liệu" cho bảng profile.
+Theo [design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung): dòng "Toolbar canvas" cho thanh viewport, thanh công cụ,
+minimap và bản đồ trang, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, dòng "Bảng dữ liệu" cho bảng profile.
 
 ## Kiểm tra
 
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2 | `tests/admin/preview-parity.test.mjs` (HTML); `tests/admin/editor.e2e.mjs`: ba khung mở sẵn tải mỗi khung một lần, gõ chữ thì cả ba đổi mà không tải lại, đổi VI/EN tải lại mỗi khung một lần, khung ra ngoài vùng nhìn rồi trở lại vẫn là trang cũ, viewport thứ năm bị từ chối, tab bị che thì bỏ khung. Cần: kết quả dựng cũ bị bỏ |
-| R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); `tests/admin/canvas-views.test.mjs` (vùng chọn, viewport chính, zoom quanh con trỏ); `tests/admin/editor.e2e.mjs`: kéo có và không giữ Alt, kéo cả vùng chọn, vẽ khung hai chiều, lasso, bấm minimap |
+| R3, R4, R5, R6 | `tests/admin/canvas-geometry.test.mjs` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa khung, tỷ lệ minimap); `tests/admin/canvas-views.test.mjs` (vùng chọn, viewport chính, zoom quanh con trỏ); `tests/admin/editor.e2e.mjs`: kéo có và không giữ Alt, kéo cả vùng chọn, vẽ khung hai chiều, lasso, bấm và kéo trên minimap, minimap tự ẩn và phím M; `tests/admin/page-map.test.mjs` (bản đồ trang: cỡ, bấm, kéo, trang nào có), `tests/admin/editor.e2e.mjs`: cuộn bằng bản đồ mà không chọn gì, vạch chưa lưu, nút ẩn giữ qua trang khác, card và Menu không có |
 | R7 | `tests/admin/canvas-views.test.mjs` (xoay, đổi profile, bỏ; luôn còn một viewport; ra panel vẫn giữ chỗ), `tests/cms/page-model.test.mjs` (thay ảnh ở một chỗ), `tests/admin/editor.e2e.mjs` (xoay, thêm, bỏ, VI/EN, hai chế độ; nhóm Ngữ cảnh của ảnh, của video và của khối trích dẫn, thanh không xê dịch; mở thành panel, dời khung giữ chỗ rồi đưa về, mở cả viewport cuối, zoom và dời trong panel, cắt ảnh trong panel, đóng tab bài thì panel đóng theo) |
 | R8 | `tests/worker/viewport-profiles.test.mjs` (quyền owner, khoảng kích thước, giới hạn mở sẵn, danh sách sai dạng), `tests/admin/canvas-views.test.mjs` (viewport theo cỡ mới, profile bị xóa), `tests/admin/editor.e2e.mjs` (thêm, sửa, xóa, xếp, tìm, lọc, lưu; nhân viên chỉ xem) |
 | R9 | `tests/admin/canvas-views.test.mjs` (lưu và đọc lại, bỏ dữ liệu hỏng), `tests/admin/editor.e2e.mjs` (bản ghi thứ hai cùng loại có bố cục đã lưu, đổi ở bản ghi này không đổi bản ghi kia; "Chia phải" thì hai tab cùng viewport, cùng vùng chọn, zoom riêng); cần e2e tải lại khi có panel Viewport riêng thì viewport về canvas |

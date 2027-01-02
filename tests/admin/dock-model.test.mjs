@@ -277,6 +277,7 @@ test("write puts panels of their own windows back and refuses what the server wo
   assert.deepEqual(inner, before, "the running dock's own value is not changed");
   assert.deepEqual([innerOf(read(value)), value.v, value.dockview], [[["a", "b", "c"], ["d", "e"]], VERSION, DOCKVIEW]);
   assert.deepEqual([read(value).tree, read({ ...value, tree: "news" }).tree, read({ ...value, tree: ["news", 1, null, "x".repeat(101), "cards"] }).tree, read({ ...value, tree: Array(900).fill("a") }).tree.length], [["news"], [], ["news", "cards"], 200]);
+  assert.deepEqual([undefined, "x", true, false].map((pageMap) => read({ ...value, pageMap }).pageMap), [true, true, true, false]);
   assert.deepEqual([undefined, "9", 9, 180, 900].map((thumb) => read({ ...value, thumb }).thumb), [120, 120, 72, 180, 240]);
   const size = JSON.stringify(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "" } })).length;
   assert.ok(writeWorkspace({ outer, inner, edges, tree: [], canvas: { x: "x".repeat(MAX_CHARS - size) } }));

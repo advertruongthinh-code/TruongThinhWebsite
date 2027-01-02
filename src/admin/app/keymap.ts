@@ -25,12 +25,12 @@ export const KEYS = { save: "Ctrl+S", undo: "Ctrl+Z", undoLayout: "Ctrl+Alt+Z", 
 /** Keys of the preview canvas (cms-keymap R2), which its buttons and menus show too. */
 export const CANVAS_KEYS = {
   zoomIn: "+", zoomOut: "-", fit: "Shift+1", fitPicked: "Shift+2", full: "Shift+0", rows: "Shift+H", columns: "Shift+V", next: "]", previous: "[", rotate: "R", add: "N",
-  nav: "M", frame: "V", lasso: "L", hand: "H", all: "Ctrl+A", remove: "Delete", open: "Enter", none: "Esc",
+  minimap: "M", frame: "V", lasso: "L", hand: "H", all: "Ctrl+A", remove: "Delete", open: "Enter", none: "Esc",
 } as const;
 export type CanvasCommands = Record<keyof typeof CANVAS_KEYS, () => void>;
 const CANVAS_LABELS: Record<keyof typeof CANVAS_KEYS, string> = {
   zoomIn: "Zoom vào", zoomOut: "Zoom ra", fit: "Vừa khung", fitPicked: "Vừa vùng chọn", full: "Zoom 100%", rows: "Xếp ngang theo nhóm thiết bị", columns: "Xếp dọc theo nhóm thiết bị",
-  next: "Viewport kế tiếp", previous: "Viewport trước", rotate: "Xoay các viewport trong vùng chọn", add: "Thêm viewport", nav: "Ẩn hoặc hiện cụm điều hướng và minimap",
+  next: "Viewport kế tiếp", previous: "Viewport trước", rotate: "Xoay các viewport trong vùng chọn", add: "Thêm viewport", minimap: "Ẩn hoặc hiện minimap",
   frame: "Công cụ chọn bằng khung", lasso: "Công cụ chọn bằng lasso", hand: "Công cụ kéo canvas", all: "Chọn mọi viewport", remove: "Bỏ các viewport trong vùng chọn", open: "Mở viewport chính thành panel", none: "Bỏ chọn",
 };
 const onCanvas = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.(".canvas") ?? false;

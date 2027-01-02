@@ -109,7 +109,7 @@ export function arrange<T extends View>(views: readonly T[], kind: "rows" | "col
 
 export const ZOOM_MIN = 0.08;
 export const ZOOM_MAX = 1.5;
-/** Screen px kept free around the viewports: their labels above, the tool and navigation clusters below. */
+/** Screen px kept free around the viewports: their labels above, the bar below. */
 const FIT_MARGIN = { side: 30, top: 60, bottom: 50 };
 
 /** Zoom and pan that show every view in a canvas of `size` screen px; screen = canvas * zoom + pan. `views` is not empty. */
@@ -119,6 +119,10 @@ export function fit(views: readonly Rect[], size: Size): { zoom: number; pan: Po
   const zoom = Math.max(ZOOM_MIN, Math.min((size.width - side * 2) / width, (size.height - top - bottom) / height, 1));
   return { zoom, pan: { x: (size.width - width * zoom) / 2 - x * zoom, y: top - y * zoom } };
 }
+
+/** The pan that puts a box of screen px in the middle; where it is larger than the canvas its start stays in sight, with its label. */
+export const middle = ({ x, y, width, height }: Rect, size: Size): Point =>
+  ({ x: Math.max(FIT_MARGIN.side, (size.width - width) / 2) - x, y: Math.max(FIT_MARGIN.top, (size.height - height) / 2) - y });
 
 const MINIMAP_MARGIN = 0.15;
 

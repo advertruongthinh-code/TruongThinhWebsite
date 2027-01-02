@@ -124,7 +124,7 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Canvas | Viewport kế tiếp, viewport trước | ], [ | canvas đang hiện |
 | Canvas | Xoay các viewport trong vùng chọn | R | canvas đang hiện |
 | Canvas | Thêm viewport | N | canvas đang hiện |
-| Canvas | Ẩn hoặc hiện cụm điều hướng và minimap | M | canvas đang hiện |
+| Canvas | Ẩn hoặc hiện minimap | M | canvas đang hiện |
 | Canvas | Công cụ chọn bằng khung | V | canvas đang hiện |
 | Canvas | Công cụ chọn bằng lasso | L | canvas đang hiện |
 | Canvas | Công cụ kéo canvas | H | canvas đang hiện |

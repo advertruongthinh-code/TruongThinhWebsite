@@ -14,7 +14,6 @@ import { walk } from "../../ui/walk.ts";
 import { LayoutTab } from "./LayoutTab.tsx";
 import { MediaTab, nameOfImage, thumbOf } from "./MediaTab.tsx";
 import { FocalPoint } from "./FocalPoint.tsx";
-import { PageMap } from "./PageMap.tsx";
 import { CardProps } from "./CardProps.tsx";
 import { CardTab } from "./CardTab.tsx";
 import { ContactProps, HomeProjectsProps, MenuProps } from "./SiteProps.tsx";
@@ -64,7 +63,7 @@ function usePlace() {
 export function PageProps() {
   usePlace();
   const view = useView();
-  return view.record && <>{isPage(view) && <Tabs page={view} />}<div className="props__body"><Fields view={view} /></div><PageMap /></>;
+  return view.record && <>{isPage(view) && <Tabs page={view} />}<div className="props__body"><Fields view={view} /></div></>;
 }
 function Fields({ view }: { view: View }) {
   if (!view.record) return null;

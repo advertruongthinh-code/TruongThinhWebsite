@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MAX_VIEWPORTS, PROFILES } from "../../src/cms/viewport-profiles.ts";
-import { add, arranged, cameraOf, firstCanvas, fitPicked, followed, fromSaved, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setApart, setProfile, setProfiles, slotKey, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
+import { add, allSeen, arranged, cameraOf, firstCanvas, fitPicked, followed, fromSaved, goTo, mainOf, nameOf, panned, pick, pickMore, pickNext, remove, rotate, setApart, setProfile, setProfiles, slotKey, toSaved, zoomed } from "../../src/admin/canvas/views.ts";
 
 // The canvas of a record as data (cms-viewports R1, R4, R6, R7, R9).
 const box = { width: 1000, height: 700 };
@@ -83,10 +83,29 @@ test("zoom keeps the point under the pointer and stops at its limits", () => {
   assert.equal(fitPicked(pick(firstCanvas(), []), box).camera, null, "nothing picked: the camera stays");
 });
 
+test("the minimap has something to tell as soon as a part of a viewport is out of sight", () => {
+  const canvas = firstCanvas();
+  assert.equal(allSeen(canvas, box), true);
+  assert.equal(allSeen(panned(canvas, box, 300, 0), box), false);
+  assert.equal(allSeen(zoomed(canvas, box, 1, { x: 0, y: 0 }), box), false);
+});
+
+test("going to a viewport picks it and brings it to the middle at the same zoom; a large one shows its start and its label", () => {
+  const far = panned(zoomed(firstCanvas(), box, 0.3, { x: 0, y: 0 }), box, -5000, -5000);
+  const near = goTo(far, box, phone);
+  const { zoom, pan } = near.camera;
+  const view = near.views.find(({ id }) => id === phone);
+  assert.deepEqual([near.picked, zoom], [[phone], 0.3]);
+  assert.ok(Math.abs((view.x + view.width / 2) * zoom + pan.x - box.width / 2) < 0.01 && Math.abs((view.y + view.height / 2) * zoom + pan.y - box.height / 2) < 0.01);
+  const large = goTo(zoomed(far, box, 1, { x: 0, y: 0 }), box, laptop);
+  const start = large.views.find(({ id }) => id === laptop);
+  assert.ok(start.x + large.camera.pan.x > 0 && start.y + large.camera.pan.y > 26);
+});
+
 test("a saved canvas comes back without its selection and its language", () => {
-  const canvas = { ...panned(rotate(pick(firstCanvas(), [phone])), box, 10, 20), tool: "lasso", nav: false, locale: "en", editing: false };
+  const canvas = { ...panned(rotate(pick(firstCanvas(), [phone])), box, 10, 20), tool: "lasso", locale: "en", editing: false };
   const back = fromSaved(JSON.parse(JSON.stringify(toSaved(canvas))));
-  assert.deepEqual([sizes(back), back.views[0].rotated, back.tool, back.nav], [sizes(canvas), true, "lasso", false]);
+  assert.deepEqual([sizes(back), back.views[0].rotated, back.tool], [sizes(canvas), true, "lasso"]);
   assert.deepEqual([back.picked, back.locale, back.editing], [[laptop], "vi", true]);
   assert.ok(Math.abs(back.camera.zoom - canvas.camera.zoom) < 0.001);
 });

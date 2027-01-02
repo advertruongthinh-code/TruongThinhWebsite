@@ -2194,8 +2194,16 @@ parts: try {
       assert.equal(await zoomNow(), 100);
       const marks = () => page.locator(".canvas__map > i:not(.canvas__seen)").evaluateAll((nodes) => nodes.map(({ style }) => style.cssText));
       const before = await marks();
-      const mark = await page.locator(".canvas__map > i").nth(2).boundingBox();
+      const markOf = (index) => page.locator(".canvas__map > i").nth(index).boundingBox();
+      const mark = await markOf(1);
       await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+      assert.equal(await mainName(), "Tablet", "a press on a viewport picks it");
+      const last = await markOf(2);
+      await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(await mainName(), "Tablet", "a drag only moves the canvas");
       const [[, , laptop], stage] = [await boxesNow(), await page.locator(".canvas").boundingBox()];
       assert.ok(Math.abs(laptop.x + laptop.width / 2 - stage.x - stage.width / 2) < 20, "the laptop is in the middle");
       assert.deepEqual(await marks(), before);
@@ -2206,8 +2214,26 @@ parts: try {
       await page.keyboard.press("Shift+Digit1");
       await page.waitForFunction(() => !globalThis.document.querySelectorAll(".viewport iframe")[0].hidden);
       assert.equal(await viewport(page, "Điện thoại").locator("body[data-same]").count(), 1);
+      // With all of it in sight the minimap is gone by itself; M turns what is there, and that stays.
+      const small = page.locator(".canvas__map");
+      await small.waitFor({ state: "detached" });
       await page.keyboard.press("m");
-      assert.equal(await page.locator(".canvas__nav").count(), 0);
+      await small.waitFor();
+      await page.getByRole("button", { name: "Minimap", pressed: true }).click();
+      await small.waitFor({ state: "detached" });
+      await page.keyboard.press("Shift+Digit0");
+      assert.equal(await small.count(), 0);
+      await page.keyboard.press("m");
+      // A canvas made narrow, as a browser zoom does too, loses the maps and keeps the tools: one could be stuck in "Kéo canvas".
+      const bar = page.getByRole("toolbar", { name: "Công cụ của canvas" });
+      const map = page.getByRole("scrollbar", { name: "Cuộn trang" });
+      await map.waitFor();
+      await page.setViewportSize({ width: 1100, height: 900 });
+      await map.waitFor({ state: "hidden" });
+      for (const name of ["Chọn bằng khung", "Kéo canvas", "Phóng to"]) await bar.getByRole("button", { name }).click({ trial: true });
+      assert.equal(await bar.getByRole("button", { name: "Minimap" }).count(), 0);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await map.waitFor();
     },
     // R7, R9
     "a viewport opens as a panel of its own; its place on the canvas stays, moves the same and takes it back": async () => {
@@ -3140,9 +3166,9 @@ parts: try {
     },
     "the map of the page shows where a viewport is and leads there, with marks for what is not saved": async () => {
       await openRow("page-copy", "Nhà ở");
-      const map = page.getByRole("scrollbar", { name: "Bản đồ trang" });
+      const map = page.getByRole("scrollbar", { name: "Cuộn trang" });
       const at = async () => Number(await map.getAttribute("aria-valuenow"));
-      const passed = (want) => page.waitForFunction((value) => Math.abs(globalThis.document.querySelector(".page-map").ariaValueNow - value) <= 1, want);
+      const passed = (want) => page.waitForFunction((value) => Math.abs(globalThis.document.querySelector(".page-map__strip").ariaValueNow - value) <= 1, want);
       const press = async (part, to) => {
         const { x, y, width } = await map.boundingBox();
         const sheet = await map.locator("canvas").boundingBox();
@@ -3155,24 +3181,21 @@ parts: try {
       await page.waitForFunction(() => globalThis.document.querySelector(".page-map canvas").getBoundingClientRect().height > 200);
       assert.equal(await at(), 0);
 
-      // The last viewport that was pressed: a press on the map scrolls that one, and Thuộc tính opens what is there.
+      // The last viewport that was pressed: a press on the map scrolls that one and picks nothing.
       await viewport(page, "Laptop").locator("h1").first().click();
       await page.waitForFunction(() => {
         const { innerWidth, document } = globalThis.document.querySelector('iframe[title="Xem trước Laptop"]').contentWindow;
         const { width, height } = globalThis.document.querySelector(".page-map canvas").getBoundingClientRect();
         return Math.abs(height / width - document.documentElement.scrollHeight / innerWidth) < 0.1;
       }); // it is the map of that one now
+      const picked = () => viewport(page, "Laptop").locator(".tt-selected").evaluateAll((nodes) => nodes.map(({ dataset }) => dataset.slot));
+      const before = await picked();
       await press(0.5);
       const there = await scrollOf("Laptop");
       assert.ok(there > 0, "the page went there");
       assert.ok(Math.abs(await at() - 50) < 15, "the middle of the page");
-      await page.locator(".panel--props .slots__toggle[aria-expanded=true]").waitFor();
-      await page.locator(".panel--props [data-here]").waitFor();
-      await page.waitForFunction(() => {
-        const win = globalThis.document.querySelector('iframe[title="Xem trước Laptop"]').contentWindow;
-        const { top, bottom } = win.document.querySelector(".tt-selected").getBoundingClientRect();
-        return top < win.innerHeight && bottom > 0;
-      });
+      assert.deepEqual(await picked(), before);
+      await page.locator(".page-map__name", { hasText: "Laptop" }).waitFor();
       await shot(page, "ban-do-trang");
       await press(0.5, 0);
       assert.equal(await at(), 0, "dragged to the top");
@@ -3190,14 +3213,21 @@ parts: try {
       assert.match(await map.getAttribute("aria-description"), /: chưa lưu/); // a mark is a picture: its words are here
       await page.keyboard.press("Control+z");
       await mark.waitFor({ state: "detached" });
-      assert.doesNotMatch(await map.getAttribute("aria-description"), /chưa lưu/);
-      await map.press("End");
-      await map.press("Enter"); // selects what is in the middle, as a press there does
-      await page.waitForFunction(() => {
-        const win = globalThis.document.querySelector('iframe[title="Xem trước Laptop"]').contentWindow;
-        const { top, bottom } = win.document.querySelector(".tt-selected").getBoundingClientRect();
-        return top < win.innerHeight && bottom > 0;
-      });
+      assert.equal(await map.getAttribute("aria-description"), null);
+
+      // The one button takes the map away, and the choice holds for the next page; a card and the menu have neither.
+      const flip = page.getByRole("button", { name: "Bản đồ trang" });
+      await flip.click();
+      await map.waitFor({ state: "detached" });
+      await openRow("page-copy", "Kinh doanh");
+      assert.deepEqual([await flip.getAttribute("aria-pressed"), await map.count()], ["false", 0]);
+      await flip.click();
+      await map.waitFor();
+      await openRow("menu");
+      await page.locator(".canvas__tools").waitFor();
+      assert.deepEqual([await flip.count(), await map.count()], [0, 0]);
+      await openRow("page-copy", "Nhà ở");
+      await viewLabel(page, "Laptop").click();
 
       // While the page loads again the inputs stay where they are: one that moves under the pointer misses its click.
       const inputs = page.locator(".panel--props .props__body");
@@ -4786,7 +4816,7 @@ parts: try {
     // In an Advertising card (cms-editor-media R6) the video gives the card its frame, plays on the card's page and is saved with its poster.
     await edgeTab(page, "Nội dung").click();
     await unfold(page, "cards");
-    await branch(page, "cards:signage/light-boxes").getByRole("button", { name: "Tạo card Advertising" }).click();
+    await branch(page, "cards:signage/light-boxes").getByRole("button", { name: "Tạo card" }).click();
     const making = page.locator("dialog.dialog");
     await making.getByLabel("Tên tiếng Việt").fill("Kệ có video");
     await making.getByLabel("Sản phẩm chính").selectOption("signage/light-boxes");

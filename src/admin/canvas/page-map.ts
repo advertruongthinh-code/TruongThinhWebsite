@@ -1,8 +1,11 @@
-// The map of a page beside Thuộc tính (cms-editor R4): how it lies in its strip, and its picture. The numbers are pure; the picture is drawn from
+// The map of a page beside the canvas (cms-viewports R5): how it lies in its strip, and its picture. The numbers are pure; the picture is drawn from
 // the page that is open in a viewport, so it costs no page of its own.
 import { clamp } from "../ui/motion.ts";
 
-export const WIDTH = 60; // px of the strip; a narrow panel shows less of it, at the same scale
+export const WIDTH = 88; // px of the strip
+
+/** Not for a page with a masonry, which a small picture of says nothing about, nor for the menu, which lies over its page. */
+export const hasPageMap = (at: string) => !/^(advertising-card|menu):/.test(at);
 
 /** `scale`: strip px for a page px. `room`: height of the strip, `height`: of the whole map, `box`: of what is in sight, `end`: the last scroll. */
 export interface PageMap { scale: number; room: number; height: number; box: number; end: number; seen: number }

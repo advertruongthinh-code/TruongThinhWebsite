@@ -4,13 +4,13 @@ import { Panel } from "../app/Panel.tsx";
 import { windowOf } from "../ui/place.ts";
 import { fillTab } from "../app/record.ts";
 import { Canvas } from "../canvas/Canvas.tsx";
+import { hasPageMap } from "../canvas/page-map.ts";
+import { PageMap } from "../canvas/PageMap.tsx";
 import { startPreview, usePreview } from "../canvas/preview.ts";
 import { boxOf, keepCanvases, useCanvas } from "../canvas/store.ts";
 import { ViewportBar } from "../canvas/ViewportBar.tsx";
-import { keepTab, recordsShown, setPanelTitle, useDock, useOnScreen } from "../dock/controller.ts";
+import { keepTab, recordsShown, setPanelTitle, useDock, useOnScreen, usePageMap } from "../dock/controller.ts";
 import { Viewports } from "./Viewport.tsx";
-
-const NARROW = 560; // px: under it the minimap would cover the tools
 
 /** A panel for each tab "Bài", and the viewports of its record that have a panel of their own. */
 export function Records() {
@@ -39,6 +39,7 @@ function Record({ id, at, tab }: { id: string; at: string; tab: string }) {
   const { loaded } = useRecord(at);
   const { note, empty } = usePreview(at);
   const canvas = useCanvas(tab);
+  const map = usePageMap() && hasPageMap(at);
   const stage = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const onScreen = useOnScreen(id) && size.width > 0;
@@ -54,9 +55,12 @@ function Record({ id, at, tab }: { id: string; at: string; tab: string }) {
   return (
     <>
       <ViewportBar at={at} canvas={canvas} />
-      <div ref={stage} className="canvas-stage">
-        <p className="preview__note" role="status" hidden={!note}>{note}</p>
-        {onScreen && <Canvas at={at} tab={tab} canvas={canvas} empty={empty} narrow={size.width < NARROW} />}
+      <div className="canvas-area">
+        <div ref={stage} className="canvas-stage">
+          <p className="preview__note" role="status" hidden={!note}>{note}</p>
+          {onScreen && <Canvas at={at} tab={tab} canvas={canvas} empty={empty} />}
+        </div>
+        {map && onScreen && <PageMap at={at} tab={tab} canvas={canvas} />}
       </div>
     </>
   );
