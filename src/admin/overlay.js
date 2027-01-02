@@ -22,6 +22,22 @@
   const textOf = (event) => event.target.closest?.("[data-text]") ?? [blockOf(event)].find((node) => node?.matches(TEXT));
   let hovered = null;
 
+  // The menu that is open in the editor lies open over its page (cms-editor R7): at once, and not through the site, whose menu takes the focus and a
+  // step of the browser's history. Who looks as a visitor can close it; back in edit mode it is there again. On any other page the site's own button
+  // opens it, to look at.
+  const menu = document.querySelector('#site-menu:has([data-place^="groups."])');
+  let covered = []; // what lies under it is out of reach of Tab, as under the menu of the site
+  const openMenu = () => {
+    if (!menu || menu.open) return;
+    menu.setAttribute("open", "");
+    menu.classList.add("is-active", "tt-menu");
+    document.body.classList.add("menu-open");
+    covered = [...menu.parentElement.children].filter((node) => node !== menu && !node.inert);
+    for (const node of covered) node.inert = true;
+  };
+  openMenu();
+  menu?.addEventListener("wheel", (event) => { if (!event.ctrlKey) event.stopPropagation(); }); // the page under it has a scroll of its own
+
   const mark = (node, name, on) => node?.classList.toggle(name, on);
   document.addEventListener("pointerover", (event) => {
     if (!parent.editMode(window)) return;
@@ -33,6 +49,12 @@
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[href]");
     if (event.target.closest?.("[data-detail-media-select], [data-detail-media-step]")) return stopTyping(); // another photo of the card
+    const button = event.target.closest?.("[data-menu-open], [data-menu-close]");
+    if (button && !(menu && parent.editMode(window))) {
+      menu?.classList.remove("tt-menu");
+      for (const node of covered.splice(0)) node.inert = false; // before the site gives the focus back
+      return stopTyping();
+    }
     if (parent.editMode(window)) {
       event.preventDefault();
       event.stopPropagation();
@@ -178,7 +200,10 @@
   };
   const centre = (node) => {
     const { top, height } = node.getBoundingClientRect();
-    window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + top + (height - window.innerHeight) / 2);
+    const by = top + (height - window.innerHeight) / 2;
+    const nav = menu && node.closest(".menu-nav");
+    if (nav) nav.scrollTop += by;
+    else window.TTOverlay.scrollTo(window.TruongThinhMotion.getLogicalScroll() + by);
   };
 
   // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt, F6, and a letter or a sign outside a
@@ -199,6 +224,7 @@
     },
     // True: the page went there, or is there already.
     select(place, { scroll = false } = {}) {
+      openMenu();
       for (const node of document.querySelectorAll(".tt-selected")) node.classList.remove("tt-selected");
       const block = nodeOf(place?.block);
       if (!block) return false;

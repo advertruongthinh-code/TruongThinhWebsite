@@ -25,12 +25,12 @@ const desktopMarker = /( *)<!-- desktop-nav -->/;
 const DESKTOP_GROUPS = 4;
 
 // A VI-to-EN route that only changes the prefix is swapped by the runtime itself; a different slug needs data-en-href.
-const option = ({ vi, en, label }) => localized("a", label, ` class="menu-option" ${hrefAttrs(vi, en)}`);
+const option = ({ vi, en, label, marks }) => localized("a", label, `${marks} class="menu-option" ${hrefAttrs(vi, en)}`);
 // Outside links (https, contact channels) open in a new tab; a contact channel without a link stays as a disabled item.
-const outside = (href, label) => {
+const outside = (href, label, marks) => {
   const en = label.en && label.en !== label.vi ? ` data-en="${escapeHtml(label.en)}"` : "";
-  if (!href) return `<a class="menu-option" role="link" aria-disabled="true" tabindex="-1"${en}>${escapeHtml(label.vi)}</a>`;
-  return `<a class="menu-option" href="${escapeHtml(href)}"${href.startsWith("https://") ? ' target="_blank" rel="noreferrer"' : ""}${en}>${escapeHtml(label.vi)}</a>`;
+  if (!href) return `<a${marks} class="menu-option" role="link" aria-disabled="true" tabindex="-1"${en}>${escapeHtml(label.vi)}</a>`;
+  return `<a${marks} class="menu-option" href="${escapeHtml(href)}"${href.startsWith("https://") ? ' target="_blank" rel="noreferrer"' : ""}${en}>${escapeHtml(label.vi)}</a>`;
 };
 
 // The record a page:project/<id> or page:news/<id> link points to: its title is the label an item may leave empty.
@@ -38,28 +38,31 @@ const recordOf = (link, ctx) => {
   const [, kind, id] = link.match(/^page:(project|news)\/(.+)$/) ?? [];
   return kind ? (kind === "project" ? ctx.projects : ctx.news).get(id) : undefined;
 };
-const item = ({ label, link }, ctx) => {
+// `at`: the name of an entry in the menu that is open in the CMS (preview-data.ts); the build has none. A label that the page named there lends is not typed here.
+const marksOf = (at, text) => (at ? ` data-place="${at}"${text ? ` data-text="${at}.${text}"` : ""}` : "");
+const item = ({ label, link, at }, ctx) => {
+  const marks = marksOf(at, label && "label");
   const target = resolveLink(link, ctx);
-  if (link.startsWith("contact:") || link.startsWith("https://")) return outside(target?.vi, label);
+  if (link.startsWith("contact:") || link.startsWith("https://")) return outside(target?.vi, label, marks);
   // A link whose target is gone (trashed project, unknown page) drops the item; the group stays.
   if (!target) return null;
   const record = recordOf(link, ctx);
-  return option({ vi: target.vi, en: target.en, label: label ?? record.title });
+  return option({ vi: target.vi, en: target.en, label: label ?? record.title, marks });
 };
 
 // The News group lists its newest posts under its own items (site-shell R4, owner 2026-12-26); 3, so the box is as tall as its neighbours.
 const NEWEST_POSTS = 3;
 const newestPosts = (ctx) => newestFirst([...ctx.news.values()]).slice(0, NEWEST_POSTS).map(({ id }) => ({ link: `page:news/${id}` }));
 
-const group = (number, { title, aria, link, items }, ctx) => {
+const group = (number, { title, aria, link, items, at }, ctx) => {
   const target = resolveLink(link, ctx);
   const entries = link === "page:news" ? [...items, ...newestPosts(ctx)] : items;
   return [
-    '          <div class="menu-group">',
+    `          <div${marksOf(at)} class="menu-group">`,
     `            <span class="menu-group__number">${String(number).padStart(2, "0")}</span>`,
     // aria-label keeps the full name when the title is only a short group name.
     `            <a class="menu-group__title"${target ? ` ${hrefAttrs(target.vi, target.en)}` : ""}${aria ? ` aria-label="${escapeHtml(aria.vi)}" data-en-aria-label="${escapeHtml(aria.en)}"` : ""}>`,
-    `              <span data-vi="${escapeHtml(title.vi)}" data-en="${escapeHtml(title.en)}">${escapeHtml(title.vi)}</span>`,
+    `              <span${at ? ` data-text="${at}.title"` : ""} data-vi="${escapeHtml(title.vi)}" data-en="${escapeHtml(title.en)}">${escapeHtml(title.vi)}</span>`,
     "            </a>",
     '            <div class="menu-group__links">',
     ...entries.map((entry) => item(entry, ctx)).filter(Boolean).map((markup) => `              ${markup}`),

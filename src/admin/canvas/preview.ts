@@ -153,6 +153,8 @@ function show(frame: Frame) {
   if (scroll) goes.delete(frame.at);
   return TTOverlay.select(placeOn(frame.at), { scroll });
 }
+/** The pages of a record are to work in again, after a look as a visitor: what is selected is there, and the menu is open (overlay.js:openMenu). */
+export const showPages = (at: string) => frames.forEach((frame) => frame.at === at && show(frame));
 /** What is selected on a page: a place of another record that the page holds has the recordKey before its name, as on the page (preview-data.ts). */
 function placeOn(page: string) {
   const at = pageOf(store.get().at) === page ? store.get().at : page;

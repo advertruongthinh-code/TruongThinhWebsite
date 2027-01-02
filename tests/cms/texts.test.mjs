@@ -22,7 +22,8 @@ test("the texts typed on the page: name, path and whether Enter is a new line", 
   assert.deepEqual(list("advertising-card", card), [["title", "Kệ", false], ["description", "Gỗ", true]]);
   assert.deepEqual(textsOf("advertising-card", card)[1].path, { vi: ["descriptionVi"], en: ["descriptionEn"] });
   assert.deepEqual(list("page-copy", { slots: { "hero.title": both("a"), "hero.link": both("b"), "hero.image-1": { mediaId: "x" } } }), [["hero.title", "a", true], ["hero.link", "b", false]]);
-  assert.deepEqual(list("menu", { groups: [{ title: both("a") }] }), []);
+  const menu = { groups: [{ title: both("Nhà ở"), items: [{ link: "page:projects", label: both("Tất cả") }, { link: "page:project/a" }] }] };
+  assert.deepEqual(list("menu", menu), [["groups.0.title", "Nhà ở", false], ["groups.0.items.0.label", "Tất cả", false]]);
 });
 
 test("sides that cannot be paired show the words of the language on show", () => {

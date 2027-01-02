@@ -12,7 +12,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `card-model.ts`: `setCardMedia`, `addCardMedia`, `swapCardMedia`, `setCardFrame`, `setCardCrop`, `setCardProducts`, `frameOf`, `videoFrame`, `centredCrop` (sửa card quảng cáo), `projectFrame`, `addProjectMedia`, `setProjectFrame`, `setProjectCrop` (sửa card công trình).
 - `site-model.ts`: `setPair`, `setPhone`, `namesItself` (sửa Menu và Liên hệ), `motionOf`, `setMotion` (điểm giữ và chuyển động của ảnh hero), `CHANNEL_NAMES`, `CTA_NAMES`, `slotName` (tên kênh, nút và slot trong CMS).
 - `crop.ts`: `viewOf`, `cropOf`, `movedBy`, `zoomedAt`, `withRatio`, `wholeView`, `zoomOf` (vùng cắt đang kéo; luôn đúng tỷ lệ, là số nguyên và nằm trong ảnh); `page-model.ts:photoAt`, `listedAt` tìm một ảnh hoặc video của trang, `setPhoto`, `swapPhoto` ghi vào nháp.
-- `texts.ts:textsOf(type, data)`: các chữ sửa được tại chỗ, kèm tên (`data-text`), đường dẫn, kiểu và có nhiều dòng hay không; `evenSides`: hai ngôn ngữ chưa cùng dấu thì bản xem trước dùng chữ của ngôn ngữ đang xem, cả dấu.
+- `texts.ts:textsOf(type, data)`: các chữ sửa được tại chỗ, kèm tên (`data-text`), đường dẫn, kiểu và có nhiều dòng hay không, kể cả tên mục của menu; `evenSides`: hai ngôn ngữ chưa cùng dấu thì bản xem trước dùng chữ của ngôn ngữ đang xem, cả dấu.
 - `place.ts:Place`, `placeOf(type, field)`: một chỗ của bản ghi, trên trang và trong Thuộc tính.
 - `changed-places.ts`: `changedPlaces(type, before, after)` (các chỗ trên trang khác nhau giữa hai bản của một bản ghi), `nameOfPlace(type, id, data, place)`.
 - `replace-media.ts`: `whereUsed(draft, id)` (các chỗ trong bản ghi đổi được media), `takesMedia(draft, place, media)`, `putMedia(draft, places, media)`.

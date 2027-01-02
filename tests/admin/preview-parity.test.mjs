@@ -111,7 +111,7 @@ test("in the editor a page has a mark at each place of its records, and at each 
   const names = async (type, data, locale) => [...new Set((await marks(type, data, locale)).map(([name]) => name))].sort();
   const [[strip], [menu], [contact]] = ["home-projects", "menu", "contact"].map((type) => context.shared[type]);
   for (const locale of ["vi", "en"]) {
-    assert.deepEqual(await names("menu", menu, locale), menu.groups.map((_group, nth) => `groups.${nth}`));
+    assert.deepEqual(await names("menu", menu, locale), menu.groups.flatMap(({ items }, nth) => [`groups.${nth}`, ...items.map((_item, index) => `groups.${nth}.items.${index}`)]).sort());
     assert.deepEqual(await names("contact", contact, locale), [...Object.keys(contact.channels).map((key) => `channels.${key}`), ...["floating", "home-1", "home-2", "menu"].map((key) => `cta.${key}`)].sort());
     for (const page of context.shared["page-copy"]) {
       const heroes = context.shared["hero-slide"].filter((slide) => slide.page === page.id).map(({ id }) => `hero-slide:${id} focal`);
@@ -122,6 +122,19 @@ test("in the editor a page has a mark at each place of its records, and at each 
   const logo = context.shared["client-logo"][3];
   const home = context.shared["page-copy"].find(({ id }) => id === "home");
   assert.ok((await marks("page-copy", home)).filter(([name]) => name === `client-logo:${logo.id} logo`).some(([, alt]) => alt === logo.name), "the mark is on the logo itself");
+});
+
+test("an entry of the menu keeps its name in the record when one before it has no page; only words of its own are typed there", async () => {
+  const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
+  const menu = structuredClone(context.shared.menu[0]);
+  const [{ id, title }] = context.projects;
+  menu.groups[2].items = [{ link: "page:project/khong-con" }, { link: `page:project/${id}` }, { link: "page:projects", label: { vi: "Tất cả", en: "All" } }];
+  const html = await standard("menu", menu, finish, "vi", true);
+  const [, ...entries] = [...html.matchAll(/data-place="groups\.2[^>]*>/g)].map(([tag]) => tag);
+  assert.deepEqual(entries.map((tag) => [/data-place="([^"]+)"/.exec(tag)[1], /data-text="([^"]+)"/.exec(tag)?.[1], /data-vi="([^"]+)"/.exec(tag)[1]]), [
+    ["groups.2.items.1", undefined, title.vi], ["groups.2.items.2", "groups.2.items.2.label", "Tất cả"],
+  ]);
+  assert.doesNotMatch(await standard("menu", menu, finish), /data-(place|text)="groups/, "the built page has no names");
 });
 
 // Owner 2026-12-27: the client logos of the CMS were from before the EN name, and no page with them had a preview.

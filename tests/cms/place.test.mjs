@@ -33,6 +33,8 @@ test("an input leads to its place on the page, its English half to the same one"
   assert.deepEqual(placeOf("project", "title.en"), { block: "title", field: "title.en" });
   assert.deepEqual(placeOf("page-copy", "hero.title.en"), { block: "hero.title", field: "hero.title.en" });
   assert.deepEqual(placeOf("contact", "cta.home-1"), { block: "cta.home-1", field: "cta.home-1" });
+  assert.deepEqual(placeOf("menu", "groups.1.title.en"), { block: "groups.1", field: "groups.1.title.en" });
+  assert.deepEqual(placeOf("menu", "groups.1.items.3.label"), { block: "groups.1.items.3", field: "groups.1.items.3.label" });
   assert.deepEqual(placeOf("client-logo", "en"), { block: "logo", field: "en" });
   assert.deepEqual(placeOf("hero-slide", "en"), { block: "focal", field: "en" });
 });
