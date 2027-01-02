@@ -10,7 +10,7 @@ import { Confirm } from "../ui/Confirm.tsx";
 import { Field } from "../ui/Field.tsx";
 
 export const ROLES: Record<string, string> = { owner: "Owner", staff: "Nhân viên" };
-interface Account { email: string; role: string; status: "active" | "locked"; updated_at: string; revokePending: boolean; drafts: number }
+interface Account { email: string; role: string; status: "active" | "locked"; updated_at: string; revokePending: boolean; revokeGivenUp: boolean; drafts: number }
 interface Listed { items: Account[]; me: string; accessDrift: { onlyAccess: string[]; onlyAccounts: string[] } | null }
 type Ask = "lock" | "signout" | "delete";
 
@@ -99,14 +99,14 @@ export function Accounts() {
             </thead>
             <tbody>
               {list.items.map((account) => {
-                const { email: who, role, status, updated_at: at, revokePending } = account;
+                const { email: who, role, status, updated_at: at, revokePending, revokeGivenUp } = account;
                 const [locked, mine] = [status === "locked", who === list.me];
                 return (
                   <tr key={who}>
                     <th scope="row">
                       {who}{mine && " (bạn)"}
-                      {unsynced.includes(who) && <small className="warn">Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập. <button type="button" className="link" onClick={() => void setStatus(account, "locked")}>Thử lại</button></small>}
-                      {revokePending && <small className="warn">Chưa thu hồi ở Cloudflare, đang thử lại</small>}
+                      {locked && (unsynced.includes(who) || list.accessDrift?.onlyAccess.includes(who)) && <small className="warn">Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập. <button type="button" className="link" onClick={() => void setStatus(account, "locked")}>Thử lại</button></small>}
+                      {revokePending && <small className="warn">{revokeGivenUp ? <>Chưa thu hồi được ở Cloudflare. {!mine && <button type="button" className="link" onClick={() => setAsking({ ask: "signout", account })}>Thử lại</button>}</> : "Chưa thu hồi ở Cloudflare, đang thử lại. Khi thu hồi xong, mọi máy phải đăng nhập lại"}</small>}
                     </th>
                     <td>{ROLES[role]}</td>
                     <td><Badge tone={locked ? "danger" : "ok"}>{locked ? "Đã khóa" : "Đang mở"}</Badge></td>

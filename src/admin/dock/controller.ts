@@ -517,7 +517,9 @@ export const isPinned = (panel: IDockviewPanel) => Boolean(panel.params?.pinned)
 export const closeTab = (panel: IDockviewPanel) => { if (mayClose(panel)) panel.api.close(); };
 export const mayClose = (panel: IDockviewPanel) => canClose(panelOf(panel.api.component)!, panel);
 export function pinTab(panel = inner.activePanel) {
-  if (panel) panel.api.updateParameters({ pinned: !isPinned(panel) || undefined });
+  if (!panel) return;
+  keepTab(recordOf(panel)); // a pinned tab is no temporary one, also after it is unpinned
+  panel.api.updateParameters({ pinned: !isPinned(panel) || undefined });
 }
 export function maximize(panel = inner.activePanel) {
   if (inner.hasMaximizedGroup()) inner.exitMaximizedGroup();
@@ -681,6 +683,7 @@ function bar(id: string) {
 function moveOut(panel: IDockviewPanel): Out {
   const { id, group, api: { component } } = panel;
   const from: Popout = { panel: inner.toJSON().panels[id], group: group.id, index: group.panels.indexOf(panel) };
+  if (from.panel.params) from.panel.params = { ...from.panel.params, pinned: undefined }; // it comes back as any other tab (R6)
   const moved = {
     id, from,
     get title() { return from.panel.title; },

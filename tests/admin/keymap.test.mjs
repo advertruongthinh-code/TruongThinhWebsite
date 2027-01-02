@@ -178,7 +178,9 @@ test("a letter or a sign of the canvas runs from anywhere but a field; what take
   const { ran, table, open } = setup({ picked: true });
   const at = ({ field = false, inside = false } = {}) => ({ matches: (selector) => field && selector.includes("textarea"), closest: (selector) => (inside && selector.includes("[popover]") ? {} : null) });
   for (const target of [null, at()]) handleKey(table, press("r", { target }));
-  assert.deepEqual(ran, ["rotate", "rotate"]);
+  // A tick box and a slider take no text: the selector for fields leaves them out.
+  for (const type of ["checkbox", "range"]) handleKey(table, press("r", { target: { ...at(), matches: (selector) => selector.startsWith("input") && !selector.includes(`[type=${type}]`) } }));
+  assert.deepEqual(ran, ["rotate", "rotate", "rotate", "rotate"]);
   ran.length = 0;
   for (const event of [press("Delete"), press("Enter"), press("Escape"), press("a", { ctrlKey: true })]) {
     handleKey(table, { ...event, target: at() });

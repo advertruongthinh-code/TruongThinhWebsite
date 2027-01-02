@@ -33,7 +33,7 @@ function setup({ accounts = [["a@example.com", "owner", "active"]], fail = null,
     }
     assert.equal(String(url), "https://api.cloudflare.com/client/v4/accounts/acc/access/policies/p1");
     const method = init.method ?? "GET";
-    if (fail === method) return new Response("{}", { status: 500 });
+    if (t.fail === method) return new Response("{}", { status: 500 });
     if (method === "PUT") {
       const body = JSON.parse(init.body);
       puts.push(body);
@@ -59,7 +59,7 @@ function setup({ accounts = [["a@example.com", "owner", "active"]], fail = null,
   const rows = () => DB.sqlite.prepare("SELECT email, role, status FROM accounts ORDER BY email").all().map((row) => `${row.email} ${row.role} ${row.status}`);
   const emails = () => policy.include.filter((rule) => rule.email).map((rule) => rule.email.email);
   const audits = () => DB.sqlite.prepare("SELECT command, id, result FROM audit_log ORDER BY seq").all().map((row) => `${row.command} ${row.id} ${row.result}`);
-  const t = { env, call, rows, emails, audits, puts, policy, revokes, revoke };
+  const t = { env, call, rows, emails, audits, puts, policy, revokes, revoke, fail };
   return t;
 }
 
@@ -116,6 +116,11 @@ test("lock writes D1 first, then removes the email from the policy; an Access er
   assert.equal(result.body.accessSynced, false);
   assert.deepEqual(failing.rows(), ["a@example.com owner active", "s@example.com staff locked"]);
   assert.deepEqual(failing.audits(), ["account-update s@example.com ok", "account-update s@example.com access-not-synced"]);
+  const left = async (setup) => (await setup.call("account-list")).body.accessDrift?.onlyAccess ?? [];
+  assert.deepEqual(await left(failing), ["s@example.com"], "the list says so after a reload too");
+  failing.fail = undefined;
+  assert.equal((await failing.call("account-update", { email: "s@example.com", status: "locked" })).body.accessSynced, true);
+  assert.deepEqual(await left(failing), []);
 });
 
 test("reopen adds to Access first; an Access error answers 502 and keeps the lock", async () => {
@@ -218,6 +223,8 @@ test("Cron retries a pending revoke at minutes divisible by 5, only for kicks be
   assert.equal(session(t, "s@example.com").revoke_pending, 0);
   assert.equal(session(t, "n@example.com").revoke_pending, 1);
   assert.equal(session(t, "o@example.com").revoke_pending, 1);
+  const given = (await t.call("account-list")).body.items.map((row) => [row.email, row.revokePending, row.revokeGivenUp]);
+  assert.deepEqual(given.at(1).slice(1), [true, true]);
   const synced = t.env.DB.sqlite.prepare("SELECT email, command, id, result, detail FROM audit_log WHERE command = 'access-synced'").all().map((row) => ({ ...row }));
   assert.deepEqual(synced, [{ email: "cron", command: "access-synced", id: "s@example.com", result: "ok", detail: "s@example.com" }]);
 });

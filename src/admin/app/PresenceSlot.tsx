@@ -44,7 +44,7 @@ function Others({ slot, text, lines, children }: { slot: RefObject<HTMLDivElemen
   );
 }
 
-/** The mark on the row of an open record. It reads the store by itself, so an answer never draws the list again. */
+/** The mark on the row of a record that someone else edits. It reads the store by itself, so an answer never draws the list again. */
 export function EditingMark({ at }: { at: string }) {
   const text = useEditing(at);
   return text && <span role="img" aria-label={text} data-tip={text}><Icon name="triangle-alert" /></span>;

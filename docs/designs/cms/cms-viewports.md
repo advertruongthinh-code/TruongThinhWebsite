@@ -1,6 +1,6 @@
 ---
 title: CMS canvas xem thử và profile màn hình
-status: planned
+status: live
 source:
   - src/admin/canvas/**
   - src/admin/panels/Viewport.tsx
@@ -49,6 +49,7 @@ màu nhấn.
   lại thì dựng lại khung và cuộn về vị trí đã giữ.
 - Viewport nằm ngoài vùng nhìn của canvas thì khung có `display: none` và không cập nhật, cho tới khi vào lại vùng nhìn; trang
   bên trong và vị trí cuộn còn nguyên. Khung vẫn hiện mà ở ngoài vùng nhìn thì tốn CPU gần bằng khung đang thấy.
+- Nhãn hẹp dưới 260px thì chỉ còn icon của câu "Chưa giống máy thật", dưới 150px thì ẩn cả kích thước.
 - Viewport của nhóm Điện thoại và Tablet có nhãn "Chưa giống máy thật". Lý do nằm trong tooltip của icon thông tin cạnh
   nhãn ([design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung), dòng "Chữ giải thích"): khung trên máy tính không
   giả lập được cảm ứng và `(hover: none)`, nên site chạy nhánh của chuột.
@@ -274,7 +275,8 @@ rộng, bề cao, xoay, vị trí), zoom, pan, công cụ đang dùng và việc
   tính theo bản ghi, không theo tab; hai tab cùng hiện thì mỗi viewport có hai khung (R1).
 - Viewport đang ở panel Viewport riêng lưu như viewport trên canvas, ở chỗ cũ trên canvas. Tải lại CMS thì panel Viewport
   riêng không mở lại; viewport của nó ở trên canvas.
-- Mở một bản ghi thì canvas bắt đầu từ bố cục đã lưu của loại nội dung đó.
+- Mở một bản ghi thì canvas bắt đầu từ bố cục đã lưu của loại nội dung đó, cả khi bản ghi vừa mở rồi đóng trong phiên này. Còn tab
+  của nó thì canvas giữ nguyên.
 - Thay đổi sau cùng ở bất kỳ tab nào của loại đó ghi đè bố cục đã lưu của loại đó.
 
 ```gherkin
@@ -303,7 +305,7 @@ Mọi viewport nhận chuột như một trang thật (owner 2026-12-27).
   để con trỏ không rơi vào trang bên trong.
 - Viewport trong panel Viewport riêng (R7) nhận chuột và phím như viewport chính; chuột giữa, Space và Ctrl+lăn ở đó là của panel.
 - Giữ Space trong khung khi focus không ở chỗ gõ chữ thì vẫn là kéo canvas (R3), không cuộn trang.
-- Phím khi focus ở trong khung đi vào trang; phím kèm Ctrl hoặc Alt chỉ chuyển lên CMS khi khớp một dòng của bảng phím
+- Phím khi focus ở trong khung đi vào trang; không ở ô gõ chữ thì phím một chữ, một ký hiệu chuyển lên CMS ([bảng phím R1](cms-keymap.md#r1-luật-chung)); phím kèm Ctrl hoặc Alt chỉ chuyển lên CMS khi khớp một dòng của bảng phím
   ([bảng phím R1](cms-keymap.md#r1-luật-chung)). Phím một chữ của canvas chạy cả khi focus ở trong khung, trừ ở ô gõ chữ (owner 2026-12-28).
 - Esc khi focus ở trong khung: đang sửa chữ tại chỗ thì theo editor R5; không thì focus về canvas.
 
@@ -327,7 +329,7 @@ Then không viewport nào được chọn, canvas pan và trang bên trong khôn
 | --- | --- | --- |
 | Data | khóa `viewport-profiles` trong bảng `settings` | Mảng `{ id, name, group, width, height, open }` (R8) |
 | Lệnh | `viewport-profiles-set`; trường `profiles` của `whoami` | Ghi chỉ owner, thay cả danh sách, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn; đọc cho mọi người, `null` khi chưa ai lưu (R8) |
-| Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profileId, width, height, rotated, x, y }], zoom, pan, tool, nav } }`; `profileId` rỗng khi profile đã bị xóa (R8, R9) |
+| Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profile, width, height, rotated, x, y }], camera, tool, nav } }`; `camera` là `{ zoom, pan }`, `null` khi đang "Vừa khung"; `profile` giữ `id` của profile đã bị xóa (R8, R9) |
 | File | `src/admin/canvas/` | Canvas đang chạy; từng file ở [README](../../../src/admin/canvas/README.md) |
 | DOM | canvas, khung viewport, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
 

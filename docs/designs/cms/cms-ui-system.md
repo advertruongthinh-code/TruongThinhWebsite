@@ -1,6 +1,6 @@
 ---
 title: CMS design system
-status: planned
+status: live
 source:
   - src/admin/ui/**
   - src/admin/editor.css
@@ -163,7 +163,7 @@ Then nút toolbar cao 28px, dòng danh sách cao 32px, mọi vùng bấm từ 24
 ### R5. Độ nổi
 
 Giao diện phẳng: vùng tách nhau bằng khác biệt nền (`--paper`, `--card`) và một vạch `--line` 1px, không bằng bóng. Chỉ
-lớp nổi có bóng, và chỉ hai mức:
+lớp nổi có bóng (cụm nổi của canvas ở R8 cũng là lớp nổi), và chỉ hai mức:
 
 | Mức | Dùng cho | Viền | Bóng (tối) | Bóng (sáng) |
 | --- | --- | --- | --- | --- |
@@ -237,7 +237,7 @@ Then không còn icon mặc định nào của Dockview
 | Nút chưa bấm được mà có lý do | Nút Phát hành dùng `aria-disabled`, không dùng `disabled`: phím Tab vẫn dừng ở nút, tooltip và lời đọc màn hình nói lý do ([vận hành R2](cms-editor-ops.md)) |
 | Cách dựng menu | `ui/Menu.tsx`: `popover="auto"` của trình duyệt lo Esc, bấm ra ngoài, trả focus và lớp trên cùng. Popover là Baseline Newly available (2025-01); Chrome, Edge, trình duyệt của CMS ([bảng phím R1](cms-keymap.md#r1-luật-chung)), có từ bản 116 nên không có đường lùi. Mở bằng phím thì focus vào mục đầu, mở bằng chuột thì chưa mục nào được chọn. Trình duyệt báo muộn rằng menu đã đóng: mở menu khác trong lúc đó thì menu mới vẫn hiện |
 | Tooltip | Nền `--pop`, chữ 13px / 18px, lề 3px 8px, bo 6px, rộng tối đa 260px; hiện sau 500 ms (đang có một tooltip mở thì chuyển sang cái kế tiếp ngay), có phím tắt trong khung `kbd` nếu lệnh có. Nút đã hiện đủ chữ và không có phím thì không có tooltip |
-| Hộp thoại | Chỉ cho việc khó lùi và xung đột lưu (surface brief). Rộng tối đa 480px, bo 14px, nút chính bên phải. [Chưa đo trên claude.ai] |
+| Hộp thoại | Cho việc khó lùi, xung đột lưu, tạo mới (bài, card, logo), đặt tên bố cục và bảng phím. Rộng tối đa 480px, bo 14px, nút chính bên phải. [Chưa đo trên claude.ai] |
 | Badge | Chữ chú thích, lề 1px 8px, bo 6px, nền mềm của màu báo hoặc `--hover`; luôn có chữ, không chỉ có màu |
 | Bảng dữ liệu | `<table>` thật; đầu cột chữ chú thích `--muted`, dòng cao 32px, vạch `--line-soft` giữa các dòng, rê `--hover` |
 | Vùng thả file hoặc mục | Viền 1px nét đứt màu chữ pha 20%, bo 12px, cao 64px, một dòng chữ 13px `--muted` ở giữa |
@@ -390,7 +390,7 @@ And thả ra thì panel về lại chỗ cũ
   sẵn chỗ của nó; lớp nổi không đẩy nội dung (owner 2026-12-14).
 - Chế độ màu tương phản cao của hệ điều hành (`forced-colors`) bỏ mọi nền: mục đang chọn dùng cặp `Highlight`, `HighlightText`, vạch
   chia của menu là viền (agent đề xuất).
-- Đang tải: khung xám `--hover` cỡ một dòng hay một ô ảnh, đứng ở chỗ nội dung sẽ hiện (`ui/Loading.tsx`); trình đọc màn hình đọc "Đang tải"; không vòng quay giữa panel.
+- Đang tải: khung xám `--hover` cỡ một dòng hay một ô ảnh, đứng ở chỗ nội dung sẽ hiện (`ui/Loading.tsx`); trình đọc màn hình đọc "Đang tải"; không vòng quay giữa panel. Ngoại lệ: cây Nội dung ghi chữ "Đang tải", cuối danh sách dài ghi "Đang tải thêm".
 
 ```gherkin
 Given người dùng chỉ dùng bàn phím
@@ -407,7 +407,7 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | File | `src/admin/ui/dockview-theme.css` | Class `dockview-theme-tt`: đủ biến nền của Dockview, biến của R9 và selector của R10. File theme duy nhất |
 | Component | `src/admin/ui/drag-list.ts`, `motion.ts` | Tay kéo của dòng (R8) và chuyển động dùng chung với kéo tab |
 | Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx`, `Segmented.tsx`, `Field.tsx`, `Loading.tsx` | Thành phần dùng chung của R8 đã có |
-| Component | `src/admin/ui/DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
+| CSS | class `data-table` | Bảng dữ liệu của R8; mỗi panel tự viết `<table>` của nó |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
 | Component | watermark, dòng và dải icon của mép trái, nút của mép, tab ghim, chip của tab group (`TabChip.tsx`), tràn tab và chuyển tab nhanh (`TabList.tsx`), thẻ nổi của dải, vùng mép trái, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |

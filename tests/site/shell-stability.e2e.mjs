@@ -3,7 +3,7 @@
 // #1424), and the Advertising heading and search bar centred at the end of the grid (search-bar R4, #1422).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { BASE_URL, MOTION, launchBrowser, openPage, settleTransitions } from "./harness.mjs";
+import { BASE_URL, MOTION, launchBrowser, openPage, quietFor, settleTransitions } from "./harness.mjs";
 
 let browser;
 before(async () => { browser = await launchBrowser(); });
@@ -34,7 +34,7 @@ test("site-shell R11: the address bar showing keeps the layout, a real resize re
   await settleTransitions(page);
   const full = await primary();
   await page.evaluate(() => window.__visible(650));
-  await page.waitForTimeout(400);
+  await quietFor(page, 400);
   assert.equal(await page.evaluate(() => window.TruongThinhMotion.getViewportMetrics().visible.height), 650, "the page reads the visible height");
   assert.ok(Math.abs(await primary() - full) <= 1, `primary ${full}px became ${await primary()}px`);
   await page.setViewportSize({ width: 390, height: 650 });
@@ -83,7 +83,12 @@ test("search-bar R4: at the end of the grid the heading and the bar sit at the o
       const footer = document.querySelector("footer.site-footer").getBoundingClientRect();
       return heading?.top > 0 && heading.bottom < innerHeight && footer.bottom <= innerHeight + 1 && document.querySelector("[data-search-dock] .search-bar");
     }, null, { polling: 300, timeout: 60_000 });
-    await page.waitForTimeout(1500);
+    // Scroll driven movement is not a CSS animation: wait until the heading has held still for half a second.
+    await page.waitForFunction(() => {
+      const top = document.querySelector("#cta-title").getBoundingClientRect().top;
+      if (window.__rest?.top !== top) window.__rest = { top, since: performance.now() };
+      return performance.now() - window.__rest.since > 500;
+    });
     await settleTransitions(page);
     const at = await page.evaluate(() => {
       const box = (selector) => document.querySelector(selector).getBoundingClientRect();

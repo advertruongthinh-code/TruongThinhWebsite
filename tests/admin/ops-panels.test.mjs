@@ -1,5 +1,6 @@
 // The words of the status, trash and log panels (cms-editor-ops R1, R4, R5).
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { COMMANDS as WORDS, refusalOf, targetOf } from "../../src/admin/panels/log-words.ts";
 import { blockText, liveText, runText, stagingText, stopText, versionOf, warningsOf } from "../../src/admin/panels/status-words.ts";
@@ -9,6 +10,14 @@ import { COMMANDS } from "../../src/worker/router.ts";
 test("every command that leaves a row in the log has a Vietnamese name", () => {
   const written = Object.keys(COMMANDS).filter((name) => COMMANDS[name].method !== "GET");
   assert.deepEqual(written.filter((name) => !WORDS[name]), []);
+});
+
+test("every refusal the server writes to the log has Vietnamese words", () => {
+  const root = new URL("../../src/worker/", import.meta.url);
+  const text = readdirSync(root, { recursive: true }).filter((name) => name.endsWith(".ts")).map((name) => readFileSync(new URL(name, root), "utf8")).join("\n");
+  const codes = [...text.matchAll(/new HttpError\((\d{3}), \{ error: "([a-z-]+)"/g)].map(([, status, code]) => `${status} ${code}`);
+  assert.ok(codes.length > 40);
+  assert.deepEqual([...new Set(codes)].filter((result) => refusalOf({ result }).startsWith("lỗi")), []);
 });
 
 test("a row says what it was about, and why it was refused", () => {

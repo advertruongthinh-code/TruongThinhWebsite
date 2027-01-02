@@ -147,7 +147,7 @@ Then cụm ngữ cảnh hiện nút Đậm, Nghiêng, Chỉ số trên, Link, Xu
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | File | `src/admin/dock/` | Dock đang chạy, theo [bố cục CMS](cms-layout.md#giao-diện-và-dữ-liệu) |
-| Data | `params.pinned`, `params.transient` của panel; `edgeGroups`, mốc cỡ, ngôn ngữ, zoom từng nhóm, mép và trạng thái thu của toolbar trong `account_prefs.workspace` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Lưu cùng bố cục (R1, R5, R6) |
+| Data | `params.pinned`, `params.transient` của panel; các khóa ở [bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu) trong `account_prefs.workspace` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Lưu cùng bố cục (R1, R5, R6) |
 
 ## UI
 

@@ -16,7 +16,7 @@ export type Key = {
 };
 type Closable = { isOpen: () => boolean; close: () => void };
 
-const typing = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.("input:not([type=radio]), select, textarea, [contenteditable]") ?? false;
+const typing = (event: KeyboardEvent) => (event.target as Partial<Element> | null)?.matches?.("input:not([type=radio], [type=checkbox], [type=range]), select, textarea, [contenteditable]") ?? false;
 const always = () => true;
 const onTab = (event: KeyboardEvent) => Boolean((event.target as Partial<Element> | null)?.closest?.(".dv-tab"));
 // Keys that a button or a menu item shows too.

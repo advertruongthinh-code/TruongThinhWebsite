@@ -64,8 +64,9 @@ export default {
     if (row.version !== version) throw stale(row);
     const prepared = await prepare(env, type, id, data, target);
     const missing = await fullErrors(type, prepared.next, prepared.ctx);
-    if (missing.length && (row.status === "published" || single)) throw new HttpError(400, { error: "missing", missing }, target);
-    const status = missing.length ? "draft" : "published";
+    // A contact channel left empty only dims its buttons (cms-content R7): that record is complete.
+    if (missing.length && type !== "contact" && (row.status === "published" || single)) throw new HttpError(400, { error: "missing", missing }, target);
+    const status = missing.length && type !== "contact" ? "draft" : "published";
     if (type === "hero-slide" && row.status === "published" && (prepared.next.page !== row.page || status !== "published") && await lastSlide(env, row.page, id)) throw new HttpError(409, { error: "last-slide" }, target);
     const newVersion = row.version + 1;
     const writeId = crypto.randomUUID();

@@ -16,7 +16,7 @@ export type Session = ReturnType<typeof createSession>;
 export const STATUS: Record<string, string> = { draft: "Chưa đăng", published: "Đã đăng", trashed: "Trong thùng rác" };
 /** Words for where a draft is (cms-account R5). */
 export const SYNC: Record<Sync, string> = {
-  synced: "Nháp đã lên server", waiting: "Nháp chưa đồng bộ", large: "Nháp quá lớn để lên server, hãy Lưu", clash: "Khác nháp trên server, mở bài để chọn",
+  synced: "Nháp đã lên server", waiting: "Nháp chưa đồng bộ", large: "Nháp quá lớn để lên server, hãy Lưu", full: "Đã đủ 100 bài chưa lưu, hãy Lưu hoặc bỏ bớt", clash: "Khác nháp trên server, mở bài để chọn",
 };
 
 const initial = {

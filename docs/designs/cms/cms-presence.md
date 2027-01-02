@@ -50,8 +50,8 @@ Có code: server ở `src/worker/commands/presence.ts`, trang ở `presence.ts` 
 bài đang làm đứng đầu; dấu hiện ở tab của từng bài, ô báo trên thanh trên nói về bài đang làm.
 
 Lệnh `presence` nhận thêm trường `watch`: danh sách `{ type, id }` của các bản ghi trang này đang mở. `watch` sai dạng
-thì trả 400 `shape`, có một dòng nhật ký và không ghi `active_at`. `watch` dài hơn 20 mục thì server chỉ xét 20 mục đầu; lời gọi vẫn thành công. Trang gửi bản ghi dùng gần
-nhất trước. Server trả thêm:
+thì trả 400 `shape`, có một dòng nhật ký và không ghi `active_at`. `watch` dài hơn 20 mục thì server chỉ xét 20 mục đầu; lời gọi vẫn thành công. Trang gửi bài đang
+làm trước, còn lại theo thứ tự mở. Server trả thêm:
 
 - `editing`: mỗi bản ghi trong `watch` có người khác đang sửa là một mục `{ type, id, by: [{ name, at }] }`. `name` là
   phần trước @ của email, không bao giờ là email đầy đủ; `at` là `updated_at` của nháp. Người gọi không thấy chính mình.
@@ -91,7 +91,7 @@ Nháp của người kia lên server 3 giây sau khi ngừng sửa và chậm nh
 gõ lần đầu; người kia gõ liên tục không ngừng thì chậm nhất 40 giây. Spec này là chỗ duy nhất ghi hai con số 13 và 40
 giây.
 
-Thông báo tắt chậm nhất 10 giây sau khi người kia Lưu hoặc bỏ nháp, và chậm nhất 180 giây sau khi phiên của họ dừng báo.
+Thông báo tắt chậm nhất 10 giây sau khi người kia Lưu hoặc bỏ nháp, và chậm nhất 190 giây sau khi phiên của họ dừng báo.
 
 Một lần gọi lỗi (mất mạng, 429, 5xx) thì ô báo ghi "Không kiểm được ai đang sửa" thay cho kết quả cũ, cho tới lần gọi
 thành công kế tiếp.

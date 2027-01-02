@@ -2,7 +2,7 @@
 // Lock: D1 first (the Worker refuses the person at once), then Access; an Access error still answers 200 with accessSynced: false,
 // and calling lock again retries the removal. Reopen: Access first, D1 only after it succeeds. At least one active owner stays,
 // and nobody is promoted to owner: the CMS has exactly one owner (owner 2026-11-29).
-import { addPolicyEmail, removePolicyEmail } from "../access.ts";
+import { addPolicyEmail, noteAccess, removePolicyEmail } from "../access.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
 import { ROLES } from "./account-add.ts";
 import type { Command, Role } from "../command.ts";
@@ -61,6 +61,7 @@ export default {
         return false;
       });
       if (!accessSynced) await auditStatement(env, actor, "account-update", "account", email, "access-not-synced").run();
+      await noteAccess(env, email, !accessSynced);
     }
     return json({ email, role, status, accessSynced });
   },

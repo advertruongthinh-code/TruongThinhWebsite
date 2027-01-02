@@ -32,11 +32,13 @@ export async function readSession(env: Env, email: string): Promise<Session> {
   return { activeClient: row?.active_client ?? null, activeAt: row?.active_at ?? null };
 }
 
+/** Seconds that the Cron keeps trying a revoke. */
+export const REVOKE_FOR = 24 * 60 * 60;
 // Cron, minutes divisible by 5: retries the Cloudflare revoke of kicks older than 60 s (the command's own call) and younger than 24 h.
 export async function retryRevokes(env: Env, now = nowSeconds()) {
   const { results } = await env.DB
     .prepare("SELECT email, signed_out_before FROM account_session WHERE revoke_pending = 1 AND signed_out_before < ? AND signed_out_before > ?")
-    .bind(now - 60, now - 24 * 60 * 60).all<{ email: string; signed_out_before: number }>();
+    .bind(now - 60, now - REVOKE_FOR).all<{ email: string; signed_out_before: number }>();
   for (const { email, signed_out_before: cutoff } of results) {
     if (!(await revokeUser(env, email))) continue;
     await env.DB.batch([

@@ -56,7 +56,7 @@ export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
     [
       ...(steps.length ? [{ label: "Sắp lại", items: steps }] : []),
       ...(places.length ? [{ label: "Chuyển tới", items: places }] : []),
-      ...(spec.popout ? [{ label: "Mở thành cửa sổ riêng", run: () => { if (!popOut(panel)) toast("Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên cho trang này rồi thử lại."); } }] : []),
+      ...(spec.popout ? [{ label: "Mở thành cửa sổ riêng", keys: "R", run: () => { if (!popOut(panel)) toast("Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên cho trang này rồi thử lại."); } }] : []),
     ],
   );
 }
