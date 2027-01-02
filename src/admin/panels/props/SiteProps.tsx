@@ -5,6 +5,7 @@ import type { ContactData, Media, MenuData, MenuItem, ProjectData, StripData, Te
 import { CHANNEL_NAMES, CTA_NAMES, namesItself, setPair, setPhone } from "../../../cms/site-model.ts";
 import { ADVERTISING_CLUSTERS } from "../../../site/advertising-products/taxonomy.mjs";
 import { mediaRefs, type MediaRef } from "../../../cms/media-ref.ts";
+import type { Place } from "../../../cms/place.ts";
 import { STRIP_RATIO } from "../../../cms/ratios.ts";
 import { call } from "../../api.js";
 import { toast } from "../../app/store.ts";
@@ -28,10 +29,10 @@ export const Head = ({ title, help, missing }: { title: string; help: string; mi
     {missing > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${missing}`}</Badge>}
   </div>
 );
-export const Pair = ({ label, value, help, onInput }: { label: string; value?: Text; help?: string; onInput: (side: "vi" | "en", value: string) => void }) => (
+export const Pair = ({ name, label, value, help, onInput }: { name?: string; label: string; value?: Text; help?: string; onInput: (side: "vi" | "en", value: string) => void }) => (
   <div className="props__pair">
-    <Field label={`${label} (VI)`} help={help} value={value?.vi ?? ""} onInput={(typed) => onInput("vi", typed)} />
-    <Field label={`${label} (EN)`} value={value?.en ?? ""} onInput={(typed) => onInput("en", typed)} />
+    <Field name={name} label={`${label} (VI)`} help={help} value={value?.vi ?? ""} onInput={(typed) => onInput("vi", typed)} />
+    <Field name={name && `${name}.en`} label={`${label} (EN)`} value={value?.en ?? ""} onInput={(typed) => onInput("en", typed)} />
   </div>
 );
 
@@ -80,9 +81,20 @@ export function LinkField({ link, choices, onInput }: { link: string; choices: C
   );
 }
 
-export function MenuProps({ menu: { data, problems } }: { menu: Open<"menu"> }) {
+/** The entry that is open in the form: a big one, and one of its own. */
+type Entered = { group: number | null; item: number | null };
+const SHUT: Entered = { group: null, item: null };
+function enteredAt(place: Place | null): Entered | null {
+  const [, group, item] = /^groups\.(\d+)(?:\.items\.(\d+))?/.exec(String(place?.block)) ?? [];
+  return group ? { group: Number(group), item: item ? Number(item) : null } : null;
+}
+export function MenuProps({ menu: { data, problems, place, how } }: { menu: Open<"menu"> }) {
   const choices = useLinks();
-  const [open, setOpen] = useState<number | null>(null);
+  // An entry pressed on a page opens here in the same render, as the panel then goes to its input.
+  const [{ group: open, item, seen }, setState] = useState<Entered & { seen: object | null }>({ ...SHUT, seen: null });
+  const enter = (next: Entered) => setState({ ...next, seen: how });
+  const setOpen = (group: number | null) => enter({ group, item: null });
+  if (how !== seen) enter((how.by !== "props" && enteredAt(place)) || { group: open, item });
   return (
     <>
       <Head title="Menu" missing={problems.length} help="Menu luôn có đúng 6 mục lớn. Thanh menu trên máy tính hiện bốn mục đầu. Kéo để đổi thứ tự." />
@@ -96,10 +108,10 @@ export function MenuProps({ menu: { data, problems } }: { menu: Open<"menu"> }) 
             {errors.map(({ text }) => <p key={text} className="field__error">{text}</p>)}
             {open === index && (
               <div className="media-row__more">
-                <Pair label="Tên" value={group.title} onInput={(side, value) => edit(`title.${side}`, (draft) => { draft.title[side] = value; })} />
-                <Pair label="Tên đầy đủ" value={group.aria} help="Hiện trên thanh menu máy tính. Để trống thì dùng tên ở trên." onInput={(side, value) => edit(`aria.${side}`, (draft) => setPair(draft, "aria", side, value))} />
+                <Pair name={`${field}.title`} label="Tên" value={group.title} onInput={(side, value) => edit(`title.${side}`, (draft) => { draft.title[side] = value; })} />
+                <Pair name={`${field}.aria`} label="Tên đầy đủ" value={group.aria} help="Hiện trên thanh menu máy tính. Để trống thì dùng tên ở trên." onInput={(side, value) => edit(`aria.${side}`, (draft) => setPair(draft, "aria", side, value))} />
                 <LinkField link={group.link} choices={choices} onInput={(link) => edit("link", (draft) => { draft.link = link; })} />
-                <Items items={group.items} choices={choices} edit={(key, fn) => edit(key, (draft) => fn(draft.items))} setItems={(items) => changeMenu((draft) => { draft.groups[index].items = items; })} />
+                <Items at={field} open={item} setOpen={(next) => enter({ group: index, item: next })} items={group.items} choices={choices} edit={(key, fn) => edit(key, (draft) => fn(draft.items))} setItems={(items) => changeMenu((draft) => { draft.groups[index].items = items; })} />
               </div>
             )}
           </Row>
@@ -109,19 +121,18 @@ export function MenuProps({ menu: { data, problems } }: { menu: Open<"menu"> }) 
   );
 }
 
-function Items({ items, choices, edit, setItems }: { items: MenuItem[]; choices: Choices; edit: (key: string, fn: (items: MenuItem[]) => void) => void; setItems: (items: MenuItem[]) => void }) {
-  const [open, setOpen] = useState<number | null>(null);
+function Items({ at, open, setOpen, items, choices, edit, setItems }: { at: string; open: number | null; setOpen: (item: number | null) => void; items: MenuItem[]; choices: Choices; edit: (key: string, fn: (items: MenuItem[]) => void) => void; setItems: (items: MenuItem[]) => void }) {
   const pageName = (link: string) => choices.flatMap(([, options]) => options).find(([value]) => value === link)?.[1];
   return (
     <>
       <h4>{`Mục con · ${items.length}`}</h4>
       <ol className="media-list">{items.map((item, index) => (
-        <Row key={index} name={item.label?.vi || pageName(item.link) || "Mục mới"} image={null} index={index} list={items} from="menu" setList={(list) => { setOpen(null); setItems(list); }}
+        <Row key={index} name={item.label?.vi || pageName(item.link) || "Mục mới"} image={null} index={index} list={items} field={`${at}.items.${index}`} from="menu" setList={(list) => { setOpen(null); setItems(list); }}
           open={open === index} onOpen={() => setOpen(open === index ? null : index)}>
           {open === index && (
             <div className="media-row__more">
               <LinkField link={item.link} choices={choices} onInput={(link) => edit(`items.${index}.link`, (draft) => { draft[index].link = link; })} />
-              <Pair label="Tên" value={item.label} help={namesItself(item) ? "Để trống thì hiện tên của trang đó." : undefined} onInput={(side, value) => edit(`items.${index}.label.${side}`, (draft) => setPair(draft[index], "label", side, value))} />
+              <Pair name={`${at}.items.${index}.label`} label="Tên" value={item.label} help={namesItself(item) ? "Để trống thì hiện tên của trang đó." : undefined} onInput={(side, value) => edit(`items.${index}.label.${side}`, (draft) => setPair(draft[index], "label", side, value))} />
             </div>
           )}
         </Row>

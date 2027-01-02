@@ -6,7 +6,7 @@ import { Icon } from "../ui/Icon.tsx";
 import { MenuButton } from "../ui/Menu.tsx";
 import { ContextGroup } from "./ContextGroup.tsx";
 import { canvasCommands, takeBack } from "./commands.ts";
-import { pathOf, rebuild } from "./preview.ts";
+import { pathOf, rebuild, showPages } from "./preview.ts";
 import { change } from "./store.ts";
 import { isFull, mayRemove, nameOf, pickedViews, profiles, rotate, setProfile, type Canvas, type Viewport } from "./views.ts";
 
@@ -51,7 +51,7 @@ export function ViewportBar({ at, canvas, apart }: { at: string; canvas: Canvas;
           {LOCALES.map(([id, name]) => <button key={id} type="button" className="seg" aria-pressed={canvas.locale === id} onClick={() => { change((now) => ({ ...now, locale: id })); rebuild(at); }}>{name}</button>)}
         </div>
         <div className="segs" role="group" aria-label="Chế độ">
-          {MODES.map(([editing, name, tip]) => <button key={name} type="button" className="seg" aria-label={`Chế độ ${name.toLowerCase()}`} data-tip={tip} aria-pressed={canvas.editing === editing} onClick={() => change((now) => ({ ...now, editing }))}>{name}</button>)}
+          {MODES.map(([editing, name, tip]) => <button key={name} type="button" className="seg" aria-label={`Chế độ ${name.toLowerCase()}`} data-tip={tip} aria-pressed={canvas.editing === editing} onClick={() => { change((now) => ({ ...now, editing })); if (editing) showPages(at); }}>{name}</button>)}
         </div>
         <a className="ui-btn ui-btn--ghost ui-btn--s ui-btn--icon" aria-label="Mở trên staging" data-tip={staging ? "Mở trên staging" : "Chưa đăng nên chưa có trên staging"} target="_blank" rel="noopener" {...(staging ? { href: staging } : { "aria-disabled": true })}><Icon name="external-link" /></a>
       </div>

@@ -3522,6 +3522,61 @@ parts: try {
     await box(name).waitFor();
   };
   const typeCases = {
+    "the menu lies open over its page in every viewport, and its words are typed there; on another page it is there to look at": async () => {
+      await openRow("menu");
+      const inMenu = (name, css) => viewport(page, name).locator(`#site-menu ${css}`);
+      for (const name of ALL) await inMenu(name, '[data-text="groups.0.title"]').waitFor();
+      await stay();
+      await typeInto("Laptop", '[data-text="groups.1.title"]');
+      await fieldInSight("groups.1.title");
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type("Buôn bán");
+      await page.keyboard.press("Escape");
+      await reads(ALL, '[data-text="groups.1.title"]', "Buôn bán");
+      assert.equal(await input("groups.1.title").inputValue(), "Buôn bán");
+      // An entry of a big one: its row opens in Thuộc tính. One that has the name of its page is not typed.
+      await typeInto("Tablet", '[data-text="groups.1.items.1.label"]');
+      await page.keyboard.type(" mới");
+      await page.keyboard.press("Enter");
+      await reads(ALL, '[data-text="groups.1.items.1.label"]', await input("groups.1.items.1.label").inputValue());
+      assert.match(await input("groups.1.items.1.label").inputValue(), / mới/);
+      await samePages();
+      await shot(page, "menu-tren-viewport");
+      const named = inMenu("Laptop", '[data-place^="groups.2.items"]:not([data-text])').first();
+      const place = await named.getAttribute("data-place");
+      await named.click();
+      await fieldInSight(place);
+      assert.equal(await viewport(page, "Laptop").locator(".tt-typing").count(), 0);
+      // The other way: an input leads the selected viewport there, also down the long menu of a phone.
+      await viewLabel(page, "Điện thoại").click();
+      await page.locator('.panel--props [data-field="groups.5"] .media-row__name').first().click();
+      await input("groups.5.title").focus();
+      await goesTo(["Điện thoại"], '[data-text="groups.5.title"]');
+      await shot(page, "menu-tren-dien-thoai");
+      // Its entries come and go in Thuộc tính, and the menu stays open.
+      const entries = inMenu("Laptop", '[data-place^="groups.5.items"]');
+      const before = await entries.count();
+      await page.locator('.panel--props [data-field="groups.5"]').getByRole("button", { name: "Gỡ khỏi menu" }).last().click();
+      await page.waitForFunction(([main, count]) => [...globalThis.document.querySelectorAll(main)].some(({ contentDocument }) => contentDocument?.querySelectorAll('#site-menu [data-place^="groups.5.items"]').length === count && contentDocument.querySelector("#site-menu").open), [MAIN, before - 1]);
+      // A visitor can close it; who edits has it back. Tab does not go to the page that it covers.
+      const beneath = () => viewport(page, "Laptop").locator(":is(header, main, footer)[inert], [inert] :is(header, main, footer)").count();
+      assert.ok(await beneath() > 0);
+      const mode = (name) => page.getByRole("button", { name, exact: true }).first();
+      await mode("Chế độ xem").click();
+      await viewport(page, "Laptop").locator("[data-menu-close]").first().click();
+      await viewport(page, "Laptop").locator("#site-menu:not([open])").waitFor({ state: "attached" });
+      assert.equal(await beneath(), 0);
+      await mode("Chế độ sửa").click();
+      await inMenu("Laptop", ".menu-nav").waitFor();
+
+      await openRow("page-copy", "Trang chủ");
+      await viewport(page, "Laptop").locator("[data-menu-open]").first().click();
+      const title = inMenu("Laptop", ".menu-group__title").first();
+      await title.click();
+      assert.equal(await viewport(page, "Laptop").locator(".tt-typing").count(), 0);
+      await viewport(page, "Laptop").locator("[data-menu-close]").first().click();
+      await inMenu("Laptop", ".menu-nav").waitFor({ state: "hidden" });
+    },
     "a press on a text of any viewport types into it; every viewport and Thuộc tính follow, and no page loads again": async () => {
       await openRow("page-copy", "Nhà ở");
       await stay();

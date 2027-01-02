@@ -14,7 +14,7 @@ import { deriveCard } from "./contract.ts";
 import { materialize, mediaRefs } from "./media-ref.ts";
 import { snapshotToFiles } from "./projection.ts";
 import { textsOf } from "./texts.ts";
-import type { CardData, ContactData, HeroSlideData, NewsData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
+import type { CardData, ContactData, HeroSlideData, MenuData, NewsData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
 import type { MediaById } from "./media-ref.ts";
 
 const VARIANT_SRC = /^\/v\/([0-9a-f]{32})\//;
@@ -117,11 +117,18 @@ export function withParts(context: PublishedContext, parts: { type: RecordType; 
   return { ...context, shared: shared as PublishedContext["shared"] };
 }
 
+/** The entries of the open menu get their names before those without a page drop out (projection.ts), so a name stays that of the record. */
+const nameEntries = ({ groups }: MenuData) => groups.forEach((group, nth) => {
+  Object.assign(group, { at: `groups.${nth}` });
+  group.items.forEach((item, index) => Object.assign(item, { at: `groups.${nth}.items.${index}` }));
+});
+
 // The content files and links of the build, from the published records with the open one put in its place. `draft`: a record without EN,
 // the open one or another of the page, stops the build but not the preview.
-function pageFiles(type: RecordType, view: RecordData, context: PublishedContext, srcs?: PreviewSrcOptions) {
+function pageFiles(type: RecordType, view: RecordData, context: PublishedContext, srcs?: PreviewSrcOptions, editor?: boolean) {
   const records = structuredClone({ news: context.news, project: context.projects, ...context.shared }) as Partial<Record<RecordType, RecordData[]>>;
   records[type] = withRow(records[type] ?? [], structuredClone(view));
+  if (editor && type === "menu") nameEntries(records.menu![0] as unknown as MenuData);
   for (const [rowType, list] of Object.entries(records) as [RecordType, RecordData[]][]) for (const row of list) previewSrcs(rowType, row, srcs);
   const files = snapshotToFiles({ records: records as Snapshot["records"] });
   const links = linkContext({ news: files["news.json"], projects: files["projects.json"] }, files["contact.json"]);
@@ -129,8 +136,8 @@ function pageFiles(type: RecordType, view: RecordData, context: PublishedContext
 }
 
 // Where the records without slots or blocks are on a page: the editor selects by these marks. data-place is the name that place.ts gives the place, on
-// a page that shows the menu or the contact record; data-part is a recordKey with that name, of a record that the page holds. The full menu and the
-// bar on top both show the first groups, and the strip of logos has all of them twice.
+// a page that shows the contact record (page-source.mjs names those of the menu); data-part is a recordKey with that name, of a record that the page holds. The
+// strip of logos has all of them twice.
 type Names = { slides: string[]; logos: string[] };
 const HERO: [tag: RegExp, name: (nth: number, names: Names) => string][] = [[/<figure(?= class="hero-slide[ "])/g, (nth, { slides }) => `hero-slide:${slides[nth]} focal`]];
 const HOME: typeof HERO = [ // Giới thiệu shows the logos too: they are edited at Trang chủ
@@ -142,7 +149,6 @@ const markParts = (page: string, html: string, names: Names) => [...HERO, ...(pa
   return marked.replace(tag, (start: string) => `${start} data-part="${name(nth++, names)}"`);
 }, html);
 const MARKS: Partial<Record<RecordType, [tag: RegExp, name: (nth: number, kind: string, key: string) => string][]>> = {
-  menu: [[/<div(?= class="menu-group")/g, (nth) => `groups.${nth}`], [/<li(?=(?: class="selected")?><a href="[^"]*" data-vi=)/g, (nth) => `groups.${nth}`]],
   contact: [[/<\w+(?=\s[^>]*?\sdata-(channel|cta)="([\w-]+)")/g, (_nth, kind, key) => `${kind === "cta" ? "cta" : "channels"}.${key}`]],
 };
 const markPlaces = (type: RecordType, html: string) => (MARKS[type] ?? []).reduce((page, [tag, name]) => {
@@ -153,7 +159,7 @@ const markPlaces = (type: RecordType, html: string) => (MARKS[type] ?? []).reduc
 // The standard page of the open record. shell: HTML of the page before any record fills it (readShellSource). `editor`: with the marks of its places.
 export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs, editor }: StandardOptions): string {
   const id = standardPageOf(type, view) as string;
-  const { files, links, fill } = pageFiles(type, view, context, srcs);
+  const { files, links, fill } = pageFiles(type, view, context, srcs, editor);
   const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjects: stripOf(files["home-projects.json"]), hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined, draft: true });
   const page = localeHtml(finishPage(html, { file: id, ...finish }), locale);
   if (!editor) return page;

@@ -1,7 +1,7 @@
 // The texts of a record that are typed on its page (cms-editor R5). Pure module: the preview names their elements by it, and the editor finds them.
 import { blockTextFields } from "../../scripts/site/blocks.mjs";
 import { textKindOf } from "../../scripts/site/slots.mjs";
-import type { CardData, PageData, RecordData, RecordType, Text } from "./contract.ts";
+import type { CardData, MenuData, PageData, RecordData, RecordType, Text } from "./contract.ts";
 import { MARKS_BY_KIND, marksErrors, paragraphs, type MarksKind } from "./inline-marks.ts";
 
 /** `name`: what its element has as data-text or data-slot, and its input as data-field. `path`: of each language in the record. `kind`: the marks it
@@ -17,6 +17,10 @@ export function textsOf(type: RecordType, data: RecordData): PageText[] {
   if (type === "advertising-card") {
     const card = data as CardData;
     return (["title", "description"] as const).map((name) => ({ name, path: { vi: [`${name}Vi`], en: [`${name}En`] }, text: { vi: card[`${name}Vi`] ?? "", en: card[`${name}En`] ?? "" }, kind: name === "title" ? "plain" : "card", lines: name === "description" }));
+  }
+  if (type === "menu") {
+    return (data as MenuData).groups.flatMap(({ title, items }, nth) => [one(`groups.${nth}.title`, ["groups", `${nth}`, "title"], title, "plain"),
+      ...items.flatMap(({ label }, index) => (label ? [one(`groups.${nth}.items.${index}.label`, ["groups", `${nth}`, "items", `${index}`, "label"], label, "plain")] : []))]);
   }
   if (type !== "news" && type !== "project") return [];
   const page = data as PageData;

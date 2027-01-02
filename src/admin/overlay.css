@@ -10,3 +10,6 @@ html { scrollbar-width: none; }
 .tt-drop { outline: 3px dashed #1a5fd0; outline-offset: -3px; }
 .tt-original { position: relative; }
 .tt-original::after { content: "bản xem trước"; position: absolute; right: 6px; bottom: 6px; z-index: 5; padding: 1px 6px; border-radius: 3px; background: rgb(20 24 31 / 0.72); color: #fff; font: 11px/16px system-ui, sans-serif; pointer-events: none; }
+/* The menu that is being edited (overlay.js:openMenu). !important: the site's motion keeps its first frame in the style of each part. */
+.tt-menu .menu-shutters i { height: 100vh !important; }
+.tt-menu :is(.menu-nav, .menu-brand, .menu-group, .menu-group__number, .menu-group__title, .menu-option, .menu-appointment, .menu-close__icon, .menu-language > [data-language-option]) { opacity: 1 !important; transform: none !important; }
