@@ -3103,8 +3103,9 @@ parts: try {
       await ask.getByRole("button", { name: "Giữ lại" }).click();
       assert.equal(await title.inputValue(), `${saved} sửa`);
       await drop.click();
-      await ask.getByRole("button", { name: "Bỏ thay đổi" }).click();
-      await page.waitForFunction((text) => globalThis.document.querySelector('[data-field="title"] input')?.value === text, saved); // read again from the server
+      await Promise.all([page.waitForResponse("**/api/admin/get?*"), ask.getByRole("button", { name: "Bỏ thay đổi" }).click()]);
+      await page.getByText("Bấm một chữ hoặc ảnh trên trang để sửa.").waitFor(); // read again from the server, with nothing selected
+      assert.equal(await (await titleOf(page)).inputValue(), saved);
       assert.equal(await unsaved(page).count(), 0);
       assert.equal(await drop.isDisabled(), true);
       assert.equal((await api(page, "draft-list")).length, 0);
