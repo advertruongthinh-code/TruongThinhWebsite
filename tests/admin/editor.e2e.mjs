@@ -5089,6 +5089,9 @@ parts: try {
     // A new client logo is an SVG file and its two names; Lưu puts it on the page (cms-editor R7).
     await edgeTab(page, "Nội dung").click();
     await openRow("page-copy", "Trang chủ");
+    await page.locator("#drop").click(); // the photos dropped on this page above: one is in a post too, so Lưu would stop at the page
+    await confirmDrop(page);
+    await page.locator("#drop:disabled").waitFor();
     await inAsset.getByRole("button", { name: "Thêm logo khách hàng" }).click();
     const naming = page.getByRole("dialog", { name: "Thêm logo khách hàng" });
     const drawing = (inside) => ({ name: "acme.svg", mimeType: "image/svg+xml", buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">${inside}<path fill="#888" d="M0 0h120v40H0z"/></svg>`) });
