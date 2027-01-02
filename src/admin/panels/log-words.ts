@@ -17,6 +17,12 @@ const REASONS: Record<string, string> = {
   slug: "link đã có bài khác dùng", exists: "tên đã có", trashed: "mục đang ở thùng rác", "in-use": "đang được dùng", confirm: "tên gõ lại không khớp",
   "home-projects-min": "dải trang chủ cần ít nhất 3 công trình", "home-news-min": "khối News trang chủ cần ít nhất 3 bài", "pool-min": "nhóm Advertising thiếu khung ảnh", "last-slide": "ảnh hero cuối cùng của trang", "live-on-production": "site chính còn dùng",
   "release-running": "đang phát hành", role: "tài khoản không có quyền", access: "Cloudflare chưa đổi được", "last-owner": "owner cuối cùng", "too-large": "dữ liệu quá lớn", shape: "dữ liệu sai dạng", 429: "thao tác quá nhanh",
+  missing: "thiếu nội dung bắt buộc", "alt-dup": "trùng mô tả ảnh trong một card", "too-many-uses": "ảnh dùng ở quá nhiều chỗ", "card-foreign": "card có ảnh của nhóm khác", limit: "đã đủ số lượng cho phép",
+  dispatch: "GitHub chưa nhận lệnh", "one-owner": "CMS chỉ có một owner", owner: "không đổi được tài khoản owner", "slug-history-full": "đã hết chỗ nhớ link cũ", "ids-full": "danh sách đã đầy",
+  "staging-behind": "staging chưa có bản mới nhất", "staging-failed": "staging dựng lỗi", "staging-changed": "staging vừa đổi", "staging-unreadable": "chưa đọc được staging", "live-unreadable": "chưa đọc được site chính",
+  "already-released": "bản này đã lên site chính", "needs-code": "cần phát hành cả code", "cms-not-live": "CMS chưa bật cho site chính", paused: "đang tạm dừng đưa lên staging",
+  poster: "video thiếu ảnh bìa", "poster-ratio": "ảnh bìa video sai tỷ lệ", svg: "file SVG không an toàn", bytes: "file hỏng hoặc sai loại", length: "file gửi chưa đủ", empty: "chưa có gì để gửi", retry: "server bận, thử lại sau",
+  query: "yêu cầu sai dạng", body: "nháp sai dạng", theme: "giao diện không có", workspace: "bố cục sai dạng hoặc quá lớn", layouts: "bố cục đặt tên sai dạng", type: "không nhận loại này",
 };
 /** Why the server refused; "" when it did not. */
 export function refusalOf({ result }: Pick<LogRow, "result">) {

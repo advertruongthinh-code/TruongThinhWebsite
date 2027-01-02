@@ -62,7 +62,7 @@ And bấm "Ở lại" thì giữ nguyên; có mạng lại thì nháp tự gửi
 
 ### R2. Đá phiên
 
-Server có code (`account-signout.ts`, `session.ts`), nút "Đăng xuất khỏi mọi máy" của chính mình có code (`src/admin/panels/settings/`), nút ở từng dòng người dùng chưa có. Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
+Server có code (`account-signout.ts`, `session.ts`), nút "Đăng xuất khỏi mọi máy" của chính mình có code (`src/admin/panels/settings/`), nút ở từng dòng người dùng có ở `src/admin/ops/Accounts.tsx`. Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
 chỉ cho chính mình (người khác thì 403 `role`), email không có trong `accounts` thì 404. Cùng một batch ghi
 `account_session.signed_out_before` bằng giờ hiện tại (giây Unix), xóa `active_client`, đặt `revoke_pending = 1` và
 một dòng nhật ký; sau batch gọi Cloudflare `POST /accounts/{account_id}/access/organizations/revoke_user` với `{ email }`
@@ -91,7 +91,9 @@ And Nhật ký có dòng đá phiên, và PC B cũng về trang đăng nhập
 Given như trên nhưng API Cloudflare trả lỗi
 When owner bấm "Đăng xuất khỏi mọi máy"
 Then phiên cũ của laptop A vẫn bị CMS từ chối
-And phần Tài khoản hiện "Chưa thu hồi ở Cloudflare, đang thử lại" tới khi Cron thử lại thành công trong 24 giờ
+And phần Tài khoản hiện "Chưa thu hồi ở Cloudflare, đang thử lại" tới khi Cron thử lại thành công
+When quá 24 giờ mà chưa thu hồi được
+Then dòng đó đổi thành "Chưa thu hồi được ở Cloudflare." kèm nút "Thử lại"
 
 Given nhân viên X đang mở CMS
 When owner bấm "Đăng xuất người này khỏi mọi máy" ở dòng X và xác nhận
@@ -110,7 +112,7 @@ rồi trang tải lại bản ghi, nháp và bố cục. Nơi đang giữ gọi 
 cửa sổ được focus lại (có bản ghi đang mở thì theo [nhịp của báo người đang sửa](cms-presence.md#r2-nhịp-hỏi-và-thời-hạn-thông-báo)); trường `watch` theo [báo người đang sửa](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào), trường lạ khác trong body bị bỏ qua.
 
 Router kiểm sau rate limit, trước vai trò: header sai dạng thì 400 `client`; lệnh POST khi nơi giữ khác header thì 409 `moved`,
-kể cả khi nơi giữ đã im quá 180 giây (trang vừa ngủ dậy phải `claim` trước khi ghi), có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`); `claim`, `presence` thiếu header thì 400 `client`. Lệnh khác thiếu header thì cho qua:
+kể cả khi nơi giữ đã im quá 180 giây (trang vừa ngủ dậy phải `claim` trước khi ghi), có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`, `media-search`); `claim`, `presence` thiếu header thì 400 `client`. Lệnh khác thiếu header thì cho qua:
 hai trang tạm `records.*`, `status.*` không gửi header và router không biết lệnh đến từ trang nào; xóa hai trang đó thì bỏ quy tắc này. Nơi cũ bị thay (owner 2026-11-29) thì tự đăng
 xuất: hiện "CMS đã mở ở nơi khác, máy này đăng xuất" khoảng 3 giây rồi làm bước xóa khóa và điều hướng của R1, không hỏi
 về nháp, không có chế độ chỉ xem; phần sửa vài giây cuối chưa lên server vẫn ở máy đó, đăng nhập lại đúng tài khoản sẽ thấy (owner 2026-12-26). Nơi thay là một tab khác của cùng trình duyệt
@@ -138,7 +140,7 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 ### R4. Cài đặt và bố cục
 
 Có code: server ở `prefs-set.ts`, `whoami.ts`; client ở `src/admin/app/prefs.ts` (lịch lưu) và `src/admin/panels/settings/`. Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
-gồm bốn phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
+gồm năm phần. Phần cuối, Giới thiệu, ở [số phiên bản](../shared/versioning.md). Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
 [editor vận hành R6](cms-editor-ops.md#r6-tài-khoản), mỗi dòng thêm "Đăng xuất người này khỏi mọi máy" và cảnh báo khi
@@ -146,13 +148,13 @@ các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài kh
 [canvas R8](cms-viewports.md#r8-profile-màn-hình).
 
 `account_prefs` giữ `theme`, `workspace` (bố cục đang dùng) và `layouts` (bố cục có tên); `prefs-set` thay nguyên giá
-trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, ngôn ngữ và zoom từng
-nhóm xem trước; dạng lưu và luật đọc ở [bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu); tự lưu 3 giây sau
+trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, canvas của từng loại nội dung (ngôn ngữ và chế độ
+không lưu, [canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)); dạng lưu và luật đọc ở [bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu); tự lưu 3 giây sau
 thay đổi cuối khi khác lần gửi trước, gửi nốt khi trang ẩn và lúc `pagehide`; mọi lần gửi dùng `fetch` `keepalive` khi body dưới
 60.000 byte; lần gửi nốt chồng lên lần đang gửi thì gửi lại một lần sau 3 giây nếu trang còn mở; bố cục lúc mở trang không lưu tới khi người dùng đổi gì, trừ lần đầu dùng CMS; trang đã mất chỗ (R3) thì không gửi nữa, kể cả lúc rời trang. Lần lưu lỗi hay về muộn không đổi bố cục trên màn hình và
 không hiện trang chặn; phần đó gửi lại ở lần lưu sau. Khác major.minor dockview thì dùng Mặc định. Bố cục có tên (tối đa 20, tên trim 1 tới 40 ký tự, không trùng
-không phân biệt hoa thường, khác "Mặc định") chỉ giữ khung: panel phụ ở mép nào, thứ tự, mở hay thu, cỡ mép, vị trí
-toolbar xem trước; áp không đóng tab. Lưu trùng tên có sẵn thì nút thành "Ghi đè"; danh sách trên màn hình chỉ đổi khi server đã nhận
+không phân biệt hoa thường, khác "Mặc định") chỉ giữ khung: panel phụ ở mép nào, thứ tự, mở hay thu, cỡ mép;
+áp không đóng tab. Lưu trùng tên có sẵn thì nút thành "Ghi đè"; danh sách trên màn hình chỉ đổi khi server đã nhận
 (agent đề xuất). "Mặc định" luôn đứng đầu, không sửa và không xóa được; khung sai hoặc thiếu panel
 thì panel về mép mặc định; cửa sổ dưới 1024px vẫn mở mép bên ở dạng thu ([dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép)).
 Theme: `index.html` vẫn áp `tt-cms-theme` trước lần vẽ đầu, giá trị server thắng khi `whoami` về; chưa có dòng cài đặt
@@ -173,7 +175,7 @@ And chọn "Viết bài" đưa khung về như đã lưu
 ### R5. Nháp trên server
 
 Có code: server ở `draft-put.ts`, `draft-delete.ts`, `draft-list.ts`, `get`, `save`, `purge`; client ở `src/admin/app/draft-sync.ts`. Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
-nháp mỗi người, không tính bản ghi trong thùng rác); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
+nháp mỗi người, không tính bản ghi trong thùng rác; đủ rồi thì nháp mới chỉ ở trên máy và nhãn của nó ghi "Đã đủ 100 bài chưa lưu, hãy Lưu hoặc bỏ bớt"); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
 `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` ngay (kèm `rev` và cờ `dirty`), rồi `draft-put` 3 giây sau khi
 ngừng sửa và chậm nhất 30 giây một lần; lỗi mạng, 429, 503 thì thử lại sau 10, 30, 60 giây và khi trình duyệt báo
 `online`; trang ẩn thì gửi nốt. `accountKey` là 16 ký tự hex đầu của SHA-256 email, không phải bí mật; client chỉ đọc
@@ -198,7 +200,7 @@ Then hộp thoại hỏi "Giữ bản trên máy này" hoặc "Lấy bản trên
 
 ### R6. Phím tắt
 
-Bảng đang chạy là [bảng phím](cms-keymap.md#r2-bảng-phím), gom ở `src/admin/app/keymap.ts` (khung xem trước chuyển phím kèm Ctrl hoặc Alt, và F6, lên bảng này, ở `src/admin/overlay.js`); phần Phím tắt của Cài đặt là `src/admin/app/Shortcuts.tsx`. Bảng dưới đây là bản đầu. Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
+Bảng đang chạy là [bảng phím](cms-keymap.md#r2-bảng-phím), gom ở `src/admin/app/keymap.ts` (khung xem trước chuyển phím lên bảng này theo [luật chung](cms-keymap.md#r1-luật-chung), ở `src/admin/overlay.js`); phần Phím tắt của Cài đặt là `src/admin/app/Shortcuts.tsx`. Bảng dưới đây là bản đầu. Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
 label, when }`; nút ghi `title` "Tên (phím)", phần Phím tắt của Cài đặt đọc bảng, một bộ nghe phím gắn ở trang chính và
 mỗi cửa sổ tách. Owner 2026-11-29 thay quyết định "Không thêm phím tắt cho mép" (cms-dock, 2026-11-28). Menu Bảng bị bỏ
 (task I2); hoàn tác, làm lại bố cục chỉ qua phím.
@@ -262,7 +264,7 @@ Then X là nhân viên mới, chưa có nháp, cài đặt hay bố cục nào
 | Bảng D1 | `account_session`, `account_prefs`, `drafts` | Mốc đá phiên, nơi giữ; cài đặt và bố cục; nháp ([dữ liệu CMS R1](cms-data.md#r1-bảng-d1)) |
 | Lệnh | `account-signout`, `account-delete`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list`; thêm trường cho `whoami`, `get`, `account-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Header | `X-CMS-Client` | `clientId` của nơi gửi (R3) |
-| Storage | `sessionStorage` `tt-cms-client` (`clientId`); `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>`, `tt-cms-theme` (bộ đệm) | R3, R5, R4 |
+| Storage | `sessionStorage` `tt-cms-client` (`clientId`); `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>`, `tt-cms-theme` (bộ đệm), `tt-cms-crop-plain` ([khung crop](cms-editor-media.md#r4-khung-crop)); đăng xuất thì xóa | R3, R5, R4 |
 | Biến và token | `ACCESS_API_TOKEN` thêm quyền thu hồi; `pnpm token:roll cms-access` | R2 |
 
 ## UI

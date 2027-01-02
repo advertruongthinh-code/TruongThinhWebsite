@@ -5,7 +5,7 @@ import { ReleaseButton } from "../ops/Release.tsx";
 import { useBuildStatus } from "../panels/status-store.ts";
 import { versionOf } from "../panels/status-words.ts";
 import { Button } from "../ui/Button.tsx";
-import { Confirm } from "../ui/Confirm.tsx";
+import { DropConfirm } from "../ui/DropConfirm.tsx";
 import { Segmented, type Option } from "../ui/Segmented.tsx";
 import { KEYS } from "./keymap.ts";
 import { Boundary } from "./Panel.tsx";
@@ -26,8 +26,8 @@ export const ThemePicker = ({ onTheme }: OnTheme) => <Segmented label="Giao di�
 // The CMS and the public site that run now (versioning R4). It stands after the buttons, so a late answer moves none of them.
 function Versions() {
   const { version } = useCmsVersion();
-  const { status } = useBuildStatus();
-  return <p className="topbar__versions">CMS {version}{status && ` · Site chính ${versionOf(status.live)}`}</p>;
+  const { status, failed } = useBuildStatus();
+  return <p className="topbar__versions">CMS {version}{status ? ` · Site chính ${versionOf(status.live)}` : failed && " · Site chính chưa đọc được"}</p>;
 }
 
 // Top bar (cms-editor R1, R10). The open record's name, status and unsaved changes are on its tab (dock/Dock.tsx).
@@ -48,8 +48,7 @@ export function TopBar({ onTheme }: OnTheme) {
       <PresenceSlot />
       <ThemePicker onTheme={onTheme} />
       <EdgeToggle edge="right" />
-      {dropping && <Confirm text={`Bỏ mọi thay đổi chưa lưu của "${dropping.name}"? Trang về bản đã lưu gần nhất, phần vừa sửa không lấy lại được.`} stay="Giữ lại" go="Bỏ thay đổi"
-        onGo={() => void discardDraft(dropping.type, dropping.id)} onClose={() => setDropping(null)} />}
+      {dropping && <DropConfirm name={dropping.name} onGo={() => void discardDraft(dropping.type, dropping.id)} onClose={() => setDropping(null)} />}
     </header>
   );
 }

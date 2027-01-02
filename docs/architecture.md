@@ -4,9 +4,9 @@ type: architecture
 status: living
 updated: 2026-11-30
 related_specs:
-  - specs/detail-pages.md
-  - specs/page-home.md
-  - specs/cms.md
+  - designs/site/detail-pages.md
+  - designs/site/page-home.md
+  - designs/cms/cms.md
 ---
 
 # Kiến trúc runtime Trường Thịnh
@@ -56,7 +56,7 @@ Nguồn: `package.json`, `pnpm-workspace.yaml`, `wrangler*.toml`, `.github/workf
 | Font | Plus Jakarta Sans (`@fontsource-variable`) | Self-host, không gọi CDN |
 | Build | Node.js 22+, pnpm qua Corepack, script `scripts/site/prepare-static-assets.mjs` | `sharp` xử lý ảnh; output `.site-output/` |
 | Hosting public | Cloudflare Workers static assets (`wrangler.static.toml`) | Worker script chỉ cho `/api/*` ([tìm kiếm](designs/site/advertising-search.md)), binding AI, ASSETS, rate limit |
-| CMS | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](designs/cms/cms.md) |
+| CMS | React, TypeScript, Dockview (`src/admin/`), Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](designs/cms/cms.md) |
 | Test | Playwright 1.64 (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](designs/shared/ci-test-suites.md), [tests](../tests/README.md) |
 | CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `card-close.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](designs/shared/static-release.md#r10-gate-ci) |
 | Tooling agent | Graphify, Serena, bộ skill (EGM, agent-skills, ponytail) | Ghim bản, skill chờ 7 ngày mới adopt, xem [tooling](../scripts/tooling/README.md) |

@@ -63,6 +63,15 @@ export async function removePolicyEmail(env: Env, email: string) {
   if ((await readPolicyEmails(env)).includes(email)) throw new Error("access still lists the email");
 }
 
+// A lock that Cloudflare did not take stays on the list the owner sees until it goes through (cms-editor-ops R6).
+export async function noteAccess(env: Env, email: string, still: boolean) {
+  const saved = await env.DB.prepare("SELECT value FROM settings WHERE key = 'access_drift'").first<string>("value");
+  const { onlyAccess, onlyAccounts } = saved ? JSON.parse(saved) as { onlyAccess: string[]; onlyAccounts: string[] } : { onlyAccess: [], onlyAccounts: [] };
+  if (onlyAccess.includes(email) === still) return;
+  const next = { onlyAccess: [...onlyAccess.filter((other) => other !== email), ...(still ? [email] : [])].sort(), onlyAccounts };
+  await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('access_drift', ?)").bind(next.onlyAccess.length || onlyAccounts.length ? JSON.stringify(next) : "").run();
+}
+
 // Daily (cron 18:05): records the difference, never repairs it; an empty string means in sync.
 export async function checkAccessDrift(env: Env) {
   const [policy, { results }] = await Promise.all([

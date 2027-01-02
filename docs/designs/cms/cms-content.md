@@ -45,7 +45,7 @@ nội dung soạn theo luật mới chưa dựng được bằng code cũ của 
 ```gherkin
 Given bản chụp có một bài news thiếu cover.width
 When chạy validator trước lần dựng
-Then lần dựng không chạy, admin báo đúng id bài và trường thiếu
+Then lần dựng không chạy, admin báo lần dựng hỏng, log của run nêu id bài và trường thiếu
 ```
 
 ### R2. Hai ngôn ngữ
@@ -105,9 +105,9 @@ job biến thể bằng script của [tải video R5](../site/video-delivery.md#
 metadata vị trí của bản gốc ([dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể)).
 
 ```gherkin
-Given một card có hai ảnh cùng altVi
+Given một card đã đăng có hai ảnh cùng altVi
 When lưu card
-Then trả 400, nêu id hai media trùng alt, không bản ghi nào đổi
+Then trả 400, nêu id hai media trùng alt, không bản ghi nào đổi; card chưa đăng thì lưu được và vẫn là Chưa đăng
 ```
 
 ### R4. Card masonry
@@ -202,7 +202,7 @@ xóa mục lớn. Mục con trong từng mục lớn thêm, xóa, sửa tiêu đ
 (`contact.json`); mọi nơi đọc từ đó, không ghi cứng link trong HTML. Link nội bộ chọn theo id trang, không gõ URL.
 
 `contact.json` là `{ channels, cta }`: `channels` có đúng sáu kênh `zalo`, `hotline`, `office`, `facebook`, `tiktok`,
-`youtube`, mỗi kênh `{ href, text? }`, `href` rỗng là chưa có; `cta` là `{ <khóa>: { vi, en, aria?, channel } }` với khóa
+`youtube`, mỗi kênh `{ href, text? }`, `href` rỗng là chưa có (vẫn lưu được, nút trỏ kênh đó mờ); `cta` là `{ <khóa>: { vi, en, aria?, channel } }` với khóa
 `floating`, `floating-project`, `floating-advertising`, `menu`, `contact-quick` và `<trang>-<n>` cho nút trong thân
 trang; bộ khóa cố định theo nút có trong trang, không thêm, không xóa. `aria` là nhãn đọc màn hình khi khác chữ trên nút;
 nút không có chữ hiện, hay nhãn trong nguồn để trống, thì nhãn là `vi`, `en`. Nhãn đọc màn hình của floating CTA vẫn
@@ -237,7 +237,7 @@ Slot quyết định kiểu đoạn nào được dùng, canh lề và màu ch�
 không chọn cỡ chữ, khoảng chữ, khoảng dòng, màu hay font tự do. Hero giữ kiểu `hero-line` theo
 [chữ hero](../site/hero-typography.md). Mô tả card Advertising (`descriptionVi`, `descriptionEn`) là chữ thuần nhiều dòng (owner
 2026-11-22): đoạn mở 1 tới 3 câu, các dòng bắt đầu bằng "• " là danh sách, một dòng kết; không HTML, markdown, tiêu đề
-hay emoji; thụt lề do CSS, không lưu tab. Bộ kiểm chữ chạy khi lưu: không chữ mồ côi, dòng ngắt chủ ý không kết thúc bằng ",",
+hay emoji; thụt lề do CSS, không lưu tab. Bộ kiểm chữ (chưa nối vào CMS, card [#1921](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1921)): không chữ mồ côi, dòng ngắt chủ ý không kết thúc bằng ",",
 "." hay ";".
 
 ```gherkin
@@ -279,7 +279,7 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2, R5 | validator dùng chung trên fixture và bản chụp ([test không phụ thuộc nội dung](../shared/content-independent-tests.md)); cần thêm: layout khóa theo số media |
+| R1, R2, R5 | validator dùng chung trên fixture và bản chụp ([test không phụ thuộc nội dung](../shared/content-independent-tests.md)); layout khóa theo số media ở `tests/cms/page-model.test.mjs`, `tests/site/layouts.test.mjs` |
 | R2 | `tests/worker/records.test.mjs` (bản đã đăng xóa EN trả 400, nháp thiếu EN giữ `draft` rồi đăng khi đủ, slot `page-copy` trống EN trả 400); `tests/site/slots.test.mjs` (slot trống EN dừng lần dựng); `tests/cms/errors-vi.test.mjs` (chip) |
 | R3 | `node --test tests/worker/media.test.mjs` (loại, cỡ, byte đầu, poster, video, `media-file`), `tests/cms/svg.test.mjs` (`isSafeSvg`), `tests/cms/ratios.test.mjs` (crop), `tests/cms/rules.test.mjs` (alt trùng), `tests/worker/cleanup.test.mjs` (file gốc bị xóa 30 ngày sau khi bản ghi media bị xóa hẳn, giữ file còn nơi dùng và bản sao lưu D1) |
 | R4 | `tests/cms/card-ref.test.mjs` (card dưới 2 media, media ngoài trang), `tests/cms/advertising-card.test.mjs` |

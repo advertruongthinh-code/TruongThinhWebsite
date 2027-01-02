@@ -195,6 +195,8 @@ test("one key hides both edges, then gives each back what it was, also from a sa
   const off = closeEdge("off");
   assert.deepEqual(toggleBoth(toggleBoth({ left: off, right: edges.right }, true), false), { left: off, right: edges.right }, "one that was closed stays closed");
   assert.equal(toggleBoth({ left: off, right: off }, false).left.state, "open");
+  const oneBack = { ...hidden, left: toggleEdge(hidden.left) };
+  assert.equal(toggleBoth(toggleBoth(oneBack, true), false).right.state, "open", "an edge this key hid is not one the user closed");
 });
 
 test("only the left edge has a strip: a layout saved with the right one on its strip has it off (R5)", () => {

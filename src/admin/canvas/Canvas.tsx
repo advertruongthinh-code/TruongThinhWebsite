@@ -55,7 +55,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   const onWindow = useRef((win: Window) => {
     const { dataset } = win.frameElement!.parentElement!;
     // The same press goes on into the page.
-    win.addEventListener("pointerdown", ({ button }) => { if (!button && !dataset.main) change((state) => pick(state, [dataset.view!])); }, true);
+    win.addEventListener("pointerdown", ({ button }) => { if (!button) change((state) => (state.picked.length === 1 && state.picked[0] === dataset.view ? state : pick(state, [dataset.view!]))); }, true);
     onPage(win, () => Boolean(dataset.main));
   }).current;
 

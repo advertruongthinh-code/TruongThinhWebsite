@@ -54,7 +54,7 @@ Then thấy tổng số lượt, danh sách câu chưa có mẫu đúng và danh
 | --- | --- | --- |
 | Lệnh | `insights` (`GET`, `owner`) | R1 |
 | Cấu hình | `wrangler.toml`: `[analytics]` binding `ANALYTICS` | Đọc Analytics Engine không cần token; cần Wrangler từ 4.145.0 |
-| Panel | `insights` | R2, khai báo trong bảng panel của [bố cục CMS](cms-layout.md#r2-panel-chính) |
+| Panel | `insights` | R2, làm tới thì khai báo trong bảng panel của [bố cục CMS](cms-layout.md#r2-panel-chính) |
 
 ## UI
 

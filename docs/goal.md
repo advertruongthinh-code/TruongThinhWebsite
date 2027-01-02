@@ -6,8 +6,8 @@ updated: 2026-11-30
 related_docs:
   - ../PRODUCT.md
   - architecture.md
-  - specs/static-release.md
-  - specs/cms.md
+  - designs/shared/static-release.md
+  - designs/cms/cms.md
 ---
 
 # Mục tiêu dự án và trạng thái
@@ -35,7 +35,7 @@ public.
 
 | Phần | Trạng thái | Phạm vi | Nguồn chuẩn |
 | --- | --- | --- | --- |
-| Site public | Đang chạy ở `https://truongthinhads.vn` | Output tĩnh VI/EN trên Workers static assets, GitHub Actions dựng (staging lấy bản chụp D1 khi `CMS_SNAPSHOT_URL` có giá trị, site thật dựng từ repo); chỉ `/api/*` (tìm kiếm) chạy Worker script; trang không đọc D1, Access hay CMS secret | [Static release](designs/shared/static-release.md) |
+| Site public | Đang chạy ở `https://truongthinhads.vn` | Output tĩnh VI/EN trên Workers static assets, GitHub Actions dựng (staging lấy bản chụp D1 khi `CMS_SNAPSHOT_URL` có giá trị, site thật dựng từ bản staging mà người phát hành chọn trong CMS); chỉ `/api/*` (tìm kiếm) chạy Worker script; trang không đọc D1, Access hay CMS secret | [Static release](designs/shared/static-release.md) |
 | CMS | Đang chạy, còn phát triển | Admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Access, D1, R2, Cron dựng lại staging sau khi đăng | [Spec CMS](designs/cms/cms.md) |
 
 Quyết định cũ "phát hành chính thức chỉ sau khi admin và nhân viên CRUD được nội dung" (owner 2026-10-18) đã qua:

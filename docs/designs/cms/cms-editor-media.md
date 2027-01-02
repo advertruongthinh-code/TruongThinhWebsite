@@ -74,7 +74,8 @@ Chi tiết đang mở ở lại khi ô tìm, bộ lọc hay ảnh vừa tải l�
 
 Ô tag nhận nhiều tag cách nhau bằng dấu phẩy, tối đa 20 tag, mỗi tag 40 ký tự. Sửa alt hay tag rồi bấm "Lưu alt" gọi `update-media`; vì alt mới được ghi vào mọi bản ghi đang dùng media, nút ghi rõ
 "Lưu alt cho n chỗ dùng". Media thiếu alt VI hoặc alt EN là bản ghi `draft`: đặt được vào nội dung nhưng bản ghi dùng nó
-không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bản ghi đó nêu tên media.
+không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bản ghi đó nêu tên media. Media đang được dùng thì không lưu được khi còn trống một alt
+(409 `in-use`); media dùng ở hơn 37 bản ghi thì alt không đổi được một lần (409 `too-many-uses`), và CMS nói rõ lý do đó.
 
 Kéo một ảnh từ panel Media thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
 trang chuẩn là đổi ảnh đó, thả lên video của bài thì ảnh thay video (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào tab Media của bài là thêm vào cuối
@@ -136,7 +137,7 @@ không đọc được thì ghi "Không đọc được video này, xuất lại
    bằng `upload-media` như một ảnh (alt của video dùng cho poster), nhận `posterId`.
 3. Gửi video bằng `upload-media` kèm `duration`, `posterId`.
 
-Bước 3 lỗi thì poster đã gửi nằm lại trong thư viện ở trạng thái chưa dùng và được dọn như mọi media mồ côi. Video hiện
+Bước 3 lỗi thì poster đã gửi nằm lại trong thư viện ở trạng thái chưa dùng; bấm "Tải lên" lại thì dùng đúng poster đó, không gửi thêm. Video hiện
 "Đang xử lý" tới khi thang chất lượng xong (tới 90 phút); trong lúc đó preview phát bản gốc qua `media-file`. Video chỉ
 đặt được vào chỗ nhận video ([nội dung CMS R5](cms-content.md#r5-layout-khóa-theo-số-media)), khung 16:9, không crop. Trong bài News và công trình đó là khối một media rộng hết trang: tab Media của bài thêm video như ảnh
 (chỉ video 16:9 có trong danh sách chọn), danh sách ghi "Video: " trước tên; video rơi vào khung khác thì tab báo và chưa lưu được tới khi đổi
@@ -170,7 +171,7 @@ ghi của nó. Chưa có: vùng tô mờ theo mốc của khối phủ (R5); hi�
 | Phím mũi tên | Dời 1% mỗi lần bấm, giữ Shift là 10% |
 | Chip tỷ lệ | Chỉ các tỷ lệ chỗ đó cho phép theo layout-library R7; đổi tỷ lệ giữ tâm vùng crop |
 | "Đặt lại" | Về vùng lớn nhất ở giữa ảnh với tỷ lệ đang chọn |
-| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn, và chỉ hiện phần ảnh nằm trong viewport, không vẽ gì ra ngoài trang (owner 2026-12-28). Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
+| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn, và chỉ hiện phần ảnh nằm trong viewport, không vẽ gì ra ngoài trang (owner 2026-12-28). Đăng xuất thì lựa chọn này mất. Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
 | "Xong", Enter | Ghi `crop` vào nháp; Esc bỏ thay đổi |
 
 Ảnh của trang chuẩn cũng mở khung cắt bằng nút ở dòng của nó trong Thuộc tính, trên viewport chính. Trang đang tải lại (như ngay sau khi đổi ảnh)
@@ -263,8 +264,8 @@ Then bản ghi giữ Chưa đăng, tab Còn thiếu ghi "Card công trình cần
 | Nhãn | Khi nào | Người soạn làm được gì |
 | --- | --- | --- |
 | Đang xử lý | Có biến thể `pending` | Dùng media bình thường; bản ghi dùng nó chờ biến thể xong mới lên staging |
-| Sẵn sàng | Mọi biến thể đang dùng đã `ready` | Không cần làm gì |
-| Lỗi | Có biến thể `error` | Bấm "Thử lại" (lệnh `retry-variant`); lỗi lặp lại thì nhãn ghi lý do và "Báo owner" |
+| Không có nhãn | Mọi biến thể đang dùng đã `ready` | Không cần làm gì |
+| Lỗi | Có biến thể `error` | Bấm "Thử lại" (lệnh `retry-variant`); lý do ghi ở chi tiết media |
 
 Editor hỏi lại trạng thái bằng `media-list` hoặc `get` mỗi 20 giây, chỉ khi tab đang mở và còn media "Đang xử lý".
 Lý do lỗi hiện bằng chữ: `timeout` là "Xử lý quá lâu", `size` là "Kích thước file không khớp, tải lại file".
@@ -272,7 +273,7 @@ Lý do lỗi hiện bằng chữ: `timeout` là "Xử lý quá lâu", `size` là
 ```gherkin
 Given một ảnh vừa upload đang "Đang xử lý"
 When job biến thể xong và editor hỏi lại
-Then nhãn thành "Sẵn sàng" mà không cần tải lại trang, preview bỏ chữ "bản xem trước" ở khung dùng ảnh đó
+Then nhãn mất mà không cần tải lại trang, preview bỏ chữ "bản xem trước" ở khung dùng ảnh đó
 ```
 
 ### R9. Tìm media theo nghĩa
