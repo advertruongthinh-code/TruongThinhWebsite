@@ -738,6 +738,7 @@ parts: try {
       await assetsOf(page, "Dải công trình").first().click();
       const rows = page.locator('.panel--props [data-field^="ids."]');
       const names = () => rows.locator(".media-row__name").allTextContents();
+      await rows.first().waitFor();
       const before = await names();
       await dragRow(page, rows.last(), rows.first(), () => shot(page, "keo-dong-thuoc-tinh"));
       await page.locator(".is-sorting").waitFor({ state: "detached" });
