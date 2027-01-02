@@ -154,7 +154,7 @@ try {
   await staffView.page.locator(".dock-strip .dock-settings").click();
   const settings = staffView.page.locator(".panel--settings");
   await settings.getByText("Nhân viên", { exact: true }).waitFor();
-  await settings.getByRole("heading", { name: "Profile màn hình" }).waitFor();
+  await settings.getByRole("heading", { name: "Cỡ màn hình" }).waitFor();
   assert.equal(await settings.getByRole("region", { name: "Tài khoản" }).count(), 0);
   // Trang chủ that is there late fills its tab behind Cài đặt, not in front of it (cms-layout R13).
   staffView.load();

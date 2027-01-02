@@ -12,7 +12,7 @@ import { Layouts } from "./Layouts.tsx";
 import { Profiles } from "./Profiles.tsx";
 
 // The settings panel (cms-account R4): the part "Cá nhân" is for everyone, the part "Tài khoản" is for the owner,
-// and only the owner changes "Profile màn hình" (cms-viewports R8).
+// and only the owner changes "Cỡ màn hình" (cms-viewports R8).
 export function Settings({ user, onTheme, keys }: { user: User; onTheme: (pref: string) => void; keys: ReactNode }) {
   const [asking, setAsking] = useState(false);
   const waiting = asking ? drafts.unsynced() : 0;
