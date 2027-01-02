@@ -19,7 +19,7 @@ tests:
   - tests/site/advertising-return-p74.e2e.mjs
   - tests/site/related-scroll-device.mjs
   - tests/site/soft/advertising-primary-edge.e2e.mjs
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 # Detail Advertising
@@ -65,7 +65,7 @@ Màn thấp tới mức ảnh còn dưới `20%` chiều cao thì ảnh lấy lu
 
 Mô tả dài hơn chỗ của nó (owner 2026-12-24):
 
-- **Cảm ứng** (`TruongThinhEnv.phone`, cả dọc và ngang): mô tả hiện đủ trong trang, primary cao thêm theo chữ, không có khung cuộn riêng (`fullDescription`). CTA ghim cách đáy màn hình một lề khi chữ còn chạy bên dưới, đọc hết thì đứng ngay dưới dòng cuối.
+- **Cảm ứng** (`TruongThinhEnv.phone`, cả dọc và ngang): mô tả hiện đủ trong trang, primary cao thêm theo chữ, không có khung cuộn riêng (`fullDescription`); card nhiều media lấy chiều cao của mô tả dài nhất nên đổi media thì primary và related đứng yên. CTA ghim cách đáy màn hình một lề khi chữ còn chạy bên dưới, đọc hết thì đứng ngay dưới dòng cuối.
 - **Chuột:** mô tả cuộn trong khung như R3, CTA nằm trong primary.
 
 `split` có cột chữ cao hơn media thì related bắt đầu ngay dưới media ở các cột của media (`primaryBottomAt`), không để ô trống.
@@ -272,8 +272,8 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. `CASE=<tên>` chạ
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `advertising-products-history.test.mjs` (parse, URL chuẩn); `CASE=m02b-grid-detail-no-clone-no-jump`, `m02b-direct-reload-cover` |
-| R2 | `advertising-photo-layout.test.mjs` (span, split, lề dưới, dải zoom blur 0 hoặc từ 10%, mô tả hiện đủ trên cảm ứng, cao thêm); `advertising-full-span-p72.e2e.mjs`; `advertising-primary-p14.e2e.mjs` (ảnh và chữ nằm trong primary; soft: trần 28%, khoảng dưới header, phần related ló ra); `TT_SOFT=1 PHOTO_VIEW_P13_GEOMETRY_ONLY=1 node tests/site/detail-view.e2e.mjs` (hình học px là baseline soft, R20 của [ci-test-suites](../shared/ci-test-suites.md)) |
-| R3 | `advertising-suggestion-info.e2e.mjs` (vùng cuộn khi chữ 200%); `advertising-primary-p14.e2e.mjs` (CTA, chữ vừa, cuộn tới cuối); `site-media-card-m02a.e2e.mjs` (thanh hover, mép mờ, cảm ứng không thanh) |
+| R2 | `advertising-photo-layout.test.mjs` (span, split, lề dưới, dải zoom blur 0 hoặc từ 10%, mô tả hiện đủ trên cảm ứng, cao thêm); `site-media-card-media-text.e2e.mjs` (cảm ứng: mô tả dài nhất của card hiện đủ, đổi media thì related đứng yên); `advertising-full-span-p72.e2e.mjs`; `advertising-primary-p14.e2e.mjs` (ảnh và chữ nằm trong primary; soft: trần 28%, khoảng dưới header, phần related ló ra); `TT_SOFT=1 PHOTO_VIEW_P13_GEOMETRY_ONLY=1 node tests/site/detail-view.e2e.mjs` (hình học px là baseline soft, R20 của [ci-test-suites](../shared/ci-test-suites.md)) |
+| R3 | `advertising-suggestion-info.e2e.mjs` (vùng cuộn khi chữ 200%); `advertising-primary-p14.e2e.mjs` (CTA, chữ vừa, cuộn tới cuối); `site-media-card-m02a.e2e.mjs` (thanh hover, mép mờ, cảm ứng không thanh); `site-media-card-media-text.e2e.mjs` (đổi media thì mô tả về đầu) |
 | R4 | `CASE=delayed-image-resize-latest-wins`; test của [loading glass](loading-glass-and-page-entry.md#kiểm-tra) |
 | R5 | `advertising-suggestion-layout.e2e.mjs` (bốn chỗ giữ tag khi bật, tắt tag; soft: một cột bốn hàng, nút trong card, hình học chỗ); `advertising-suggestion-conditional.e2e.mjs` (split, pinterest, resize); `advertising-suggestion-info.e2e.mjs`; `CASE=related-suggestions-replace-state` |
 | R6 | `advertising-suggestion-motion.e2e.mjs` (soft gate); `advertising-products-random-order.test.mjs` (`mountSuggestionSlides`; soft: đẩy 900ms, giữ 5000ms, không zoom) |

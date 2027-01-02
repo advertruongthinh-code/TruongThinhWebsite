@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   ADVERTISING_MEDIA_CATEGORY_COUNTS,
@@ -17,6 +18,8 @@ import {
   ADVERTISING_PRODUCT_THRESHOLD,
 } from "../../src/site/advertising-products/taxonomy.mjs";
 
+// The number of cards comes from the content file: adding a card must not turn a test red (content-independent-tests R1).
+const cardsFile = JSON.parse(readFileSync(new URL("../../src/site/content/advertising-cards.json", import.meta.url), "utf8"));
 const categoryEntries = Object.entries(ADVERTISING_MEDIA_CATEGORY_COUNTS);
 // Fixture: each old group attaches the first product of one cluster, covering all four ratio kinds per cluster.
 const clusterByCategory = {
@@ -217,7 +220,7 @@ test("rejects duplicate photo IDs, unknown tags, and missing authored metadata",
 
 test("canonical records retain identity, pixels, order, titles, tags, and verified media", () => {
   assert.equal(new Set(ADVERTISING_MEDIA_MANIFEST.map((record) => record.id)).size, ADVERTISING_MEDIA_MANIFEST.length);
-  assert.equal(ADVERTISING_MEDIA_MANIFEST.length, 205);
+  assert.equal(ADVERTISING_MEDIA_MANIFEST.length, cardsFile.length);
   assert.ok(ADVERTISING_MEDIA_MANIFEST.every((record) => (
     Number.isInteger(record.sourceOrder)
     && record.category
@@ -311,7 +314,7 @@ test("does not require or enforce a retired layoutSpan input", () => {
 
 test("drops legacy span and threshold inputs from the artifact without changing media identity", () => {
   assert.equal(ADVERTISING_DATASET_VERSION, "2026-09-24.1");
-  assert.equal(ADVERTISING_MEDIA_MANIFEST.length, 205);
+  assert.equal(ADVERTISING_MEDIA_MANIFEST.length, cardsFile.length);
   assert.ok(ADVERTISING_MEDIA_MANIFEST.every((record) => !Object.hasOwn(record, "layoutSpan")));
 
   const base = buildAdvertisingArtifact();

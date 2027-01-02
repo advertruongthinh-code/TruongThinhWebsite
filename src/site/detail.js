@@ -147,7 +147,7 @@
   const ensureAdvertisingCarouselStyle = () => {
     if (advertisingCarouselStylePromise) return advertisingCarouselStylePromise;
     advertisingCarouselStylePromise = new Promise((resolve, reject) => {
-      const source = "/assets/vendor/swiper-14.4.0/swiper.css";
+      const source = "/assets/vendor/swiper-14.5.0/swiper.css";
       let timer;
       let link = document.querySelector(`link[data-tt-advertising-carousel-style="${source}"]`);
       if (link?.sheet) {
@@ -193,10 +193,10 @@
     if (advertisingCarouselModulesPromise) return advertisingCarouselModulesPromise;
     advertisingCarouselModulesPromise = Promise.all([
       ensureAdvertisingCarouselStyle(),
-      import("/assets/vendor/swiper-14.4.0/swiper.mjs"),
-      import("/assets/vendor/swiper-14.4.0/modules/mousewheel.mjs"),
-      import("/assets/vendor/swiper-14.4.0/modules/pagination.mjs"),
-      import("/assets/vendor/swiper-14.4.0/modules/a11y.mjs"),
+      import("/assets/vendor/swiper-14.5.0/swiper.mjs"),
+      import("/assets/vendor/swiper-14.5.0/modules/mousewheel.mjs"),
+      import("/assets/vendor/swiper-14.5.0/modules/pagination.mjs"),
+      import("/assets/vendor/swiper-14.5.0/modules/a11y.mjs"),
     ]).then(([, { default: Swiper }, { default: Mousewheel }, { default: Pagination }, { default: A11y }]) => ({
       A11y,
       Mousewheel,

@@ -47,3 +47,48 @@ test("media-card R7: one card name, the detail description follows the media sho
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+// The card whose media text grows most over the cover's: the one that shows a clipped or already scrolled description first.
+const longest = ADVERTISING_MEDIA_MANIFEST.filter(({ mediaDescriptions }) => mediaDescriptions).flatMap((card) => card.mediaItems
+  .filter(({ id }) => id !== card.coverMediaId && card.mediaDescriptions[id]?.vi)
+  .map(({ id }) => ({ card, mediaId: id, extra: card.mediaDescriptions[id].vi.length - card.descriptionVi.length })))
+  .reduce((best, entry) => (entry.extra > best.extra ? entry : best));
+const openDetail = async (browser, viewport) => {
+  const { page } = await openPage(browser, viewport, { reducedMotion: "reduce" });
+  await page.goto(`${BASE_URL}/advertising-products/p/${longest.card.id}/`, { waitUntil: "load" });
+  await page.waitForSelector(`[data-detail-media-select="${longest.mediaId}"]`);
+  await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter") && Boolean(window.TruongThinhMasonry?.getAdapter?.()));
+  const scroll = page.locator("[data-detail-description-scroll]");
+  return { page, scroll, choose: async (id) => {
+    await page.locator(`[data-detail-media-select="${id}"]`).evaluate((node) => node.click());
+    await page.waitForFunction((target) => document.querySelector("[data-detail-view]").dataset.masonryActiveMediaId === target, id);
+  } };
+};
+
+test("advertising-detail R3: another media starts its description at the top", async () => {
+  const browser = await launchBrowser();
+  try {
+    // A low window makes the description scroll.
+    const { scroll, choose } = await openDetail(browser, { width: 1440, height: 520 });
+    const scrolled = await scroll.evaluate((node) => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
+    assert(scrolled > 0, "the description scrolls at this size");
+    await choose(longest.mediaId);
+    assert.equal(await scroll.evaluate((node) => node.scrollTop), 0);
+  } finally { await browser.close(); }
+});
+
+test("advertising-detail R2, R4: on touch the longest description of a card is whole and related stays still", async () => {
+  const browser = await launchBrowser();
+  try {
+    for (const viewport of [VIEWPORTS.phone, VIEWPORTS.a04s]) {
+      const { page, scroll, choose } = await openDetail(browser, viewport);
+      const primaryHeight = () => page.locator("[data-detail-view]").evaluate((node) => node.style.getPropertyValue("--detail-primary-height"));
+      const before = await primaryHeight();
+      await choose(longest.mediaId);
+      const hidden = await scroll.evaluate((node) => node.scrollHeight - node.clientHeight);
+      assert(hidden <= 1, `${longest.card.id} at ${viewport.width}px hides ${hidden}px of text`);
+      assert.equal(await primaryHeight(), before, "the primary keeps its height");
+      await page.context().close();
+    }
+  } finally { await browser.close(); }
+});

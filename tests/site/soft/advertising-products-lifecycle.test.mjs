@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const runtime = await readFile(new URL("../../../src/site/masonry/runtime.mjs", import.meta.url), "utf8");
+const frameSource = await readFile(new URL("../../../src/site/masonry/detail-frame.mjs", import.meta.url), "utf8");
 const hostSource = await readFile(new URL("../../../src/site/masonry/host.mjs", import.meta.url), "utf8");
 const detailSource = await readFile(new URL("../../../src/site/detail.js", import.meta.url), "utf8");
 const motionSource = await readFile(new URL("../../../src/site/motion.js", import.meta.url), "utf8");
 const viewerSource = await readFile(new URL("../../../src/site/masonry/detail-viewer.mjs", import.meta.url), "utf8");
 
-assert.match(detailSource, /import\("\/assets\/vendor\/swiper-14\.4\.0\/swiper\.mjs"\)/, "detail runtime loads the pinned Swiper core only for carousel routes");
+assert.match(detailSource, /import\("\/assets\/vendor\/swiper-[\d.]+\/swiper\.mjs"\)/, "detail runtime loads the Swiper core only for carousel routes");
 for (const moduleName of ["mousewheel", "pagination", "a11y"]) {
-  assert.match(detailSource, new RegExp(`import\\("/assets/vendor/swiper-14\\.4\\.0/modules/${moduleName}\\.mjs"\\)`), `${moduleName} module is missing`);
+  assert.match(detailSource, new RegExp(`import\\("/assets/vendor/swiper-[\\d.]+/modules/${moduleName}\\.mjs"\\)`), `${moduleName} module is missing`);
 }
 assert.match(detailSource, /slidesPerView:\s*"auto"/);
 assert.match(detailSource, /autoHeight:\s*true/);
@@ -91,10 +92,10 @@ assert.match(viewerSource, /event\.key === "Tab"[\s\S]*visibleControls/, "viewer
 assert.match(viewerSource, /event\.preventDefault\(\);[\s\S]*event\.stopPropagation\(\);[\s\S]*close\(\);/, "dialog Escape closes before photo history sees it");
 assert.match(motionSource, /lockLogicalScroll[\s\S]*unlockLogicalScroll/, "viewer scroll lock uses the logical-scroll owner");
 assert.match(runtime, /heroImage: photoImage/, "viewer receives the rendered hero");
-assert.match(runtime, /detailLayout = primary\.mode/, "photo mode comes from viewport-aware golden geometry");
+assert.match(frameSource, /detailLayout = primary\.mode/, "photo mode comes from viewport-aware golden geometry");
 assert.match(detailSource, /mountMasonry\(container,[\s\S]*?softNavigation,/, "detail forwards the Barba remount context");
 assert.match(motionSource, /softNavigation:\s*true/, "Barba marks destination remounts");
-assert.match(runtime, /computeDetailGeometry\(/, "the shared pure geometry owns responsive primary spans");
+assert.match(frameSource, /computeDetailGeometry\(/, "the shared pure geometry owns responsive primary spans");
 assert.doesNotMatch(runtime, /whenPhotoImageReady/, "morph feedback must not wait for a full image network request");
 assert.match(detailSource, /GSAP 3\.15\.1[\s\S]*optional: true[\s\S]*SplitText 3\.15\.1[\s\S]*optional: true/, "animation-only dependencies should not block catalog mount");
 assert.match(detailSource, /if \(!dependency\.optional\) throw error/, "required catalog dependencies should remain fail closed");

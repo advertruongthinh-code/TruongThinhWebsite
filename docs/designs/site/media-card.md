@@ -18,7 +18,7 @@ tests:
   - tests/site/strip-swipe-audit.test.mjs
   - tests/site/media-card-stuck-wait.e2e.mjs
   - tests/site/frost-upscale.test.mjs
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # Card nhiều media
@@ -69,7 +69,7 @@ bị chặn. Vuốt kéo dải theo ngón tay: hướng chốt khi ngón đi qu�
 dải dịch đúng `dx`; nhấc tay khi đã kéo quá nửa canvas hoặc vận tốc từ 0.5px/ms thì trượt nốt sang item kế, còn lại bật
 về; ở hai đầu dải chỉ đi 1/3 quãng ngón tay rồi bật về. Mọi lần kéo ngang đều chặn click như trên. Chuột thật hover card thì hiện mũi tên "Media trước" / "Media tiếp" như grid Pinterest: vùng bấm 32px cao hết canvas
 ở hai mép, chevron trắng nét mảnh cao gần hết ô 16px không nền, ẩn ở hai đầu; cảm ứng không có mũi tên
-ở bất kỳ đâu, chỉ vuốt. Card không zoom media khi hover. Tên card (`titleVi`/`titleEn`, `figcaption.masonry-card__title`) nằm trên trái trong media như tên board của pin Pinterest (owner 2026-11-10, đo trên pinterest.com): chữ trắng `1rem` 700, dòng 24px, cách mép trên 24px (giữa phần phẳng 48px của lớp tối), cách mép trái và phải 28px, chữ hoa có bóng D, một dòng rồi dấu ba chấm, `aria-hidden`
+ở bất kỳ đâu, chỉ vuốt. Card không zoom media khi hover. Tên card (`titleVi`/`titleEn`, `figcaption.masonry-card__title`) nằm trên trái trong media như tên board của pin Pinterest (owner 2026-11-10, đo trên pinterest.com): chữ trắng `1rem` 600 (owner 2026-12-28: theo luật ba mức đậm của site, thay 700), dòng 24px, cách mép trên 24px (giữa phần phẳng 48px của lớp tối), cách mép trái và phải 28px, chữ hoa có bóng D, một dòng rồi dấu ba chấm, `aria-hidden`
 vì alt đã là tên; dưới tên là lớp tối học nguyên Pinterest (`--media-shade-card`: 48px trên phẳng `rgba(17,17,17,0.4)`,
 rồi nhạt tuyến tính về 0 ở đáy card; đo trên pin Pinterest 2026-11-10). Mọi card masonry (chính, bộ lọc, related, Công
 trình) như nhau (owner 2026-11-10, thay quy tắc cũ "Advertising không có tên card"). Chuột thật: tên và lớp tối chỉ hiện
