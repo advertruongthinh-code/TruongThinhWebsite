@@ -73,13 +73,15 @@ export function CropFrame({ photo, page, zoom, room }: { photo: Photo; page: Rec
   };
   const image = { src: `/api/admin/media-file?id=${encodeURIComponent(media.id)}`, alt: "", draggable: false };
   const size = { width: media.width * scale, height: media.height * scale };
+  // Plain, only what the page shows of the photo: inside its viewport, and inside the frame that a slot has there.
+  const [left, top] = [Math.max(page.x, seen ? page.x + seen.x * zoom : page.x), Math.max(page.y, seen ? page.y + seen.y * zoom : page.y)];
+  const [right, bottom] = [Math.min(page.x + page.width, seen ? page.x + (seen.x + seen.width) * zoom : Infinity), Math.min(page.y + page.height, seen ? page.y + (seen.y + seen.height) * zoom : Infinity)];
   const small = wide && crop[wide.side] < wide.px;
 
   return (
     <div className="crop" role="group" aria-label="Cắt ảnh" onKeyDown={onKeyDown} onPointerDown={(event) => event.button !== 1 && event.stopPropagation()}>
       <div className="crop__shade" data-plain={plain || undefined} />
-      {/* Plain, it keeps to the page as the photo does. */}
-      <div className="crop__on" data-plain={plain || undefined} style={plain ? { clipPath: `inset(${page.y}px calc(100% - ${page.x + page.width}px) calc(100% - ${page.y + page.height}px) ${page.x}px)` } : undefined}>
+      <div className="crop__on" data-plain={plain || undefined} style={plain ? { clipPath: `inset(${top}px calc(100% - ${right}px) calc(100% - ${bottom}px) ${left}px)` } : undefined}>
         {plain ? <div className="crop__ground" style={{ left: place.left, top: place.top, width: rect.width * zoom, height: rect.height * zoom }} />
           : <img {...image} className="crop__rest" style={{ ...size, left: place.left - crop[0] * scale, top: place.top - crop[1] * scale }} />}
         <div ref={frame} className="crop__frame" tabIndex={0} role="application" aria-label="Kéo ảnh hoặc bấm mũi tên để dời, lăn chuột hoặc bấm + và - để phóng" data-moving={moving || undefined} style={place}

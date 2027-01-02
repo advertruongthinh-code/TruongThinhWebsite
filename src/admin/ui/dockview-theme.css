@@ -158,7 +158,7 @@
 .dv-groupview[data-edge="left"] { position: relative; }
 .dv-groupview[data-edge="left"] > .dv-content-container { margin-bottom: 77px; }
 
-.dock-strip { display: flex; flex: none; flex-direction: column; width: 52px; padding: 6px 0 8px; overflow: hidden auto; border-right: 1px solid var(--line-soft); background: var(--card); scrollbar-width: none; }
+.dock-strip { display: flex; flex: none; flex-direction: column; width: 52px; padding: 6px 0 8px; overflow: hidden auto; background: var(--card); scrollbar-width: none; }
 /* The buttons themselves, not the rows of a card. */
 :is(.dock-tabs > div, .dock-foot) > button { display: flex; flex: none; align-items: center; gap: 10px; width: 100%; height: var(--control); padding: 0 8px; border: 0; border-radius: var(--radius); background: none; color: var(--ink); font: var(--type-body); text-align: left; transition: background-color 120ms ease-out; }
 :is(.dock-tabs > div, .dock-foot) > button:is(:hover, [data-menu]) { background: var(--hover); }
@@ -166,7 +166,7 @@
 :is(.dock-tabs > div, .dock-foot) > button:focus-visible { outline-offset: -2px; }
 :is(.dock-tabs, .dock-foot) button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dock-tabs > [role="tablist"] { display: grid; gap: 2px; }
-.dock-strip :is(.dock-tabs > div, .dock-foot) { justify-items: center; }
+.dock-strip :is(.dock-tabs > [role="tablist"], .dock-foot) { justify-items: center; } /* not the card that an icon shows */
 .dock-strip :is(.dock-tabs > div, .dock-foot) > button { justify-content: center; width: 32px; padding: 0; }
 .dock-foot { display: grid; gap: 2px; margin-top: auto; }
 .dock-foot--rows { position: absolute; inset: auto 0 0; padding: 5px 6px 6px; border-top: 1px solid var(--line-soft); }

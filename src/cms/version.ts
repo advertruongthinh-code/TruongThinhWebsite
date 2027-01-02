@@ -1,5 +1,12 @@
 // Version of the CMS and what is new in it, newest first (docs/designs/shared/versioning.md R2). The build number comes from build-info.json.
 export const CMS_RELEASES = [
+  { v: "0.15", date: "2027-01-02", items: [
+    "Bấm một ảnh hero ở Asset thì ảnh đó hiện ở mọi viewport; chọn chỗ khác thì hero chạy tiếp",
+    "Ở chế độ Xem, bấm link trong viewport không còn nhảy sang trang khác; Esc và nút Quay lại của trình duyệt cũng vậy",
+    "Đang cắt ảnh mà chuyển sang Xem thì phần chưa bấm Xong được bỏ và viewport về chế độ Xem; \"Chỉ ô ảnh\" cắt bỏ phần ảnh ngoài khung nét đứt",
+    "Nét nối ở cây Nội dung đều màu; thẻ hiện nhanh ở cạnh trái không còn bị cắt; ảnh đứng không làm lệch lưới Asset",
+    "Mục ở panel Chỗ cần sửa đưa thẳng tới ô cần điền; bài vừa tạo được tô sẵn ở cây",
+  ] },
   { v: "0.14", date: "2027-01-02", items: [
     "Chuột phải vào một cụm hoặc sản phẩm quảng cáo ở cây Nội dung: Đổi tên, Đưa lên, Đưa xuống, Thêm sản phẩm, Chuyển cụm",
     "Chuyển sản phẩm sang cụm khác thì link cũ tự chuyển tới link mới",

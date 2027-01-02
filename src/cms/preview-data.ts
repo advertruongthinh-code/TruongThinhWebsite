@@ -15,7 +15,7 @@ import { deriveCard } from "./contract.ts";
 import { materialize, mediaRefs } from "./media-ref.ts";
 import { snapshotToFiles } from "./projection.ts";
 import { textsOf } from "./texts.ts";
-import type { CardData, ContactData, HeroSlideData, MenuData, NewsData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
+import type { CardData, ContactData, MenuData, NewsData, PageData, RecordData, RecordType, Snapshot } from "./contract.ts";
 import type { MediaById } from "./media-ref.ts";
 
 const VARIANT_SRC = /^\/v\/([0-9a-f]{32})\//;
@@ -108,13 +108,10 @@ const withRow = (rows: RecordData[], view: RecordData) => {
   const at = rows.findIndex((row) => row.id === view.id); // a single record has no id, and one row
   return at < 0 ? [...rows, view] : rows.with(at, view);
 };
-/** The context with the other open records of a page in it (cms-editor R4). `slide`: the one hero photo its page shows; the site shows them in a random
-    order, so the one that is being edited stands alone. */
-export function withParts(context: PublishedContext, parts: { type: RecordType; data: RecordData }[], slide?: string): PublishedContext {
+/** The context with the other open records of a page in it (cms-editor R4). */
+export function withParts(context: PublishedContext, parts: { type: RecordType; data: RecordData }[]): PublishedContext {
   const shared = { ...context.shared } as Record<string, RecordData[]>;
   for (const { type, data } of parts) shared[type] = withRow(shared[type] ?? [], data);
-  const chosen = (shared["hero-slide"] as HeroSlideData[] | undefined)?.find(({ id }) => id === slide);
-  if (chosen) shared["hero-slide"] = (shared["hero-slide"] as HeroSlideData[]).filter((row) => row === chosen || row.page !== chosen.page);
   return { ...context, shared: shared as PublishedContext["shared"] };
 }
 

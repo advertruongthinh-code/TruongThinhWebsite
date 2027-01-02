@@ -198,6 +198,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
     setTree([...new Set([...opened, ...branchesTo(type, scope)])]);
     await load(type, { whole: true, reset: true });
     open(type, id);
+    rowAt(recordKey(type, id))?.focus(); // it may stand last in a long list
   }
 
   // The product is where it is now, with the focus, in a branch that is open.

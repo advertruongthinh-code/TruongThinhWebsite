@@ -10,12 +10,13 @@ const ATTRIBUTES = new Set(["alt", "aria-label", "height", "href", "sizes", "src
 const onlyText = (node: Element): boolean => [...node.querySelectorAll("*")].every(({ nodeName }) => TEXT.has(nodeName));
 const squash = (text: string | null): string => (text ?? "").replace(/\s+/g, " ").trim();
 
-// From the nearest ancestor with an id, a block or a slot: scripts add nodes to <body>, so a path from the root would miss.
+// From the nearest ancestor with an id, a block, a slot or a hero photo: scripts add nodes to <body>, so a path from the root would miss, and the
+// hero photos stand in another order on every load.
 function selectorOf(node: Element): string {
   const steps: string[] = [];
   for (let at: Element | null = node; at; at = at.parentElement) {
-    const { blockIndex, slot } = (at as HTMLElement).dataset;
-    const own = at.id ? `#${CSS.escape(at.id)}` : blockIndex ? `[data-block-index="${blockIndex}"]` : slot ? `[data-slot="${CSS.escape(slot)}"]` : null;
+    const { blockIndex, slot, slide } = (at as HTMLElement).dataset;
+    const own = at.id ? `#${CSS.escape(at.id)}` : blockIndex ? `[data-block-index="${blockIndex}"]` : slot ? `[data-slot="${CSS.escape(slot)}"]` : slide ? `.hero-slide[data-slide="${slide}"]` : null;
     const same = own ? [] : [...(at.parentElement?.children ?? [])].filter((other) => other.localName === at!.localName);
     steps.unshift(own ?? at.localName + (same.length > 1 ? `:nth-of-type(${same.indexOf(at) + 1})` : ""));
     if (own) break;

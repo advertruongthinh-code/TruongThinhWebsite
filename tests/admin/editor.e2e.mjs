@@ -2628,6 +2628,28 @@ parts: try {
       assert.deepEqual(await beside(), [true, true, false]);
       await shot(page, "crop-plain-cut");
     },
+    "Chỉ ô ảnh on a standard page draws only what the cell of the photo shows": async () => {
+      await openRow("page-copy", "Trang chủ");
+      await pageReady();
+      await assetsOf(page, "Ba lĩnh vực chính").first().click();
+      await page.locator(".panel--props").getByRole("button", { name: /^Cắt ảnh/ }).click();
+      await page.locator(".crop__frame:focus").waitFor();
+      // Chỉ ô ảnh: of the whole frame, only what the page shows is drawn.
+      const beside = () => page.evaluate(() => {
+        const { document } = globalThis;
+        const [whole, cell] = [".crop__frame", ".crop__seen"].map((one) => document.querySelector(one).getBoundingClientRect());
+        const [x, y] = [(cell.left + cell.right) / 2, (cell.top + cell.bottom) / 2];
+        const points = [[cell.left - 4, y], [cell.right + 4, y], [x, cell.top - 4], [x, cell.bottom + 4]].filter(([px, py]) => px > whole.left && px < whole.right && py > whole.top && py < whole.bottom);
+        const at = (px, py) => document.elementsFromPoint(px, py).some((node) => node.closest(".crop__frame"));
+        return [points.length > 0, at(x, y), points.some(([px, py]) => at(px, py))];
+      });
+      assert.deepEqual(await beside(), [true, true, true]);
+      const plain = page.getByRole("button", { name: "Chỉ ô ảnh" });
+      await plain.click();
+      assert.deepEqual(await beside(), [true, true, false]);
+      await shot(page, "crop-slot-plain");
+      await plain.click();
+    },
     "a click on a photo opens its crop frame, and Enter writes the crop of the pair": async () => {
       const { type, id, name, at } = await pairPage();
       await page.locator(`.row[data-type="${type === "news" ? type : "project"}"]`, { hasText: name }).first().click();
@@ -2705,6 +2727,25 @@ parts: try {
       assert.ok(["x", "y", "width", "height"].every((side) => Math.abs(seen[side] - box[side]) < 3), `what the page shows is marked on the photo: ${JSON.stringify([box, seen])}`);
       await shot(page, "crop-slot");
       await page.locator(".crop__frame:focus").waitFor(); // the panel shows the slot too, and leaves the keys to the frame
+      // A look as a visitor drops a crop that was not taken over, and the library that a photo waits for.
+      const before = await now();
+      const mode = (name) => page.getByRole("button", { name: `Chế độ ${name}` }).click();
+      await frame.focus();
+      await page.keyboard.press("+");
+      await mode("xem");
+      await frame.waitFor({ state: "detached" });
+      assert.deepEqual(await now(), before);
+      assert.equal(await page.locator(".canvas-bar").getByRole("button", { name: "Cắt ảnh", exact: true }).count(), 0);
+      await mode("sửa");
+      await photo.click();
+      await frame.waitFor();
+      await page.locator(".canvas-bar").getByRole("button", { name: "Đổi media", exact: true }).click();
+      await page.locator(".panel--props .picker").waitFor();
+      await mode("xem");
+      await page.locator(".panel--props .picker").waitFor({ state: "detached" });
+      await mode("sửa");
+      await photo.click();
+      await page.locator(".crop__frame:focus").waitFor();
       for (let press = 0; press < 3; press += 1) await page.keyboard.press("+");
       await page.keyboard.press("Enter");
       await frame.waitFor({ state: "detached" });
@@ -3264,6 +3305,55 @@ parts: try {
       await assetsOf(page, "Logo khách hàng").nth(1).click();
       await fieldInSight("logo");
       await goesTo(["Laptop"], '[data-part^="client-logo:"]');
+    },
+    // cms-editor R7: the photo in hand stands in front, and the slideshow is back with the next thing that is picked.
+    "a hero photo that is picked in Asset shows in every viewport, and the slideshow goes on afterwards": async () => {
+      await openRow("page-copy", "Trang chủ");
+      await pageReady();
+      const shows = (name, check, arg) => viewport(page, name).locator(".hero-slides").evaluate((node, [source, value]) => new Promise((done, fail) => {
+        const test = new Function("drawn", "value", `return ${source}`);
+        const late = setTimeout(() => fail(new Error(`never: ${source}`)), 20_000);
+        const look = () => {
+          const drawn = [...node.querySelectorAll(".hero-slide")].filter((slide) => slide.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((slide) => slide.dataset.slide);
+          if (!test(drawn, value)) return globalThis.requestAnimationFrame(look);
+          clearTimeout(late);
+          done(drawn);
+        };
+        look();
+      }), [check, arg]);
+      for (const nth of [3, 0]) {
+        await assetsOf(page, "Ảnh hero").nth(nth).click();
+        await fieldInSight("focal");
+        await Promise.all(ALL.map((name) => shows(name, "drawn.length === 1 && drawn[0] === value", String(nth))));
+      }
+      await viewport(page, "Laptop").locator("[data-slot]:visible").first().click();
+      await Promise.all(ALL.map((name) => shows(name, "drawn.length > 0 && !drawn.includes(value)", "0")));
+    },
+    // cms-editor R3: looking as a visitor never leaves the page, and the browser's history stays that of the CMS.
+    "no link opens another page in a viewport while looking at it, also from the keyboard": async () => {
+      await openRow("page-copy", "Trang chủ");
+      await pageReady();
+      await page.getByRole("button", { name: "Chế độ xem" }).click();
+      const body = viewport(page, "Laptop").locator("body");
+      const at = () => body.evaluate(() => globalThis.location.pathname);
+      assert.equal(await at(), "/");
+      await viewport(page, "Laptop").locator("#dich-vu a[href]").first().click();
+      await page.getByText("bị chặn").first().waitFor();
+      await viewport(page, "Laptop").locator("header a[href]:visible").nth(1).press("Enter");
+      await settled(page);
+      await viewport(page, "Laptop").locator("[data-menu-open]:visible").first().click();
+      await viewport(page, "Laptop").locator('[data-language-option="en"]:visible').click();
+      await settled(page);
+      assert.equal(await at(), "/");
+      assert.equal(await body.evaluate(() => Boolean(globalThis.TTOverlay)), true, "the page of the CMS is still there");
+      const steps = await page.evaluate(() => globalThis.history.length); // the menu of the site has a step of its own
+      await page.getByRole("button", { name: "Chế độ sửa" }).click();
+      await page.getByRole("button", { name: "English" }).first().click();
+      await viewport(page, "Laptop").locator('html[lang="en"]').waitFor({ state: "attached" });
+      await pageReady();
+      await page.getByRole("button", { name: "Tiếng Việt" }).first().click();
+      await viewport(page, "Laptop").locator('html[lang="vi"]').waitFor({ state: "attached" });
+      assert.equal(await page.evaluate(() => globalThis.history.length), steps);
     },
     // cms-editor R5: the letters slide into their box.
     "a press on a text that is still coming in over a photo is about the text, not the photo": async () => {
@@ -4649,8 +4739,8 @@ parts: try {
     await panel.getByLabel("Chuyển động trên điện thoại").selectOption("right");
     await panel.getByLabel(/^Ngang/).fill("30");
     await panel.locator(".focal__point--end").waitFor();
-    await site.locator('.hero-slide[data-hero-pan-dir="right"][style*="--hero-focal-x: 30%"]').first().waitFor({ state: "attached" });
-    assert.equal(await site.locator(".hero-slide").count(), 1);
+    await site.locator('.hero-slide[data-hero-pan-dir="right"][style*="--hero-focal-x: 30%"]:visible').first().waitFor();
+    assert.equal(await site.locator(".hero-slide:visible").count(), 1);
     await shot(page, "20-anh-hero");
     await save();
     const slides = (await api(page, "list?type=hero-slide")).items.filter(({ page: at }) => at === "commercial");
@@ -5205,7 +5295,7 @@ parts: try {
     await openRow("page-copy", "Trang chủ");
     await page.locator("#drop").click(); // the photos dropped on this page above: one is in a post too, so Lưu would stop at the page
     await confirmDrop(page);
-    await page.locator("#drop:disabled").waitFor();
+    await page.locator("#drop[aria-disabled]").waitFor();
     await inAsset.getByRole("button", { name: "Thêm logo khách hàng" }).click();
     const naming = page.getByRole("dialog", { name: "Thêm logo khách hàng" });
     const drawing = (inside) => ({ name: "acme.svg", mimeType: "image/svg+xml", buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">${inside}<path fill="#888" d="M0 0h120v40H0z"/></svg>`) });

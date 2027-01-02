@@ -28,7 +28,8 @@ export const ThemePicker = ({ onTheme }: OnTheme) => <Segmented label="Giao di�
 function Versions() {
   const { version } = useCmsVersion();
   const { status, failed } = useBuildStatus();
-  return <p className="topbar__versions">CMS {version}{status ? ` · Site chính ${versionOf(status.live)}` : failed && " · Site chính chưa đọc được"}</p>;
+  const text = `CMS ${version}${status ? ` · Site chính ${versionOf(status.live)}` : failed ? " · Site chính chưa đọc được" : ""}`;
+  return <p className="topbar__versions" title={text}>{text}</p>;
 }
 
 // Top bar (cms-editor R1, R10). The open record's name, status and unsaved changes are on its tab (dock/Dock.tsx).
@@ -42,8 +43,9 @@ export function TopBar({ onTheme }: OnTheme) {
       <EdgeToggle edge="left" />
       <h1 className="topbar__brand">Trường Thịnh CMS</h1>
       <div className="topbar__actions">
-        <Button id="undo" kind="ghost" icon="undo-2" label="Hoàn tác" keys={KEYS.undo} disabled={!canUndo} onClick={() => session.undo()} />
-        <Button id="drop" kind="ghost" icon="rotate-ccw" label="Bỏ thay đổi" disabled={changes === 0 || saving} onClick={() => setDropping(name)} />
+        {/* aria-disabled: the last undo and a drop keep the keyboard focus. */}
+        <Button id="undo" kind="ghost" icon="undo-2" label="Hoàn tác" keys={KEYS.undo} aria-disabled={!canUndo || undefined} onClick={() => canUndo && session.undo()} />
+        <Button id="drop" kind="ghost" icon="rotate-ccw" label="Bỏ thay đổi" aria-disabled={changes === 0 || saving || undefined} onClick={() => changes === 0 || saving || setDropping(name)} />
         <Button id="save" kind="primary" icon="save" label="Lưu" keys={KEYS.save} busy={saving} disabled={changes === 0 && !saving} onClick={saveRecord} />
         {user && !gate && <Boundary fallback={null}><ReleaseButton /></Boundary>}
       </div>

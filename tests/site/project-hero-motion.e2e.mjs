@@ -188,6 +188,24 @@ try {
       await context.close();
     }
   }));
+  // page-home R3: a homepage with one hero photo, which the CMS allows, opens as the slideshow does: the photo comes in after the title.
+  try {
+    const page = await browser.newPage();
+    await page.route(`${origin}/`, async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const one = html.replace(/(<figure class="hero-slide[ "][\s\S]*?<\/figure>)(?:\s*<figure class="hero-slide[ "][\s\S]*?<\/figure>)+/, "$1").replace(/preloadHero\(.*?\);/, "");
+      assert.notEqual(one, html);
+      await route.fulfill({ response, body: one });
+    });
+    await page.goto(`${origin}/`, { waitUntil: "load" });
+    const photo = page.locator(".hero-slide img");
+    assert.equal(await photo.count(), 1);
+    await page.waitForFunction(() => document.querySelector(".hero-slide").checkVisibility({ opacityProperty: true, visibilityProperty: true }), null, { timeout: 15_000 });
+    await page.close();
+  } catch (error) {
+    failures.push(`a homepage with one hero photo: ${error.message}`);
+  }
 } finally {
   await browser.close();
 }

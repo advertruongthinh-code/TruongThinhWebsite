@@ -68,7 +68,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
               <small>{runText(run)} · {time(run.created_at)}</small>
             </li>
           ))}
-        </ul> : <p className="group__note">Không đọc được GitHub.</p>}
+        </ul> : <p className="note">Không đọc được GitHub.</p>}
         <Rollback status={status} owner={owner} />
       </>}
     </div>

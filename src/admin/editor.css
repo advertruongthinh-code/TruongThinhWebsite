@@ -104,9 +104,10 @@ button.presence:focus-visible { outline-offset: -2px; }
 .tree > li { --level: 0; padding-left: calc(var(--level) * var(--step)); }
 .tree > .rows__more { padding-block: 6px; text-indent: 28px; }
 .row { position: relative; display: flex; align-items: center; height: var(--control); padding-right: 8px; border-radius: var(--radius); cursor: default; }
-.row__line { --depth: 0; position: absolute; top: -1px; bottom: 0; left: calc(var(--depth) * var(--step) + 11px); width: 11px; pointer-events: none; }
-.row__line[data-goes-on] { border-left: 1px solid var(--line); }
-.row__line[data-turn]::before { content: ""; position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: calc(50% + 1px); border: solid var(--line); border-width: 0 0 1px 1px; border-bottom-left-radius: 7px; }
+/* The opacity is that of the whole line: a turn lies over the line that goes on, and two see-through borders would be darker there. */
+.row__line { --depth: 0; position: absolute; top: -1px; bottom: 0; left: calc(var(--depth) * var(--step) + 11px); width: 11px; opacity: 0.14; pointer-events: none; }
+.row__line[data-goes-on] { border-left: 1px solid; }
+.row__line[data-turn]::before { content: ""; position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: calc(50% + 1px); border: solid; border-width: 0 0 1px 1px; border-bottom-left-radius: 7px; }
 .row__line[data-goes-on][data-turn]::before { left: -1px; }
 .row__slot { display: grid; flex: none; align-self: stretch; place-items: center; width: 24px; margin-right: 4px; color: var(--muted); }
 .row__slot > .ui-icon { grid-area: 1 / 1; transition: opacity 140ms, rotate 140ms; }
@@ -187,7 +188,7 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .accounts { margin-bottom: var(--space-5); }
 .accounts__add { display: flex; align-items: start; gap: var(--space-2); }
 .accounts__add .field { flex: 0 1 320px; }
-.accounts__add .ui-btn { margin-top: 22px; } /* beside the input, under the line of its label */
+.accounts__add .ui-btn { margin-top: 20px; } /* beside the input, under the line of its label */
 .accounts .data-table { min-width: 680px; }
 .accounts th:first-child { width: 34%; overflow-wrap: anywhere; }
 .accounts :is(td, th):nth-child(4) { width: 150px; }
@@ -208,6 +209,7 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 
 /* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
 @media (forced-colors: active) {
+  .row__line { opacity: 1; }
   :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .dock-peek [aria-current], .layout.is-current, .props__tabs [aria-selected="true"], .dock-tabs [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
   .picker__tile[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
