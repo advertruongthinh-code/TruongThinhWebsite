@@ -162,7 +162,10 @@ async function settle(page) {
 }
 
 async function evidence(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // The sharper original takes the place of the first photo about 2s after the open, and the image has no size while it changes: measure once it has one.
+    const photo = document.querySelector("[data-detail-image]");
+    for (const until = performance.now() + 5000; photo && !photo.naturalWidth && performance.now() < until;) await new Promise((resolve) => requestAnimationFrame(resolve));
     const box = (node) => node?.getBoundingClientRect().toJSON() || null;
     const styles = (node) => node && getComputedStyle(node);
     const view = document.querySelector("[data-detail-view]");

@@ -88,7 +88,7 @@ Theo mẫu Chi tiết công trình của [layout-library R2](layout-library.md).
 (`tagline`, đánh dấu `*chữ*`), nút "Thiết kế không gian của bạn" chữ hoa 16px cách tiêu đề 32px kéo mượt xuống khối Zalo
 (`#lien-he`, gạch chân 3px khi rê chuột, phone luôn gạch chân) và "Cuộn xuống". Motion như hero trang tĩnh: ảnh thu từ 1.2,
 chữ hiện từng từ, dòng tên trượt vào từ trái lúc 1.2s, nút hiện dần lúc 1.8s; giảm chuyển động thì hiện ngay. Sau hero là
-tiêu đề kể chuyện, đoạn giới thiệu,
+mô tả công trình (ngay dưới ảnh lớn, trước tiêu đề đầu tiên; owner 2027-01-02), tiêu đề kể chuyện, đoạn giới thiệu,
 carousel, ô thông số (`facts-grid` 4 ô: Khu vực, Diện tích, Hạng mục, Vật liệu chính), các khối
 ảnh và chữ theo bảng R4, đoạn kể về xưởng và câu kết, khối liên hệ Zalo và đặt lịch khảo sát, dải công trình khác (tiêu đề nghiêng canh giữa "Công trình khác", EN "Other projects"; trên PC có chuột từ 1024px dùng chung bố cục dải công trình toàn site theo Espacio, [trang chủ R8](page-home.md#r8-dải-công-trình), owner 2026-12-15) và dòng "Xem toàn bộ công trình" tới `/<locale>/projects/`. Dải là khối `project-slider` không ghi `projectIds`: build tự lấy 5 công trình khác đầu tiên cùng mảng theo thứ tự trong dữ liệu (owner 2026-12-19), nên công trình mới đứng đầu dữ liệu tự vào dải. Tên chủ nhà
 hay doanh nghiệp chỉ hiện khi owner xác nhận khách đồng ý. Dữ liệu cấu trúc `Article` và `BreadcrumbList` (Trường Thịnh, Công trình, tên công trình; SEO audit 2026-11-15). Trang lọc có `CollectionPage` + `ItemList` các công trình và ảnh share là ảnh bìa công trình đầu. JSON-LD mỗi trang có hai bản, VI và EN (owner 2026-11-29, plan song ngữ QĐ4): trang EN chỉ giữ bản EN với tên, mô tả, breadcrumb và URL `/en/...` bằng tiếng Anh; trang VI chỉ giữ bản VI.

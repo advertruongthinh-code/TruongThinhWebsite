@@ -1,5 +1,5 @@
 import { sampleLine } from "../../site/masonry/ask-price.mjs";
-import { renderDescription } from "../../site/masonry/detail-frame.mjs";
+import { renderDescription } from "../../site/masonry/description.mjs";
 
 // What changed between two builds of one page, written into a live page without a reload (cms-viewports R2): text, and the attributes that
 // the site's scripts only read when they need them. Anything else gives null: the scripts of the page have to run again.
@@ -28,6 +28,7 @@ export function changesOf(before: Document, after: Document): Change[] | null {
   const changes: Change[] = [];
   const walk = (from: Element, to: Element): boolean => {
     if (from.isEqualNode(to)) return true;
+    if (from.matches("[data-rows]") && to.matches("[data-rows]")) return changes.push({ selector: selectorOf(from), from, to }) > 0; // a description: a line that becomes an item is another element
     if (from.nodeName === "SCRIPT") return from.getAttribute("type") === "application/ld+json";
     const names = new Set([...from.getAttributeNames(), ...to.getAttributeNames()]);
     for (const name of names) {

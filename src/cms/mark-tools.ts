@@ -78,7 +78,7 @@ function change({ text, from, to }: Selected, next: (picked: Letter[]) => void):
   if (sideMarksErrors(text, ANY).length) return null; // a mark is open: what it is about is not known yet
   let offset = 0;
   const lines = text.split("\n").map((line) => {
-    const prefix = /^(?:• |\d+\. )/.exec(line)?.[0] ?? "";
+    const prefix = MARKER.exec(line)?.[0] ?? "";
     const letters = lettersOf(line.slice(prefix.length), offset + prefix.length);
     offset += line.length + 1;
     return { prefix, letters };
@@ -141,37 +141,48 @@ export function linkOf(selected: Selected) {
   return links.size === 1 ? [...links][0] ?? "" : "";
 }
 
-const MARKER = /^(?:• |\d+\. )/;
-/** Where the lines of the paragraphs of a selection begin and end. */
-function partOf({ text, from, to }: Selected) {
+const MARKER = /^\t*(?:• |\d+\. )|^\t+/;
+/** Where the lines of the paragraphs of a selection begin and end; of a description (`rows`) only its own lines, as each stands for itself. */
+function partOf({ text, from, to }: Selected, rows: boolean) {
   const lines = text.split("\n");
   const at = (place: number) => text.slice(0, place).split("\n").length - 1;
   let [first, last] = [at(from), at(Math.max(from, to))];
-  while (first > 0 && lines[first - 1].trim()) first -= 1;
-  while (last < lines.length - 1 && lines[last + 1].trim()) last += 1;
+  while (!rows && first > 0 && lines[first - 1].trim()) first -= 1;
+  while (!rows && last < lines.length - 1 && lines[last + 1].trim()) last += 1;
   return { lines, first, last };
 }
-export function listAt(selected: Selected): "ul" | "ol" | null {
-  const { lines, first, last } = partOf(selected);
-  const parts = lines.slice(first, last + 1).join("\n").split(/\n\s*\n/).map((part) => listOf(part)?.tag ?? null);
+export function listAt(selected: Selected, rows = false): "ul" | "ol" | null {
+  const { lines, first, last } = partOf(selected, rows);
+  const parts = lines.slice(first, last + 1).join("\n").split(rows ? /\n+/ : /\n\s*\n/).map((part) => listOf(part)?.tag ?? null);
   return parts.every((tag) => tag === parts[0]) ? parts[0] as "ul" | "ol" | null : null;
 }
-/** A list of the paragraphs that the selection is in, or plain lines again: a list is always a whole paragraph. */
-export function toggleList(selected: Selected, tag: "ul" | "ol"): Selected | null {
-  const { lines, first, last } = partOf(selected);
-  const off = listAt(selected) === tag;
-  let number = 0;
-  const next = lines.map((line, index) => {
-    if (index < first || index > last) return line;
-    if (!line.trim()) { number = 0; return line; }
-    const words = line.replace(MARKER, "");
-    return off ? words : tag === "ul" ? `• ${words}` : `${number += 1}. ${words}`;
-  });
+/** The lines of a selection with another beginning; all of them selected. */
+function changeLines(selected: Selected, rows: boolean, begin: (words: string, line: string) => string): Selected | null {
+  const { lines, first, last } = partOf(selected, rows);
+  const next = lines.map((line, index) => (index < first || index > last ? line : begin(line.replace(MARKER, ""), line)));
   const text = next.join("\n");
   if (text === selected.text) return null;
   const start = next.slice(0, first).reduce((sum, line) => sum + line.length + 1, 0);
   return { text, from: start, to: start + next.slice(first, last + 1).join("\n").length };
 }
+/** A list of the paragraphs that the selection is in, or plain lines again: a list is a whole paragraph, in a description any lines. */
+export function toggleList(selected: Selected, tag: "ul" | "ol", rows = false) {
+  const off = listAt(selected, rows) === tag;
+  const { lines, first } = partOf(selected, rows);
+  let number = rows ? Number(/^(\d+)\. /.exec(lines[first - 1] ?? "")?.[1] ?? 0) : 0; // goes on from the item above
+  return changeLines(selected, rows, (words, line) => {
+    if (!line.trim()) { number = 0; return line; }
+    return off ? words : tag === "ul" ? `• ${words}` : `${number += 1}. ${words}`;
+  });
+}
+const linesOf = (selected: Selected) => {
+  const { lines, first, last } = partOf(selected, true);
+  return lines.slice(first, last + 1).filter((line) => line.trim());
+};
+export const isIndented = (selected: Selected) => linesOf(selected).length > 0 && linesOf(selected).every((line) => /^\t(?!• |\d+\. )/.test(line));
+/** The first tab of the lines of a description, on and off; null in a list, which has its own indent. */
+export const toggleIndent = (selected: Selected) => (listAt(selected, true) || !linesOf(selected).length ? null
+  : changeLines(selected, true, isIndented(selected) ? (words) => words : (words, line) => (!line.trim() || listOf(line) ? line : `\t${words}`)));
 /** The spaces between the selected words keep them on one line, or may break again. */
 export function toggleTied({ text, from, to }: Selected): Selected | null {
   const words = text.slice(from, to);

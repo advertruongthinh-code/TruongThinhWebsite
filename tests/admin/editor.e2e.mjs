@@ -3103,8 +3103,9 @@ parts: try {
       await ask.getByRole("button", { name: "Giữ lại" }).click();
       assert.equal(await title.inputValue(), `${saved} sửa`);
       await drop.click();
-      await ask.getByRole("button", { name: "Bỏ thay đổi" }).click();
-      await page.waitForFunction((text) => globalThis.document.querySelector('[data-field="title"] input')?.value === text, saved); // read again from the server
+      await Promise.all([page.waitForResponse("**/api/admin/get?*"), ask.getByRole("button", { name: "Bỏ thay đổi" }).click()]);
+      await page.getByText("Bấm một chữ hoặc ảnh trên trang để sửa.").waitFor(); // read again from the server, with nothing selected
+      assert.equal(await (await titleOf(page)).inputValue(), saved);
       assert.equal(await unsaved(page).count(), 0);
       assert.equal(await drop.isDisabled(), true);
       assert.equal((await api(page, "draft-list")).length, 0);
@@ -3204,6 +3205,25 @@ parts: try {
       await assetsOf(page, "Logo khách hàng").nth(1).click();
       await fieldInSight("logo");
       await goesTo(["Laptop"], '[data-part^="client-logo:"]');
+    },
+    // cms-editor R5: the letters slide into their box.
+    "a press on a text that is still coming in over a photo is about the text, not the photo": async () => {
+      await openRow("page-copy", "Trang chủ");
+      const text = viewport(page, "Laptop").locator('[data-slot="dich-vu.text-2"]').first();
+      await text.scrollIntoViewIfNeeded();
+      await pageReady();
+      await text.click({ trial: true }); // at rest: until then its box moves too
+      // As in the middle of its motion: the box is in its place, its letters are not.
+      const aim = await text.evaluate((node) => {
+        node.style.clipPath = "inset(100%)";
+        const { left, top, width, height } = node.getBoundingClientRect();
+        const { innerWidth, innerHeight } = node.ownerDocument.defaultView;
+        return { x: (left + width / 2) / innerWidth, y: (top + height / 2) / innerHeight, under: node.ownerDocument.elementFromPoint(left + width / 2, top + height / 2).contains(node) };
+      });
+      assert.ok(aim.under, "the press lands on what holds the text");
+      const frame = await page.locator('iframe[title="Xem trước Laptop"]').boundingBox();
+      await page.mouse.click(frame.x + aim.x * frame.width, frame.y + aim.y * frame.height);
+      await fieldInSight("dich-vu.text-2");
     },
     // cms-editor R4: one page, one Lưu.
     "a hero photo and a text of one page are saved by one Lưu, each as its own record": async () => {
@@ -3583,6 +3603,43 @@ parts: try {
       await button(inBar, "Nghiêng").waitFor();
       assert.deepEqual([await button(inBar, "Link").count(), await button(inBar, "Danh sách chấm").count()], [0, 0]);
     },
+    "the name and the description of a project take the text buttons on its page; lists keep the plain name (cms-content R8)": async () => {
+      await openRow("project", "Homestay gác lửng");
+      const bar = page.locator('.canvas-bar [aria-label="Công cụ chữ"]');
+      const press = (label) => bar.getByRole("button", { name: label, exact: true }).click();
+      await typeInto("Laptop", "h1");
+      await page.keyboard.press("Control+a");
+      await press("Nghiêng"); // the site draws a title bold: it has no button for that
+      await page.keyboard.press("Escape");
+      assert.equal(await input("title").inputValue(), "*Homestay gác lửng*");
+      await viewport(page, "Tablet").locator("h1 em", { hasText: "Homestay" }).waitFor();
+      await nameIs(page, "Homestay gác lửng");
+      // The description opens the page: each of its lines is text, an item or indented.
+      const place = '[data-place="description"]';
+      await typeInto("Laptop", place);
+      assert.equal(await bar.getByRole("button", { name: "Link", exact: true }).count(), 0);
+      await page.keyboard.press("Control+a");
+      await page.keyboard.insertText("Mở đầu");
+      await page.keyboard.press("Enter");
+      await page.keyboard.insertText("Một");
+      await press("Danh sách chấm");
+      await press("Gạch chân");
+      await page.keyboard.press("Escape");
+      await fieldInSight("description");
+      assert.equal(await input("description").inputValue(), "Mở đầu\n• __Một__");
+      await viewport(page, "Điện thoại").locator(`${place} u`, { hasText: "Một" }).waitFor();
+      await shot(page, "project-lead");
+      const english = input("description.en");
+      await english.fill("Start\nOne");
+      await english.focus();
+      await english.evaluate((node) => node.setSelectionRange(node.value.length, node.value.length));
+      const pair = page.locator(".panel--props .text-kind");
+      await pair.getByRole("button", { name: "Thụt đầu dòng" }).click();
+      assert.equal(await english.inputValue(), "Start\n\tOne");
+      await page.locator('.panel--props [data-field="description"]', { hasText: "không khớp" }).waitFor();
+      await pair.getByRole("button", { name: "Danh sách chấm" }).click();
+      assert.equal(await english.inputValue(), "Start\n• One");
+    },
     "a title that the site splits into lines keeps what was typed when its viewport gets another width": async () => {
       await openRow("page-copy", "Nhà ở");
       const place = '[data-motion-lines][data-slot], [data-motion-words][data-slot]';
@@ -3591,15 +3648,17 @@ parts: try {
       await page.keyboard.press("Control+a");
       await page.keyboard.type("Nhà *gỗ* *sồi*");
       await page.keyboard.press("Escape");
-      // The other side has one mark fewer: the page shows the words, and Chỗ cần sửa tells.
+      // The other side has one mark fewer: the page shows those of this one, and Chỗ cần sửa tells.
       await reads(ALL, `[data-slot="${name}"]`, "Nhà gỗ sồi");
-      await page.locator(".panel--props").getByText("Dấu định dạng tiếng Việt và tiếng Anh không khớp.").first().waitFor();
-      await input(`${name}.en`).fill("An *oak* *home*");
+      const uneven = page.locator(".panel--props").getByText("Dấu định dạng tiếng Việt và tiếng Anh không khớp.");
+      await uneven.first().waitFor();
       await viewport(page, "Tablet").locator(`[data-slot="${name}"] em, [data-slot="${name}"] i`).first().waitFor();
       const line = await viewport(page, "Tablet").locator(`[data-slot="${name}"] .motion-line`).first().elementHandle();
       await page.getByRole("button", { name: "Xoay ngang hoặc dọc" }).click();
       await line.waitForElementState("hidden"); // the site has split the title for the new width
       await reads(ALL, `[data-slot="${name}"]`, "Nhà gỗ sồi");
+      await input(`${name}.en`).fill("An *oak* *home*");
+      await uneven.first().waitFor({ state: "detached" });
     },
     "the paragraphs of a block are one box, the English page takes English, and a mark that is left open stays as typed": async () => {
       await openRow("project", "Căn hộ gỗ sồi ấm");
@@ -3679,6 +3738,11 @@ parts: try {
       await page.keyboard.press("Escape");
       await reads(ALL, text, `${before} them`);
       assert.ok((await input("description").inputValue()).endsWith(" them"));
+      const both = input("description");
+      await both.focus();
+      await both.evaluate((node) => node.setSelectionRange(node.value.length - 4, node.value.length));
+      await page.locator(".panel--props .text-kind").getByRole("button", { name: "Nghiêng" }).click();
+      for (const name of ALL) await viewport(page, name).locator(`${text} em`, { hasText: "them" }).waitFor();
       await typeInto("Laptop", '[data-place="title"]');
       assert.equal(await words(box("Laptop")), "Quầy gỗ trưng bày đặc sản dừa");
       await page.keyboard.press("Control+a");

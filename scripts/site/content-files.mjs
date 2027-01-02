@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { KINDS } from "./block-pages.mjs";
+import { plainPage } from "./description.mjs";
 import { readJsonSync, validateImage } from "./lib.mjs";
 import { resolveVideoRungs } from "./media-src.mjs";
 
@@ -12,7 +13,7 @@ export const contentDirOf = (siteRoot) => process.env.TT_CONTENT_DIR || path.joi
 // R2 videos get their rung files from variants.json right after loading (cms-plan part 2 K5).
 export const loadBlockContent = (siteRoot) => resolveVideoRungs(Object.fromEntries(Object.keys(KINDS).map((kind) => {
   const file = path.join(contentDirOf(siteRoot), `${kind}.json`);
-  return [kind, existsSync(file) ? readJsonSync(file) : []];
+  return [kind, existsSync(file) ? readJsonSync(file).map(plainPage) : []];
 })), loadVariants(siteRoot));
 
 // Old slugs of renamed pages (cms Q3); the file exists only in a projected snapshot, so a repo build gets none.

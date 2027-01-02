@@ -1,6 +1,6 @@
 import { useEffect, useId, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { MarksKind } from "../../../cms/inline-marks.ts";
-import { isTied, linkOf, listAt, looksOf, setLink, toggleList, toggleLook, toggleTied, type Look, type Selected } from "../../../cms/mark-tools.ts";
+import { isIndented, isTied, linkOf, listAt, looksOf, setLink, toggleIndent, toggleList, toggleLook, toggleTied, type Look, type Selected } from "../../../cms/mark-tools.ts";
 import { boldOnPage } from "../../canvas/preview.ts";
 import { Button } from "../../ui/Button.tsx";
 import type { IconName } from "../../ui/icons.ts";
@@ -35,7 +35,8 @@ export function TextTools({ kind, box, heavy = false }: { kind: MarksKind | null
       if (byKey) currentTarget.focus(); // the next button is an arrow away
     },
   });
-  const list = now && listAt(now);
+  const rows = marks.includes("rows");
+  const list = now && listAt(now, rows);
   const tool = { kind: "ghost", size: "s", iconOnly: true } as const;
   return (
     <div className="text-tools" role="toolbar" aria-label="Công cụ chữ" {...{ focusgroup: "toolbar wrap" }} onMouseDown={(event) => (event.target as Element).closest(".text-tools__link") || event.preventDefault()}>
@@ -43,7 +44,8 @@ export function TextTools({ kind, box, heavy = false }: { kind: MarksKind | null
         <Button key={mark} {...tool} icon={icon} label={label} keys={keys} aria-pressed={on.includes(mark)} {...press((words) => toggleLook(words, mark))} />
       ))}
       {marks.includes("a") && <Button ref={link} {...tool} icon="link" label="Link" aria-haspopup="dialog" aria-expanded={linking !== null} aria-disabled={!box || undefined} onClick={() => box && setLinking(read(box))} />}
-      {marks.includes("list") && LISTS.map(([tag, label, icon]) => <Button key={tag} {...tool} icon={icon} label={label} aria-pressed={list === tag} {...press((words) => toggleList(words, tag))} />)}
+      {(rows || marks.includes("list")) && LISTS.map(([tag, label, icon]) => <Button key={tag} {...tool} icon={icon} label={label} aria-pressed={list === tag} {...press((words) => toggleList(words, tag, rows))} />)}
+      {rows && <Button {...tool} icon="indent" label="Thụt đầu dòng" aria-pressed={now !== null && isIndented(now)} {...press(toggleIndent)} {...(list && { "aria-disabled": true })} />}
       <Button {...tool} icon="space" label="Không tách dòng" aria-pressed={now !== null && isTied(now)} {...press(toggleTied)} />
       {linking && <LinkBox at={link.current!} words={linking} onLink={(target) => { const next = setLink(linking, target); if (next) write(box!, next); }} onClose={() => setLinking(null)} />}
     </div>

@@ -3661,19 +3661,27 @@ body.is-masonry-browse .site-footer {
   margin: 0;
 }
 
-/* Description rows (media-seo R7, owner 2026-11-22): paragraphs split by a blank line, bullets indented with a hanging indent. */
-.detail-view__info [data-detail-description] > span {
+/* Description rows (media-seo R7, owner 2026-11-22), of a card and at the head of a News or project page: paragraphs split by a blank line, items
+   indented with a hanging indent, and lines that the author indents (owner 2026-12-28). */
+:is(.detail-description__line, .detail-description__indent) {
   display: block;
 }
 
-.detail-view__info [data-detail-description] > .is-new-paragraph {
-  margin-top: 0.6em;
-}
-
-.detail-view__info [data-detail-description] > .detail-description__bullet {
+:is(.detail-description__bullet, .detail-description__number) {
   display: grid;
   grid-template-columns: 1.1em minmax(0, 1fr);
+}
+
+.detail-description__number {
+  grid-template-columns: 1.8em minmax(0, 1fr);
+}
+
+:is(.detail-description__bullet, .detail-description__number, .detail-description__indent) {
   margin-left: 2em;
+}
+
+:is(.detail-description__line, .detail-description__bullet, .detail-description__number, .detail-description__indent).is-new-paragraph {
+  margin-top: 0.6em;
 }
 
 /* Every thumbnail size follows the screen height so strips never take much room (owner 2026-11-24): 7% of the height, 36px to 80px. Registered
@@ -5250,6 +5258,19 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   line-height: 1.4;
   letter-spacing: 0;
   text-wrap: pretty;
+}
+
+/* The description opens a News and a project page (owner 2027-01-02): smaller than the title, larger than the text, no first-line indent. */
+.blk-lead {
+  max-width: 38em;
+  font-size: clamp(20px, 1.55vw, 26px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.blk-article-head .blk-lead {
+  margin-top: 28px;
+  padding-inline: var(--gutter);
 }
 
 .blk-article-head__date {

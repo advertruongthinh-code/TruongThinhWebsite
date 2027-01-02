@@ -111,11 +111,11 @@ Then mọi URL tuyệt đối bắt đầu bằng https://truongthinhads.vn/
 
 ### R7. Mô tả card dạng rich text
 
-`descriptionVi`, `descriptionEn` là chuỗi thường có `\n` (không HTML, không markdown, không tab): đoạn mở 1-3 câu có từ
+`descriptionVi`, `descriptionEn` là chuỗi có `\n` (không HTML): đoạn mở 1-3 câu có từ
 khóa chính ở câu đầu, một dòng trống, 3-4 dòng bắt đầu `• Nhãn: nội dung`, một dòng trống, một câu kết. 70-130 từ VI,
 không tiêu đề nhỏ, không emoji, không giá, không tên khách, không tả lại điều ảnh đã cho thấy; EN viết lại cho người đọc
-tiếng Anh (owner 2026-11-22). Detail hiện mỗi dòng một hàng, dòng bullet thụt một tab và treo đầu dòng (chữ dòng sau
-thẳng với chữ sau `•`). Meta description và JSON-LD lấy đoạn mở.
+tiếng Anh (owner 2026-11-22). Chữ nhận đậm, nghiêng, gạch chân, danh sách số và thụt đầu dòng bằng nút trong CMS, lưu bằng dấu ở [editor R5](../cms/cms-editor.md#r5-soạn-chữ) (owner 2026-12-28). Detail hiện mỗi dòng một hàng, dòng bullet thụt một tab và treo đầu dòng (chữ dòng sau
+thẳng với chữ sau `•`). Meta description và JSON-LD lấy đoạn mở, bỏ dấu.
 
 ```gherkin
 Given mô tả có đoạn mở, ba dòng "• " và câu kết

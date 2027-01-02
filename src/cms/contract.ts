@@ -10,7 +10,7 @@ import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../src/site/adver
 import { layoutErrors } from "./layouts.ts";
 import { isLegacy, mediaRefs } from "./media-ref.ts";
 import { SLOTS } from "./slots.generated.ts";
-import { marksErrors } from "./inline-marks.ts";
+import { marksErrors, plainText } from "./inline-marks.ts";
 import { CARD_RATIOS, isFrameOf, ratioErrors, RATIOS } from "./ratios.ts";
 import { crossErrors } from "./rules.ts";
 import { CONTACT_CHANNELS, CTA_KEYS, SLOT_PAGES } from "../../scripts/site/slots.mjs";
@@ -75,6 +75,8 @@ export interface PageData {
   seoTitle?: Text;
   slugVi?: string;
   slugEn?: string;
+  /** Only on a page to render (scripts/site/description.mjs:plainPage): its name and description as they are stored. */
+  marked?: { title?: Text; description?: Text };
 }
 export interface NewsData extends PageData { group?: string; published?: string; homeNews?: boolean }
 export interface ProjectData extends PageData { sector?: string; type?: string; card?: { width?: number; height?: number; media?: MediaRef[] } }
@@ -137,7 +139,7 @@ export interface RecordError { message: string; level: "shape" | "missing"; code
 
 export function recordName(type: RecordType, data: RecordData | null | undefined): string | undefined {
   if (SINGLETON_TYPES.includes(type)) return "main";
-  if (type === "news" || type === "project") return data?.title?.vi;
+  if (type === "news" || type === "project") return data?.title?.vi === undefined ? undefined : plainText(data.title.vi);
   if (type === "advertising-card") return data?.titleVi;
   if (type === "client-logo") return data?.name;
   return data?.id;
@@ -206,6 +208,10 @@ function pageCopyErrors(data: Loose & { id: string }, at: unknown) {
   return errors;
 }
 
+/** Errors of the marks of a text that is a field of its own; what it misses is an error of fullErrors. */
+const pairErrors = (text: Raw<Text> | undefined, kind: MarksKind, where: string) => (typeof text?.vi === "string" && ["string", "undefined"].includes(typeof text.en)
+  ? marksErrors(text.vi, text.en, kind).map((error) => ({ ...error, message: `${where}: ${error.message}` })) : []);
+
 // contact.json (K8): the six channels and the fixed CTA keys, nothing more; href is empty or one of the allowed schemes.
 const sameKeys = (value: unknown, keys: readonly string[]): value is Loose => isObject(value) && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 const isText = (value: unknown) => typeof value === "string" && value.trim() !== "";
@@ -244,8 +250,10 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
     // layoutErrors checks the layout and the block chain itself.
     errors.push(...layoutErrors(pageKind(type), data as unknown as PageData).filter((error) => error.level === "shape").map((error) => ({ ...error, message: `${at}: ${error.message}` })));
     errors.push(...blockMarksErrors(data, at));
+    for (const [field, kind] of [["title", "name"], ["description", "card"]] as const) errors.push(...pairErrors(data[field] as Raw<Text>, kind, `${at}.${field}`));
   }
   if (type === "advertising-card" && !ADVERTISING_PRODUCTS.some(({ id }) => id === (data.productIds as unknown[] | undefined)?.[0])) errors.push(shape(`${at}: a card needs a known main product (productIds[0])`, "card-product"));
+  if (type === "advertising-card") errors.push(...pairErrors({ vi: data.descriptionVi, en: data.descriptionEn }, "card", `${at}.description`));
   // fullErrors reads both lists.
   if (type === "advertising-card" && data.tagIds != null && !(Array.isArray(data.tagIds) && data.tagIds.every((tag) => typeof tag === "string"))) errors.push(shape(`${at}: tagIds must be a list of strings`));
   if (type === "advertising-card" && data.mediaItems != null && !(Array.isArray(data.mediaItems) && data.mediaItems.every(isObject))) errors.push(shape(`${at}: mediaItems must be a list of objects`));

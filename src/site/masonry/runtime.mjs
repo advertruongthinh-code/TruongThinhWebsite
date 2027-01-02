@@ -19,8 +19,9 @@ import {
 } from "./layout.mjs";
 import { bindAskPrice } from "./ask-price.mjs";
 import {
-  applyDetailGeometry, collapsedHeaderHeight, createInfoMeasure, detailBreadcrumb, detailFrameOptions, layoutViewportHeight, measuredDetailGeometry, renderDescription,
+  applyDetailGeometry, collapsedHeaderHeight, createInfoMeasure, detailBreadcrumb, detailFrameOptions, layoutViewportHeight, measuredDetailGeometry,
 } from "./detail-frame.mjs";
+import { renderDescription } from "./description.mjs";
 import { createDetailViewer } from "./detail-viewer.mjs";
 import { bandKey, replayLayout, stackLayout } from "./replay.mjs";
 import { LAYOUT_BANDS, LIVE_CANDIDATES, bestEntries, livePool, packCandidate, phonePacksStamp, seededOrder } from "./pack.mjs";

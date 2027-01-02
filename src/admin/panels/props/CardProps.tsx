@@ -14,6 +14,7 @@ import { Field } from "../../ui/Field.tsx";
 import { Fold } from "../../ui/Fold.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { endSwap, pick, Picker } from "./media-parts.tsx";
+import { TextPair } from "./TextTools.tsx";
 import { edit, inputOf, session, setView, swapNow, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));
@@ -38,16 +39,20 @@ export function CardPicked({ card }: { card: Card }) {
   if (block === "mediaItems" && nth !== undefined && data.mediaItems?.[nth]) return <CardPhoto key={data.mediaItems[nth].id} card={card} nth={nth} />;
   if (block !== "title" && block !== "description") return <Hint />;
   const label = block === "title" ? "Tên" : "Mô tả";
+  const Texts = block === "title" ? Fragment : Description;
   return (
     <Fragment key={block}>
       <h3>{label}</h3>
+      <Texts>
       {(["Vi", "En"] as const).map((side) => {
         const name = side === "En" ? `${block}.en` : block;
         return <Field key={side} label={`${label} (${side.toUpperCase()})`} name={name} rows={block === "description" ? 6 : undefined} value={data[`${block}${side}`] ?? ""} error={errorAt(name)} onInput={(value) => edit([`${block}${side}`], value)} />;
       })}
+      </Texts>
     </Fragment>
   );
 }
+const Description = ({ children }: { children: ReactNode }) => <TextPair kind="card" name="description">{children}</TextPair>;
 /** What of a card cannot be pressed on its page (cms-editor-media R6). */
 export function CardShared({ card }: { card: Card }) {
   const errorAt = errorIn(card);

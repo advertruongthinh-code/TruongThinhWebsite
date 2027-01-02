@@ -2,7 +2,7 @@
 
 ## Overview
 
-Panel Thuộc tính của editor CMS, hai vùng chia bằng `../../ui/Split.tsx`: trên là chỗ đang chọn trên trang, dưới là những gì chung của trang (phân loại, link, mô tả, ảnh bìa, layout, sản phẩm, tag) trong các phần `../../ui/Fold.tsx`. Menu và Liên hệ mỗi loại là một biểu mẫu, không chia. Mọi chỉnh sửa đi qua phiên nháp (`../../drafts.js`), các ô chỉ đọc lại từ đó. Spec sở hữu: [cms-editor.md](../../../../docs/designs/cms/cms-editor.md).
+Panel Thuộc tính của editor CMS, hai vùng chia bằng `../../ui/Split.tsx`: trên là chỗ đang chọn trên trang, dưới là những gì chung của trang (phân loại, link, tiêu đề Google, ảnh bìa, layout, sản phẩm, tag) trong các phần `../../ui/Fold.tsx`. Menu và Liên hệ mỗi loại là một biểu mẫu, không chia. Mọi chỉnh sửa đi qua phiên nháp (`../../drafts.js`), các ô chỉ đọc lại từ đó. Spec sở hữu: [cms-editor.md](../../../../docs/designs/cms/cms-editor.md).
 
 ## Interface
 

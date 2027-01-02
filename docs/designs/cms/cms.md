@@ -34,6 +34,7 @@ Quyết định owner trước đây vẫn giữ:
   ([tải ảnh R1](../site/media-delivery.md#r1-biến-thể-ảnh-nội-dung)); media cần alt ([nội dung CMS R3](cms-content.md#r3-media)).
 - SEO media ([media-seo](../site/media-seo.md), owner 2026-10-18): nhân viên chỉ nhập tên, mô tả card và alt VI/EN từng media;
   hệ thống tự sinh trang card, canonical, og:image, JSON-LD, image sitemap và tên file upload theo tên sản phẩm.
+  Dấu đậm, nghiêng, gạch chân, danh sách trong tên và mô tả chỉ hiện trên trang; các phần sinh ra này nhận chữ thường.
 
 | Chọn | Thay cho | Lý do |
 | --- | --- | --- |

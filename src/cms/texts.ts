@@ -2,10 +2,10 @@
 import { blockTextFields } from "../../scripts/site/blocks.mjs";
 import { textKindOf } from "../../scripts/site/slots.mjs";
 import type { CardData, PageData, RecordData, RecordType, Text } from "./contract.ts";
-import { MARKS_BY_KIND, marksErrors, paragraphs, plainText, type MarksKind } from "./inline-marks.ts";
+import { MARKS_BY_KIND, marksErrors, paragraphs, type MarksKind } from "./inline-marks.ts";
 
 /** `name`: what its element has as data-text or data-slot, and its input as data-field. `path`: of each language in the record. `kind`: the marks it
- * takes; null for a line of a hero, which has a rule of its own, and for the plain texts of a card. `lines`: Enter is a new line. */
+ * takes; null for a line of a hero, which has a rule of its own. `lines`: Enter is a new line. */
 export interface PageText { name: string; path: Record<keyof Text, string[]>; text: Text; kind: MarksKind | null; lines: boolean }
 
 export function textsOf(type: RecordType, data: RecordData): PageText[] {
@@ -16,7 +16,7 @@ export function textsOf(type: RecordType, data: RecordData): PageText[] {
   }
   if (type === "advertising-card") {
     const card = data as CardData;
-    return (["title", "description"] as const).map((name) => ({ name, path: { vi: [`${name}Vi`], en: [`${name}En`] }, text: { vi: card[`${name}Vi`] ?? "", en: card[`${name}En`] ?? "" }, kind: null, lines: name === "description" }));
+    return (["title", "description"] as const).map((name) => ({ name, path: { vi: [`${name}Vi`], en: [`${name}En`] }, text: { vi: card[`${name}Vi`] ?? "", en: card[`${name}En`] ?? "" }, kind: name === "title" ? "plain" : "card", lines: name === "description" }));
   }
   if (type !== "news" && type !== "project") return [];
   const page = data as PageData;
@@ -24,18 +24,16 @@ export function textsOf(type: RecordType, data: RecordData): PageText[] {
     const name = at.replace(/\[(\d+)\]/g, ".$1");
     return one(name, name.split("."), text, kind);
   });
-  return [...(page.title ? [one("title", ["title"], page.title as Text, "plain")] : []), ...blocks];
+  return [...(["title", "description"] as const).flatMap((name) => (page[name] ? [one(name, [name], page[name], name === "title" ? "name" : "card")] : [])), ...blocks];
 }
 
 /** Errors of a text whose two sides cannot be paired. The site cannot be built from it, the preview can (evenSides). */
 export const MISMATCH: ReadonlySet<string | undefined> = new Set(["marks-mismatch", "list-mismatch"]);
 /** What was just typed in one language stays on the page before the other language has the same marks and paragraphs: both sides of such a text are
- * the one on show, without its marks where these do not match. Changes `data`. */
+ * the one on show, with its marks. Changes `data`. */
 export function evenSides(type: RecordType, data: RecordData, locale: string) {
   for (const { text, kind } of textsOf(type, data)) {
     if (!kind || !text?.vi?.trim() || !text.en?.trim()) continue;
-    const own = text[locale as keyof Text];
-    if (marksErrors(text.vi, text.en, kind).some(({ code }) => MISMATCH.has(code))) text.vi = text.en = plainText(own).replace(/[*_^[\\]/g, "\\$&");
-    else if (paragraphs(text.vi).length !== paragraphs(text.en).length) text.vi = text.en = own;
+    if (paragraphs(text.vi).length !== paragraphs(text.en).length || marksErrors(text.vi, text.en, kind).some(({ code }) => MISMATCH.has(code))) text.vi = text.en = text[locale as keyof Text];
   }
 }

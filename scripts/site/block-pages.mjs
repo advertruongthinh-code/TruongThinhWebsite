@@ -1,6 +1,7 @@
 // Block-built pages (projects R3, news R3, layout-library R4): header, menu and footer frame come from an existing page,
 // the <main> body is the block list from src/site/content/<kind>.json. Routes use VI and EN slugs, one shared source file.
-import { NEWS_GROUPS, newsTeaser, renderBlocks, textMark } from "./blocks.mjs";
+import { NEWS_GROUPS, newsTeaser, pageLead, pageName, renderBlocks } from "./blocks.mjs";
+import { plainPage } from "./description.mjs";
 import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, descriptionPatch, escapeHtml, groupSlug, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, replaceCounted, titleTag } from "./lib-pure.mjs";
@@ -50,13 +51,15 @@ const articleHead = (page, ctx) => {
     // Opening motion like Espacio (owner 2026-11-14): the crumb rises line by line at once, the title 0.3s later, the date fades word by word at 0.9s.
     // The group label links to the group page: group pages have no filter chip on the list page (news R2, owner 2026-11-09).
     `  <p class="blk-article-head__crumb" data-motion-lines>${localized("a", { vi: "Tin tức", en: "News" }, ' class="blk-article-head__news" href="/news/" data-en-href="/en/news/"')}<span class="blk-article-head__slash" aria-hidden="true">/</span>${localized("a", group, ` class="blk-article-head__group" href="/news/${page.group}/" data-en-href="/en/news/${groupSlug(page.group, "en")}/"`)}</p>`,
-    `  ${localized("h1", page.title, ' class="blk-article-head__title" data-motion-lines data-motion-delay="0.3"' + textMark(ctx, page.title))}`,
+    `  ${pageName(page, ' class="blk-article-head__title" data-motion-lines data-motion-delay="0.3"', ctx)}`,
+    pageLead(page, ctx),
     `  <p class="blk-article-head__date" data-motion-words data-motion-delay="0.9"><time datetime="${page.published}">${day}/${month}/${year}</time></p>`,
     "</header>\n",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 };
 
-export const renderBlockPage = (kind, template, page, ctx) => {
+export const renderBlockPage = (kind, template, stored, ctx) => {
+  const page = plainPage(stored);
   const frame = KINDS[kind].frame(page);
   const head = [
     // Search title (projects R3): optional `seoTitle` puts the type keyword first; the h1 keeps the display name.

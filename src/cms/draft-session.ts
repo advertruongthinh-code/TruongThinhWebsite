@@ -2,6 +2,7 @@
 // result table of R8. No DOM and no globals: `call` (the admin API) and `drafts` (src/admin/app/draft-sync.ts, which keeps them on this
 // machine and on the server) come in, so tests run it with fakes. Listeners hear "open", "change", "storage-full".
 import { NounOf, nounOf } from "./nouns.ts";
+import { plainText } from "./inline-marks.ts";
 import { isLegacy, mediaIds, mediaRefs } from "./media-ref.ts";
 import { fitMessage } from "./errors-vi.ts";
 import { fitCrops, kindOf, pageMedia, relayout, sameMedia } from "./page-model.ts";
@@ -74,7 +75,7 @@ export function wireData<T extends RecordData>(type: RecordType, data: T): T {
   return copy;
 }
 
-export const draftName = (data: { title?: { vi?: string }; titleVi?: string; name?: string } | null | undefined, id: string) => data?.title?.vi || data?.titleVi || data?.name || id;
+export const draftName = (data: { title?: { vi?: string }; titleVi?: string; name?: string } | null | undefined, id: string) => plainText(data?.title?.vi) || data?.titleVi || data?.name || id;
 // What a save sends, as text: tells whether a draft was edited since.
 const content = ({ data, media }: Pick<StoredDraft, "data" | "media">) => JSON.stringify([data, media]);
 

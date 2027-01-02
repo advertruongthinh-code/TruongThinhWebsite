@@ -77,7 +77,7 @@ And hàng lọc chỉ có "Tất cả" và các nhóm có bài, nhóm dưới 5 
 
 ### R3. Trang bài
 
-Theo mẫu Bài News của [layout-library R2](layout-library.md): tiêu đề, khối nội dung theo chuỗi người soạn ghép, cuối bài là
+Theo mẫu Bài News của [layout-library R2](layout-library.md): tiêu đề, mô tả ngay dưới tiêu đề và trên ngày đăng, thẳng mép trái với tiêu đề (owner 2027-01-02), khối nội dung theo chuỗi người soạn ghép, cuối bài là
 khối "Tin khác" (`news-cards`, tiêu đề căn giữa rồi 3 bài dạng dải trang chủ R4, build tự lấy khi khối không ghi `newsIds`: bài cùng nhóm trước, rồi bài liên quan nhất trước, không lấy chính bài đó; nhóm chưa đủ thì lấy bài liên quan nhất nhóm khác cho đủ 3) và dòng "Xem tất cả bài viết" (`cta-arrow`), rồi lời mời Zalo hoặc đặt lịch khảo sát.
 Mức liên quan (owner 2026-11-22, chuẩn cho CMS và SEO): độ giống chữ tiếng Việt giữa hai bài (TF-IDF cosine trên tiêu đề tính 3 lần, mô tả,
 đoạn văn, trích dẫn; từ đơn và cặp từ liền nhau), bằng nhau thì bài mới hơn rồi theo `id`; trang EN dùng cùng thứ tự. Người soạn ghim tay

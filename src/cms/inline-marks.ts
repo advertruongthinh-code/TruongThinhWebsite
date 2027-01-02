@@ -2,6 +2,7 @@
 // line break in a paragraph, U+00A0 kept. Bold, italic and underline may lie on the same words, in that order only: ***__x__***. One pure module for build, preview and Worker. Every other HTML character is escaped, so no raw
 // HTML reaches the page. The site keeps its two-locale model: each segment is a leaf element with VI inside and EN in data-en.
 import { escapeHtml } from "../../scripts/site/lib-pure.mjs";
+import { descriptionRows } from "../site/masonry/description.mjs";
 import { LINK, hrefAttrs, resolveLink } from "./links.ts";
 import type { LinkContext } from "./links.ts";
 import type { RecordError } from "./contract.ts";
@@ -13,17 +14,20 @@ export type MarkToken =
   | { t: "a"; s: string; link: string }
   | { t: "br"; s?: undefined; link?: undefined };
 // What a field may hold besides plain text: a mark, or one of the two paragraph structures.
-export type AllowedMark = "b" | "i" | "u" | "sup" | "a" | "br" | "list" | "paragraph";
-export type MarksKind = "title" | "body" | "quote" | "small" | "plain";
+export type AllowedMark = "b" | "i" | "u" | "sup" | "a" | "br" | "list" | "paragraph" | "rows";
+export type MarksKind = "name" | "title" | "body" | "quote" | "small" | "card" | "plain";
 type Allowed = MarksKind | readonly AllowedMark[];
 
 // Where each kind of text slot accepts which marks; "list" is the bullet and numbered list of a body paragraph, "paragraph"
-// a blank line between paragraphs (only kinds rendered as paragraphs take it).
+// a blank line between paragraphs (only kinds rendered as paragraphs take it). "rows": a description, where every line stands for
+// itself: a line of text, an item or an indented line (src/site/masonry/description.mjs).
 export const MARKS_BY_KIND: Record<MarksKind, readonly AllowedMark[]> = {
+  name: ["b", "i", "u"],
   title: ["b", "i", "u", "br"],
   body: ["b", "i", "u", "sup", "a", "br", "list", "paragraph"],
   quote: ["b", "i", "u", "br", "paragraph"],
   small: ["b", "i", "u", "sup"],
+  card: ["b", "i", "u", "br", "rows"],
   plain: [],
 };
 const STYLE_TAG = { b: "strong", i: "em", u: "u" } as const;
@@ -104,6 +108,9 @@ export const plainText = (text: unknown) => {
   return errors.length ? String(text ?? "") : tokens.map((token) => (token.t === "br" ? "\n" : token.s)).join("");
 };
 
+/** Words that were typed where no mark can be meant, as a marked text that reads the same. */
+export const escapeMarks = (text: string) => (scan(text).errors.length || plainText(text) !== text ? text.replace(/[*_^[\\]/g, "\\$&") : text);
+
 // Paragraphs split by a blank line, as the block renderer does.
 export const paragraphs = (text: unknown) => String(text ?? "").split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
 // A paragraph whose every line starts with "• " (ul) or "<n>. " (ol) is a list; returns null otherwise.
@@ -153,9 +160,8 @@ const slots = (tokens: readonly MarkToken[]) => tokens.reduce<MarkToken[]>((list
   return list;
 }, [{ t: "text", s: "" }]);
 
-function segmentsHtml(viTokens: MarkToken[], enTokens: MarkToken[], ctx: LinkContext) {
-  tieTokens(viTokens);
-  tieTokens(enTokens);
+function segmentsHtml(viTokens: MarkToken[], enTokens: MarkToken[], ctx: LinkContext, tie = true) {
+  if (tie) [viTokens, enTokens].forEach(tieTokens);
   const en = slots(enTokens);
   return slots(viTokens).map((vi, index) => {
     if (vi.t === "br") return "<br>";
@@ -175,12 +181,12 @@ function segmentsHtml(viTokens: MarkToken[], enTokens: MarkToken[], ctx: LinkCon
 
 // Inner HTML of one marked text (no paragraph or list), or null when VI has no mark and no break: callers then keep their
 // existing plain-text path, so current data renders the same HTML. Call only with text that passed marksErrors.
-export function markedInner(vi: unknown, en: unknown, ctx: LinkContext = {}) {
+export function markedInner(vi: unknown, en: unknown, ctx: LinkContext = {}, tie = true) {
   const viTokens = parseMarks(vi);
   // Plain only when both sides read as typed: an escape (5\^) must render without its backslash, so it takes the segment path.
   const asTyped = (text: unknown, tokens: MarkToken[]) => tokens.every(({ t }) => t === "text") && tokens.map(({ s }) => s).join("") === String(text ?? "");
   if (asTyped(vi, viTokens) && asTyped(en, parseMarks(en))) return null;
-  return segmentsHtml(viTokens, parseMarks(en), ctx);
+  return segmentsHtml(viTokens, parseMarks(en), ctx, tie);
 }
 
 // Call only with a VI paragraph that listOf reads as a list.
@@ -216,6 +222,13 @@ export function marksErrors(vi: unknown, en: unknown, allowed: Allowed): RecordE
     if (found.length) return errors.push(...found);
     if (skeleton(parseMarks(viText)) !== skeleton(parseMarks(enText))) errors.push(shape(`"${viText}": VI and EN must use the same marks and line breaks in the same order`, "marks-mismatch"));
   };
+  if (kinds.includes("rows")) {
+    const [viRows, enRows] = [vi, en].map((text) => descriptionRows(String(text ?? "")));
+    const kindsOf = (rows: typeof viRows) => rows.map(({ className }) => className.split(" ")[0]).join();
+    if (kindsOf(viRows) !== kindsOf(enRows)) return [...sideMarksErrors(vi, kinds), ...sideMarksErrors(en, kinds), shape(`"${vi}": VI and EN must have the same lines and items`, "list-mismatch")];
+    viRows.forEach(({ words }, index) => pair(words, enRows[index].words));
+    return errors;
+  }
   // A blank line is a paragraph break only where the field renders paragraphs; elsewhere it would print two <br>.
   const split = kinds.includes("paragraph") ? paragraphs : (text: unknown) => [String(text ?? "")];
   for (const text of kinds.includes("paragraph") ? [] : [vi, en]) if (/\n\s*\n/.test(String(text ?? ""))) errors.push(shape(`"${text}": a blank line is not allowed here`, "mark-not-allowed"));
