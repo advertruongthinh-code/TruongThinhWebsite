@@ -3211,6 +3211,7 @@ parts: try {
       const text = viewport(page, "Laptop").locator('[data-slot="dich-vu.text-2"]').first();
       await text.scrollIntoViewIfNeeded();
       await pageReady();
+      await text.click({ trial: true }); // at rest: until then its box moves too
       // As in the middle of its motion: the box is in its place, its letters are not.
       const aim = await text.evaluate((node) => {
         node.style.clipPath = "inset(100%)";
