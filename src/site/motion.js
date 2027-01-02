@@ -2019,7 +2019,6 @@
       else window.requestAnimationFrame(() => headerIntro.play());
       // Slide order is set by a reorder script after .hero-slides (page-home R3); slides[0] is the first image shown.
       const slides = selectAll(".hero-slide");
-      const carouselEnabled = slides.length > 1;
       let heroIntroPending = Boolean(
         state.hero?.hasAttribute("data-hero-intro") &&
           !settledStartup &&
@@ -2168,7 +2167,7 @@
       }, {
         signal: state.abort.signal,
       });
-      if (carouselEnabled) startSlide(0);
+      if (slides.length) startSlide(0); // one photo too: only its timeline lets it in
       syncMotionState();
       state.stopCarousel = () => {
         carouselStopped = true;

@@ -171,8 +171,8 @@ ghi của nó. Chưa có: vùng tô mờ theo mốc của khối phủ (R5); hi�
 | Phím mũi tên | Dời 1% mỗi lần bấm, giữ Shift là 10% |
 | Chip tỷ lệ | Chỉ các tỷ lệ chỗ đó cho phép theo layout-library R7; đổi tỷ lệ giữ tâm vùng crop |
 | "Đặt lại" | Về vùng lớn nhất ở giữa ảnh với tỷ lệ đang chọn |
-| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn, và chỉ hiện phần ảnh nằm trong viewport, không vẽ gì ra ngoài trang (owner 2026-12-28). Đăng xuất thì lựa chọn này mất. Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
-| "Xong", Enter | Ghi `crop` vào nháp; Esc bỏ thay đổi |
+| "Chỉ ô ảnh" | Bật thì ẩn phần ảnh mờ và nền tối: trang giữ nguyên, chỉ còn ô ảnh có viền nhấn, và chỉ hiện phần ảnh nằm trong viewport, không vẽ gì ra ngoài trang (owner 2026-12-28). Ở trang chuẩn thì cắt theo đúng khung nét đứt của ô (owner 2027-01-02). Đăng xuất thì lựa chọn này mất. Trình duyệt nhớ lựa chọn cho lần cắt sau (owner 2026-12-27) |
+| "Xong", Enter | Ghi `crop` vào nháp; Esc bỏ thay đổi. Chuyển Sửa sang Xem cũng bỏ thay đổi chưa Xong, đóng khung cắt, thư viện "Đổi media" và ô đang gõ; chữ đã gõ thì đã ở nháp nên còn |
 
 Ảnh của trang chuẩn cũng mở khung cắt bằng nút ở dòng của nó trong Thuộc tính, trên viewport chính. Trang đang tải lại (như ngay sau khi đổi ảnh)
 thì khung mở khi trang xong, trừ khi focus đã rời nút. Đóng khung thì nút vừa mở khung có focus lại;

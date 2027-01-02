@@ -112,7 +112,7 @@ const PREVIEW_SHELL = `<!doctype html>
 <script>
   const html = window.parent.TTPreview?.html(window);
   if (html) {
-    history.replaceState(null, "", new URLSearchParams(location.search).get("path") || "/");
+    history.replaceState(null, "", window.parent.TTPreview.path(window));
     document.open();
     document.write(html);
     document.close();

@@ -8,7 +8,7 @@
   // logos that are records of their own.
   const KINDS = document.querySelector("[data-place]") ? ["data-place"] : ["data-slot", "data-part"];
   const NAMED = KINDS.map((kind) => `[${kind}]`).join();
-  const LYING = ".hero-slide:not(.is-active)"; // a hero photo that waits for its turn lies over the one that shows
+  const LYING = ".hero-slide:not(.is-active, .tt-selected, :has(.tt-selected))"; // a hero photo that waits for its turn lies over the one that shows
   const PLACES = `[data-block-index], ${NAMED}`;
   const TEXT = "[data-slot]:not(img)";
   // The letters of a text that is still coming in are out of its box: a press in that box lands on what holds the text.
@@ -46,7 +46,8 @@
     mark(hovered, "tt-hover", true);
   });
   // Capture phase: in edit mode a click selects and never navigates; in view mode only links that leave the page are stopped.
-  document.addEventListener("click", (event) => {
+  // On the window: it comes before the listeners of the site on the document.
+  window.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[href]");
     if (event.target.closest?.("[data-detail-media-select], [data-detail-media-step]")) return stopTyping(); // another photo of the card
     const button = event.target.closest?.("[data-menu-open], [data-menu-close]");
@@ -71,6 +72,7 @@
       if (stored) type(name, stored, event);
     } else if (link && !link.getAttribute("href").startsWith("#")) {
       event.preventDefault();
+      event.stopImmediatePropagation(); // the site opens its own pages without a load of the browser
       parent.blocked(link.getAttribute("href"), window);
     }
   }, true);
@@ -220,7 +222,7 @@
   window.TTOverlay = {
     // Through the site: its smooth scroll moves a wide page by transform. It starts a frame after the page, and says no until then.
     scrollTo(y) {
-      if (!window.TruongThinhMotion.setLogicalScroll(y)) window.requestAnimationFrame(() => window.TTOverlay.scrollTo(y));
+      if (!window.TruongThinhMotion?.setLogicalScroll(y)) window.requestAnimationFrame(() => window.TTOverlay.scrollTo(y));
     },
     // True: the page went there, or is there already.
     select(place, { scroll = false } = {}) {

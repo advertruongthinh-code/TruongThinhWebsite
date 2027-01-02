@@ -18,7 +18,7 @@ import { workIn } from "../dock/controller.ts";
 import { pages } from "../dock/popout.ts";
 import { h } from "../dom.js";
 import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
-import { edit } from "../panels/props/page.ts";
+import { edit, setView, swapNow } from "../panels/props/page.ts";
 import { isHeld, lookKey, setTyping, type Typing } from "../panels/props/words.ts";
 import { placeAt, select, state, type How } from "../state.js";
 import { failureOf } from "./failure.ts";
@@ -75,7 +75,6 @@ export function usePreview(at: string) {
 
 // ---------- Build ----------
 
-const slides = new Map<string, string>(); // by page: the hero photo that was chosen last, which stands alone on it
 type Loaded = { record: { type: RecordType; id: string }; data: RecordData; mediaById: Parameters<typeof viewData>[2] };
 /** A record as the page would show it. null: a shape error or markup in a bare field, which is not rendered, as the frames are same-origin. */
 async function viewOf(at: string, locale: string) {
@@ -109,7 +108,7 @@ async function build(at: string) {
     const standard = standardPageOf(type, now);
     const card = type === "advertising-card" ? renderCardPreview(now as any, await loadAdvertising(), context, { ...options, editor: true }) : undefined;
     const html = card === null ? null : card ? card.html : standard
-      ? renderStandardPreview(type, await loadStandardPage(standard), now, withParts(context, parts, slides.get(at)), { ...options, orderScript: await loadHeroOrder(), editor: true })
+      ? renderStandardPreview(type, await loadStandardPage(standard), now, withParts(context, parts), { ...options, orderScript: await loadHeroOrder(), editor: true })
       : renderPreview(type, await loadFrame(KINDS[kindOf(type)].frame(now)), now as PageData, previewContext(context, context.shared.contact[0], type, now as PageData, { editor: true }), options);
     if (mine !== preview.turn) return;
     if (html === null) return say(preview, "Card chưa có ảnh nên chưa xem trước được.", true);
@@ -155,6 +154,17 @@ function show(frame: Frame) {
 }
 /** The pages of a record are to work in again, after a look as a visitor: what is selected is there, and the menu is open (overlay.js:openMenu). */
 export const showPages = (at: string) => frames.forEach((frame) => frame.at === at && show(frame));
+/** Looking as a visitor starts clean: what was not taken over yet, as a crop, is dropped, and nothing of the page is marked. */
+export function lookOn(at: string) {
+  if (at === store.get().page) closePhoto();
+  if (swapNow()) setView({ swap: null });
+  for (const frame of frames.values()) {
+    if (frame.at !== at || frame.loading) continue;
+    const { TTOverlay } = frame.node.contentWindow as Overlay;
+    TTOverlay?.stopTyping();
+    TTOverlay?.select(null);
+  }
+}
 /** What is selected on a page: a place of another record that the page holds has the recordKey before its name, as on the page (preview-data.ts). */
 function placeOn(page: string) {
   const at = pageOf(store.get().at) === page ? store.get().at : page;
@@ -178,12 +188,16 @@ function load(frame: Frame, page: Page) {
   // A new language puts the selected block back in the middle (R3).
   if (frame.page?.at === page.at && frame.page.locale !== page.locale) goes.set(frame.at, null);
   Object.assign(frame, { loading: true, card: undefined });
-  frame.node.src = `/admin/preview.html?path=${encodeURIComponent(page.path)}&n=${++loads}`;
+  const url = `/admin/preview.html?n=${++loads}`;
+  // Not `src` again: each one would be a step of the browser's history, and Back would open the CMS inside the viewport.
+  if (frame.node.hasAttribute("src")) frame.node.contentWindow!.location.replace(url);
+  else frame.node.src = url;
   tell(); // its document is about to go
 }
 function attach(frame: Frame) {
   const doc = frame.node.contentDocument;
-  if (!doc?.body || !frame.loading) return;
+  if (!doc?.body) return;
+  if (!frame.loading) return frame.page ? load(frame, frame.page) : undefined; // the page went to another one by itself
   if (frame === typed) leaveTyped(); // the browser loaded it again
   frame.onWindow(frame.node.contentWindow!);
   frame.node.contentWindow!.addEventListener("pointerdown", () => {
@@ -270,6 +284,7 @@ Object.assign(window, { TTPreview: {
     if (frame) Object.assign(frame, { page, loading: true });
     return page?.html ?? "";
   },
+  path: (win: Window) => frameOf(win)?.page?.path ?? "/",
   catalog(built: Catalog, win: Window) {
     const frame = frameOf(win)!;
     const { card, catalog } = frame.page!;
@@ -328,7 +343,7 @@ Object.assign(window, { TTPreview: {
     const key = scrollKey(frame);
     frame.loading = false;
     if (!show(frame)) win.TTOverlay!.scrollTo(scrolls.get(key) ?? 0);
-    win.addEventListener("pagehide", () => scrolls.set(key, win.TruongThinhMotion.getLogicalScroll()));
+    win.addEventListener("pagehide", () => scrolls.set(key, win.TruongThinhMotion?.getLogicalScroll() ?? 0));
     sync(frame);
     tell();
     if (frame.loading) return; // a newer page: that one answers
@@ -367,10 +382,4 @@ state.addEventListener("place", (event) => {
   else if (asked.get(at) !== state.place) goes.set(at, null);
   asked.set(at, state.place);
   frames.forEach((frame) => frame.at === at && show(frame));
-});
-state.addEventListener("open", () => {
-  const { at, page } = store.get();
-  if (typeOf(at) !== "hero-slide" || slides.get(page) === idOf(at)) return;
-  slides.set(page, idOf(at));
-  if (previews.has(page)) rebuild(page);
 });

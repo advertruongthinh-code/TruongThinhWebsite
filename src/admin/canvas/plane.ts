@@ -63,7 +63,9 @@ export function usePlane(root: RefObject<HTMLDivElement | null>, given: Plane) {
     win.addEventListener("keydown", (event) => {
       if (typing(event.target)) return;
       onSpace(event, setSpace);
-      if (event.key === "Escape") root.current?.focus();
+      if (event.key !== "Escape") return;
+      root.current?.focus();
+      if (!win.document.querySelector("dialog[open]")) event.preventDefault(); // the page of a card would go back to its list
     }, true);
     win.addEventListener("keyup", (event) => onSpace(event, setSpace), true);
     // The page never gets the middle button: the browser would scroll it, a drag of the site would start, and a release over a link, which

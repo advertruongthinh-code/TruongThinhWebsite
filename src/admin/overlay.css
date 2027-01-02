@@ -3,6 +3,9 @@
 html { scrollbar-width: none; }
 .tt-hover { outline: 1px dashed #1a5fd0; outline-offset: -1px; cursor: pointer; }
 .tt-selected { outline: 2px solid #1a5fd0; outline-offset: -2px; }
+/* The hero photo that is selected stands still in front; the slideshow goes on behind it and is back once something else is selected. */
+.hero-slides:has(.tt-selected) > .hero-slide { visibility: hidden !important; }
+.hero-slides > .hero-slide:is(.tt-selected, :has(.tt-selected)) { visibility: visible !important; opacity: 1 !important; }
 .tt-hover:is([data-text], [data-slot]:not(img)) { cursor: text; }
 .tt-typing { outline: none; white-space: pre-wrap; user-select: text; cursor: text; }
 .tt-typing:empty { display: inline-block; min-width: 1ch; }

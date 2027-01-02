@@ -93,6 +93,7 @@
 .crop__frame > img { max-width: none; pointer-events: none; }
 /* What this viewport shows of the photo. */
 .crop__seen { outline: 1px dashed var(--accent); pointer-events: none; }
+[data-plain] > .crop__seen { outline-offset: -1px; } /* the cut runs along it */
 .crop__edge { position: absolute; inset: 95% 0 0; background: var(--crop-shade); }
 .crop__frame[data-moving] { cursor: grabbing; }
 .crop__frame[data-moving]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%), linear-gradient(transparent 33.2%, var(--crop-line) 33.2% 33.5%, transparent 33.5% 66.5%, var(--crop-line) 66.5% 66.8%, transparent 66.8%); }

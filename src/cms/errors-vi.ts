@@ -148,7 +148,7 @@ export function explain(error: RecordError): { text: string; block: number | nul
 // Why the layout cannot hold the media list (relayout error code or "stale"), for the Save block and the Media tab.
 export const fitMessage = (code: string) => (code === "video-slot"
   ? "Video chỉ đặt được ở khung một media rộng hết trang. Đổi thứ tự hoặc layout để video vào khung đó."
-  : "Số media chưa khớp layout. Chọn layout ở tab Layout.");
+  : "Số media chưa khớp layout. Chọn lại layout trong Thuộc tính.");
 
 /** Advice on the line breaks of a text (cms-editor R5), which saves as it is. The end of a paragraph and the lines of a list are not such breaks. */
 export const breakNotes = (text: string) => [...new Set(paragraphs(text).filter((part) => !listOf(part)).flatMap(typoWarnings).map(({ code, line }) => (code === "lone-word"

@@ -56,7 +56,7 @@ function usePlace() {
     at?.setAttribute("data-here", "");
     for (let fold = at?.closest("details") ?? null; fold; fold = fold.parentElement!.closest("details")) fold.open = true;
     if (!at || how.by === "props") return;
-    if (seen.current !== how && how.focus) at.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
+    if (seen.current !== how && how.focus) at.querySelector<HTMLElement>("input, select, textarea, button:not(.ui-help)")?.focus();
     if (shown) seen.current = how;
     const look = new (windowOf(host).ResizeObserver)(() => at.scrollIntoView({ block: at.offsetHeight > at.closest(".split__part, .props__body")!.clientHeight ? "start" : "nearest" })); // at once, and when the panel gets another size, as while its edge opens
     look.observe(host);
