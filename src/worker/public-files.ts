@@ -12,10 +12,11 @@ export async function ownKeys(env: Env, going: { id: string; hash?: string | nul
     // The row of a key names the first media of those bytes, which may be purged already.
     env.DB.prepare("SELECT key, media_id, crop FROM variants WHERE media_id IN (SELECT value FROM json_each(?)) OR (error IS NOT 'purged' AND media_id NOT IN (SELECT id FROM records WHERE type = 'media'))").bind(ids),
   ]);
-  const shared = new Set(twins.results.map((row) => row.hash));
+  const hashOf = new Map(going.map(({ id, hash }) => [id, hash])), shared = new Set(twins.results.map((row) => row.hash));
   return new Map(await Promise.all(going.map(async ({ id, hash }): Promise<[string, string[]]> => {
     if (!hash || shared.has(hash)) return [id, []];
-    const own = await Promise.all(rows.results.map(async ({ key, crop }) => (await variantKey(hash, crop.split(",").map(Number)) === key ? [key] : [])));
+    // A row of a media that goes too needs no key made anew, only one whose media is gone: the cron has little CPU time.
+    const own = await Promise.all(rows.results.map(async ({ key, media_id, crop }) => ((hashOf.has(media_id) ? hashOf.get(media_id) === hash : await variantKey(hash, crop.split(",").map(Number)) === key) ? [key] : [])));
     return [id, own.flat()];
   })));
 }
@@ -29,9 +30,9 @@ export async function liveGuard(env: Env): Promise<(keys: string[]) => Refusal |
   return (keys) => (!keys.length ? null : !live?.keys ? "live-unreadable" : keys.some((key) => live.keys!.has(key)) ? "live-on-production" : running ? "release-running" : null);
 }
 
-/** Part of the batch that deletes the media: the removal is owed from then on. */
+/** Part of the batch that deletes the media: the removal is owed from then on. Returns the keys it marked. */
 export const owePublicFiles = (env: Env, keys: string[], guard: { sql: string; args: unknown[] }) =>
-  env.DB.prepare(`UPDATE variants SET status = 'error', error = 'purge', settled_at = ? WHERE key IN (SELECT value FROM json_each(?)) AND ${guard.sql}`).bind(new Date().toISOString(), JSON.stringify(keys), ...guard.args);
+  env.DB.prepare(`UPDATE variants SET status = 'error', error = 'purge', settled_at = ? WHERE key IN (SELECT value FROM json_each(?)) AND ${guard.sql} RETURNING key`).bind(new Date().toISOString(), JSON.stringify(keys), ...guard.args);
 
 export async function deletePublicFiles(env: Env, keys: string[]) {
   for (const key of keys) {

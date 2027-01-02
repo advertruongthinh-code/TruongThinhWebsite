@@ -349,6 +349,19 @@ test("two photos of the same bytes: the files stay for the one that is left, and
   assert.equal((await json(await t.upload(PNG, { type: "image/png" }))).body.id, "can-ho-03");
 });
 
+test("what lands while a purge asks the live site counts: a post with the photo stops it, the same bytes sent again keep the files", async () => {
+  const t = setup(), photo = await shown(t);
+  const meanwhile = (work) => { t.env.SITE_LIVE = { fetch: async () => { await work(); return Response.json({ ...SEEN, mediaKeys: [] }); } }; };
+  meanwhile(() => t.DB.sqlite.prepare("INSERT OR IGNORE INTO record_media (type, id, media_id) VALUES ('news', 'bai', ?)").run(photo.id));
+  const { status, body } = await photo.purge();
+  assert.deepEqual([status, body.error, publicFiles(t).length, t.row("media", photo.id) !== undefined], [409, "changed", 2, true]);
+  t.DB.sqlite.exec("DELETE FROM record_media WHERE id = 'bai'");
+  let sent = false;
+  meanwhile(async () => { if (!sent) { sent = true; await t.upload(WEBP); } });
+  assert.equal((await photo.purge()).status, 200);
+  assert.equal(publicFiles(t).length, 2);
+});
+
 test("the daily cleanup keeps an old photo of the trash while the live site shows it", async () => {
   const t = setup(), photo = await shown(t), twin = await shown(t);
   t.DB.sqlite.exec("UPDATE records SET status = 'trashed', trashed_at = '2026-01-01T00:00:00.000Z' WHERE type = 'media' AND id LIKE 'can-ho-0_'");
