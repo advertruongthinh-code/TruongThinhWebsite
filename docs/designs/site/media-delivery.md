@@ -11,7 +11,7 @@ tests:
   - tests/site/soft/media-sweep-contained.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-12-20
+updated: 2027-01-02
 ---
 
 # Tải ảnh nội dung
@@ -64,7 +64,7 @@ cho ảnh lazy và slide hero hoãn (`data-srcset`), kể cả ảnh Barba chèn
 khi lazy load bắt đầu tải, nên `sizes` đã đúng trước request đầu tiên. Ảnh eager có `src` (hero đầu) và ảnh đầu hero trang
 chủ (đã preload, R4) để nguyên. Khung đổi cỡ (resize, xoay máy) thì observer chạy lại: chỉ ghi khi file đang hiện
 nhỏ hơn nhu cầu mới, nên trình duyệt chỉ nâng lên bản lớn hơn, không đổi sang bản nhỏ; ảnh đang hiện bản gốc thì thôi.
-Ảnh `contain` hoặc không crop giữ bề rộng khung. Nhu cầu chặn ở variant 2048px; bản gốc chỉ tới qua [R10](progressive-loading.md#r10-lên-bản-gốc-sau-khi-hiện) (2026-10-31).
+Ảnh `contain` hoặc không crop giữ bề rộng khung. Nhu cầu chặn ở variant 2048px; bản gốc chỉ tới qua [R10](progressive-loading.md#r10-lên-bản-gốc-sau-khi-hiện) (2026-10-31), trừ ảnh được chuyển sang `eager` (R4): bước đó ghim đúng bề rộng hiển thị, không chặn, nên màn DPR 2 có thể tải bản gốc.
 
 ```gherkin
 Given /residential/ ở 1440×900 DPR 1, mạng thường
@@ -109,7 +109,7 @@ And card masonry dùng data-srcset JXL 240w, 480w, 960w, 1600w, 2048w và bản 
 trang chủ ở `data-src`. Ảnh nội dung khác `loading="lazy"` trong HTML; logo khách hàng `eager`, không vệt
 ([trang chủ R9](page-home.md#r9-closer-và-marquee-khách-hàng)). Không preload ảnh: `<link rel="preload">` chỉ dành
 cho hai file font ([phát hành tĩnh R4](../shared/static-release.md#r4-font-và-thư-viện-tự-host)), vì preload cạnh `<picture>`
-làm tải ảnh hai lần. Ngoại lệ duy nhất: ảnh đầu hero trang chủ chọn ngẫu nhiên nên không có `src` trong HTML; script
+làm tải ảnh hai lần. Ngoại lệ duy nhất: ảnh đầu hero của trang chủ, Residential, Commercial chọn ngẫu nhiên nên không có `src` trong HTML; script
 head preload nó với `imagesrcset` và `imagesizes="100vw"` đúng ứng viên `<picture>` chọn (phone WebP tới 960; JXL khi ảnh thử 1x1 giải mã được, không thì WebP), script hero gán đúng các giá trị đó
 ([trang chủ R3](page-home.md#r3-hero-slideshow-và-nút-dừng)). Mọi `<img>` nội dung có `width`, `height` (trừ nền primary Advertising) nên khung giữ chỗ trước khi
 tải. Advertising chỉ tải ảnh card trong cửa sổ ảo hóa; primary eager, ưu tiên cao.
@@ -271,9 +271,9 @@ E2E cần `pnpm dev`, `BASE_URL=http://127.0.0.1:8787`.
 | R1 | `node scripts/site/build-image-variants.mjs --check` (CI) |
 | R2 | `image-loading-frame.e2e.mjs` (thuộc tính HTML, không request trùng, biến thể đủ phần hiển thị sau crop ở 390px DPR 3 và 1440px DPR 1, 2); `image-upgrade.e2e.mjs` (phone trang chủ: slide hoãn dừng ở variant 2048); `site.e2e.cjs` chặn ảnh theo mọi biến thể |
 | R3 | chưa có test riêng; `site-media-card-m02a.e2e.mjs` quy biến thể về WebP gốc khi đếm request |
-| R4 | `image-loading-frame.e2e.mjs` (alt, `loading`, `fetchpriority` khớp HTML; 0 request trùng) |
+| R4 | `image-loading-frame.e2e.mjs` (alt, `loading`, `fetchpriority` khớp HTML; 0 request trùng); chuyển `eager` sau `load`, mỗi lúc 3 ảnh: chưa có test |
 | R5 | `--check` của R1; sRGB, EXIF, pixel thật, ngân sách chưa có test |
-| R6, R8 | `image-loading-frame.e2e.mjs` (dấu báo lỗi ảnh nội dung và hero, CTA, portal VI, EN; khung, fade, no-script, Barba và Back, Slow 4G; khung `data-media-frame` ngoài `/assets/content/`, khung thêm sau mount dừng vệt khi ngoài viewport; soft: màu và chữ của dấu lỗi, vệt và độ sáng vệt, ảnh ẩn tới decode, reduced motion thở); phone Android qua CDP; `media-sweep-contained.e2e.mjs` (vệt không tràn lên gallery 18 trang công trình) |
+| R6, R8 | `image-loading-frame.e2e.mjs` (dấu báo lỗi ảnh nội dung và hero, CTA, portal VI, EN; khung, fade, no-script, Barba và Back, Slow 4G; khung `data-media-frame` ngoài `/assets/content/`, khung thêm sau mount dừng vệt khi ngoài viewport; soft: màu và chữ của dấu lỗi, vệt và độ sáng vệt, ảnh ẩn tới decode, reduced motion thở); phone Android qua CDP; `media-sweep-contained.e2e.mjs` (vệt không tràn lên gallery các trang công trình); tự tải lại ảnh lỗi: chưa có test |
 | R7 | Chính script, chạy tay trên demo |
 
 ## Gate còn mở

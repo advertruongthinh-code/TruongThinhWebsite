@@ -789,7 +789,11 @@ try {
         const footer = document.querySelector("footer.site-footer").getBoundingClientRect();
         const heading = document.querySelector("[data-masonry-grid-cta] h2").getBoundingClientRect();
         const link = document.querySelector("[data-masonry-grid-cta] .detail-cta__copy a").getBoundingClientRect();
-        return { ctaTop: cta.top, ctaBottom: cta.bottom, headingTop: heading.top, headingBottom: heading.bottom,
+        const slot = document.querySelector("[data-masonry-grid-cta] [data-search-dock]")?.getBoundingClientRect();
+        const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
+        // Search-bar R4: the heading and bar cluster sits at the optical centre between header and footer.
+        const clusterOffset = slot ? (heading.top + slot.bottom) / 2 - (header + (footer.top - header) * 0.45) : null;
+        return { ctaTop: cta.top, clusterOffset, ctaBottom: cta.bottom, headingTop: heading.top, headingBottom: heading.bottom,
           baseline, lastLineBottom, fontSize, parallaxStep, parallaxEnd,
           linkTop: link.top, linkBottom: link.bottom, footerBottom: footer.bottom, viewportHeight: innerHeight,
           logical: motion?.getLogicalScroll?.(), target: lastScroll,
@@ -802,12 +806,14 @@ try {
       assert(finalViewport.headingTop >= -1 && finalViewport.linkTop >= finalViewport.headingBottom - 1
         && finalViewport.linkBottom <= finalViewport.viewportHeight + 1,
       `${locale} ${viewport.width}x${viewport.height}: final viewport clips or overlaps CTA content ${JSON.stringify(finalViewport)}`);
-      // R1: the last line's baseline sits exactly at the viewport center; the R5 window keeps the link one gap from the batch.
+      // With the search slot the cluster sits at the optical centre (search-bar R4); without it R1: the last line's baseline sits
+      // exactly at the viewport center; the R5 window keeps the link one gap from the batch.
       const expectedCtaGap = viewport.width <= 960 ? 15 : viewport.width <= 1200 ? 25 : 35;
       const shortWindow = Math.abs(finalViewport.ctaBottom - finalViewport.linkBottom - expectedCtaGap) <= 1;
-      if (SOFT) assert(shortWindow || Math.abs(finalViewport.baseline - finalViewport.viewportHeight / 2) <= 1,
-        `${locale} ${viewport.width}x${viewport.height}: CTA baseline is off the viewport centre ${JSON.stringify(finalViewport)}`);
-      if (SOFT) assert(Math.abs(finalViewport.linkTop - finalViewport.lastLineBottom - expectedCtaGap) <= 1,
+      if (SOFT) assert(shortWindow || (finalViewport.clusterOffset === null
+        ? Math.abs(finalViewport.baseline - finalViewport.viewportHeight / 2) <= 1 : Math.abs(finalViewport.clusterOffset) <= 2),
+        `${locale} ${viewport.width}x${viewport.height}: CTA is off its centre ${JSON.stringify(finalViewport)}`);
+      if (SOFT && finalViewport.clusterOffset === null) assert(Math.abs(finalViewport.linkTop - finalViewport.lastLineBottom - expectedCtaGap) <= 1,
         `${locale} ${viewport.width}x${viewport.height}: link is not one gap under the last heading line ${JSON.stringify(finalViewport)}`);
       if (SOFT) assert(finalViewport.fontSize >= 20.8 - 0.01, `${locale} ${viewport.width}x${viewport.height}: CTA heading under 1.3rem`);
       if (SOFT) assert(Math.abs(finalViewport.parallaxStep - 90) <= 1 && Math.abs(finalViewport.parallaxEnd) <= 0.5,

@@ -21,10 +21,10 @@ Markup `section.legacy-closer` trong `src/site/index.html`; số đo và hành v
 Bảng trên là của khối "Giữ nghề". `.detail-cta` có ảnh là [khu cuối trang](../../../docs/designs/site/site-shell.md#r14-khu-cuối-trang)
 (owner 2026-12-25): cao bằng phần màn hình giữa navbar và footer, cách mỗi phía một `gutter`.
 
-- Ảnh phủ kín (`object-fit: cover`), lớp đen opacity `0.2`, không parallax.
+- Ảnh phủ kín (`object-fit: cover`), lớp đen opacity `0.5` (owner 2026-10-26), không parallax.
 - Vùng chữ rộng 85% khối, căn giữa, khối cao theo chữ khi chữ dài. Tiêu đề style
-  `cta-title`: chữ thường, weight 500, cỡ `--cta-title-size`
-  (`clamp(3.2rem, 6vw, 7rem)`), line-height `0.98`. Dấu chấm cuối không treo: cả dòng
+  `cta-title`: chữ thường, weight 500, 64px (từ 750px trở xuống
+  `min(48px, 6svh)`), line-height `1.4`. Dấu chấm cuối không treo: cả dòng
   kể cả dấu nằm giữa khối. CTA Advertising giữ cỡ riêng nhỏ hơn
   (`min(clamp(2.5rem, 4.5vw, 5rem), 14svh)`) để cụm CTA và Kính không phủ hết batch.
 - CTA Advertising có khe thanh tìm kiếm `[data-search-dock]` ngay dưới tiêu đề, cao cố định 50px; thanh tìm kiếm tự chuyển vào khe

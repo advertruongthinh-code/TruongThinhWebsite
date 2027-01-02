@@ -17,7 +17,7 @@ chuyển ngôn ngữ và CTA hẹn Zalo. Markup là `dialog.site-menu`; mở b�
   `content/menu.json` bằng `scripts/site/page-source.mjs`, thay mốc `<!-- menu-nav -->` trong `partials/menu.html` (khung menu một bản, chèn vào 6 trang bằng `renderShell`); đầu ra không đổi
   ([shell spec](../../../docs/designs/site/site-shell.md#r4-full-menu)).
 - Mục con dẫn tới URL canonical kèm query, không dùng section hash. Mục chữ
-  hoa 700, 0.85rem, cao dòng tối thiểu 22.4px, cách nhau 15px; tiêu đề nhóm
+  hoa 600, 0.85rem, cao dòng tối thiểu 22.4px, cách nhau 15px; tiêu đề nhóm
   `menu-title` vẫn được xuống dòng nếu cửa sổ quá hẹp.
 - Hàng đầu đệm 35px (25px ở max-width 1200px). Mobile đưa CTA xuống hàng thứ
   ba; 579–960px (tablet, điện thoại xoay ngang) CTA chỉ còn icon Zalo, giữa
@@ -36,8 +36,8 @@ chuyển ngôn ngữ và CTA hẹn Zalo. Markup là `dialog.site-menu`; mở b�
 | 1440 | 137.52 | `260.97 × 67.52` ở 35, 35 | 3 | Sáu nhóm thành hai hàng (2026-11-08) |
 
 - Nút đóng `50 × 50`. CTA `166.63 × 50`.
-- Nhóm: số 12.8/17.92 weight 500; tiêu đề 28.8/40.32 600 chữ hoa; mục con
-  13.6/22.4 700 chữ hoa. Số tới tiêu đề 15px, tiêu đề tới danh sách 30px,
+- Nhóm: số 12.8/17.92 weight 500; tiêu đề 28.8/40.32 500 chữ hoa; mục con
+  13.6/22.4 600 chữ hoa. Số tới tiêu đề 15px, tiêu đề tới danh sách 30px,
   bước giữa hai mục 37.41px.
 - Đường kẻ dưới hàng đầu và giữa các cột màu `line`, mở dần theo
   [Motion](../../motion.md#full-menu).

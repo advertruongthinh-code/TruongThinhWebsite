@@ -18,7 +18,7 @@ updated: 2027-01-02
 
 Video trên card (masonry, related) và trong detail (primary, viewer) tự chọn bản nhẹ khi mạng chậm, bản nét khi mạng
 nhanh, để phone trên 4G yếu bớt video không kịp chạy và bớt đứng hình chờ tải. Khi mạng nhanh lên, phần đã tải ở bậc thấp
-được tải lại ở bậc cao và thay vào, nên phát bằng hls.js; HLS gốc của trình duyệt chỉ là dự phòng.
+được tải lại ở bậc cao và thay vào, nên phát bằng hls.js; không có Media Source thì phát file mp4 bậc cố định (R3).
 Spec này sở hữu file video (thang chất lượng, playlist) và cách runtime chọn nguồn; lịch phát, player và handoff giữa card
 và detail vẫn thuộc [media-card](media-card.md) và [player primary](primary-video-player.md). Upload video của CMS nằm
 ngoài spec này ([dữ liệu CMS R5](../cms/cms-data.md#r5-media-crop-và-biến-thể)).
@@ -221,7 +221,7 @@ Không đổi giao diện; card video và player giữ component hiện có
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2 | `tests/site/video-ladder.test.mjs`: thứ tự bậc, segment 2 s, byte range khớp file, `BANDWIDTH` từ byte thật; không bậc nào lớn hơn file gốc bitrate thấp (cần ffmpeg); thang trong assets là H.264, thang fixture AV1 luôn được đọc |
+| R1, R2 | `tests/site/video-ladder.test.mjs`: thứ tự bậc, segment 2 s, byte range khớp file, `BANDWIDTH` từ byte thật; không bậc nào lớn hơn file gốc bitrate thấp (cần ffmpeg, bộ CI `media` cài); thang trong assets là H.264, thang fixture AV1 luôn được đọc |
 | R1 | `tests/site/primary-video-keyframes.test.mjs` đọc cả fMP4 (keyframe nằm trong `moof`, không trong `moov`) |
 | R3 | `tests/site/video-delivery.e2e.mjs` (thang AV1 trong `tests/site/fixtures/video-ladder`): card bậc 480, detail bậc đầu tiếp đúng giây, viewer giữ nguồn; không có Media Source thì phát `cardSrc`; không có `hlsSrc` hoặc Media Source thì không tải hls.js |
 | R4 | `tests/site/video-delivery.e2e.mjs`: server giới hạn 60 kbps rồi bỏ giới hạn, một video khác tải segment; frame sau giây 2 lên 480 trong 4 s, frame cách nhau dưới 250 ms, `waiting` dưới 100 ms (cloud đo 2 tới 6 ms; ngưỡng 10 ms đo ở R6). Tắt luật thay thì ca này đỏ |

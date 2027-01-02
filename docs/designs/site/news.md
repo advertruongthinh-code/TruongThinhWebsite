@@ -14,7 +14,7 @@ tests:
   - tests/site/home-news-rotation.e2e.mjs
   - tests/site/home-news.test.mjs
   - tests/site/static-locales.test.mjs
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # News
@@ -44,8 +44,8 @@ Then báo lỗi Chặn "Chưa chọn nhóm."
 
 Dữ liệu: mỗi bài một mục trong `src/site/content/news.json` (`id`, `layout`, `group` là một trong `nha-o`, `kinh-doanh`, `xu-huong`,
 `quang-cao`, `published` dạng YYYY-MM-DD, `homeNews`, slug VI, EN, tên, mô tả, ảnh bìa, chuỗi khối). `scripts/site/block-pages.mjs` dựng bài
-và danh sách từ khung trang Giới thiệu, namespace `news`; trang nhóm `/<locale>/news/<group>/` chỉ có khi nhóm có bài. Bản 1
-bắt buộc đủ VI và EN; bài một ngôn ngữ (R5) làm khi có CMS. Mục "Tin tức" nằm trong nhóm Về chúng tôi của hamburger menu.
+và danh sách từ khung trang Giới thiệu, namespace `news`; trang nhóm `/<locale>/news/<group>/` chỉ có khi nhóm có bài. Mọi bài
+bắt buộc đủ VI và EN ([nội dung CMS R2](../cms/cms-content.md#r2-hai-ngôn-ngữ)). Mục "Tin tức" nằm trong nhóm Về chúng tôi của hamburger menu.
 
 News là kênh bài tư vấn và xu hướng viết để lên Google, người đọc thấy rõ bài trước sau (owner 2026-11-09). Bố cục theo
 Espacio `/en/news`: thẻ lớn bài mới nhất dính ở cột trái cách header 40px, cả khi cuộn mượt (sticky của Locomotive) lẫn cuộn
@@ -57,7 +57,7 @@ Hàng lọc là "Tất cả" và các nhóm có bài (Nhà ở, Kinh doanh, Qu�
 đường dẫn năm cũ `/<locale>/news/<năm>/` chuyển hướng 301 về `/<locale>/news/`. Trang nhóm có title dạng tư vấn
 (`NEWS_GROUPS.title`, ví dụ "Kinh nghiệm làm biển hiệu, màn hình LED") để không giành từ khóa với trang Nhà ở, Kinh doanh,
 Sản phẩm quảng cáo; nhóm dưới 5 bài là `noindex, follow` (trang mỏng). Trang danh sách có JSON-LD `CollectionPage` và
-`BreadcrumbList`, ảnh share là ảnh bìa bài đầu. JSON-LD mỗi trang có hai bản, VI và EN (owner 2026-11-29, plan song ngữ QĐ4): trang EN chỉ giữ bản EN với tên, mô tả, breadcrumb và URL `/en/...` bằng tiếng Anh; trang VI chỉ giữ bản VI. Id và slug bài không được là `page`, slug nhóm hay số năm. Bài chỉ có một ngôn ngữ chỉ hiện ở danh sách của ngôn ngữ đó.
+`BreadcrumbList`, ảnh share là ảnh bìa bài đầu. JSON-LD mỗi trang có hai bản, VI và EN (owner 2026-11-29, plan song ngữ QĐ4): trang EN chỉ giữ bản EN với tên, mô tả, breadcrumb và URL `/en/...` bằng tiếng Anh; trang VI chỉ giữ bản VI. Id và slug bài không được là `page`, slug nhóm hay số năm.
 Đầu trang danh sách theo Espacio `/en/news` (owner 2026-11-11, đo lại 2026-11-14): nền trắng, dòng nhỏ "Tư vấn và xu hướng"
 (EN "Advice and trends", owner 2026-11-14) 16px chữ hoa đậm ngay trên `h1`, `h1` chữ hoa căn giữa lấp đầy cột (tối đa 900px,
 112px), hàng lọc cách chân `h1` 119px (phone 39px), chữ đậm mờ 30%, mục đang chọn và mục rê chuột đậm đủ, gạch chân 3px; phone
@@ -84,8 +84,8 @@ Mức liên quan (owner 2026-11-22, chuẩn cho CMS và SEO): độ giống ch�
 bằng `newsIds` (id có thật, không trỏ chính bài). Ba bài là link tĩnh trong HTML. Đăng hoặc sửa một bài có thể đổi "Tin khác" của bài
 khác, nên CMS đăng bài phải build lại mọi trang bài; việc đó không đổi `dateModified` của bài khác. CMS lọc bài nháp và bài hẹn giờ
 đăng trước khi build, để chúng không hiện ở đây.
-Bài có ngày đăng và ngày cập nhật hiển thị khớp dữ liệu cấu trúc, tác giả là người duyệt. Dữ liệu cấu trúc `BlogPosting`,
-`BreadcrumbList`, `VideoObject` khi có video, theo [SEO](seo.md); ảnh, video trong bài theo [tải ảnh](media-delivery.md).
+Bài chỉ hiện ngày đăng, tác giả trong dữ liệu cấu trúc là tổ chức Trường Thịnh (owner 2026-12-28). Dữ liệu cấu trúc `BlogPosting`,
+`BreadcrumbList`, theo [SEO](seo.md); ảnh, video trong bài theo [tải ảnh](media-delivery.md).
 Ảnh bài là ảnh riêng của bài đó, không dùng lại ảnh trang khác hay bài khác ([bộ kiểm nội dung](../shared/content-independent-tests.md#r2-bộ-kiểm-nội-dung) mục 7); mỗi ảnh là một cảnh riêng minh họa đúng đoạn văn cạnh nó, không cần cùng một không gian (owner 2026-11-13). Mẫu ảnh mỗi bài: ảnh rộng đầu bài (cũng là bìa 3:2), cặp ảnh dọc 2:3, ảnh dọc 2:3 lệch phải.
 
 Số ảnh và bố cục (owner 2026-11-15, CMS khóa theo bảng): rút từ 26 bài `/en/news/` của Espacio tải ngày 2026-11-15 (ảnh
@@ -114,7 +114,7 @@ Then cuối bài có 3 bài khác, cùng nhóm trước, bài có nội dung g�
 ### R4. News trên các trang khác
 
 Khối News chỉ có ở trang chủ (owner 2026-11-11), theo trang chủ espaciohomedesign.com/en: ngay dưới hero, luôn hiện 3 bài
-thành 3 cột (tablet 2 cột rồi 1, phone 3 bài xếp dọc), mỗi bài ảnh bìa nhỏ bên trái, bên phải là nhóm chữ hoa (gạch chân khi rê chuột), tiêu đề luôn hiện, chữ "Đọc tiếp" chỉ hiện khi rê
+thành 3 cột hoặc 1 cột, mỗi bài ảnh bìa nhỏ bên trái, bên phải là nhóm chữ hoa (gạch chân khi rê chuột), tiêu đề luôn hiện, chữ "Đọc tiếp" chỉ hiện khi rê
 chuột hoặc focus, ảnh phóng 1.2 trong 0.6s; nhóm chữ hoa nét 600, cột ảnh : chữ = 1 : 1.5 (tới 960px là 1 : 2), ảnh bìa luôn vuông (owner 2026-12-13, thay bản cao bằng khối chữ); ảnh bìa có `focal` {x, y} phần trăm thì build ghi `object-position` để mọi tỷ lệ khung cắt quanh chủ thể, `object-fit: cover` nên không có dải trống (điểm giữ của [layout-library](layout-library.md)), khối cách hero và khối dưới theo khoảng cách chung trang chủ ([trang chủ R1](page-home.md#r1-section-và-nội-dung)); lề và cột như Espacio ở mọi cỡ: khung tối đa 1500px canh giữa, gap 70px (50px từ 1200px, 30px từ 750px),
 chỉ hai bố cục: 1 hàng 3 cột, hoặc 1 cột 3 hàng từ 1200px (owner 2026-12-13; 3 cột hẹp hơn làm nhãn nhóm và tiêu đề EN tràn cột); riêng màn ngang điện thoại (cao tới 640px) trình bày như PC, 1 hàng 3 cột với chữ thu nhỏ (nhóm 12px, tiêu đề 14px) để vừa ô hẹp (owner 2026-12-14); tiêu đề cách nhóm 8px ở mọi cỡ màn (owner 2026-12-14); nhãn nhóm (`data-no-tie`) được xuống dòng thay vì tràn cột; cả bài là một link (`newsTeaser` trong `scripts/site/blocks.mjs`, `renderHomeNews` trong `scripts/site/block-pages.mjs`, chỗ đặt `<!-- home-news -->` trong
 `src/site/index.html`). Trang Nhà ở, Kinh doanh, Advertising và trang chi tiết công trình không có khối News. Cuối bài News vẫn
@@ -150,8 +150,7 @@ Then bài đó có trong set trang chủ
 
 ### R5. Đường dẫn và đổi ngôn ngữ
 
-Đường dẫn dạng `/news/<slug>/` và `/en/news/<slug>/` theo kiểu site hiện tại; đoạn nhóm trong link danh sách là slug VI ở bản VI và slug Anh ở bản EN (R1), nút đổi ngôn ngữ và hreflang trỏ đúng cặp đó. Bài hai ngôn ngữ có hreflang hai chiều;
-bài một ngôn ngữ không có, và nút đổi ngôn ngữ dẫn về trang News của ngôn ngữ kia. Đổi slug sau khi đăng thì tạo redirect 301
+Đường dẫn dạng `/news/<slug>/` và `/en/news/<slug>/` theo kiểu site hiện tại; đoạn nhóm trong link danh sách là slug VI ở bản VI và slug Anh ở bản EN (R1), nút đổi ngôn ngữ và hreflang trỏ đúng cặp đó. Mọi bài có hreflang hai chiều. Đổi slug sau khi đăng thì tạo redirect 301
 từ slug cũ. `[CẦN LÀM RÕ: chữ "news" trong đường dẫn giữ tiếng Anh cho cả hai ngôn ngữ hay đổi theo từ khóa, chốt cùng
 Keyword Planner]`
 
@@ -191,14 +190,12 @@ Danh sách và thẻ bài: [Danh sách News](../../../design-system/components/N
 | --- | --- |
 | R2, R3 | `node --test tests/site/block-pages.test.mjs tests/site/blocks.test.mjs` (R3: tự lấy 3 bài); `node scripts/ci/suites.mjs block-pages` (thẻ lớn dính khi lăn wheel) |
 | R4 | `tests/site/block-pages.test.mjs` (cả set, mới nhất trước), `tests/site/home-news.test.mjs` (set 3 tới 9, chọn bài rảnh), `tests/site/home-news-layout.e2e.mjs` (không tràn; soft: lề, bề rộng, số cột như Espacio từ 384 tới 1920), `tests/site/home-news-rotation.e2e.mjs` (sóng, không trùng, chiều cao đứng yên, chiều cao không JS bằng khi xoay ở 320 và 390, motion B (soft), dừng cả khối giữa lượt thì ô hiện trọn bài mới và không chạy lại phần đã xong, dừng từng ô khi rê chuột, giảm chuyển động); `tests/site/block-pages.test.mjs` (3 ô, bài chờ) |
-| R1, R5 | chưa có test; viết khi owner mở slice code |
+| R1, R5 | `tests/site/block-pages.test.mjs`, `tests/site/static-locales.test.mjs` (danh sách, cặp đường dẫn hai ngôn ngữ) |
 | R6 | `tests/site/cta-last.test.mjs` (lời mời trùng trang chủ); `shared-header-bottom-p7-1.e2e.mjs` (màn cuối) |
 
 ## Gate còn mở
 
-- Thứ tự (owner 2026-10-26): owner duyệt layout-library, dựng News lên site tĩnh với nội dung trong khối dữ liệu CMS sửa
-  được, rồi mới làm CMS; media thiếu do owner cung cấp, repo không còn tạo media (owner 2026-12-19).
-- Code News làm ở một thread riêng, mở sau khi owner duyệt bộ layout (owner 2026-10-12); rule tạo, chấm ảnh AI cũ ở
+- Media thiếu do owner cung cấp, repo không còn tạo media (owner 2026-12-19); rule tạo, chấm ảnh AI cũ ở
   [bản backup](https://github.com/advertruongthinh-code/TruongThinhWebsite/blob/backup/media-rules-20261219/design-system/ai-media.md).
 
 - Tên và slug nhóm, chữ trong đường dẫn: chờ Keyword Planner.

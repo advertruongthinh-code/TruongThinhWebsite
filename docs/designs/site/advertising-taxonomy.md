@@ -8,7 +8,7 @@ tests:
   - tests/site/advertising-random-browse.e2e.mjs
   - tests/site/advertising-pages.test.mjs
   - tests/site/advertising-rail-two-tier.e2e.mjs
-updated: 2026-12-06
+updated: 2027-01-02
 ---
 
 # Phân loại sản phẩm Advertising theo cụm, sản phẩm và tag
@@ -168,16 +168,11 @@ Ràng buộc cho CMS (người dùng tự upload ảnh, gắn hoặc tạo tag):
 - Đếm theo card đã duyệt, đổi số card thì sinh lại rail, trang, artifact; sitemap chỉ lấy trang R4 (`ADVERTISING_PAGES`).
 
 ```gherkin
-Given sản phẩm "Menu" có 9 card và sản phẩm "In ấn văn phòng" có 11 card
+Given sản phẩm "Menu" có 4 card và sản phẩm "In ấn văn phòng" có 11 card
 When build
 Then hàng chip cụm "In ấn, decal & menu" chỉ có chip "In ấn văn phòng", trỏ trang riêng của nó
 And không có trang /advertising-products/in-an-decal/menu/, noscript không link tới nó
 And chip "In ấn văn phòng" trỏ /advertising-products/in-an-decal/in-an-van-phong/
-
-Given /advertising-products/in-an-decal/, runtime sẵn sàng
-When bấm chip "Menu"
-Then URL thành /advertising-products/in-an-decal/?category=printing-decals%2Fmenus bằng replaceState, chỉ card Menu còn
-And canonical vẫn là /advertising-products/in-an-decal/
 
 Given sản phẩm X chỉ có 2 ảnh
 When build
@@ -201,8 +196,7 @@ Dùng điểm vào:
 3. Xếp related (R7).
 
 Phong cách một lô ảnh kéo vector gần bằng chính sản phẩm (chạy thử: lô 28 ảnh cùng phong cách), nên điểm chỉ là
-gợi ý. CMS: upload media phải kèm vector cùng model; tính trên trình duyệt admin (WebGPU, bản q4) hay trên PC
-chốt trong việc CMS (Gate còn mở).
+gợi ý.
 
 ```gherkin
 Given ảnh mới chưa có productIds
@@ -214,7 +208,7 @@ Then script in ba sản phẩm điểm cao nhất kèm điểm, không sửa fil
 
 Thay [detail R7](advertising-detail.md#r7-related) phần chọn pool: không tag thì pool là card cùng sản phẩm chính
 với ảnh đang xem, rồi card cùng cụm; có tag thì card mang tag trong pool đó trước, rồi mọi card mang tag còn lại. Trong
-pool, card xếp theo điểm giảm dần rồi đưa vào solver; seed của lượt duyệt chỉ xáo các card cùng điểm. Điểm cộng ba phần giống ứng viên của CMS (spec `cms-cards` R4): độ giống vector, số tag
+pool, card xếp theo điểm giảm dần rồi đưa vào solver; seed của lượt duyệt chỉ xáo các card cùng điểm. Điểm cộng ba phần : độ giống vector (chưa có, R6), số tag
 chung, cùng sản phẩm hoặc cụm; card không có vector chỉ có hai phần sau. Bản dựng từ repo tự lấy theo điểm; trong CMS người
 duyệt ứng viên và chọn top 4 xuất bản, điểm này là thứ tự gợi ý ban đầu.
 Danh sách láng giềng có điểm tính lúc build, ghi vào artifact; card cùng cụm điểm 0 không ghi (artifact không phình
@@ -243,7 +237,7 @@ Cùng đợt code:
 ```gherkin
 Given pool sau đợt code
 When lọc sản phẩm "Kỷ niệm chương"
-Then masonry có đúng tám card, mỗi card có provenance imagegen và sha256 khớp bản gốc
+Then masonry có mọi card của sản phẩm đó, mỗi card có provenance imagegen và sha256 khớp bản gốc
 ```
 
 ## Giao diện và dữ liệu
@@ -280,7 +274,6 @@ Không đổi typography hay layout ngoài rail.
 - Số Keyword Planner cả nước đủ 92 từ khóa chưa có (mới có 20 dòng), cần thì owner tải thêm một lần để soát lại
   title, meta description trong `taxonomy.mjs`.
 - 301 phía server cho `?category=`, slug cũ và trang sản phẩm tụt ngưỡng R5: làm khi có Worker CMS.
-- Cách tính vector lúc upload trong CMS (trình duyệt hay PC): chưa chốt.
-- Map 84 URL site cũ sang trang mới: thuộc [SEO](seo.md); danh sách 84 URL đã thu lại ngày 2026-10-12 (Library
-  `advertising-taxonomy/seo/goi-y-tim-kiem-va-site-cu.md`).
+- Vector tìm kiếm đã có: ảnh upload trong CMS được tính mỗi đêm trong workflow ([media của CMS R9](../cms/cms-editor-media.md)), ảnh trong repo lúc deploy
+  ([Tìm kiếm R1](advertising-search.md#r1-chỉ-mục-vector-lúc-deploy)). Khi làm R6 thì xét dùng lại vector đó trước khi tính riêng trên PC.
 - R6 embedding EmbeddingGemma 2 chưa làm: chưa có vector, related và gợi ý loại vẫn theo tag.

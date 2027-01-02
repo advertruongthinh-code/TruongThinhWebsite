@@ -6,7 +6,7 @@ tests:
   - tests/site/soft/logo-route-crossfade.e2e.mjs
   - tests/site/soft/brand-mark-flip.e2e.mjs
   - tests/site/route-header-state.e2e.mjs
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 # Logo đổi màu khi chuyển trang
@@ -154,6 +154,7 @@ Code: `pinHeaderForRoute`, `inkRouteHeader` (gọi lúc bấm trong `coverRoute`
 | R | Test hoặc command |
 | --- | --- |
 | R1–R3 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: 1440px và 412×915, `/` sang Residential, Advertising, Advertising sang `/` và Công trình; ghi mỗi frame màu chữ, lớp lật, opacity veil; không tween fill mark, không clip-path; chữ dừng đúng các màu đích, bắt đầu đổi sang đậm lúc bấm và đậm hẳn trước khi veil kín, đổi sang tone trang đích khi veil còn kín; lượt lật CMYK bắt đầu lúc bấm, lượt lật về trắng lúc trang đích gắn vào; veil mở trong 400 ms sau khi trang đích gắn; trắng sang trắng không lật |
+| R4 | `tests/site/shared-header-locale.e2e.mjs`: đổi ngôn ngữ không lộ chữ cũ trên header |
 | R5 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: bấm link lúc đang thu gọn hoặc mở ra, lượt quét chạy tiếp, không lật |
 | R7 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: opacity cụm logo giữ `1` mọi frame; mark, chữ, nav, hamburger giữ `1`; reduced motion. `tests/site/route-header-state.e2e.mjs`: header ẩn vì cuộn giữ ẩn tới khi veil kín rồi trượt vào (soft), Back thì header kết thúc trong màn; header hiện nhờ chuột ở mép trên giữ hiện; điện thoại cảm ứng luôn hiện |
 | R8 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: header ẩn vì cuộn, `/` sang Residential: chữ đổi màu đúng một lần, không tween fill mark, không lớp lật |

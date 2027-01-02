@@ -6,7 +6,7 @@ tests:
   - tests/site/soft/scroll-feel.e2e.mjs
   - tests/site/middle-autoscroll.e2e.mjs
   - tests/site/scroll-trace.mjs
-updated: 2026-11-14
+updated: 2027-01-02
 ---
 
 # Cảm giác cuộn chung theo trang chủ
@@ -101,8 +101,8 @@ into design" của Espacio (`layout-banner-cta`), ở mọi cỡ cửa sổ và 
 - Ảnh phủ kín khối (`object-fit: cover`, giữa), lớp đen phủ opacity `0.5`. Không parallax (R3).
 - Vùng chữ rộng 85% khối, cao hết khối, dùng chung bố cục CTA trang con (grid `1fr auto 1fr`):
   hộp tiêu đề ở tâm khối, link ở hàng dưới. Tiêu đề theo rule CTA chung
-  ([trang con R10](detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng)): chữ thường, căn giữa, weight 600,
-  cỡ `--cta-title-size`, line-height `0.98`, không JS co chữ. Cao trong bảng là tối thiểu; chữ dài
+  ([trang con R10](detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng)): chữ thường, căn giữa, weight 500,
+  cỡ `--cta-title-size`, line-height `0.98`, dòng không vừa khung thì co theo [chữ hero](hero-typography.md). Cao trong bảng là tối thiểu; chữ dài
   hơn (cửa sổ hẹp, chữ 200%) thì khối cao theo chữ.
 - Dưới tiêu đề là link sang About ("VỀ CHÚNG TÔI" / "ABOUT US"), cách hộp tiêu đề bằng nút CTA trang con (2rem cộng
   vùng chạm 44px, đo 42,8px ở 1440), tái dùng phụ đề portal trang chủ

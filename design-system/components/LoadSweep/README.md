@@ -10,7 +10,7 @@ Owner duyệt 2026-10-07, thay vòng xoay và thanh tải ở đáy nút. Style 
 (nút Suggestion cũng vậy, không còn CSS vệt riêng). Thumbnail dãy media của [Primary](../Primary/README.md) và
 [Viewer](../Viewer/README.md) chạy cùng vệt trên ảnh nhỏ của nó tới khi file lớn của media tải xong, rồi vệt mờ dần `0.45s`
 (owner 2026-11-14). Card masonry
-Advertising chờ ảnh bằng blur trên màu chủ đạo ([Media card](../MediaCard/README.md)), không dùng vệt.
+Advertising chờ ảnh bằng khung Flow hoặc lớp 4 màu chủ đạo ([Media card](../MediaCard/README.md)), không dùng vệt.
 
 ## Hành vi
 

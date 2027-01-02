@@ -1,14 +1,15 @@
 ---
 title: Từ tìm kiếm tới hỏi giá một mẫu
-status: planned
-source: []
+status: live
+source:
+  - src/site/masonry/ask-price.mjs
 tests:
   - tests/search/keywords.test.mjs
   - tests/search/rank.test.mjs
   - tests/site/advertising-search.e2e.mjs
   - tests/site/advertising-search-slow.e2e.mjs
   - tests/site/advertising-ask-price.e2e.mjs
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # Từ tìm kiếm tới hỏi giá một mẫu
@@ -58,8 +59,8 @@ Câu chỉ có chữ mà không có mẫu đúng nào thì lấy mẫu gần gi�
 | Mẫu đúng chỉ có ngoài bộ lọc | Danh sách của bộ lọc | Không có | "Nhóm này chưa có" kèm "Tìm tất cả" | `exact` |
 | Không có mẫu đúng, có mẫu gần giống trong bộ lọc | Mẫu gần giống | "Chưa có mẫu đúng với “câu”. Đây là N mẫu gần giống." | Hàng chip theo mẫu gần giống | `near` |
 | Mẫu gần giống chỉ có ngoài bộ lọc | Danh sách của bộ lọc | Không có | "Nhóm này chưa có" kèm "Tìm tất cả"; bấm thì hiện mẫu gần giống của cả danh mục | `near` |
-| Không có cả hai | Danh sách của bộ lọc | Không có | "Chưa thấy mẫu nào" 4 giây, không có hàng chip | `none` |
-| Máy chủ lỗi, có card khớp từ khóa trong bộ lọc | Các card đó | "N kết quả cho “câu”" | "Lỗi tìm kiếm" và Thử lại, có hàng chip | `error` |
+| Không có cả hai | Danh sách của bộ lọc | Không có | "Chưa thấy mẫu nào" tới khi khách gõ hoặc tìm lại, không có hàng chip | `none` |
+| Máy chủ lỗi, có card khớp từ khóa trong bộ lọc | Các card đó | "N kết quả cho “câu”" | "Kết quả có thể còn thiếu" và Thử lại, có hàng chip | `error` |
 | Máy chủ lỗi, card khớp từ khóa chỉ có ngoài bộ lọc | Danh sách của bộ lọc | Không có | "Nhóm này chưa có" kèm "Tìm tất cả" | `error` |
 | Máy chủ lỗi, không card khớp từ khóa | Danh sách của bộ lọc | Không có | "Lỗi tìm kiếm" và Thử lại, không có hàng chip | `error` |
 

@@ -26,7 +26,7 @@ tests:
   - tests/site/home-commitments-order.e2e.mjs
   - tests/site/soft/home-fixed-frames.e2e.mjs
   - tests/site/soft/project-strip-whole-cards.e2e.mjs
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 # Trang chủ
@@ -51,7 +51,7 @@ Khoảng cách như trang chủ Espacio (owner 2026-12-13, đo lại 390 tới 1
 
 | # | Section | Nội dung (VI, EN ở `data-en`) | Link | Tone |
 | --- | --- | --- | --- | --- |
-| 1 | `.hero#top` | Mười ảnh slideshow (tính từ HTML), `h1` "Làm chắc / Làm khác" ("Built solid / Made different", EN không dấu chấm, giống VI; bố cục theo [chữ hero](hero-typography.md)), nút dừng chuyển động, scroll cue | Cue cuộn tới section 2 | inverse |
+| 1 | `.hero#top` | Mười ảnh slideshow (tính từ HTML), `h1` "Làm chắc / Làm khác" ("Built solid / Made different", EN không dấu chấm, giống VI; bố cục theo [chữ hero](hero-typography.md)), nút dừng chuyển động, scroll cue | Cue cuộn tới khối ngay sau hero | inverse |
 | News | `.home-news` | 3 bài từ set trang chủ, tự xào và đẩy ngang mỗi 8 giây ([news R4](news.md#r4-news-trên-các-trang-khác)), build chèn vào `<!-- home-news -->` | Trang từng bài | ink |
 | 2 | `#dich-vu` | Ba `a.service-portal`: Không gian Nhà ở, Không gian Kinh doanh, Sản phẩm Quảng cáo, mỗi portal một phụ đề | `/residential/`, `/commercial/`, `/advertising-products/` | ink |
 | 3 | `#tay-nghe` | Heritage: bốn hàng "Kinh nghiệm và / sáng tạo là / cam kết trong / Từng sản phẩm" xen bốn ảnh nhỏ | "Xem cách chúng tôi làm" tới `/about/` | ink |
@@ -64,7 +64,7 @@ Khoảng cách như trang chủ Espacio (owner 2026-12-13, đo lại 390 tới 1
 ```gherkin
 Given output đã build
 When mở / và đọc main
-Then có một h1 và tám section theo thứ tự hero, .home-news, #dich-vu, #tay-nghe, #nang-luc, .blk-projects, .blk-cta, marquee, closer
+Then có một h1 và các section theo thứ tự hero, .home-news, #dich-vu, #tay-nghe, #nang-luc, .detail-places, .blk-projects, .blk-cta, marquee, closer
 And portal dịch vụ đầu trỏ /residential/, phụ đề portal đầu là "Nơi tái tạo năng lượng sống"
 ```
 
@@ -72,7 +72,7 @@ And portal dịch vụ đầu trỏ /residential/, phụ đề portal đầu là
 
 Head có `title` "Trường Thịnh | Hơn 20 năm vững tay nghề" (EN "Trường Thịnh | 20+ Years of Craft"),
 `meta description` VI kèm `data-en-content`, `theme-color` trắng, favicon sáng, tối, preload hai font, CSS
-Locomotive chỉ từ 981px; không có canonical, alternate, Open Graph, JSON-LD. Build ghi `/`, `/en/` từ
+Locomotive chỉ từ 981px. Build chèn canonical, hreflang, `og:*` và `twitter:card` cho mọi trang chuẩn (`renderStandardPage`, `page-finish.mjs`), trang chủ thêm JSON-LD `LocalBusiness`. Build ghi `/`, `/en/` từ
 cùng file ([phát hành R5](../shared/static-release.md#r5-văn-bản-song-ngữ-và-route-locale)), link nội bộ `/...`
 hoặc `/` thành `/<locale>/...`. Mọi chữ, `alt`, `aria-label` có cặp EN ở node lá; nhãn nút dừng
 có `data-en-aria-label`, runtime đổi theo trạng thái (R3). Đổi ngôn ngữ tại chỗ theo [shell R5](site-shell.md#r5-đổi-ngôn-ngữ-và-ghi-nhớ).
@@ -110,13 +110,13 @@ Bốn `.hero-word` hiện dần theo từ, bắt đầu 0,9s sau khi trang mount
 route mềm); tải trực tiếp thì chạy song song lúc veil mở ([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)).
 Tải trực tiếp: nhánh intro (giữ slide và shade ẩn trên nền đơn `#2b2c2b` tới khi title hiện xong, rồi ảnh đầu và shade mờ vào `1,6s`, kèm header intro) chạy dưới veil, thuộc timeline hero nên dừng cùng khi tab ẩn hoặc hero khuất; route
 mềm bỏ nhánh này, slide đầu và shade hiện ngay lúc mount. Scroll cue "CUỘN XUỐNG" /
-"SCROLL DOWN": sau 3s ký tự lần lượt hiện rồi ẩn, lặp; bấm thì cuộn tới `#dich-vu`; cuộn quá 200px
+"SCROLL DOWN": sau 3s ký tự lần lượt hiện rồi ẩn, lặp; bấm thì cuộn tới khối ngay sau hero (News); cuộn quá 200px
 thì cue mờ đi, rời thứ tự Tab.
 
 ```gherkin
 Given / ở 768px, không reduced motion
 When tải trực tiếp trang
-Then veil phủ rồi mở, slide đầu hiện đầy đủ ngay khi trang dựng xong, tiêu đề hiện theo từ
+Then veil phủ rồi mở, tiêu đề hiện theo từ, rồi slide đầu mờ vào sau khi title hiện xong
 When cuộn xuống 300px
 Then scroll cue có is-hidden và tabindex="-1"
 ```
@@ -165,7 +165,7 @@ tối ở normal, hover, focus. Consumer không thêm transition, scale riêng. 
 
 ```gherkin
 Given / ở 1440px với chuột
-When hover lần lượt bảy portal
+When hover lần lượt các portal có link
 Then ảnh đạt scale 1.15 sau 600ms ease-out, kích thước card không đổi, màu portal-shade không đổi
 When bật reduced motion
 Then ảnh không còn transform hay transition
@@ -192,7 +192,7 @@ trang, đổi bề rộng, đổi ngôn ngữ. Link "Xem cách chúng tôi làm"
 Given / ở 390px
 When cuộn tới #tay-nghe
 Then bốn hàng hiện đủ chữ và ảnh, chữ không bị cắt, document không tràn ngang
-And chữ cỡ khoảng 25.4px, mỗi hàng một dòng, khoảng từ section trước tới chữ và từ link tới section sau đều 64px
+And chữ cỡ khoảng 25.4px, mỗi hàng một dòng, khoảng từ section trước tới chữ và từ link tới section sau đều 30px
 And ảnh khoảng 48x37px, không đè lên mực chữ của dòng nào
 And ở /en/ từ 681px, hàng "our commitment ... to" nằm một dòng
 And ở 1185px sau animation, móc chữ Ẩ cách đáy ảnh sợi dây ít nhất 10px
@@ -296,7 +296,7 @@ E2E cần preview và `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa
 | R1 | `TT_E2E_PORTAL_ONLY` (số portal, ảnh portal Advertising); smoke `pnpm qa:site`; thứ tự section và một `h1` chưa có test riêng |
 | R2 | `static-locales.test.mjs`; `TT_E2E_HERO_INTRO_ONLY` (chữ hero VI, EN) |
 | R3 | `TT_E2E_HERO_CONTINUITY_ONLY` (ảnh đầu khác slide 0, thứ tự xáo, preload khớp ảnh đầu với `Math.random` stub), `hero-slideshow.test.mjs` (Nhà ở, Kinh doanh cùng script), `TT_E2E_WHEEL_ONLY` (parallax hero); `footer-consistency.e2e.mjs` (nút dừng không chồng floating CTA, 320×568 tới 1440×900); bấm nút dừng chưa có test |
-| R4 | `TT_E2E_HERO_INTRO_ONLY`, `TT_E2E_SCROLL_CUE_ONLY` (12/13, xem Gate) |
+| R4 | `TT_E2E_HERO_INTRO_ONLY`, `TT_E2E_SCROLL_CUE_ONLY` (đích khi bấm cue chưa có test) |
 | R5 | `TT_E2E_PORTAL_ONLY` (14 bề rộng × VI, EN, chữ 200%); `hero-typography.e2e.mjs` (điện thoại ngang: chữ nằm trong card; soft: từ 12.5px); `home-commitments-order.e2e.mjs` (cam kết bắt đầu hiện trái sang phải trong từng hàng) |
 | R6 | `TT_E2E_P5_MEDIA_HOVER_ONLY` (portal và gallery, duo, CTA ba trang con) |
 | R7 | `mobile-layout-parity.e2e.mjs` (chữ không cắt); `hero-typography.e2e.mjs` (clip-path không cắt nét bốn chữ nối `.heritage-text--minor`, 390 tới 1440px, VI và EN; mỗi hàng một dòng từ 681px); khoảng thở ảnh chưa có test |
@@ -311,8 +311,6 @@ E2E cần preview và `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa
 - Owner chưa nghiệm thu trên máy mình hover, overlay, chữ portal, ảnh portal Advertising, hero,
   heritage; khoảng thở dọc của ảnh heritage ở mọi breakpoint (intent owner) chưa có test. Owner, main.
 - Cache hit: tải lại, ảnh lazy `home-residential-kitchen` ở mép màn hình chưa xong trong 2 frame; chưa xác nhận vệt sáng có lóe. Main đo lại.
-- Không có canonical, alternate, Open Graph, JSON-LD; `/` của output ở [phát hành tĩnh](../shared/static-release.md#gate-còn-mở).
-  [CẦN LÀM RÕ: cần SEO head trước khi public?] Owner.
 - Lời mời và floating CTA trỏ Zalo `https://zalo.me/0949131050`, cùng số hotline ([PRODUCT](../../../PRODUCT.md)).
 - Giữ media khi vào thẳng: code giữ `1s` (`introOffset` trong `motion.js`) để title reveal xong trước khi ảnh hiện.
   [CẦN LÀM RÕ: giữ `1s` hay `2.6s`?] Owner.

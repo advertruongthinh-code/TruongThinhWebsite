@@ -42,6 +42,7 @@ tính (thuần, không đọc DOM). Card đổi vị trí hoặc kích thước 
   chống nhịp gạch của related: [masonry R6](../../../docs/designs/site/advertising-masonry.md#r6-đặt-card-và-chuyển-vị-trí).
 - Chỉ mount card gần viewport; list có `aria-posinset`, `aria-setsize`; Tab
   vẫn đi qua được phần chưa mount, cả khi card đang trượt, theo thứ tự layout ở lưới chính và related.
+- Lưới xếp lại thứ tự card thì focus giữ nguyên ở card đó, trang không tự cuộn theo.
 - Không có JavaScript: sáu card tĩnh trong HTML vẫn hiện.
 
 ## Kết quả tìm kiếm

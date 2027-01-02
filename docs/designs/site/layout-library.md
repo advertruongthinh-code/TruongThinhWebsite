@@ -5,7 +5,7 @@ source:
   - scripts/site/blocks.mjs
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # Thư viện layout trang và khối
@@ -60,8 +60,8 @@ của Claude, owner duyệt từng dòng `[CẦN LÀM RÕ: owner đánh dấu gi
 | `media-text` | `layout-parrafo -layout-right` | 1 ảnh dọc cột trái 1/3, đoạn văn cột phải 2/3 cách 35px; phone ảnh trên chữ dưới | Ảnh cạnh đoạn văn trang công trình | Giữ |
 | `media-pair` | `layout-imagen-doble` 3 biến thể | 2 ảnh; bằng nhau, trái lớn, phải lớn | So sánh, chi tiết | Giữ |
 | `media-single` video | `layout-imagen-unica -video` | 1 video có poster | Video thi công | Giữ |
-| `media-carousel` | `layout-galeria` | Tới 12 ảnh hoặc video, chú thích | Bộ ảnh công trình | Giữ |
-| `facts-grid` | `layout-bloque-facts` 2, 3, 4 cột | Ô đánh số: nhãn, mô tả | Thông tin công trình, quy trình 6 bước | Giữ |
+| `media-carousel` | `layout-galeria` | Tới 12 ảnh, chú thích | Bộ ảnh công trình | Giữ |
+| `facts-grid` | `layout-bloque-facts` 2, 3, 4 cột | Ô đánh số: nhãn, mô tả | Thông tin công trình, tối đa 4 mục | Giữ |
 | `banner-links` | `layout-bloque-banners` 1, 2, 3 cột | Ảnh, tiêu đề, link | Dẫn sang ba mảng dịch vụ | Giữ |
 | `news-cards` | `layout-bloque-noticias` | 3 bài News tự lấy theo nhóm rồi mức liên quan khi không ghi `newsIds` (`autoNewsIds`, [news R3](news.md#r3-trang-bài)) | Cuối bài News; trang chủ dùng dải News riêng theo Espacio ([news R4](news.md#r4-news-trên-các-trang-khác)) | Giữ |
 | `project-slider` | `layout-slider-proyectos` | 5 công trình đầu cùng mảng theo thứ tự `projects.json`, tự lấy khi không ghi `projectIds` (`autoProjectIds`); mọi dải tối đa 5 thẻ (`PROJECT_STRIP_COUNT`, owner 2026-12-19) | Residential, Commercial, cuối trang công trình | Giữ |
@@ -93,7 +93,7 @@ của mẫu; khối bắt buộc không bỏ được. Riêng Bài News và Chi 
 | Công trình nhà ở | `/en/interior-design` | `hero-fullscreen`, `project-slider`, `cta-arrow` | hero, section-title, paragraph, media-single, media-carousel, banner-links, project-slider, cta-arrow (hình 1 owner) |
 | Công trình kinh doanh | `/en/kitchens` | như Công trình nhà ở | như Công trình nhà ở, thêm location-list (cta-arrow theo hình 2 owner) |
 | Toàn bộ công trình | `/en/projects` | `hero-project`, `project-masonry` | hero-project, project-masonry |
-| Chi tiết công trình | `/en/projects/<slug>` (47 trang, 11 đến 27 khối) | `hero-project`, `facts-grid`, `project-slider` | hero-project, section-title, paragraph, media-carousel, facts-grid, media-single, paragraph, contact-quick, project-slider, cta-arrow |
+| Chi tiết công trình | `/en/projects/<slug>` (47 trang, 11 đến 27 khối) | `hero-project`, `facts-grid`, `project-slider` | hero-project, section-title, paragraph, media-carousel, facts-grid, media-single, paragraph, project-slider, cta-arrow, contact-quick |
 | News | `/en/news` | `news-list` | section-title, news-list |
 | Bài News | `/en/news/<slug>` (26 trang, 7 đến 19 khối) | `section-title`, `news-cards` | section-title, paragraph, media-single, media-carousel, media-pair, quote, news-cards, cta-arrow |
 | About, Liên hệ | `/en/about-us`, `/en/contact` | `hero-fullscreen` hoặc `section-title` | theo khảo sát |
@@ -173,7 +173,7 @@ nhất hai lần ở chỗ đó; rộng khung đo trên 48 trang công trình v�
 | `media-pair` lớn trái, phải | lớn 3:2, 2:3, 4:5; nhỏ 2:3, 3:4, 1:1 | 384, 230 | 372, 223 | 495, 297 | 623, 374 | 703, 422 | 733, 440 |
 | `media-carousel` | cao cố định; mỗi ảnh 2:3, 3:2, 3:4, 1:1 | cao 288 | 384 | 512 | 640 | 720 | 960 |
 | `media-single` video | 16:9 | 354 | 718 | 974 | 1210 | 1370 | 1500 |
-| `project-slider` thẻ | từ ảnh bìa, điểm giữ | 200 × 300 | 200 × 300 | 200 × 300 | 200 × 300 | 200 × 300 | 200 × 300 |
+| `project-slider` thẻ | từ ảnh bìa, điểm giữ | 200 × 300 | 200 × 300 | 200 × 300; PC có chuột: [trang chủ R8](page-home.md) | như cột trước | như cột trước | như cột trước |
 
 CMS coi một crop là đúng tỷ lệ khi lệch không quá 1% (hằng `RATIO_TOLERANCE`); ảnh có trước CMS giữ khung cũ tới khi
 người soạn đổi crop.
@@ -212,11 +212,11 @@ spec này ([Design System R1](../shared/design-system.md#r1-cấu-trúc-và-toke
 | R | Test hoặc command |
 | --- | --- |
 | R1, R4 | `node --test tests/site/blocks.test.mjs` (đủ mọi kiểu khối, cùng dữ liệu ra cùng HTML, escape chữ, báo đủ lỗi schema, cỡ ảnh khớp file) |
-| R2, R3, R5, R6 | chưa có test |
+| R2, R3, R5, R6 | `tests/site/layouts.test.mjs`, `tests/cms/crop.test.mjs` (một phần) |
+| R7 | `tests/cms/ratios.test.mjs` |
 
 ## Gate còn mở
 
 - Owner đánh dấu giữ, bỏ, sửa từng khối ở R1 và trả lời câu ở R2.
 - Ảnh menu hamburger Espacio khi mở chưa chụp được; khảo sát motion chi tiết dùng lại audit cũ trong Git
   (`3afef50:docs/reports/REFERENCE-MOTION-AUDIT.md`) khi thiết kế.
-- Masonry công trình dùng chung hình học với [masonry Advertising](advertising-masonry.md) hay bản riêng: quyết khi viết spec `projects`.

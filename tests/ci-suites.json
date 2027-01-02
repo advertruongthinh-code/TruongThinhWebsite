@@ -105,7 +105,8 @@
         "node tests/site/shared-header-locale.e2e.mjs",
         "node tests/site/shared-header-menu-p7.e2e.mjs",
         "node tests/site/shared-header-single-line.e2e.mjs",
-        "node tests/site/menu-reference-parity.e2e.mjs"
+        "node tests/site/menu-reference-parity.e2e.mjs",
+        "node --test tests/site/shell-stability.e2e.mjs"
       ]
     },
     "pages": {
@@ -219,7 +220,7 @@
         "node tests/site/project-hero-motion.e2e.mjs"]
     },
     "entry": {
-      "specs": ["detail-pages", "site-shell"],
+      "specs": ["detail-pages", "site-shell", "first-load-parity"],
       "tests": [
         "TT_E2E_M1_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_FAILOPEN_ONLY=1 node tests/site/site.e2e.cjs",
@@ -326,7 +327,7 @@
     "media": {
       "specs": ["media-delivery", "loading-glass-and-page-entry", "glass-surface", "media-card", "page-home", "detail-pages", "progressive-loading"],
       "tests": ["node tests/site/image-loading-frame.e2e.mjs", "node tests/site/image-reveal-complete.e2e.mjs", "node tests/site/image-upgrade.e2e.mjs",
-        "node tests/site/image-format-fallback.e2e.mjs"]
+        "node tests/site/image-format-fallback.e2e.mjs", "node --test tests/site/video-ladder.test.mjs"]
     },
     "media-card": {
       "smoke": "node tests/site/site-media-card-media-text.e2e.mjs",
@@ -496,10 +497,10 @@
     }
   },
   "manual": {
-    "tests/site/advertising-continuation.e2e.mjs": "FPS và WebGL cần GPU thật; đỏ ở CTA 360x800, card #1422",
+    "tests/site/advertising-continuation.e2e.mjs": "FPS và WebGL cần GPU thật; vị trí CTA đã có ca ngắn trong shell-stability (card #1422)",
     "tests/site/mobile-layout-parity.e2e.mjs": "ma trận 660 ca, ba engine",
-    "tests/site/mobile-viewport-stability.e2e.mjs": "ba engine, đo trên PC; đỏ ở nút viewer, card #1423",
-    "tests/site/scrollbar-parity.e2e.mjs": "ba engine và Chrome, Edge cài trên máy; Firefox đỏ, card #1424",
+    "tests/site/mobile-viewport-stability.e2e.mjs": "ba engine, đo trên PC; đỏ ở nút viewer, card #1423; ca ngắn trong shell-stability",
+    "tests/site/scrollbar-parity.e2e.mjs": "ba engine và Chrome, Edge cài trên máy; Firefox đỏ, card #1424; ca ngắn trong shell-stability",
     "tests/site/site.e2e.cjs TT_E2E_ADVERTISING_CAROUSEL_ONLY": "trùng TT_E2E_ADVERTISING_COMPATIBILITY_ONLY (cùng gọi runAdvertisingCompatibilityChecks)",
     "tests/site/site.e2e.cjs TT_E2E_HEADER_ONLY": "trùng HEADER_GEOMETRY, FRAGMENT, M1, HISTORY, MENU, REDUCED, HERO_CONTINUITY (gọi lại đúng các hàm đó)",
     "tests/site/site.e2e.cjs TT_E2E_LOCALE_ONLY": "trùng FRAGMENT và LOCALE_MODES",

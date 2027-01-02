@@ -10,7 +10,7 @@ tests:
   - tests/site/masonry-hosts.e2e.mjs
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
-updated: 2026-12-19
+updated: 2027-01-02
 ---
 
 # Masonry dùng chung
@@ -59,7 +59,7 @@ card đang dựng, tọa độ, media đang hiện của card nhiều media, car
 `release(keep, { queue })` (không gỡ card đang giữ focus), dựng lẻ là `ensure`; motion layout `layoutMotion(instant)`,
 hủy `stopMotion()`. Hành vi giống nhau ở mọi lưới viết một lần trong sân, lưới chỉ truyền callback: kết thúc motion
 `scheduleSettle(onDone)` (chờ hết slide còn chạy, không cắt giữa chừng), cửa sổ cuộn `scrollWindow` (nới theo bước cuộn), xếp lại thứ
-tự DOM `restoreOrder` (`moveBefore`, card đang reveal không chạy lại hiệu ứng), tọa độ đang thấy `visualCoordinates`, đặt card
+tự DOM `restoreOrder` (`moveBefore`, card đang reveal không chạy lại hiệu ứng; card đang giữ focus nhả focus rồi lấy lại, trang không tự cuộn tới nó), tọa độ đang thấy `visualCoordinates`, đặt card
 `place`, `placeRendered`, Tab theo thứ tự layout `bindTab` (đưa DOM về thứ tự layout trước khi trình duyệt chuyển focus; card kế
 chưa dựng hoặc đang ẩn trong motion thì hiện rồi focus), dọn `clear()`, `destroy()`. Thứ tự chọn card dựng (`pickMounts`): card bắt buộc, rồi card trong hàng chờ, rồi gần giữa màn hình,
 tối đa theo ngân sách frame; vuốt rất nhanh chỉ dựng card bắt buộc. Vùng dựng, vùng trễ và bàn phím theo
@@ -110,7 +110,7 @@ Motion card theo [design-system/motion.md](../../../design-system/motion.md#vị
 | R1 | `masonry-hosts.e2e.mjs` (`MASONRY_HOSTS=projects`); `block-pages.test.mjs` |
 | R2 | `masonry-hosts.e2e.mjs` (không lên 4K) |
 | R3 | `advertising-products-layout.test.mjs`; `advertising-skeleton-logic.test.mjs` |
-| R4 | `masonry-host.test.mjs`; `advertising-mount-budget.test.mjs`; `advertising-fast-fling.e2e.mjs` (soft: số card mount mỗi frame, tỷ lệ ghost, màu ghost, crossfade 0.6s); `advertising-detached-cards.e2e.mjs` |
+| R4 | `masonry-host.test.mjs`; `shell-stability.e2e.mjs` (xếp lại thứ tự DOM không cuộn trang tới card giữ focus); `advertising-mount-budget.test.mjs`; `advertising-fast-fling.e2e.mjs` (soft: số card mount mỗi frame, tỷ lệ ghost, màu ghost, crossfade 0.6s); `advertising-detached-cards.e2e.mjs` |
 | R5 | `image-loading-frame.e2e.mjs`; `advertising-related-cta.e2e.mjs`; `masonry-hosts.e2e.mjs` |
 | R6 | `advertising-continuation.e2e.mjs`; `advertising-related-cta.e2e.mjs` |
 | R7 | `masonry-hosts.e2e.mjs` |

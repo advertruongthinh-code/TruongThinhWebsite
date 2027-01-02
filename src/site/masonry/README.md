@@ -23,6 +23,7 @@ Module theo vai trò và spec sở hữu (theo glob `source:`):
 | Chi tiết: nút hỏi giá, slideshow gợi ý, xoay đẩy ngang | `ask-price.mjs`, `suggestion-slideshow.mjs`, `push-rotator.mjs` | [advertising-detail](../../../docs/designs/site/advertising-detail.md) |
 | Viewer ảnh/video (zoom, kéo, vuốt đóng) | `detail-viewer.mjs` | [advertising-viewer-touch-zoom](../../../docs/designs/site/advertising-viewer-touch-zoom.md) |
 | Dải media liên tục của card | `strip.mjs` | [media-card](../../../docs/designs/site/media-card.md) |
+| Khung mô tả cuộn (mờ mép, thanh cuộn), dùng chung với timeline About | `scroll-box.mjs` | [advertising-detail](../../../docs/designs/site/advertising-detail.md) |
 | Hằng số chuyển động (khớp token CSS) | `motion-tokens.mjs` | [design-system](../../../docs/designs/shared/design-system.md) |
 
 Export chính:

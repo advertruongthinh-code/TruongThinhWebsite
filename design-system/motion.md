@@ -15,7 +15,7 @@ Motion owner đã duyệt nhưng chưa có code nằm trong spec sở hữu ph�
 - `prefers-reduced-motion: reduce` đi thẳng trạng thái cuối: bỏ transform,
   autoplay, entrance; scroll native; zoom/pan người xem chủ động vẫn đổi tức
   thì. Đổi preference khi đang mở trang: hero, logo chạy, masonry dừng hoặc chạy lại ngay; menu, veil chuyển
-  trang, header theo lần tải trang kế ([shell R13](../docs/designs/site/site-shell.md#r13-reduced-motion)). Query duy nhất là
+  trang, header theo ngay ở thao tác kế ([shell R13](../docs/designs/site/site-shell.md#r13-reduced-motion)). Query duy nhất là
   `window.TruongThinhEnv.reducedMotion` do `head-inline.js` gán; module masonry đọc qua `env` của `masonry/host.mjs`.
 - Ưu tiên `transform` và `opacity`. Ngoại lệ đang chạy, mỗi cái ghi ở mục riêng: `background-size`
   gạch chân news, `margin-bottom` cụm CTA Advertising, `height` shutter menu, màu và nền khi hover,
@@ -79,7 +79,7 @@ hoặc module đang chạy, không viết bản giống. Thông số chi tiết 
 | Parallax | Media trôi chậm hơn cuộn 20%; rail ngang `4`; CTA Advertising 10% | [Hero](components/Hero/README.md), dải công trình trang chủ, Residential, Commercial, trang công trình ([Blocks](components/Blocks/README.md)), [Banner CTA](components/BannerCta/README.md) Advertising |
 | Nhô lên, trượt vào | `data-motion-up`: `y 60px → 0` và mờ sang rõ `0.6s` `--ease`, trễ theo `data-motion-delay`; `data-motion-left`: `x 60px → 0` không mờ, cùng nhịp; khi vào viewport | Ô thông số trang công trình (trễ 0, 0.15, 0.3, 0.45s), dải công trình (Residential, Commercial, trang công trình), khối chi tiết Residential, Commercial; chữ bài mới của [News trang chủ](components/NewsList/README.md) sau khi ảnh đẩy xong (Web Animations, nhóm chữ hoa rồi tiêu đề trễ 0.1s; chữ cũ mờ và nhích lên 20px `0.3s`); mốc của [dòng thời gian About](components/AboutTimeline/README.md) khi ghim, cùng nhịp đó bằng CSS transition (`detail.css`) |
 | Chuyển vị trí card | `transform 0.4s ease` (Web Animations, FLIP trên tọa độ đã tính, `masonry/host.mjs`) | [Masonry](components/Masonry/README.md), [Filter](components/Filter/README.md) |
-| Đổi nền hover | `0.3s ease-out` nền và chữ đảo màu | [Floating CTA](components/FloatingCta/README.md) |
+| Đổi nền hover | `--dur-hover` `--ease`, nền và icon đảo màu | [Floating CTA](components/FloatingCta/README.md) |
 
 Motion chỉ một bề mặt dùng: header intro, collapse, ẩn hiện ([Header](components/Header/README.md));
 shutter ([Full menu](components/FullMenu/README.md)); route veil; [Lockup](components/BrandLockup/README.md);
@@ -89,10 +89,9 @@ zoom, pan, vuốt đóng ([Viewer](components/Viewer/README.md)); trượt vào 
 
 | Phần tử | Thông số |
 | --- | --- |
-| `.floating-cta` mục thứ ba | `var(--dur-hover) cubic-bezier(0.42, 0, 0.07, 0.99)`, mọi thuộc tính còn lại (không khai tên) |
 | `.story-link svg` | `var(--dur-base) cubic-bezier(0.4, 0, 0.2, 1)` |
 | `.motion-toggle` | nền và transform `var(--dur-quick) ease` |
-| `.detail-dialog__thumbs` | opacity và translate `var(--dur-base) ease` |
+| `.thumb-dock` | thu, mở hàng ảnh nhỏ `var(--dur-card) var(--ease-card)` |
 | `.video-player__bar` | opacity `200ms ease-out` |
 | `.video-player__volume-pop` | opacity `var(--dur-fast) ease-out`, visibility `var(--dur-fast)` |
 | `.detail-view__description-bar` | opacity `var(--dur-fast) ease-out` |
@@ -105,18 +104,18 @@ zoom, pan, vuốt đóng ([Viewer](components/Viewer/README.md)); trượt vào 
 
 | Chuyển động | Thông số |
 | --- | --- |
-| Header intro | Chỉ khi tải trực tiếp: lockup `scale 0 → 1` `1.5s power4.out`; mục nav `y -150 → 0` `1.5s power4.out`, stagger 0.1, tại 0.3s; hamburger `scaleX 0 → 1` `1s power4.out` tại 1.5s. Vào bằng route mềm thì không chạy lại |
+| Header intro | Chỉ khi tải trực tiếp, trừ trang có masonry ([shell R7](../docs/designs/site/site-shell.md), owner 2026-12-27): lockup `scale 0 → 1` `1.5s power4.out`; mục nav `y -150 → 0` `1.5s power4.out`, stagger 0.1, tại 0.3s; hamburger `scaleX 0 → 1` `1s power4.out` tại 1.5s. Vào bằng route mềm thì không chạy lại |
 | Header collapse | Khi `scrollY > 100` (trên hero là hình, máy có chuột: nhỏ ngay khi cuộn xuống, lớn lại khi lên còn 100px, owner 2026-12-26): nền trắng quét theo mép nghiêng từ logo ra, mở ra thì thu về logo, `0.24s` tới `0.45s` theo tốc độ cuộn, mép chậm qua cụm logo rồi nhanh dần; màu, cỡ logo và vị trí nav đổi trong cùng lượt, đổi hướng thì đi ngược từ chỗ đang đứng ([Brand Motion](brand.md#motion), owner 2026-12-24). PC, trang không có hero là hình: không quét, logo và nav co giãn cùng nhịp `expo.out`, viền dưới crossfade, nền đổi ngay; header đang ngoài màn hình thì đổi ngay (owner 2026-12-26). GSAP, chỉ `transform`, riêng viền là animation màu trên `::before`. Padding đổi ngay (không transition layout). Transform ẩn/hiện `1s cubic-bezier(0, 0, .1, .99)` |
 | Đổi tone header | Chữ logo, nav và nét hamburger đổi màu ngay, không motion, cùng frame nền header đổi, theo `data-header-tone` của section dưới header ([Brand Motion](brand.md#motion), owner 2026-11-09); chuyển trang thì đổi dần `0.3s expo.out` như Espacio: sang đậm lúc bấm, sang tone trang đích lúc trang đích gắn vào dưới veil ([logo đổi màu](../docs/designs/site/logo-route-crossfade.md), owner 2026-11-15) |
 | Header ẩn/hiện | Máy có chuột: header trôi theo trang, không transition; trang có hero là hình thì đứng yên tới khi cạnh dưới hình chạm header rồi đi cùng hình (owner 2026-12-26). Đã khuất thì trượt vào khi chuột lên 350px trên cùng màn hình hoặc ở cuối trang; đi lên giữa trang không làm hiện (owner 2026-11-22). Khuất một phần cũng trượt ra, trượt về như thế, không nhảy (owner 2026-12-26). Màn cảm ứng (`(hover: none) and (pointer: coarse)`): header luôn hiện, chạm logo giữa trang thì về đầu trang, ở đầu trang thì về trang chủ (owner 2026-11-29, [spec](../docs/designs/site/phone-header-scroll.md)). Bảng theo trang: [shell R3](../docs/designs/site/site-shell.md#r3-header-trôi-theo-trang) |
 | Mặt bằng cuối trang | Một lần. Câu mời vào trước, khi thấy 60%: từng dòng trồi lên `0.9s cubic-bezier(.16, 1, .3, 1)`, cách 0,14s. Bản vẽ khi thấy nửa phòng Zalo, khoảng 2,4s: tường vẽ từ cửa chính theo hai phía; sáu cửa mở `0.7s cubic-bezier(.22, 1, .36, 1)` theo bước lối đi chấm (`0.85s`); mực tràn phòng Zalo từ cửa phòng `0.65s`, chữ trắng dần theo mép mực, mũi tên vào sau cùng. Màn hẹp chỉ có câu mời và mực tràn. Rê chuột vào cửa thì cửa đóng `0.5s`. Giảm chuyển động: trạng thái cuối ([shell R14](../docs/designs/site/site-shell.md#r14-khu-cuối-trang), owner 2026-12-26) |
 | Pointer reveal | Chuột (hover thật) có `mousemove.screenY <= 350` thì hiện header đang ẩn; touch và pen không giả hover |
 | Route veil | Lớp trắng toàn màn hình `z-index 999` (header 1000, trừ lúc vào thẳng trang). Cover `0.75s power4.inOut`, không giữ phủ kín tối thiểu (owner 2026-11-15, như Espacio), uncover `1s power4.inOut` ngay khi trang đích sẵn sàng; lúc bấm header đang hiện (kể cả nhờ chuột ở mép trên) thì ghim lại; header đang ẩn vì cuộn thì giữ ẩn suốt lúc phủ và trượt vào bằng transition `1s` của nó khi veil mở (như Espacio, owner 2026-12-14); chữ đổi dần sang đậm, mark lật sang CMYK; trang đích mount dưới veil, header về trạng thái theo vị trí cuộn của trang đích (thường là mở ra) bằng FLIP `0.3s expo.out`, chạy trên veil; cụm logo header luôn hiện trên veil; trang đích gắn vào thì chữ đổi dần, mark lật sang màu trang đích ([R7](../docs/designs/site/logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil)); body có `is-transitioning` trong lúc chuyển |
-| Vào thẳng trang | F5, gõ link, mở link từ ứng dụng khác, Back/Forward không qua bfcache: veil phủ cả trang lẫn header từ khung hình đầu; trang dựng xong thì uncover `1s power4.inOut`, header intro chạy khi veil tan và kết thúc đúng trạng thái theo vị trí cuộn (quá 100px thì thu gọn), entrance của trang chạy tiếp. Mạng chậm giữ veil tới khi trang dựng xong; script motion lỗi thì gỡ veil ngay, không motion. Back từ bfcache và reduced motion không có veil |
+| Vào thẳng trang | F5, gõ link, mở link từ ứng dụng khác, Back/Forward không qua bfcache: trang có masonry (Advertising, danh sách Công trình) hiện nội dung ngay, không veil, không intro hero và header (owner 2026-12-27). Trang khác: veil phủ cả trang lẫn header từ khung hình đầu; trang dựng xong thì uncover `1s power4.inOut`, header intro chạy khi veil tan và kết thúc đúng trạng thái theo vị trí cuộn (quá 100px thì thu gọn), entrance của trang chạy tiếp. Mạng chậm giữ veil tới khi trang dựng xong; script motion lỗi thì gỡ veil ngay, không motion. Back từ bfcache và reduced motion không có veil |
 | Route từ full menu | Menu reverse và route cover chạy đồng thời; menu đóng khi veil phủ kín và chữ menu đã reverse xong, không chờ shutter (trùng màu veil) và page scale; URL chỉ commit khi cả hai xong |
 | Gạch chân nav, footer, menu | [Gạch chân chạy](#motion-theo-bề-mặt-ui); mục Advertising ở trang detail không gạch chân khi nghỉ |
 | Hamburger, nút đóng menu | Hover `0.3s ease-out`: hamburger dòng trên, dưới `scaleX(.5)`, dòng giữa `scaleX(2)`; nút đóng xoay hai nét 90°; nhấn `scale(.8)` |
-| Floating CTA | Hiện trong viewport đầu và 1.75 viewport cuối trang; trượt `translateX(130%) → 0` trong `1s cubic-bezier(.63, 0, .08, 1)` |
+| Floating CTA | Hiện khi cuộn tới một chiều cao cửa sổ, không hiện lại ở cuối trang ([site-shell R10](../docs/designs/site/site-shell.md#r10-floating-cta-và-footer)); trượt `translateX(200%) → 0` trong `1s cubic-bezier(.63, 0, .08, 1)` |
 | Smooth scroll | Locomotive trên desktop; mobile dùng scroll native |
 
 ### Smooth scroll và parallax
@@ -201,7 +200,7 @@ Route và target:
 | Commercial | `#page-title`, `#process-title` | `#intro-title`, `#gallery-title`, `#cta-title` | `[data-scroll-cue-label]` |
 | Trang công trình | `#page-title`, tiêu đề dải "Công trình khác" | tiêu đề mục `section-title` | `[data-scroll-cue-label]` |
 
-Entrance Advertising khi tải trực tiếp: kicker `opacity 0, x -60px`, delay
+Entrance Advertising khi vào bằng chuyển trang trong site (mở thẳng thì hiện ngay): kicker `opacity 0, x -60px`, delay
 `0.9s`, vào `0.6s` (trạng thái đầu có từ prepaint, không flash); hero word fade
 delay `0.6s`; filter `opacity 0, y 20px`, delay `1.3s`, `1s expo.out`, stagger
 `0.15s`. Đổi ngôn ngữ chỉ cập nhật text, URL, ARIA trên node filter hiện có.
@@ -228,14 +227,14 @@ Trang chủ:
 
 | Phần tử | Hiệu ứng |
 | --- | --- |
-| Ảnh card, project tile | `scale(1 → 1.15)`, `600ms ease-out`: ảnh card qua `--media-hover-*`; project tile viết riêng trong `style.css`, hover không gate `(hover: hover)`; khung giữ nguyên, ảnh bị clip |
+| Ảnh có link (`.media-hover-zoom`, `.masonry-static-card`, `.blk-projects__card`) | `scale(1 → 1.15)`, `600ms ease-out` qua `--media-hover-*`; khung giữ nguyên, ảnh bị clip |
 | Portal trang chủ | Ảnh `scale(1 → 1.15)` như card; lớp `media-label-overlay` giữ nguyên độ tối |
 | Ảnh duo, CTA trang con | Như card, cùng primitive `media-hover-zoom` |
 | Ảnh [Gallery](components/Gallery/README.md) | Không zoom, chỉ con trỏ grab như Espacio |
 | Card masonry (chính, related, Công trình) | Không zoom; chuột thật: lớp tối `media-shade-card` và tên card hiện cùng lúc, không motion; cảm ứng: không tên, không lớp tối ([Media card](components/MediaCard/README.md)) |
 | Nút Suggestion | Lớp tối `0.5` chỉ hiện khi ảnh nền giải mã xong, hover không đổi; [gạch chân chạy](#motion-theo-bề-mặt-ui) dưới nhãn; ảnh không zoom (slideshow giữ transform); nút đang bật không có lớp tối, không gạch chân |
-| Floating CTA | Nền đen sang trắng, chữ trắng sang `ink`, `0.3s ease-out` |
-| Control viewer Advertising | Nền đổi `150ms`; nhãn mở trong `250ms`, không scale glyph, không reflow ảnh |
+| Floating CTA | Nền đen sang trắng, icon trắng sang `ink`, `--dur-hover` `--ease` |
+| Control viewer Advertising | Nền đổi `150ms`, chỉ icon, không scale glyph, không reflow ảnh |
 
 Focus bàn phím có cùng phản hồi và outline riêng; reduced motion tắt zoom, giữ
 outline. Touch không cần hover để mở ảnh.
@@ -299,11 +298,11 @@ Masonry chính và masonry related chỉ có hai kiểu motion cho card: vị tr
 - iPhone và iPad (owner 2026-11-29) chạy đúng khung Flow và kính mờ như PC; mục dưới chỉ cho điện thoại khác (Android).
 - Điện thoại (`skeletonPhone`): thay khung Flow bằng lớp màu phẳng (`[data-media-wait="colors"]`, `detail.css`): đổi qua 4 màu chủ đạo của ảnh, mỗi màu `2s`
   `ease-in-out`, chu kỳ `8s` (lớp trên đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ), dùng chung pha `--wait-phase` giữa card tạm, card và primary; ảnh ẩn tới khi tải và giải mã xong rồi
-  hiện `opacity 0 → 1` trong `0.45s` `cubic-bezier(0.16, 1, 0.3, 1)` (`--dur-fade`, `--ease-expo-out`) trên lớp màu, xong gỡ lớp màu. Reduced motion: lớp màu đứng yên ở màu 1, ảnh hiện thẳng.
+  hiện `opacity 0 → 1` trong `0.6s` `cubic-bezier(0.65, 0, 0.35, 1)` (`--dur-hover`, `--ease-card`, owner 2026-11-22) trên lớp màu, xong gỡ lớp màu. Reduced motion: lớp màu đứng yên ở màu 1, ảnh hiện thẳng.
 - Ảnh đã có (cache, tải trước, hoặc vào lại sau khi rời hẳn viewport với
   `intersectionRatio = 0`): hiện ngay, không kính, không crossfade.
 - Vuốt rất nhanh: card chưa dựng kịp trong ngân sách frame có card tạm đúng chỗ và cỡ card, là lớp màu 4 màu chủ đạo của media bìa (như lớp màu
-  điện thoại ở trên, cùng pha), PC và điện thoại như nhau. Card tạm lên card thật thì ảnh có sẵn hiện dần trên lớp màu, opacity `0 → 1` trong `0.45s`
+  điện thoại ở trên, cùng pha), PC và điện thoại như nhau. Card tạm lên card thật thì ảnh có sẵn hiện dần trên lớp màu, opacity `0 → 1` trong `0.6s`
   `cubic-bezier(0.16, 1, 0.3, 1)` (cùng nhịp ảnh nội dung ngoài masonry), chỉ opacity; ảnh chưa xong thì card nhận khung Flow (điện thoại: lớp màu)
   và card tạm gỡ ở frame sau, vì card thật đã phủ kín nó. Reduced motion: lớp màu đứng yên ở màu 1, ảnh hiện thẳng.
 - Reduced motion: khung Flow đứng yên ở ảnh tĩnh của preset, tải xong thì ảnh hiện ngay, không Kính.

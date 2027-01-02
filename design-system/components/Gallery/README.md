@@ -8,8 +8,8 @@ balance within the spaces" của Espacio interior-design. Markup
 
 ## Cấu trúc
 
-- Tiêu đề `h2` riêng một hàng, canh giữa, `clamp(2.5rem, 4.45vw, 4rem)`
-  (64px ở 1440px), weight 400, line-height 1.1, chữ thường kiểu câu; phần cuối
+- Tiêu đề `h2` riêng một hàng, canh giữa, style `gallery-title`
+  (64px ở 1440px), weight 400, line-height 1.4, chữ thường kiểu câu; phần cuối
   nghiêng trong `<i>`. Không nút prev/next.
 - Swiper 14 cùng tham số gallery Espacio: `slidesPerView: "auto"`, speed
   500ms, khe 20px (dưới 600px 10px), grab cursor, thả tay hút về ảnh (đi quá 20% bề ngang ảnh là sang ảnh kế), wheel
@@ -20,7 +20,7 @@ balance within the spaces" của Espacio interior-design. Markup
   của ảnh (`height` cố định, `width: auto`, giữ `width`/`height` trên `img`),
   không crop. Ít ảnh không phủ hết track (khối `media-carousel` ghi `--gallery-ratio`, `--gallery-gaps`) thì cả hàng cao lên cho kín. Khung `.detail-gallery__media` nền `media-loading-surface`;
   hover không zoom, chỉ con trỏ grab.
-- Caption `figcaption` dưới ảnh 10px, label 0.8rem, 700, hoa, màu `ink`;
+- Caption `figcaption` dưới ảnh 10px, label 0.8rem, 600, hoa, màu `ink`;
   không nới bề rộng figure, chữ dài xuống dòng.
 - `detail.js` tải Swiper khi gallery gần viewport; mũi tên trái/phải trên
   track chuyển ảnh. Chưa có Swiper thì track cuộn native (touch, bàn phím).

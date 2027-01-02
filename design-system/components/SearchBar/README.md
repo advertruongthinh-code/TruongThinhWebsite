@@ -31,9 +31,8 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
 - Nhịp: mọi chuyển động của thanh (bề rộng, hàng chip, bảng, khe, bay lên, trượt xuống) theo nhịp card masonry, `--search-morph` = `--dur-card` 400ms, `--search-ease` = `ease` (owner 2026-11-23); trượt về đầu lưới cùng 400ms; câu gợi ý `--dur-fade` `--ease-expo-out` như ảnh lưới hiện dần; dòng thông báo gấp mở như hàng chip.
 - Tìm xong về đầu lưới ([R9](../../../docs/designs/site/search-bar.md#r9-tìm-xong-về-đầu-lưới)): `glideToGrid` trong `masonry/runtime.mjs` gọi `TruongThinhMotion.glideTo` (`--dur-card` 400ms, đường `--ease-card`, cùng lúc card trượt).
 - Trang gốc, trang nhóm, trang sản phẩm có thanh; đang lọc thì tìm trong bộ lọc ([R8](../../../docs/designs/site/search-bar.md#r8-thanh-khi-đang-lọc-tìm-trong-nhóm)). Trang card có `data-search-off`, khe ẩn, thanh nổi trượt xuống rồi ẩn (`.search-host.is-off`).
-- Thanh nổi đẩy nút nổi lên bằng `--search-bar-offset` (đặt trên chính nút); `body[data-search-place]`
-  giữ chỗ cho nút ([Floating CTA](../FloatingCta/README.md)). Mọi máy cảm ứng (phone, tablet, dọc và ngang): thanh nổi và nút chung một hàng cách đáy 16px,
-  thẳng mép lưới (`--masonry-outer` đặt trên `.detail-page`), `.search-host` chừa làn nút 60px bằng padding phải. Bàn phím điện thoại mở
+- Trang có masonry ẩn [nút Zalo nổi](../FloatingCta/README.md), nên thanh rộng hết lưới. Mọi máy cảm ứng (phone, tablet, dọc và ngang): thanh nổi cách đáy 16px,
+  thẳng hai mép lưới (`--masonry-outer` đặt trên `.detail-page`), không có nút về đầu trang. Bàn phím điện thoại mở
   thì hàng chip gập lại. Ẩn khi menu hoặc detail view mở. Giảm chuyển động: đổi trạng thái ngay.
 
 Preview: trên là thanh nổi, dưới là thanh dừng trong khe CTA.

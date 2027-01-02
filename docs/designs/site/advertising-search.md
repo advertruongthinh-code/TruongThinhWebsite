@@ -13,7 +13,7 @@ tests:
   - tests/search/calibrate.test.mjs
   - tests/site/advertising-search.e2e.mjs
   - tests/site/advertising-search-slow.e2e.mjs
-updated: 2026-11-22
+updated: 2027-01-02
 ---
 
 # Tìm kiếm theo nghĩa cho sản phẩm quảng cáo
@@ -45,7 +45,7 @@ Thứ tự làm: tìm bằng chữ (index, keywords, worker, rank, bar), rồi t
 Workflow `Deploy demo` (cả staging và bản thật) chạy `pnpm search:index` sau `prepare:site`, trước deploy. Script gọi Workers AI REST, model
 `@cf/google/embeddinggemma-2`, 256 chiều. Mỗi card có một vector chữ: tiêu đề, mô tả, alt mọi media, tên sản phẩm, tag (không lấy tên cụm),
 chữ VI và EN trong một input theo mẫu `title: ... | text: ...`. Mỗi media một vector: ảnh thu bằng `sharp` về cạnh dài 768 px
-kèm alt của media; video lấy poster kèm alt. Mọi vector chuẩn hóa L2 rồi lượng tử int8 kèm hệ số `s` của từng vector, ghi
+(ảnh trên R2 rộng hơn 480 dùng bản 480) kèm alt của media, ảnh tải lỗi thì bỏ qua; video lấy poster kèm alt. Mọi vector chuẩn hóa L2 rồi lượng tử int8 kèm hệ số `s` của từng vector, ghi
 `.site-output/search/advertising-index.bin` và `advertising-index.json` (meta: model, dims, status, thứ tự id, số media mỗi
 card). Mỗi lần gọi model thử lại tối đa 3 lần; vẫn lỗi hoặc thiếu token thì in cảnh báo rõ, ghi `status: "unavailable"`,
 deploy vẫn chạy và tìm kiếm chỉ dùng lớp từ khóa (R6).
@@ -96,8 +96,8 @@ trả 400; vượt giới hạn tần suất 429; model lỗi 503. Không có `m
 
 ```gherkin
 Given chỉ mục đã có
-When trình duyệt gửi { text: "hộp đèn tay vẫy", images: [2 ảnh] }
-Then phản hồi có 3 input, mỗi input đủ mọi card dạng [id, sText, sMedia], không có mediaId
+When trình duyệt gửi { text: "hộp đèn tay vẫy", images: [1 ảnh] }
+Then phản hồi có 2 input, mỗi input đủ mọi card dạng [id, sText, sMedia], không có mediaId
 ```
 
 ### R4. Không lưu vết
@@ -140,7 +140,7 @@ And Worker không ghi gì về request vào log hay kho lưu trữ
 7. Câu 1 đến 2 ký tự chỉ dùng K, không gọi Worker. Có ảnh thì vector của câu chữ về cùng request với ảnh.
 
 ```gherkin
-Given khách gửi ảnh xe bán hàng, ảnh biển văn phòng và chữ "quà tặng sinh nhật"
+Given hàm thuần `rankSearch` nhận hai ảnh (xe bán hàng, biển văn phòng) và chữ "quà tặng sinh nhật"
 When chữ không có card nào đạt ngưỡng
 Then lưới có card khớp cả hai ảnh trước, rồi card hai nhóm xen kẽ
 ```
@@ -151,12 +151,12 @@ Gửi tìm thì gọi `setPending(true)`. Câu chữ: trình duyệt tính K nga
 Quá 0,8 giây, lỗi, 429 hoặc chỉ mục `unavailable` mà có card K từ `keywordMin` (0,6) thì `setResults` các card đó xếp theo K; điểm vector về muộn mà khách chưa cuộn, chạm hay bấm phím từ lúc đó thì `setResults` luôn kết quả R5 (cùng câu ra cùng lưới dù mạng nhanh hay chậm, rà soát 2026-11-18); khách đã thao tác thì `offerResults`. Không card nào có K từ `keywordMin` mà Worker còn đang chạy thì giữ `setPending(true)` tới khi điểm
 vector về hoặc tới 10 giây (`textGiveUpMs`; owner 2026-11-29: model mất 1,5 đến 6 giây với câu mới, chờ 3 giây từng báo lỗi oan), rồi coi như máy chủ lỗi (dưới đây). Có ảnh: chờ tới 3 giây, quá thì báo "Tìm ảnh chậm" kèm nút thử lại;
 điểm về sau đó mà khách đã cuộn, chạm hay bấm phím từ lúc báo chậm thì `offerResults`, chưa thì `setResults` (owner 2026-11-23).
-Máy chủ lỗi (lỗi, 429, chỉ mục `unavailable`, mất mạng, owner 2026-11-23): có card K thì vẫn `setResults` các card đó; thanh báo
-"Lỗi tìm kiếm" / "Search error", có ảnh thì "Lỗi tìm ảnh" / "Image error", kèm nút icon "Thử lại" gửi lại đúng câu và ảnh đó
-([Thanh tìm kiếm R3](search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)); không card K thì theo R9 nhưng thanh báo lỗi đó thay cho "Chưa thấy mẫu nào",
+Máy chủ lỗi (lỗi, 429, chỉ mục `unavailable`, mất mạng, owner 2026-11-23): có card K thì vẫn `setResults` các card đó và thanh báo
+"Kết quả có thể còn thiếu" / "Some may be missing"; không card K thì theo R9 nhưng thanh báo "Lỗi tìm kiếm" / "Search error" (có ảnh thì "Lỗi tìm ảnh" / "Image error") thay cho "Chưa thấy mẫu nào".
+Cả hai kèm nút chữ "Thử lại" gửi lại đúng câu và ảnh đó ([Thanh tìm kiếm R3](search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)),
 vì không có kết quả lúc này là do máy chủ, không phải chữ khách gõ. Không hiện lỗi kỹ thuật. Sửa chữ, thêm hoặc bỏ ảnh khi
-đang tìm thì huỷ request cũ (`AbortController`), lần mới nhất thắng; bỏ bớt ảnh sau khi có kết quả thì tự tìm lại sau 0,4
-giây. Bấm tìm khi chưa có chữ và ảnh thì chỉ đưa con trỏ vào ô chữ.
+đang tìm thì huỷ request cũ (`AbortController`), lần mới nhất thắng; đưa ảnh vào thì tìm ngay; bỏ ảnh sau khi có kết quả thì tự tìm lại sau 0,4
+giây. Bấm tìm khi ô còn trống thì tìm câu gợi ý đang hiện ([advertising-inquiry R7](advertising-inquiry.md#r7-câu-gợi-ý-khi-ô-còn-trống)).
 Tìm lại đúng câu chữ vừa có kết quả (không ảnh) thì dùng lại điểm lần trước, không gọi Worker, để bấm tìm nhiều lần không tiêu giới hạn 30 lần/phút; lần lỗi không giữ lại nên "Thử lại" luôn hỏi lại máy chủ.
 
 ```gherkin
@@ -168,7 +168,7 @@ And khách đã cuộn thì nút "Có thêm kết quả gợi ý" hiện, bấm 
 
 Given Worker trả 503
 When khách tìm "hộp đèn", rồi tìm "zzqxw"
-Then lần đầu lưới hiện kết quả theo K và thanh báo "Lỗi tìm kiếm" kèm "Thử lại"
+Then lần đầu lưới hiện kết quả theo K và thanh báo "Kết quả có thể còn thiếu" kèm "Thử lại"
 And lần sau trang đứng yên, thanh báo "Lỗi tìm kiếm" kèm "Thử lại", không báo "Chưa thấy mẫu nào"
 ```
 
@@ -181,7 +181,7 @@ nổi ở đáy và khe CTA; hàng chip lọc trong kết quả khi nổi; một
 
 Mỗi lần tìm 1 ảnh (owner 2026-11-21). Thả hoặc dán nhiều ảnh thì lấy ảnh đầu; đưa ảnh mới thì thay ảnh đang có. PNG trong
 suốt và GIF (khung đầu) được vẽ trên nền trắng; HEIC chỉ đọc được trên Safari. Trình duyệt không đọc được thì báo "Ảnh lỗi,
-thử JPG". File trên 25 MB, SVG, PDF bị từ chối kèm lý do; video báo "Chỉ tìm bằng ảnh". Các thông báo này trượt vào chỗ chữ trong ô, tự tắt sau 4 giây
+thử JPG". File trên 25 MB, SVG, PDF bị từ chối kèm lý do; video báo "Chỉ tìm bằng ảnh". Các thông báo này hiện ở dòng riêng trên ô chữ, tự tắt sau 4 giây
 ([Thanh tìm kiếm R3](search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)).
 
 ```gherkin
@@ -198,7 +198,7 @@ bị bỏ qua, ô chữ và khay ảnh giữ nguyên. Lưới đang duyệt thì
 ```gherkin
 Given khách gõ "xqzw vbnk" và không card nào đạt ngưỡng
 When kết quả về
-Then lưới về trạng thái duyệt, ô chữ giữ câu đã gõ, thanh hiện "Chưa thấy mẫu nào" rồi tắt sau 4 giây
+Then lưới về trạng thái duyệt, ô chữ giữ câu đã gõ, thanh hiện "Chưa thấy mẫu nào" tới khi khách gõ hoặc tìm lại
 ```
 
 ### R10. Câu tìm trong link và link chia sẻ
@@ -219,9 +219,9 @@ thu nhỏ (body quá 450 KB trả 413); Worker chỉ nhận JPEG (bắt đầu b
 khoảng 24 giờ sau mốc). Mã hết hạn thì link vẫn tìm theo chữ và báo ảnh đã hết hạn.
 
 ```gherkin
-Given khách tìm "hộp đèn" kèm 2 ảnh rồi bấm Sao chép link
+Given khách tìm "hộp đèn" kèm 1 ảnh rồi bấm Sao chép link
 When người khác mở link đó trong ngày
-Then trang tìm bằng "hộp đèn" và đúng 2 ảnh đó trên mọi card
+Then trang tìm bằng "hộp đèn" và đúng ảnh đó trên mọi card
 And đổi ngôn ngữ rồi Back từ một card thì vẫn còn câu tìm, ảnh và kết quả
 And sau 31 ngày mở lại thì chỉ tìm theo chữ, kèm thông báo ảnh đã hết hạn
 ```
@@ -248,7 +248,7 @@ Then báo cáo nêu tỉ lệ top 5 theo từng loại câu và mọi loại t�
 | Data | `.site-output/search/advertising-index.bin`, `.json` | Vector int8 và meta (R1), sinh lúc deploy |
 | Data | `src/search/synonyms.json`, `src/search/stopwords.json`, `src/search/groups.json`, `src/search/score-config.json` | Đồng nghĩa; từ đệm; tên nhóm dịch vụ; trọng số, 4 cặp mốc, ngưỡng, `textRelativeMin` |
 | Hàm public | `cardTerms(card, artifact, locale)`, `keywordScores(query, locale, artifact)`, `decodeTelex(word)`, `decodeVni(word)`, `canonical`, `plain`, `modelQuery(query, locale, artifact)` (chữ gửi model: Telex/VNI đổi sang từ catalog có dấu) (`src/search/keywords.mjs`) | R2; `keywordScores` trả `Map<id, K>` chỉ gồm card có K từ 0,4 |
-| Hàm public | `rankSearch({ inputs, keyword, config, catalogOrder, productOf })`, `suggestProducts(group, productOf)`, `keywordOnly(keyword, catalogOrder, config)` (`src/search/rank.mjs`) | `{ ids, groups: [{ name, ids, inputIdx }], unmatched }` (R5); sản phẩm gợi ý; id card theo K (R6) |
+| Hàm public | `rankSearch({ inputs, keyword, config, catalogOrder, productOf })`, `suggestProducts(group, productOf)` (chỉ còn test gọi), `keywordOnly(keyword, catalogOrder, config)` (`src/search/rank.mjs`) | `{ ids, groups: [{ name, ids, inputIdx }], unmatched }` (R5); sản phẩm gợi ý; id card theo K (R6) |
 | Endpoint | `POST /api/search` | R3; 400, 413, 429, 503 |
 | Endpoint | `POST /api/search/share`, `GET /api/search/share/<mã>/<n>` | R10 |
 | DOM hook | `[data-search-dock]` | Khe dưới tiêu đề CTA, thread masonry thêm |
@@ -268,7 +268,7 @@ Thanh và CTA theo mock owner duyệt 2026-11-22 (link ở R7), audit theo [Than
 | R3, R4 | `node --test tests/search/worker.test.mjs` (dạng phản hồi, số lần gọi model, 400, 413, 429, 503, không log); CPU p99 xem Metrics trên Cloudflare sau deploy |
 | R5, R6 | R5: `node --test tests/search/rank.test.mjs`; R6: `node tests/site/advertising-search.e2e.mjs` (Worker giả qua route Playwright) |
 | R7, R9, R10 (chữ) | `node tests/site/advertising-search.e2e.mjs`: khe đầu trang, nổi, khe CTA (vị trí; chữ 16px: soft) ở 1440 và 384px, cùng một khối ở ba chỗ, bề rộng 560 và 760px (soft), hàng chip lọc trong kết quả, khoảng trống CTA bằng nhau (soft), link CTA dưới thanh, chữ gợi ý đổi, phím di con trỏ không cuộn trang, không cuộn ngang ở 6 bề rộng, dòng "Chưa thấy mẫu nào", `#q=` và `#tim=`, đổi ngôn ngữ, Esc, rail lọc trong kết quả, chuyển trang mềm |
-| R8, R4 (ảnh ở trình duyệt), R6 (ảnh chậm, máy chủ lỗi) | `node tests/site/advertising-search.e2e.mjs`: 1 ảnh (ảnh mới thay ảnh cũ, thumbnail ở chỗ nút ảnh, thanh không cao thêm), không còn khối EXIF trong body, SVG và video bị từ chối, dán ảnh, bỏ ảnh thì tìm lại, chờ 3 giây rồi Thử lại, ảnh về muộn sau khi cuộn thì thành nút gợi ý; máy chủ lỗi: kết quả K kèm "Lỗi tìm kiếm" và Thử lại, không K thì đứng yên, ảnh thì "Lỗi tìm ảnh", chữ vừa thanh ở 384px |
+| R8, R4 (ảnh ở trình duyệt), R6 (ảnh chậm, máy chủ lỗi) | `node tests/site/advertising-search.e2e.mjs`: 1 ảnh (ảnh mới thay ảnh cũ, thumbnail ở chỗ nút ảnh, thanh không cao thêm), không còn khối EXIF trong body, SVG và video bị từ chối, dán ảnh, bỏ ảnh thì tìm lại, chờ 3 giây rồi Thử lại, ảnh về muộn sau khi cuộn thì thành nút gợi ý; máy chủ lỗi: kết quả K kèm "Kết quả có thể còn thiếu" và Thử lại, không K thì đứng yên, ảnh thì "Lỗi tìm ảnh", chữ vừa thanh ở 384px |
 | R10 (ảnh) | chưa có test (P8) |
 | R11 | `node --test tests/search/calibrate.test.mjs`; `pnpm search:calibrate` trên máy có token. `expect`: id sản phẩm hoặc card; bộ trộn có đích riêng mỗi input, đạt khi mọi input vào top 5; thêm loại `image` (crop mỗi sản phẩm) |
 
@@ -277,9 +277,8 @@ Thanh và CTA theo mock owner duyệt 2026-11-22 (link ở R7), audit theo [Than
 - Chưa code: Back qua từng câu và `/api/tally` ở spec con [Từ tìm kiếm tới hỏi giá](advertising-inquiry.md). Khi code xong, spec đó thay các câu tương ứng ở R4, R10.
 - Chưa code: ảnh trong R10 (link chia sẻ).
 - Token `CLOUDFLARE_API_TOKEN` của workflow có quyền Workers AI và R2 chưa kiểm; thiếu thì owner thêm quyền.
-- Binding rate limit trên gói Free: tài liệu Cloudflare chưa nói rõ; kiểm bằng deploy thử trước khi code R4.
 - Bật R2 có thể đòi thẻ thanh toán dù nằm trong gói miễn phí (suy luận); kiểm trước khi làm R10, báo owner nếu cần.
 - File Keyword Planner cho `synonyms.json` và bộ câu thử: owner gửi; không có thì agent viết, owner duyệt.
 - Tính vector lúc CMS lưu card và tìm bản ghi nháp trong CMS (sau Cloudflare Access): sau bản đầu CMS (owner 2026-11-22).
 - Video thật: đo lại poster kèm alt và đưa câu video vào cổng R11 khi catalog có card video.
-- Audit ([Thanh tìm kiếm R6](search-bar.md#r6-audit-so-với-mock)) chạy sau khi code; owner xem trang so sánh trước khi merge.
+- Audit ([Thanh tìm kiếm R6](search-bar.md#r6-audit-so-với-mock)) chưa chạy; code đã trên site, trang so sánh để owner xem sau.

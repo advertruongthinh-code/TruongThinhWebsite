@@ -16,7 +16,7 @@ const base = process.env.BASE_URL || "http://127.0.0.1:8792";
 const dir = `.tmp/mobile-layout-parity/${phase}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 await fs.mkdir(dir, { recursive: true });
 const allRoutes = ["vi", "en"].flatMap(locale => ["", "residential/", "commercial/", "about/", "advertising-products/", ...ADVERTISING_CLUSTERS.map(cluster => `advertising-products/${locale === "vi" ? cluster.slugVi : cluster.slugEn}/`)].map(route => `${locale === "en" ? "/en" : ""}/${route}`));
-const routes = scope === "advertising" ? ["/advertising-products/", "/en/advertising-products/"] : scope === "residential-commercial" ? allRoutes.filter(r => /\/(residential|commercial)\/$/.test(r)) : scope === "home-about" ? allRoutes.filter(r => /^\/(vi|en)\/(about\/)?$/.test(r)) : allRoutes;
+const routes = scope === "advertising" ? ["/advertising-products/", "/en/advertising-products/"] : scope === "residential-commercial" ? allRoutes.filter(r => /\/(residential|commercial)\/$/.test(r)) : scope === "home-about" ? allRoutes.filter(r => /^(\/en)?\/(about\/)?$/.test(r)) : allRoutes;
 const viewports = [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 838, height: 331 }, { width: 838, height: 387 }, { width: 844, height: 390 }];
 const results = [];
 // Resize and route changes re-pick the srcset candidate; the browser cancels the replaced image request

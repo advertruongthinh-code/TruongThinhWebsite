@@ -2,7 +2,7 @@
 title: Mục tiêu dự án và trạng thái
 type: project
 status: living
-updated: 2026-11-30
+updated: 2027-01-02
 related_docs:
   - ../PRODUCT.md
   - architecture.md
@@ -19,7 +19,7 @@ Xây dựng và vận hành website fullstack song ngữ VI/EN cho thương hi�
 
 Website là kênh thương hiệu và tạo lead: giới thiệu ba năng lực ngang hàng (nhà
 ở, kinh doanh, sản phẩm quảng cáo), quy trình Khảo sát, Tư vấn, Sản xuất, Lắp
-đặt, bằng chứng công trình thật, rồi dẫn khách sang Zalo hoặc đặt lịch khảo sát.
+đặt, Hậu mãi, bằng chứng công trình thật, rồi dẫn khách sang Zalo hoặc đặt lịch khảo sát.
 Product truth nằm ở [PRODUCT.md](../PRODUCT.md).
 
 ## Nguyên tắc hạ tầng

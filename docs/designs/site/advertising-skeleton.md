@@ -13,7 +13,7 @@ tests:
   - tests/site/media-colors.test.mjs
   - tests/site/soft/advertising-primary-flow-colors.e2e.mjs
   - tests/site/soft/flow-frame-edges.e2e.mjs
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 # Skeleton cuối masonry Advertising
@@ -151,9 +151,9 @@ Xong thì resolve; khung dừng giữa chừng thì xóa texture và resolve. Kh
 nên khi canvas chưa vẽ, dừng hay mất context thì khung không trống và lúc chuyển sang chạy không nhảy. Mất context:
 xóa danh sách vẽ, hiện frame tĩnh; khôi phục thì dựng lại và chạy tiếp các khung đang chạy.
 
-Renderer riêng và worker dưới đây từng vẽ skeleton chờ ảnh của primary; từ 3b.2 (owner 2026-11-12) primary vẽ trên canvas chung nên không khung nào
-còn dùng chúng (dọn ở bước sau): trình duyệt không có worker dùng renderer riêng mỗi khung, tối đa 12 renderer;
-PC dùng chung một context trong worker (đoạn dưới); ngân sách `SKELETON_CONTEXT_BUDGET` 12 chỉ tính khung có renderer riêng. Khung đang thấy
+Skeleton chờ ảnh của primary vẽ trên canvas chung (owner 2026-11-12). Renderer riêng và worker dưới đây vẽ khung Flow của làn trượt ([card nhiều media R5](media-card.md#r5-chờ-tải-và-lỗi-media)), vì khung này
+đi cùng làn trên compositor, và mọi khung không thuộc canvas chung: trình duyệt không có worker dùng renderer riêng mỗi khung, tối đa 12 renderer;
+PC dùng chung một context trong worker (đoạn dưới); ngân sách `SKELETON_CONTEXT_BUDGET` 12 chỉ tính khung có renderer riêng; iPhone và iPad là 4 (`PHONE_SKELETON_CONTEXT_BUDGET`). Khung đang thấy
 giữ renderer đã có; còn chỗ thì cấp cho khung gần đầu viewport trước (top rồi left). Khung chưa có renderer hiện frame
 tĩnh của preset. Nhả renderer trước khi cấp mới nên xoay máy không vượt ngân sách. Renderer vẽ trong một module worker
 chung của document qua `OffscreenCanvas`: rAF của worker không chờ main thread, nên khi vuốt nhanh main
@@ -255,7 +255,7 @@ Then mỗi renderer từ 30fps trở lên, không long task trên 50ms
 | R4 | `advertising-skeleton-lifecycle.e2e.mjs` (slot chung không chạy lại lượt vào: soft); `advertising-skeleton-slow-network.e2e.mjs` (vuốt nhanh trên PC: khung và canvas hiện không fade); `advertising-continuation.e2e.mjs` (filter, reload, detail, Back/Forward; vào lại không chạy Kính reveal; soft: lần vào đầu tiên mờ dần `0.6s`, vào lại hiện ngay, cả khi cung ngoài hay đang giao viewport); `removed-features.test.mjs` (không Kính reveal nào quay lại) |
 | R5 | `advertising-skeleton-logic.test.mjs` (mất, khôi phục, destroy, lease; frame tĩnh theo preset và pha); `advertising-skeleton-lifecycle.e2e.mjs` (ngân sách điện thoại, ngang 838px); `advertising-skeleton-slow-network.e2e.mjs` (PC cao 1920x1400: card chờ ảnh đều chạy trên context chung; mở detail từ masonry đã cuộn: Flow chạy, card related tải xong hiện mà không cần cuộn); `flow-frame-edges.e2e.mjs` (mép khung không có lằn, ngoài khung không có viền) |
 | R6 | `advertising-continuation.e2e.mjs` (`footer-top-gap` 0, đáy batch; soft); `glass-surface.e2e.mjs` |
-| R7 | `advertising-continuation.e2e.mjs` (Flow tĩnh khi giảm chuyển động) |
+| R7 | `reduced-motion-live.e2e.mjs` (bật giảm chuyển động lúc trang mở thì Flow của batch dừng); `advertising-continuation.e2e.mjs` (chạy tay: Flow tĩnh khi giảm chuyển động) |
 | R8 | `advertising-continuation.e2e.mjs` (desktop 1569×912, cần Chrome có GPU); điện thoại chưa có test, đo bằng trace Chrome qua CDP ([debug Android](../../../tests/README.md#android-thật-qua-usb)) |
 
 ## Gate còn mở

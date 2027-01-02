@@ -1,7 +1,7 @@
 ---
 title: Hệ thống tài liệu gọn, spec sống theo code
 status: live
-updated: 2026-12-14
+updated: 2027-01-02
 source:
   - scripts/docs/check-docs.mjs
   - scripts/docs/stale-docs.mjs
@@ -48,6 +48,8 @@ docs/designs/site/<capability>.md spec sống của site public, một file mộ
 docs/designs/cms/<capability>.md  spec sống của CMS
 docs/designs/shared/<capability>.md spec dùng chung (docs, Design System, CI, phát hành)
 docs/designs/*/SITEMAP.md         chỉ mục spec của từng thư mục (chuẩn EGM)
+docs/reference/                   tài liệu tham khảo, không phải target
+docs/third-party-notices.md       giấy phép thư viện, font
 docs/hooks.md                     lời chặn của hook (mỗi HKn một mục)
 src/**/README.md                  README Peanuts, Hay cạnh code (R12)
 scripts/**/README.md, tests/README.md  runbook cạnh code: tooling, CI trên PC, CMS, thiết bị
@@ -103,7 +105,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 
 ### R4. Đổi code là đổi spec
 
-`pnpm qa:docs` (thêm vào CI) chạy năm check (check riêng của Design System ở [design-system R1, R6](design-system.md#r6-dòng-nguồn-và-gate-component)):
+`pnpm qa:docs` (chạy cả trong CI) chạy các check dưới đây (check riêng của Design System ở [design-system R1, R6](design-system.md#r6-dòng-nguồn-và-gate-component)):
 
 | Check | Fail khi |
 | --- | --- |
@@ -125,8 +127,8 @@ When agent chạy pnpm qa:docs ở máy mình, hoặc CI chạy trên PR
 Then check sync fail và nêu tên spec cần cập nhật
 ```
 
-Spec tham gia ownership và sync qua glob `source:`; `_template.md`, `SITEMAP.md` không tham gia; ownership chỉ quét
-`src/site/`. `docs/hooks.md`, `docs/architecture.md` và README dưới `scripts/` có `source:` cũng vào cổng sync (không vào
+Spec tham gia ownership và sync qua glob `source:`; `_template.md`, `SITEMAP.md` không tham gia; ownership quét
+`src/`, `scripts/search/`, `scripts/site/`. `docs/hooks.md`, `docs/architecture.md` và README dưới `scripts/` có `source:` cũng vào cổng sync (không vào
 ownership). Glob `source:` không khớp file nào thì `qa:docs` đỏ, trừ spec `planned`.
 
 Dòng miễn không chứng minh doc còn đúng. `node scripts/docs/stale-docs.mjs --min 5` in các doc có từ 5 commit vào source kể
