@@ -31,6 +31,13 @@ export const setProfiles = (list: readonly Profile[]) => { profiles = list; };
 
 export const profileOf = (view: Viewport): Profile | undefined => profiles.find(({ id }) => id === view.profile);
 export const nameOf = (view: Viewport): string => profileOf(view)?.name ?? "Tùy chỉnh";
+/** Where the tab of a viewport belongs in the tab group of its page (cms-layout R9): its screen size, and its turn among those of that size.
+    Not its id: the canvas is saved by content type, so the ids of a page may be of another one. */
+export function slotKey({ views }: Canvas, id: string): string {
+  const { profile } = views.find((view) => view.id === id)!;
+  const turn = views.filter((view) => view.profile === profile).findIndex((view) => view.id === id);
+  return turn ? `${profile} ${turn + 1}` : profile;
+}
 /** None while nothing is selected: then no viewport takes the mouse (R4, R10). */
 export const mainOf = ({ picked }: Canvas): string | undefined => picked[picked.length - 1];
 

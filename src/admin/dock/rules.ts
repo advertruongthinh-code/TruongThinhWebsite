@@ -73,50 +73,59 @@ export const canClose = (panel: Panel, tab: Tab): boolean => panel.kind === "mai
 
 // ---------- Tab groups (R9) ----------
 
-/** The colours of a tab group, by Dockview's names for them, in the order new ones take them. */
-export const TAB_COLORS: Record<string, string> = { grey: "Xám", blue: "Xanh dương", green: "Xanh lá", yellow: "Vàng", red: "Đỏ", purple: "Tím" };
+/** The colours of a tab group, in the order the pages take them. */
+export const TAB_COLORS: Record<string, string> = { blue: "Xanh dương", green: "Xanh lá", yellow: "Vàng", red: "Đỏ", purple: "Tím", grey: "Xám" };
+export const nextColor = (used: readonly string[]): string => Object.keys(TAB_COLORS).find((id) => !used.includes(id)) ?? Object.keys(TAB_COLORS)[0];
 
-/** Name and colour of one more tab group next to these. */
-export function nextTabGroup(there: readonly { label: string; color?: string }[]): { label: string; color: string } {
-  const colors = Object.keys(TAB_COLORS);
-  let number = there.length + 1;
-  while (there.some(({ label }) => label === `Nhóm ${number}`)) number += 1;
-  return { label: `Nhóm ${number}`, color: colors.find((id) => !there.some(({ color }) => color === id)) ?? colors[there.length % colors.length] };
+/** A tab of a row. `page`: the record it shows; `slot`: the place of a Viewport tab in its page. A page's own tab, the root of its tab
+    group, has no slot. */
+export interface RowTab { id: string; page?: string; slot?: string; pinned?: boolean }
+
+/** The tabs of the same page in a row: one tab group. */
+const mates = <T extends RowTab>(tabs: readonly T[], { id, page }: RowTab) => tabs.filter((tab) => (page === undefined ? tab.id === id : tab.page === page));
+/** The tab groups of a row whose pages are in one piece, each tab without one by itself. */
+const pieces = <T extends RowTab>(tabs: readonly T[]) => tabs.flatMap((tab) => { const all = mates(tabs, tab); return all[0] === tab ? [all] : []; });
+const isPinnedPiece = (tabs: readonly RowTab[]) => tabs.some(({ pinned }) => pinned);
+
+/** The row as it has to be: every page in one piece where its own tab is, that tab first, its viewports in the order the page remembers;
+    the pinned pieces before the others (R6). Without the page's tab a viewport that was `moved` goes to the others. */
+export function arranged<T extends RowTab>(tabs: readonly T[], orderOf: (page: string) => readonly string[], moved?: string): T[] {
+  const place = ({ page, slot }: RowTab) => {
+    if (slot === undefined) return -1;
+    const order = orderOf(page!);
+    return order.includes(slot) ? order.indexOf(slot) : order.length;
+  };
+  const row = tabs.flatMap((tab) => {
+    const all = mates(tabs, tab);
+    const first = all.find(({ slot }) => slot === undefined) ?? all.find(({ id }) => id !== moved) ?? tab;
+    return first === tab ? [all.sort((a, b) => place(a) - place(b))] : [];
+  });
+  return [...row.filter(isPinnedPiece), ...row.filter((piece) => !isPinnedPiece(piece))].flat();
 }
 
-/** A tab of a group, in the order of its row, with the id of its tab group. */
-export interface InRow { id: string; tabGroup?: string; pinned?: boolean }
-/** A place in a row, counted without the tab that goes there: outside every tab group, or in one. */
-export type At = { index: number } | { tabGroup: string; index: number };
-/** What lies beside a dragged tab: another tab or the chip of a tab group, by id. */
-export interface Beside { tab?: string; chip?: string }
-
-const firstOf = (tabs: readonly InRow[], tabGroup: string) => tabs.findIndex((tab) => tab.tabGroup === tabGroup);
-const sizeOf = (tabs: readonly InRow[], tabGroup: string) => tabs.filter((tab) => tab.tabGroup === tabGroup).length;
-
-/** Where a dragged tab lands: between two tabs of a tab group, or right after its chip, it joins that one. `tabs` are the others, also
-    those a folded tab group hides. */
-export function dropAt(tabs: readonly InRow[], before?: Beside, after?: Beside): At {
-  const next = tabs.find(({ id }) => id === after?.tab)?.tabGroup;
-  if (before?.chip !== undefined) {
-    const size = sizeOf(tabs, before.chip);
-    return !size || next === before.chip ? { tabGroup: before.chip, index: 0 } : { index: firstOf(tabs, before.chip) + size };
-  }
-  const at = tabs.findIndex(({ id }) => id === before?.tab) + 1;
-  const mine = tabs[at - 1]?.tabGroup;
-  return mine !== undefined && next === mine ? { tabGroup: mine, index: at - firstOf(tabs, mine) } : { index: at };
+/** The row after one step to the left (-1) or to the right (1), or undefined where the tab can go no further: a viewport changes places
+    inside its page, any other tab goes past a whole page with its own. */
+export function stepped<T extends RowTab>(row: readonly T[], id: string, step: 1 | -1): T[] | undefined {
+  const tab = row.find((other) => other.id === id)!;
+  const inPage = tab.slot !== undefined && mates(row, tab).length > 1;
+  const parts = inPage ? row.map((other) => [other]) : pieces(row);
+  const from = parts.findIndex((piece) => piece.includes(tab));
+  const next = parts[from + step];
+  if (!next || (inPage ? next[0].page !== tab.page || next[0].slot === undefined : isPinnedPiece(next) !== isPinnedPiece(parts[from]))) return undefined;
+  return parts.with(from, next).with(from + step, parts[from]).flat();
 }
 
-/** Where one step to the left (-1) or to the right (1) puts a tab, or undefined where it can go no further. Past the end of its tab group
-    it leaves that one; it goes past another one as a whole. */
-export function stepAt(tabs: readonly InRow[], id: string, step: 1 | -1): At | undefined {
-  const from = tabs.findIndex((tab) => tab.id === id);
-  const { tabGroup: mine, pinned } = tabs[from];
-  const next = tabs[from + step] as InRow | undefined;
-  if (mine !== undefined) {
-    const first = firstOf(tabs, mine);
-    return next?.tabGroup === mine ? { tabGroup: mine, index: from + step - first } : { index: step < 0 ? first : first + sizeOf(tabs, mine) - 1 };
-  }
-  if (!next || Boolean(next.pinned) !== Boolean(pinned)) return undefined;
-  return { index: from + step * (next.tabGroup === undefined ? 1 : sizeOf(tabs, next.tabGroup)) };
+/** Did the Viewport tab `id` come down among the tabs of its page, and not before the page's own? */
+export function isAmongIts(row: readonly RowTab[], id: string): boolean {
+  const at = row.findIndex((tab) => tab.id === id);
+  const [before, after] = [row[at - 1], row[at + 1]] as (RowTab | undefined)[];
+  return before?.page === row[at].page || (after?.page === row[at].page && after?.slot !== undefined);
+}
+/** The order that a page remembers once its Viewport tab `id` is where `row` has it. */
+export function remembered(order: readonly string[], row: readonly RowTab[], id: string): string[] {
+  const tab = row.find((other) => other.id === id)!;
+  const slots = mates(row, tab).flatMap(({ slot }) => slot ?? []);
+  const at = slots.indexOf(tab.slot!);
+  const rest = order.filter((slot) => slot !== tab.slot);
+  return rest.toSpliced(at ? rest.indexOf(slots[at - 1]) + 1 : Math.max(0, rest.indexOf(slots[1])), 0, tab.slot!);
 }

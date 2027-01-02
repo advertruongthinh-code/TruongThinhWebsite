@@ -3,7 +3,7 @@ import type { CanvasCommands } from "../app/keymap.ts";
 import { canvasShown, closeViewports, focusPanel, openViewport } from "../dock/controller.ts";
 import { store } from "../app/store.ts";
 import { boxOf, canvasNow, canvasOf, change, zoomBy } from "./store.ts";
-import { add, arranged, fitPicked, mainOf, nameOf, pick, pickNext, remove, rotate, type Tool } from "./views.ts";
+import { add, arranged, fitPicked, mainOf, nameOf, pick, pickNext, remove, rotate, slotKey, type Tool } from "./views.ts";
 
 export const STEP = 1.25;
 export const setTool = (tool: Tool) => change((canvas) => ({ ...canvas, tool }));
@@ -28,7 +28,7 @@ export const canvasCommands: CanvasCommands & { picked: () => boolean; shown: ()
   open: () => {
     const canvas = canvasNow();
     const main = canvas.views.find(({ id }) => id === mainOf(canvas));
-    if (main) openViewport(store.get().at, main.id, nameOf(main));
+    if (main) openViewport(store.get().at, main.id, slotKey(canvas, main.id), nameOf(main));
   },
   nav: () => change((canvas) => ({ ...canvas, nav: !canvas.nav })),
   frame: () => setTool("frame"),

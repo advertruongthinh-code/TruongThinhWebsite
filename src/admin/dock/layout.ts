@@ -1,9 +1,9 @@
 // The saved workspace of an account (cms-layout R14, `account_prefs.workspace`): the default layout, reading and writing. Two docks
 // (cms-layout "Cách dựng"): `outer` holds the edge groups around one locked group with the panel WORKSPACE, `inner` is the workspace.
 // A read never hands the saved JSON on: both docks are built again from the parts that pass, so Dockview gets only what it can load.
-import type { GroupviewPanelState, Orientation, SerializedDockview, SerializedGridObject, SerializedTabGroup } from "dockview";
+import type { GroupviewPanelState, Orientation, SerializedDockview, SerializedGridObject } from "dockview";
 import { EDGES, PANELS, panelOf, showsRecord, type Edge, type Panel } from "./panels.ts";
-import { EDGE_GROUPS, EDGE_MAX, EDGE_MIN, FOLDED, pinnedFirst, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
+import { EDGE_GROUPS, EDGE_MAX, EDGE_MIN, FOLDED, pinnedFirst, TAB_COLORS, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
 
 export const VERSION = 1;
 /** major.minor of the installed Dockview; a layout written by another one is not read. */
@@ -28,9 +28,12 @@ export interface Workspace {
   tree: string[];
   /** The width of a photo in the panel Media, in px (cms-editor-media R1). */
   thumb: number;
+  tabs: Pages;
 }
+/** What the open pages remember of their tab groups (R9), by recordKey: the order is one of slots (rules.ts). */
+export type Pages = Record<string, { color: string; order: string[]; folded?: boolean }>;
 /** What of it is not about the panels: a named layout leaves it as it is. */
-export type Own = Pick<Workspace, "canvas" | "tree" | "thumb">;
+export type Own = Pick<Workspace, "canvas" | "tree" | "thumb" | "tabs">;
 export const THUMB = { min: 72, max: 240, first: 120 };
 
 type GroupState = SerializedDockview["grid"]["root"] extends SerializedGridObject<infer State> ? State : never;
@@ -48,15 +51,6 @@ const leavesOf = (node: Node): Leaf[] => (node.type === "leaf" ? [node] : node.d
 
 // ---------- Saved JSON to a clean grid ----------
 
-function readTabGroups(value: unknown, views: string[]): SerializedTabGroup[] {
-  return listOf(value).filter(isObject).flatMap(({ id, label, color, collapsed, panelIds }) => {
-    const ids = new Set(listOf(panelIds));
-    const members = views.filter((view) => ids.has(view));
-    if (typeof id !== "string" || !members.length) return [];
-    return [{ id, collapsed: collapsed === true, panelIds: members, ...(typeof label === "string" && { label }), ...(typeof color === "string" && { color }) }];
-  });
-}
-
 /** The nodes left of a saved node once the groups without a view that `keep` takes are gone. */
 function readNode(value: unknown, keep: (id: string) => boolean, depth = 0): Node[] {
   if (!isObject(value) || depth > MAX_DEPTH) return [];
@@ -65,12 +59,10 @@ function readNode(value: unknown, keep: (id: string) => boolean, depth = 0): Nod
     const data = objectOf(value.data);
     const views = listOf(data.views).filter((id): id is string => typeof id === "string" && keep(id));
     if (!views.length) return [];
-    const tabGroups = readTabGroups(data.tabGroups, views);
     return [{ type: "leaf", size, data: {
       id: typeof data.id === "string" ? data.id : "", // Dockview names a group without an id
       views,
       activeView: views.find((id) => id === data.activeView) ?? views[0],
-      ...(tabGroups.length > 0 && { tabGroups }),
     } }];
   }
   const nodes = listOf(value.data).flatMap((child) => readNode(child, keep, depth + 1));
@@ -225,6 +217,15 @@ function readEdges(value: unknown, windowWidth: number): Edges {
 const readThumb = (value: unknown): number => Math.min(THUMB.max, Math.max(THUMB.min, lengthOf(value, THUMB.first)));
 const readTree = (value: unknown): string[] => (Array.isArray(value) ? value.filter((key) => typeof key === "string" && key.length <= 100).slice(0, 200) : []);
 
+function readTabs(value: unknown, panels: SerializedDockview["panels"]): Pages {
+  const open = new Set(Object.values(panels).map(({ params }) => params?.record));
+  return Object.fromEntries(Object.entries(objectOf(value)).flatMap(([page, saved]) => {
+    const { color, order, folded } = objectOf(saved);
+    if (!open.has(page) || typeof color !== "string" || !Object.hasOwn(TAB_COLORS, color)) return [];
+    return [[page, { color, order: [...new Set(listOf(order).filter((slot) => typeof slot === "string"))], ...(folded === true && { folded }) }]];
+  }));
+}
+
 // ---------- Read and write ----------
 
 /** The workspace to load from a saved value, whatever it is. `dock` is the room of the outer dock. `apart`: keeps the panels Viewport riêng,
@@ -244,7 +245,7 @@ export function readWorkspace(value: unknown, dock: Size, windowWidth: number, a
   const shown = leavesOf(inner.grid.root as Branch).map(({ data }) => inner.panels[data.activeView!].contentComponent);
   const open = fitEdges(edges, sizes, dock.width, shown.some(showsRecord));
   if (!open.left && edges.left.state === "open") edges.left = { ...edges.left, state: FOLDED.left };
-  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas), tree: readTree(known.tree), thumb: readThumb(known.thumb) };
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas), tree: readTree(known.tree), thumb: readThumb(known.thumb), tabs: readTabs(known.tabs, inner.panels) };
 }
 
 export const defaultWorkspace = (dock: Size, windowWidth: number): Workspace => readWorkspace(null, dock, windowWidth);

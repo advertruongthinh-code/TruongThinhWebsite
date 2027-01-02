@@ -199,7 +199,8 @@ Bước dựng chỉ thêm script HUD, file dữ liệu và thẻ nạp khi `TT_
 staging, ở bước có điều kiện đích là staging; bước `staging-diff.mjs` cũng chỉ chạy khi đích là staging, vì workflow
 phát hành gọi cùng workflow dựng với đích production. Bản dựng có `TARGET=production` mà còn biến này thì dừng ngay, và
 `pnpm release:site` chạy tay cũng dừng khi biến còn trong cửa sổ lệnh, hoặc khi còn `TT_SITE_OUT` (bản dựng mới ra thư
-mục khác, còn lệnh deploy đẩy `.site-output` cũ). Ngay trước lệnh deploy có một bước kiểm trên đúng thư mục sắp deploy:
+mục khác, còn lệnh deploy đẩy `.site-output` cũ). Lệnh đó cũng dừng khi thiếu `TT_CONTENT_DIR`
+([static-release](../shared/static-release.md)). Ngay trước lệnh deploy có một bước kiểm trên đúng thư mục sắp deploy:
 đích production mà có `staging-hud.js`, `staging-diff.json` hoặc thẻ nạp thì dừng. HUD chỉ thêm thẻ nạp và hai file đó,
 không đổi gì khác của bản dựng. Ngoài HUD, bản staging còn khác bản production cùng commit và bản chụp ở
 `build-info.json` và [sản phẩm test](../shared/static-release.md).

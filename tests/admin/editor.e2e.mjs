@@ -1182,22 +1182,20 @@ parts: try {
   // Cases of a workspace with many tabs (cms-layout R4, R6, R7, R9, R10), seeded: the editor itself opens one record at a time until several
   // records open side by side.
   const NAMES = ["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D", "Quầy lễ tân E", "Căn hộ mẫu F", "Văn phòng G", "Biển hiệu H", "Bảng chỉ dẫn I", "Nhà phố ba tầng K", "Tiệm bánh ngọt L"];
-  const seeded = (names, { pinned = [], tabGroups } = {}) => {
+  const seeded = (names, { pinned = [] } = {}) => {
     const views = names.map((_, index) => (index ? `record:${index}` : "record:open"));
     const panels = Object.fromEntries(views.map((id, index) => [id, { id, contentComponent: "record", title: names[index], renderer: "always", params: pinned.includes(index) ? { pinned: true } : {} }]));
-    const root = { type: "branch", size: 800, data: [{ type: "leaf", size: 800, data: { id: "1", views, activeView: views[0], ...(tabGroups && { tabGroups }) } }] };
+    const root = { type: "branch", size: 800, data: [{ type: "leaf", size: 800, data: { id: "1", views, activeView: views[0] } }] };
     return { theme: "light", layouts: [], workspace: { v: 1, dockview: "8.11", canvas: {}, edges: LEFT_OPEN.workspace.edges, tree: FIRST.workspace.tree, layout: { outer: null, inner: { grid: { root, width: 800, height: 800, orientation: "HORIZONTAL" }, panels, activeGroup: "1" } } } };
   };
   const byName = (name) => page.locator(".dock-inner .dv-tab", { hasText: name });
-  // What the workspace row shows, a chip as "[name]".
-  const shownTabs = () => page.locator(".dock-inner :is(.dv-tab, [data-tab-group])").evaluateAll((all) => all.filter((node) => node.checkVisibility()).map((node) => (node.dataset.tabGroup ? `[${node.textContent}]` : node.ariaLabel)));
+  const shownTabs = () => page.locator(".dock-inner .dv-tab").evaluateAll((all) => all.filter((node) => node.checkVisibility()).map((node) => node.ariaLabel));
   const listed = () => page.locator('[role="option"]').allTextContents(); // by its attribute: getByRole also takes the options of a <select> in a hidden panel
   const more = () => page.locator(".dock-inner").getByRole("button", { name: "Các tab của nhóm này" });
   const menuOf = async (locator, ...path) => {
     await locator.click({ button: "right" });
     for (const name of path) await page.getByRole("menuitem", { name }).or(page.getByRole("menuitemradio", { name })).click();
   };
-  const OWN = { id: "tg-1", label: "Công trình", color: "blue", collapsed: false, panelIds: ["record:1", "record:2"] };
   const FIVE = NAMES.slice(0, 5);
   const manyTabs = {
     "the arrow after a row that is too long lists the tabs of that group and filters them (R7)": [seeded(NAMES), async () => {
@@ -1245,69 +1243,10 @@ parts: try {
       await press("Escape");
       assert.deepEqual([await page.locator('[role="option"]').count(), await focusAt()], [0, "checks"]);
     }],
-    "a tab group: made and named from the menu, folded by its chip, opened by going to one of its tabs, undone (R9, R11)": [seeded(FIVE), async () => {
-      await menuOf(byName("Bảng hiệu A"));
-      await page.getByRole("menuitem", { name: "Thêm vào nhóm tab" }).waitFor();
-      await press("n");
-      await page.getByRole("menuitem", { name: "Nhóm mới" }).click();
-      await page.getByLabel("Tên nhóm tab").waitFor();
-      await page.keyboard.type("Công trình");
-      await press("Enter");
-      await menuOf(byName("Bảng giá C"), "Thêm vào nhóm tab", "Công trình");
-      await settled(page);
-      const grouped = ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Bảng giá C", "Tủ bếp B", "Kệ tivi D"];
-      assert.deepEqual(await shownTabs(), grouped);
-      const chip = page.getByRole("button", { name: "Nhóm tab Công trình, 2 tab" });
-      await chip.click();
-      await settled(page);
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Tủ bếp B", "Kệ tivi D"]);
-      assert.equal(await chip.getAttribute("aria-expanded"), "false");
-      await byName("Trang chủ").focus();
-      await press("ArrowRight");
-      assert.equal(await focusAt(), "record:2", "the arrow passes the folded tabs");
-      await press("Control+p");
-      await page.keyboard.type("bảng giá");
-      await press("Enter");
-      assert.deepEqual([await shownTabs(), await focusAt()], [grouped, "record:3"]);
-      await press("Control+Alt+z");
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Bảng giá C", "Kệ tivi D"], "folding is no step");
-      // The colours are a row: the arrows go along it, and the menu marks the colour of now.
-      await menuOf(page.locator("[data-tab-group]"), "Màu", "Xám");
-      await menuOf(page.locator("[data-tab-group]"));
-      for (const key of ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "Enter"]) await press(key);
-      await menuOf(page.locator("[data-tab-group]"), "Màu");
-      assert.deepEqual(await page.getByRole("menuitemradio", { checked: true }).evaluateAll((all) => all.map((node) => node.ariaLabel)), ["Xanh dương"]);
-      await press("Escape");
-      await press("Escape");
-      await menuOf(page.locator("[data-tab-group]"), "Bỏ nhóm");
-      await settled(page);
-      assert.deepEqual(await shownTabs(), FIVE);
-    }],
-    "the name typed for a new tab group outlives a change of the layout (R9)": [seeded(FIVE), async () => {
-      await menuOf(byName("Bảng hiệu A"), "Thêm vào nhóm tab", "Nhóm mới");
-      await page.getByLabel("Tên nhóm tab").waitFor();
-      await page.keyboard.type("Công");
-      await press("Control+b");
-      await page.keyboard.type(" trình");
-      await press("Enter");
-      await page.getByRole("button", { name: "Nhóm tab Công trình, 1 tab" }).waitFor();
-    }],
-    "a tab dropped between two tabs of a tab group joins it, and one dragged out leaves it (R9)": [seeded(["Trang chủ", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], { tabGroups: [OWN] }), async () => {
-      // Few enough tabs that the row never scrolls under the drag, whatever the width of the letters.
-      const chip = (tabs) => page.getByRole("button", { name: `Nhóm tab Công trình, ${tabs} tab` });
-      const between = await byName("Tủ bếp B").boundingBox();
-      await drag(page, byName("Kệ tivi D"), { x: between.x + 30, y: between.y + 16 });
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D", "Tủ bếp B"]);
-      await chip(3).waitFor();
-      const first = await byName("Trang chủ").boundingBox();
-      await drag(page, byName("Tủ bếp B"), { x: first.x + 10, y: first.y + 16 });
-      assert.deepEqual(await shownTabs(), ["Tủ bếp B", "Trang chủ", "[Công trình]", "Bảng hiệu A", "Kệ tivi D"]);
-      await chip(2).waitFor();
-    }],
-    "Ctrl+Shift+arrow moves the focused tab, and the menu of the first one has no Sang trái (R10, cms-keymap R2)": [seeded(FIVE, { tabGroups: [OWN] }), async () => {
+    "Ctrl+Shift+arrow moves the focused tab, and the menu of the first one has no Sang trái (R10, cms-keymap R2)": [seeded(FIVE), async () => {
       await byName("Bảng giá C").focus();
       await press("Control+Shift+ArrowLeft");
-      assert.deepEqual([await shownTabs(), await focusAt()], [["Trang chủ", "Bảng giá C", "[Công trình]", "Bảng hiệu A", "Tủ bếp B", "Kệ tivi D"], "record:3"], "past the tab group as a whole");
+      assert.deepEqual([await shownTabs(), await focusAt()], [["Trang chủ", "Bảng hiệu A", "Bảng giá C", "Tủ bếp B", "Kệ tivi D"], "record:3"]);
       await press("Control+Shift+ArrowLeft");
       await press("Control+Shift+ArrowLeft");
       assert.deepEqual([(await shownTabs())[0], await focusAt()], ["Bảng giá C", "record:3"]);
@@ -2014,6 +1953,22 @@ parts: try {
     if (look) await look();
     await page.mouse.up();
   };
+  /** The tabs of the page that is open, with the viewports that get a tab of their own. */
+  const pageTabs = async () => {
+    await pageReady();
+    const home = page.locator('.dv-tab[aria-label="Trang chủ"]'); // pinned it has no words
+    const viewport = (name) => page.locator(".dv-tab", { hasText: `Viewport: ${name}` });
+    const open = async (...names) => {
+      for (const name of names) {
+        await home.click();
+        await viewLabel(page, name).click();
+        await page.getByRole("button", { name: "Mở thành panel" }).click();
+        await viewport(name).waitFor();
+      }
+      await settled(page);
+    };
+    return { home, viewport, open, fold: home.getByRole("button", { name: /^Nhóm tab/ }) };
+  };
   const canvasCases = {
     // R10: the main viewport is a page, the others are things on the canvas.
     "a click takes another viewport, and the wheel scrolls the main page only": async () => {
@@ -2346,37 +2301,100 @@ parts: try {
       assert.equal(await page.locator(".dv-tab", { hasText: "Viewport:" }).count(), 0, "they belong to the record before");
     },
     // cms-layout R9
-    "the panels of a record's viewports are in one tab group with its tab, by its name, until the last one goes": async () => {
-      await pageReady();
-      const shownTabs = () => page.locator(".dock-inner :is(.dv-tab, [data-tab-group])").evaluateAll((all) => all.map((node) => (node.dataset.tabGroup ? `[${node.textContent}]` : node.ariaLabel)));
-      const record = page.locator('.dv-tab[aria-label="Trang chủ"]'); // pinned it has no words
-      const openAll = async (names) => {
-        for (const name of names) {
-          await record.click();
-          await viewLabel(page, name).click();
-          await page.getByRole("button", { name: "Mở thành panel" }).click();
-          await page.locator(".dv-tab", { hasText: `Viewport: ${name}` }).waitFor();
-        }
-      };
-      await openAll(["Laptop", "Tablet"]);
-      assert.deepEqual(await shownTabs(), ["[Trang chủ]", "Trang chủ", "Viewport: Laptop", "Viewport: Tablet"]);
+    "a page and its viewports are one tab group: folded by the arrow, back in place after a split, in the order the user drags (R9, R11)": async () => {
+      const at = await pageTabs();
+      await at.open("Laptop", "Tablet", "Điện thoại");
+      const all = ["Trang chủ", "Viewport: Laptop", "Viewport: Tablet", "Viewport: Điện thoại"];
+      assert.deepEqual(await shownTabs(), all);
       await shot(page, "viewport-tab-group");
-      // The tab alone has no chip.
-      for (const [name, left] of [["Laptop", ["[Trang chủ]", "Trang chủ", "Viewport: Tablet"]], ["Tablet", ["Trang chủ"]]]) {
-        await page.locator(".dv-tab", { hasText: `Viewport: ${name}` }).click();
-        await page.locator(".panel--viewport .canvas-bar").getByRole("button", { name: "Đưa về canvas" }).click();
-        await page.locator(".dv-tab", { hasText: `Viewport: ${name}` }).waitFor({ state: "detached" });
-        assert.deepEqual(await shownTabs(), left);
-      }
-      // A pinned tab is in no tab group (R6): the panels have one of their own.
-      await record.click({ button: "right" });
-      await page.getByRole("menuitem", { name: "Ghim tab" }).click();
-      await openAll(["Laptop"]);
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Trang chủ]", "Viewport: Laptop"]);
-      await record.click({ button: "right" });
-      await page.getByRole("menuitem", { name: "Bỏ ghim tab" }).click();
-      await openAll(["Tablet"]);
-      assert.deepEqual(await shownTabs(), ["Trang chủ", "[Trang chủ]", "Viewport: Laptop", "Viewport: Tablet"]);
+      assert.match(await at.viewport("Laptop").getAttribute("aria-description"), /Trang chủ/, "two pages may each have a Laptop");
+      // Folded while the arrow keys are on a tab behind it: the page's own tab has the focus and the row's stop of Tab.
+      await at.home.click();
+      await press("ArrowRight");
+      await at.fold.click();
+      await settled(page);
+      assert.deepEqual(await at.home.evaluate((node) => [node === node.ownerDocument.activeElement, node.tabIndex, node.ariaExpanded]), [true, 0, "false"]);
+      await at.fold.click();
+      await at.viewport("Điện thoại").click();
+      // Folded while one of them is open: the page's own tab opens, and the arrow keys know no other.
+      await at.fold.click();
+      await settled(page);
+      assert.deepEqual([await shownTabs(), await at.fold.getAttribute("aria-expanded")], [["Trang chủ"], "false"]);
+      assert.equal(await at.home.getAttribute("aria-selected"), "true");
+      assert.match(await at.home.getAttribute("aria-description"), /3 tab Viewport/);
+      await shot(page, "viewport-tab-group-folded");
+      await press("Control+p");
+      await page.keyboard.type("laptop");
+      await press("Enter");
+      assert.deepEqual([await shownTabs(), await at.viewport("Laptop").getAttribute("aria-selected")], [all, "true"], "going to one opens the group");
+      // Split off and back, wherever it comes down: its old place.
+      await menuOf(at.viewport("Laptop"), "Chuyển tới", "Phải");
+      await settled(page);
+      await menuOf(at.viewport("Laptop"), "Chuyển tới", /^Nhóm của/);
+      await settled(page);
+      assert.deepEqual(await shownTabs(), all);
+      // A drag inside the group is a new place, and a step that goes back.
+      const last = await at.viewport("Điện thoại").boundingBox();
+      await drag(page, at.viewport("Laptop"), { x: last.x + last.width - 10, y: last.y + 16 });
+      const dragged = ["Trang chủ", "Viewport: Tablet", "Viewport: Điện thoại", "Viewport: Laptop"];
+      assert.deepEqual(await shownTabs(), dragged);
+      const first = await at.home.boundingBox();
+      await drag(page, at.viewport("Laptop"), { x: first.x + 5, y: first.y + 16 });
+      assert.deepEqual(await shownTabs(), dragged, "nothing stays before the page's own tab");
+      await press("Control+Alt+z");
+      assert.deepEqual(await shownTabs(), all);
+      // The pages' own tab closes them all, in another group too.
+      await menuOf(at.viewport("Tablet"), "Chuyển tới", "Phải");
+      await at.home.getByRole("button", { name: "Đóng Trang chủ" }).click();
+      await page.locator(".dv-tab", { hasText: "Viewport:" }).first().waitFor({ state: "detached" });
+      assert.equal(await page.locator(".dv-tab", { hasText: "Viewport:" }).count(), 0);
+    },
+    "a folded page takes its viewports to another group, an open one goes alone; pinned it is folded and its viewports stay closable (R6, R9)": async () => {
+      const at = await pageTabs();
+      await at.open("Laptop", "Tablet");
+      await press("Control+,");
+      await menuOf(tabOf(page, "settings"), "Chuyển tới", "Phải");
+      await settled(page);
+      const rows = () => page.locator(".dock-inner .dv-tabs-container").evaluateAll((all) => all.map((row) => [...row.querySelectorAll(".dv-tab")].filter((node) => node.checkVisibility()).map((node) => node.ariaLabel)));
+      const views = ["Viewport: Laptop", "Viewport: Tablet"];
+      assert.deepEqual(await rows(), [["Trang chủ", ...views], ["Cài đặt"]]);
+      const there = async () => {
+        const box = await tabOf(page, "settings").boundingBox();
+        return { x: box.x + box.width + 60, y: box.y + 16 };
+      };
+      await drag(page, at.home, await there());
+      assert.deepEqual(await rows(), [views, ["Cài đặt", "Trang chủ"]], "open: alone, and the viewports are still a group");
+      await menuOf(at.home, "Chuyển tới", /^Nhóm của/);
+      await settled(page);
+      assert.deepEqual(await rows(), [["Trang chủ", ...views], ["Cài đặt"]]);
+      await at.fold.click();
+      await settled(page);
+      await drag(page, at.home, await there());
+      assert.deepEqual(await rows(), [["Cài đặt", "Trang chủ"]], "folded: all of them");
+      await at.fold.click();
+      await settled(page);
+      assert.deepEqual(await rows(), [["Cài đặt", "Trang chủ", ...views]]);
+      await menuOf(at.home, "Ghim tab");
+      await settled(page);
+      assert.deepEqual(await rows(), [["Trang chủ", "Cài đặt"]]);
+      await at.fold.click();
+      await settled(page);
+      assert.deepEqual(await rows(), [["Trang chủ", ...views, "Cài đặt"]]);
+      await menuOf(at.viewport("Laptop"), "Đóng các tab khác");
+      await settled(page);
+      assert.deepEqual(await rows(), [["Trang chủ", ...views]], "a pinned page keeps its viewports");
+      await at.viewport("Tablet").getByRole("button").click();
+      await settled(page);
+      assert.deepEqual(await rows(), [["Trang chủ", "Viewport: Laptop"]]);
+      await at.viewport("Laptop").click({ button: "right" });
+      assert.equal(await page.getByRole("menuitem", { name: /^Ghim|^Màu/ }).count(), 0, "a viewport has no pin and no colour of its own");
+      await press("Escape");
+      // The colour is one choice for the page.
+      await menuOf(at.home, "Màu", "Đỏ");
+      await settled(page);
+      await at.home.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Màu" }).click();
+      assert.deepEqual(await page.getByRole("menuitemradio", { checked: true }).evaluateAll((all) => all.map((node) => node.ariaLabel)), ["Đỏ"]);
     },
     // R7, R10
     "the panel of a viewport zooms around the pointer and moves on its own; Vừa khung shows all of it again": async () => {

@@ -1,13 +1,13 @@
 // The two docks (cms-layout "Cách dựng"): the outer one holds the edges around one locked group, the inner one in that group is the
 // workspace. This file wires rules.ts, layout.ts, history.ts and sash.ts to them; Dock.tsx draws what Dockview leaves to the CMS.
 import { useSyncExternalStore } from "react";
-import { createDockview, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel, type ITabGroup } from "dockview";
+import { createDockview, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel } from "dockview";
 import { panelHost } from "../app/panel-hosts.ts";
 import { createHistory } from "./history.ts";
-import { DOCKVIEW, EDGE_SIZE, framed, frameOf, putBack, readWorkspace, savedSizes, takeBack, THUMB, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Popout, type Workspace } from "./layout.ts";
+import { DOCKVIEW, EDGE_SIZE, framed, frameOf, putBack, readWorkspace, savedSizes, takeBack, THUMB, VERSION, WORKSPACE, writeWorkspace, type Edges, type Frame, type Pages, type Popout, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, showsRecord, type Edge } from "./panels.ts";
 import { closeWindow, closeWindows, keepWindow, nameWindow, openWindow, showWindow, themeWindows } from "./popout.ts";
-import { canClose, canDrop, canSplit, closeEdge, dropAt, EDGE_MAX, EDGE_MIN, FOLDED, GROUP_MIN, nextTabGroup, pinnedFirst, slideState, stepAt, TAB_COLORS, toggleBoth, toggleEdge, WORKSPACE_MIN, type At, type Beside, type EdgeState, type Half } from "./rules.ts";
+import { arranged, canClose, canDrop, canSplit, closeEdge, EDGE_MAX, EDGE_MIN, FOLDED, GROUP_MIN, isAmongIts, nextColor, remembered, slideState, stepped, toggleBoth, toggleEdge, WORKSPACE_MIN, type EdgeState, type Half, type RowTab } from "./rules.ts";
 import { dragToHide, followPointer } from "./sash.ts";
 import { dragTab, type Area, type Box, type Row } from "./tab-drag.ts";
 
@@ -19,7 +19,6 @@ const said = (what: string) => (title: string) => `${what} ${title}`;
 /** Something of the CMS inside an element that Dockview places; Dock.tsx draws it there. */
 export type Part = { key: string; element: HTMLElement } & (
   | { kind: "tab"; panel: DockviewPanelApi }
-  | { kind: "chip"; tabGroup: ITabGroup }
   | { kind: "head" | "list" | "maximize"; group: DockviewGroupPanel }
   | { kind: "popout"; id: string }
   | { kind: "watermark" | "foot" });
@@ -52,7 +51,7 @@ let onRecord: (at: string) => void;
 let onWindow: (win: Window) => void;
 let out: Out[] = []; // the panels in a window of their own (R12), in the order they left
 let aside = false; // a panel went to its window or came back: no step of the history (R11)
-let naming = ""; // the tab group whose chip shows a field for its name
+let pages: Pages = {}; // the tab groups of the open pages (R9)
 const parts = new Map<HTMLElement, Part>();
 const titles = new Map<string, string>(); // names that change while the CMS runs; a loaded layout has the ones of the table
 
@@ -67,7 +66,6 @@ const read = (left = edgeGroups("left")[0]) => ({
   parts: [...parts.values()],
   maximized: inner.hasMaximizedGroup(),
   split: inner.groups.length > 1,
-  naming,
   out: out.map(({ id, title }) => ({ id, title })),
 });
 let view: ReturnType<typeof read> | null = null;
@@ -372,7 +370,7 @@ export function showRecord(at: string, title: string) {
     panel = recordPanels().find((other) => !recordOf(other)) ?? recordPanels().find((other) => other.group === inner.activeGroup && !isKept(other));
     if (panel) {
       panel.api.updateParameters({ record: at });
-      retitle(panel, title);
+      panel.api.setTitle(title);
     } else {
       panel = addTab(freshTab(), "record", title, { record: at });
     }
@@ -400,7 +398,8 @@ export const canvasShown = (at: string) => { const panel = tabOf(at); return pan
 export function setInHand(at: string, title: string) {
   inHand = at;
   titles.set(at, title);
-  const empty = recordPanels().find((panel) => !recordOf(panel));
+  const empties = recordPanels().filter((panel) => !recordOf(panel));
+  const empty = empties.find((panel) => !isPinned(panel)) ?? empties[0];
   empty?.api.updateParameters({ record: at });
   empty?.api.setTitle(title);
 }
@@ -436,27 +435,16 @@ export function focusPanel(id: string) {
 const addTab = (id: string, component: string, title: string, params?: object, position?: { referencePanel: string; direction: "right" | "below" }) =>
   inner.addPanel({ id, component, title, params, position, renderer: "always", minimumWidth: WORKSPACE_MIN.width, minimumHeight: WORKSPACE_MIN.height });
 
-/** The panels Viewport riêng (cms-viewports R7), each by its viewport and record. This dock is what says which viewports have one. */
+/** The panels Viewport riêng (cms-viewports R7), each by its viewport and record. This dock is what says which viewports have one. `slot`:
+    its place among those of the record (R9). */
 export const viewportTab = (at: string, view: string) => `viewport:${view}@${at}`;
 export const viewportTitle = (name: string) => `Viewport: ${name}`;
-export function openViewport(at: string, view: string, name: string) {
+export function openViewport(at: string, view: string, slot: string, name: string) {
   const open = mainPanel(viewportTab(at, view));
-  if (open) raise(open);
-  else joinRecord(addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view }));
-}
-/** The Viewport panels of a record are in one tab group with its tab, by the name of the record; without it where that tab is pinned or
-    in another group (cms-layout R9). */
-function joinRecord(panel: IDockviewPanel) {
-  const { group } = panel;
-  const at = recordOf(panel)!;
-  const tab = recordPanels().find((other) => recordOf(other) === at && other.group === group && !isPinned(other));
-  const others = [...(tab ? [tab] : []), ...viewportPanels(at).filter((other) => other !== panel && other.group === group)];
-  let into = others.map(tabGroupOf).find(Boolean);
-  if (!into) {
-    into = inner.createTabGroup({ groupId: group.id, ...nextTabGroup(tabGroupsOf(group)), label: tabOf(at)?.title ?? "" });
-    if (tab) inner.addPanelToTabGroup({ groupId: group.id, tabGroupId: into.id, panelId: tab.id });
-  }
-  inner.addPanelToTabGroup({ groupId: group.id, tabGroupId: into.id, panelId: panel.id });
+  if (open) return raise(open);
+  const { color = nextColor(Object.values(pages).map((page) => page.color)), order = [] } = pages[at] ?? {};
+  pages = { ...pages, [at]: { color, order: order.includes(slot) ? order : [...order, slot] } };
+  raise(addTab(viewportTab(at, view), "viewport", viewportTitle(name), { record: at, view, slot }));
 }
 const viewportPanels = (at: string) => mainPanels().filter((panel) => panel.api.component === "viewport" && recordOf(panel) === at);
 /** None without the tab of their record. */
@@ -468,7 +456,7 @@ function raise(panel: IDockviewPanel) {
   if (isOut(panel)) showWindow(panel.id);
   else {
     if (inner.hasMaximizedGroup() && !panel.group.api.isVisible) inner.exitMaximizedGroup();
-    tabGroupOf(panel)?.expand();
+    if (isViewport(panel)) foldTabs(recordOf(panel)!, false);
     panel.api.setActive();
   }
   use(panel.id); // the dock says nothing when it was the active tab all along, while the person worked in a window
@@ -505,20 +493,15 @@ export function tabsByUse() {
 /** `id`: of a panel, or a recordKey for the tabs of that record. */
 export function setPanelTitle(id: string, title: string) {
   titles.set(id, title);
-  for (const panel of [outer?.getPanel(id) ?? mainPanel(id), ...recordPanels().filter((other) => recordOf(other) === id)]) if (panel) retitle(panel, title);
-}
-/** A tab group that has the name of the tab goes by its new name too (R9). */
-function retitle(panel: IDockviewPanel, title: string) {
-  const own = isOut(panel) ? undefined : tabGroupOf(panel);
-  if (own?.label === panel.title) own!.setLabel(title);
-  panel.api.setTitle(title);
+  for (const panel of [outer?.getPanel(id) ?? mainPanel(id), ...recordPanels().filter((other) => recordOf(other) === id)]) panel?.api.setTitle(title);
 }
 export const isPinned = (panel: IDockviewPanel) => Boolean(panel.params?.pinned);
 export const closeTab = (panel: IDockviewPanel) => { if (mayClose(panel)) panel.api.close(); };
 export const mayClose = (panel: IDockviewPanel) => canClose(panelOf(panel.api.component)!, panel);
 export function pinTab(panel = inner.activePanel) {
-  if (!panel) return;
+  if (!panel || isViewport(panel)) return;
   keepTab(recordOf(panel)); // a pinned tab is no temporary one, also after it is unpinned
+  if (!isPinned(panel)) foldTabs(recordOf(panel), true);
   panel.api.updateParameters({ pinned: !isPinned(panel) || undefined });
 }
 export function maximize(panel = inner.activePanel) {
@@ -537,49 +520,108 @@ export const maximized = { isOpen: () => inner.hasMaximizedGroup(), close: () =>
 export const workspaceTab = () => inner.activePanel;
 export const workspaceGroups = () => inner.groups;
 
-const moveInto = (panel: IDockviewPanel, group: DockviewGroupPanel, at?: At) => panel.api.moveTo({ group, position: "center", at });
 function merge(groups: DockviewGroupPanel[], group: DockviewGroupPanel) {
   const active = group.activePanel;
   for (const panel of groups.flatMap(({ panels }) => [...panels])) panel.api.moveTo({ group, position: "center", skipSetActive: true });
   active?.api.setActive();
 }
-function sortPinned(group: DockviewGroupPanel) {
-  const order = pinnedFirst(group.panels);
-  if (order.every((panel, index) => group.panels[index] === panel)) return;
-  const active = group.activePanel;
-  order.forEach((panel, index) => { if (group.panels[index] !== panel) panel.api.moveTo({ group, position: "center", index, skipSetActive: true }); });
-  active?.api.setActive();
-}
 
 // ---------- Tab groups and the order of the tabs (R9, R10) ----------
+// A tab group is a page and its viewports in one row. Dockview's own tab group holds the viewports alone: folded it hides all it has.
 
-export const tabGroupOf = (panel: IDockviewPanel) => (inner.getPanel(panel.id) ? inner : outer).getTabGroupForPanel({ groupId: panel.group.id, panelId: panel.id });
-export const tabGroupsOf = (group: DockviewGroupPanel) => inner.getTabGroups({ groupId: group.id, order: "tab" });
-export function tabGroupAt(target: EventTarget | null): ITabGroup | undefined {
-  const id = (target as Element | null)?.closest?.<HTMLElement>("[data-tab-group]")?.dataset.tabGroup;
-  return inner.groups.flatMap(tabGroupsOf).find((tabGroup) => tabGroup.id === id);
+export const isViewport = (panel: IDockviewPanel) => panel.api.component === "viewport";
+const tabIn = (panel: IDockviewPanel): RowTab => ({ id: panel.id, page: recordOf(panel), slot: panel.params?.slot, pinned: isPinned(panel) });
+const rowOf = ({ panels }: DockviewGroupPanel) => panels.map(tabIn);
+const rootIn = (group: DockviewGroupPanel, page: string | undefined) => group.panels.find((panel) => page !== undefined && !isViewport(panel) && recordOf(panel) === page);
+const viewportsIn = (group: DockviewGroupPanel, page: string | undefined) => group.panels.filter((panel) => isViewport(panel) && recordOf(panel) === page);
+/** Is the tab, or the tab of its page in that row, pinned? */
+export const isHeld = (panel: IDockviewPanel) => isPinned(panel) || (isViewport(panel) && rootIn(panel.group, recordOf(panel))?.params?.pinned === true);
+
+/** What a tab shows of its tab group: on the one of a viewport the name of its page; the colour, while its page has a viewport in a tab, and on the page's own tab how many of them lie
+    behind it and whether they are folded away. */
+export function tabGroupOf(panel: IDockviewPanel) {
+  const page = recordOf(panel);
+  const has = page !== undefined && inner.panels.some((other) => isViewport(other) && recordOf(other) === page);
+  return { page: has && isViewport(panel) ? titles.get(page) ?? "" : "", color: has ? pages[page]?.color : undefined, size: isViewport(panel) ? 0 : viewportsIn(panel.group, page).length, folded: Boolean(page && pages[page]?.folded) };
 }
-/** Without a tab group it makes a new one and asks for its name. */
-export function addToTabGroup(panel: IDockviewPanel, tabGroup?: ITabGroup) {
-  const { group } = panel;
-  const into = tabGroup ?? inner.createTabGroup({ groupId: group.id, ...nextTabGroup(tabGroupsOf(group)) });
-  inner.addPanelToTabGroup({ groupId: group.id, tabGroupId: into.id, panelId: panel.id });
-  if (!tabGroup) nameTabGroup(into);
-}
-export const leaveTabGroup = (panel: IDockviewPanel) => inner.removePanelFromTabGroup({ groupId: panel.group.id, panelId: panel.id });
-export const tabsIn = (tabGroup: ITabGroup) => tabGroup.panelIds.map((id) => inner.getPanel(id)!);
-export const dissolve = (tabGroup: ITabGroup) => inner.dissolveTabGroup({ groupId: tabsIn(tabGroup)[0].group.id, tabGroupId: tabGroup.id });
-/** The chip shows a field for the name; null: a chip again. */
-export function nameTabGroup(tabGroup: ITabGroup | null) {
-  naming = tabGroup?.id ?? "";
+function setPage(page: string | undefined, change: Partial<Pages[string]>) {
+  if (!page || !pages[page]) return;
+  pages = { ...pages, [page]: { ...pages[page], ...change } };
+  inner.groups.forEach((group) => regroup(group));
   changed();
+  queue();
 }
-const inRow = (panels: readonly IDockviewPanel[]) => panels.map((panel) => ({ id: panel.id, tabGroup: tabGroupOf(panel)?.id, pinned: isPinned(panel) }));
+export const foldTabs = (page: string | undefined, folded = !pages[page!]?.folded) => { if (Boolean(pages[page!]?.folded) !== folded) setPage(page, { folded }); };
+export const colorTabs = (page: string, color: string) => setPage(page, { color });
+
+const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, index) => id === b[index]);
+/** Puts the tabs of a row in the order of `row`, and Dockview's tab groups and their folds as the pages have them. */
+function regroup(group: DockviewGroupPanel, moved?: string, row?: readonly RowTab[]) {
+  const groupId = group.id;
+  // Two tabs of one page came together ("Chia phải"): the one that was there stays.
+  for (const page of new Set(group.panels.flatMap((panel) => recordOf(panel) ?? []))) {
+    const roots = group.panels.filter((panel) => !isViewport(panel) && recordOf(panel) === page);
+    const stays = roots.find(({ id }) => id !== moved) ?? roots[0];
+    for (const root of roots) if (root !== stays) {
+      if (group.activePanel === root) stays.api.setActive();
+      root.api.close();
+    }
+  }
+  const want = arranged(row?.filter(({ id }) => group.panels.some((panel) => panel.id === id)) ?? rowOf(group), (page) => pages[page]?.order ?? [], moved).map(({ id }) => id);
+  const groups = [...new Set(want.flatMap((id) => { const panel = inner.getPanel(id)!; return isViewport(panel) ? recordOf(panel)! : []; }))]
+    .map((page) => ({ page, ids: want.filter((id) => viewportsIn(group, page).some((panel) => panel.id === id)) }));
+  const made = () => inner.getTabGroups({ groupId, order: "tab" });
+  if (!same(want, group.panels.map(({ id }) => id)) || !same(groups.map(({ ids }) => ids.join()), made().map(({ panelIds }) => panelIds.join()))) {
+    const active = group.activePanel;
+    for (const { id } of made()) inner.dissolveTabGroup({ groupId, tabGroupId: id });
+    want.forEach((id, index) => { if (group.panels[index].id !== id) inner.getPanel(id)!.api.moveTo({ group, position: "center", index, skipSetActive: true }); });
+    for (const { ids } of groups) {
+      const { id } = inner.createTabGroup({ groupId });
+      for (const panelId of ids) inner.addPanelToTabGroup({ groupId, tabGroupId: id, panelId });
+    }
+    if (group.activePanel !== active) active?.api.setActive();
+  }
+  made().forEach((tabGroup, index) => {
+    const root = rootIn(group, groups[index].page);
+    if (!root || !pages[groups[index].page]?.folded) return tabGroup.expand();
+    if (group.activePanel && tabGroup.panelIds.includes(group.activePanel.id)) root.api.setActive(); // or Dockview would choose
+    const focused = tabGroup.panelIds.includes(document.activeElement?.closest<HTMLElement>(".dv-tab")?.dataset.tabPanelId ?? "");
+    tabGroup.collapse();
+    if (focused) focusTab(root.id);
+  });
+  // The arrow keys may have left the row's stop of Tab on a tab that is folded now.
+  for (const tab of group.element.querySelectorAll<HTMLElement>(".dv-tab")) tab.tabIndex = tab.dataset.tabPanelId === group.activePanel?.id ? 0 : -1;
+}
+
+/** Moves a tab; the one of a folded page takes its viewports along. */
+export function moveTab(panel: IDockviewPanel, to: { group: DockviewGroupPanel; position?: Half | "center"; index?: number }) {
+  const from = panel.group;
+  const page = recordOf(panel);
+  if (from === to.group && to.index !== undefined && inner.groups.includes(from)) {
+    const row = rowOf(from).filter(({ id }) => id !== panel.id).toSpliced(to.index, 0, tabIn(panel));
+    if (isViewport(panel) && isAmongIts(row, panel.id)) remember(panel, row);
+    return regroup(from, panel.id, row);
+  }
+  const along = !isViewport(panel) && page && pages[page]?.folded ? viewportsIn(from, page) : [];
+  panel.api.moveTo({ position: "center", ...to });
+  const { group } = panel;
+  if (group !== from) for (const other of along) other.api.moveTo({ group, position: "center", skipSetActive: true });
+  if (!inner.groups.includes(group)) return; // of an edge
+  if (isViewport(panel)) foldTabs(page, false);
+  regroup(group, panel.id);
+}
+function remember(panel: IDockviewPanel, row: readonly RowTab[]) {
+  const page = recordOf(panel)!;
+  if (pages[page]) pages = { ...pages, [page]: { ...pages[page], order: remembered(pages[page].order, row, panel.id) } };
+}
 /** What moves the tab one place, or undefined when it cannot go further that way. */
 export function tabStep(panel: IDockviewPanel, step: 1 | -1) {
-  const { group } = panel;
-  const at = stepAt(inRow(group.panels), panel.id, step);
-  return at && (() => panel.api.moveTo({ group, at, skipSetActive: true }));
+  const row = stepped(rowOf(panel.group), panel.id, step);
+  return row && (() => {
+    if (isViewport(panel) && isAmongIts(row, panel.id)) remember(panel, row);
+    regroup(panel.group, undefined, row);
+    queue();
+  });
 }
 /** For the key on a tab: Dockview has read the arrow as a move of the focus already, so the focus comes back. */
 export function moveTabAt(target: EventTarget | null, step: 1 | -1) {
@@ -596,11 +638,11 @@ function placesFor(panel: IDockviewPanel) {
   const rows: Row[] = [];
   const areas: Area[] = [];
   const row = (group: DockviewGroupPanel, list: HTMLElement, box: Box, down: boolean, room?: Row["room"]) => {
-    const tabs = [...list.querySelectorAll<HTMLElement>("[data-tab-panel-id], [data-tab-group]")].filter((tab) => tab.checkVisibility());
-    // Pinned tabs stay before the others (R6).
-    const pinned = group.panels.filter((other) => other !== panel && isPinned(other)).length;
-    const others = tabs.filter((tab) => tab.dataset.tabPanelId !== panel.id).length;
-    rows.push({ group, tabs, box, down, room, pinned: isPinned(panel), from: isPinned(panel) ? 0 : pinned, to: isPinned(panel) ? pinned : others, list: down ? undefined : list });
+    const tabs = [...list.querySelectorAll<HTMLElement>("[data-tab-panel-id]")].filter((tab) => tab.checkVisibility());
+    const others = tabs.flatMap(({ dataset: { tabPanelId: id } }) => (id === panel.id ? [] : group.panels.find((other) => other.id === id) ?? []));
+    // Pinned tabs, with the viewports of a pinned page, stay before the others (R6).
+    const held = others.filter(isHeld).length;
+    rows.push({ group, tabs, box, down, room, pinned: isPinned(panel), from: isHeld(panel) ? 0 : held, to: isPinned(panel) ? held : others.length, list: down ? undefined : list });
   };
   for (const group of [...outer.groups, ...inner.groups]) {
     const edge = edgeOf(group);
@@ -626,7 +668,7 @@ function pressTab(down: PointerEvent) {
   const source = pressed.closest<HTMLElement>("[data-tab-panel-id]");
   const id = source?.dataset.tabPanelId;
   const panel = id === undefined ? undefined : outer.getPanel(id) ?? inner.getPanel(id);
-  if (!source || !panel || down.button !== 0 || down.pointerType === "touch" || pressed.closest(".dock-tab__end")) return;
+  if (!source || !panel || down.button !== 0 || down.pointerType === "touch" || pressed.closest(".dock-tab button")) return;
   dragTab(down, source, root, {
     start: () => {
       dragged = panel;
@@ -637,10 +679,11 @@ function pressTab(down: PointerEvent) {
       dragged = null;
       if ("row" in place) {
         const { group, tabs } = place.row;
-        const others = tabs.filter((tab) => tab !== source).map(({ dataset }): Beside => ({ tab: dataset.tabPanelId, chip: dataset.tabGroup }));
-        return moveInto(panel, group, dropAt(inRow(group.panels.filter((other) => other !== panel)), others[place.index - 1], others[place.index]));
+        const after = tabs.filter((tab) => tab !== source)[place.index]?.dataset.tabPanelId;
+        const others = group.panels.filter((other) => other !== panel);
+        return moveTab(panel, { group, index: after === undefined ? others.length : others.findIndex(({ id }) => id === after) });
       }
-      panel.api.moveTo({ group: place.area.group, position: place.half ?? "center" });
+      moveTab(panel, { group: place.area.group, position: place.half ?? "center" });
     },
     end: () => {
       dragged = null;
@@ -682,6 +725,7 @@ function bar(id: string) {
 }
 function moveOut(panel: IDockviewPanel): Out {
   const { id, group, api: { component } } = panel;
+  if (!isViewport(panel)) foldTabs(recordOf(panel), false); // a window holds one panel, so the viewports stay (R9)
   const from: Popout = { panel: inner.toJSON().panels[id], group: group.id, index: group.panels.indexOf(panel) };
   if (from.panel.params) from.panel.params = { ...from.panel.params, pinned: undefined }; // it comes back as any other tab (R6)
   const moved = {
@@ -714,6 +758,7 @@ function leave(id: string): Popout {
 export function bringBack(id: string) {
   aside = true;
   const { panel, group, index } = leave(id);
+  if (panel.contentComponent === "viewport") foldTabs(panel.params?.record, false);
   const home = (inner.getGroup(group) ?? (inner.groups.length ? undefined : inner.addGroup({ id: group, direction: "right" }))) as DockviewGroupPanel | undefined;
   inner.addPanelFromJSON(panel, { position: home ? { referenceGroup: home, index } : { referenceGroup: inner.activeGroup! } });
   use(id);
@@ -722,7 +767,7 @@ export function bringBack(id: string) {
 // ---------- Layout: save, history, load ----------
 
 /** A panel in its own window counts as in the place it left (R14). */
-const snapshot = () => ({ outer: outer.toJSON(), inner: putBack(inner.toJSON(), out.map(({ from }) => from)), edges });
+const snapshot = () => ({ outer: outer.toJSON(), inner: putBack(inner.toJSON(), out.map(({ from }) => from)), edges, tabs: pages });
 
 function queue() {
   if (queued) return;
@@ -732,10 +777,9 @@ function queue() {
 function commit() {
   queued = false;
   if (busy || dragged || !sashes.length) return;
-  for (const panel of inner.panels) if (isPinned(panel) && tabGroupOf(panel)) leaveTabGroup(panel); // R6
-  // The last Viewport panel of a record has gone: its tab needs no chip of the same name before it (R9).
-  for (const panel of recordPanels()) if (!isOut(panel) && tabGroupOf(panel)?.size === 1 && tabGroupOf(panel)!.label === panel.title) leaveTabGroup(panel);
-  inner.groups.forEach(sortPinned);
+  const shown = mainPanels().map(recordOf);
+  if (Object.keys(pages).some((page) => !shown.includes(page))) pages = Object.fromEntries(Object.entries(pages).filter(([page]) => shown.includes(page)));
+  inner.groups.forEach((group) => regroup(group));
   // A drag brought a second temporary tab into a group: the one on screen stays temporary.
   for (const group of inner.groups) {
     const temporary = recordPanels().filter((panel) => panel.group === group && recordOf(panel) && !isKept(panel));
@@ -752,7 +796,7 @@ function commit() {
   followRecord(); // after the step that brought or took the record
   keep(snapshot());
 }
-const own = () => ({ canvas, tree, thumb });
+const own = () => ({ canvas, tree, thumb, tabs: pages });
 function keep(now: ReturnType<typeof snapshot>) {
   save(writeWorkspace({ ...now, ...own() }));
   changed();
@@ -789,7 +833,7 @@ function load(value: unknown, starts = false) {
   edges = readNow().edges;
   show(); // the strip takes its room first
   const next = readNow();
-  ({ edges, canvas, tree, thumb } = next);
+  ({ edges, canvas, tree, thumb, tabs: pages } = next);
   layOut(); // Dockview stretches a layout to the size it has: the one from before the strip came or went
   outer.fromJSON(next.layout.outer, { reuseExistingPanels: true });
   inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });
@@ -801,9 +845,10 @@ function load(value: unknown, starts = false) {
   layOut();
   fit();
   for (const [id, title] of titles) setPanelTitle(id, title);
+  inner.groups.forEach((group) => regroup(group));
   busy = false;
 }
-const asSaved = (layout: { outer: unknown; inner: unknown }, state: unknown) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges: state, ...own() });
+const asSaved = ({ edges, tabs, ...layout }: ReturnType<typeof snapshot>) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges, ...own(), tabs });
 
 function travel(to: ReturnType<typeof snapshot> | undefined) {
   if (!to) return;
@@ -813,7 +858,9 @@ function travel(to: ReturnType<typeof snapshot> | undefined) {
     const now = inner.getPanel(saved.id);
     if (now && recordOf(now)) saved.params = { ...saved.params, record: recordOf(now), kept: now.params?.kept };
   }
-  load(asSaved(to, to.edges));
+  // Nor is the colour of a page or its fold.
+  for (const [page, saved] of Object.entries(to.tabs)) if (pages[page]) Object.assign(saved, { color: pages[page].color, folded: pages[page].folded });
+  load(asSaved(to));
   const now = snapshot();
   history.replace(now); // the window may have another size than at that step
   keep(now);
@@ -876,11 +923,10 @@ export function startDock(main: HTMLElement, { workspace: saved, firstUse, onLay
   inner = createDockview(workspace, {
     ...shared,
     createComponent: ({ id, name }) => ({ element: panelHost(showsRecord(name) ? id : name), init() {} }),
-    tabGroupColors: Object.keys(TAB_COLORS).map((id) => ({ id, value: `var(--dv-tab-group-color-${id})` })),
-    createTabGroupChipComponent: (tabGroup) => {
-      const chip = part(() => ({ kind: "chip", tabGroup }), "dock-chip");
-      chip.element.dataset.tabGroup = tabGroup.id;
-      return chip;
+    createTabGroupChipComponent: () => { // the arrow of the page's own tab stands for it (R9)
+      const element = document.createElement("span");
+      element.hidden = true;
+      return { element, init() {}, dispose() {} };
     },
     createRightHeaderActionComponent: (group) => part(() => ({ kind: "maximize", group }), "dock-ends"),
     createWatermarkComponent: () => part(() => ({ kind: "watermark" }), "dock-watermark"),

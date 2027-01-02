@@ -12,7 +12,7 @@ import { openViewport } from "../dock/controller.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { ViewLabel, ViewportFrame } from "./ViewportFrame.tsx";
-import { cameraOf, mainOf, nameOf, panned, pick, pickMore, shownHere, type Canvas as State, type Viewport } from "./views.ts";
+import { cameraOf, mainOf, nameOf, panned, pick, pickMore, shownHere, slotKey, type Canvas as State, type Viewport } from "./views.ts";
 
 const PRESS = 4; // px a press may move and still be a click; also the distance between two points of a lasso
 /** Which viewports a drawn shape takes, and whether it is the crossing kind (R4). */
@@ -122,7 +122,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   const onDoubleClick = ({ clientX, clientY }: { clientX: number; clientY: number }) => {
     const id = root.current!.ownerDocument.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-view]")?.dataset.view;
     const view = canvas.views.find((view) => view.id === id);
-    if (view && canvas.apart.includes(view.id)) openViewport(at, view.id, nameOf(view));
+    if (view && canvas.apart.includes(view.id)) openViewport(at, view.id, slotKey(canvas, view.id), nameOf(view));
   };
 
   const crossing = drawn.length > 1 && isCrossing(drawn, lasso);
