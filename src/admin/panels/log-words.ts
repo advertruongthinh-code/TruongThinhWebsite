@@ -5,7 +5,7 @@ import { kindOf, nameOf } from "./content-records.ts";
 export type LogRow = { seq: number; at: string; email: string; command: string; type: string | null; id: string | null; result: string; name: string | null; status: string | null; page: string | null };
 
 export const COMMANDS: Record<string, string> = {
-  save: "Lưu", create: "Tạo", trash: "Đưa vào thùng rác", restore: "Khôi phục", purge: "Xóa hẳn", reorder: "Xếp thứ tự",
+  save: "Lưu", create: "Tạo", trash: "Đưa vào thùng rác", restore: "Khôi phục", purge: "Xóa hẳn", reorder: "Xếp thứ tự", taxonomy: "Sửa phân loại",
   "upload-media": "Tải media lên", "update-media": "Sửa media", "retry-variant": "Xử lý lại media",
   release: "Phát hành", rollback: "Quay về bản trước", rebuild: "Dựng lại staging", "resume-publish": "Tiếp tục lên staging",
   "account-add": "Thêm tài khoản", "account-update": "Sửa tài khoản", "account-delete": "Xóa tài khoản", "account-signout": "Đăng xuất tài khoản", "access-synced": "Đồng bộ đăng nhập", "viewport-profiles-set": "Lưu cỡ màn hình",

@@ -1,5 +1,10 @@
 // Version of the CMS and what is new in it, newest first (docs/designs/shared/versioning.md R2). The build number comes from build-info.json.
 export const CMS_RELEASES = [
+  { v: "0.14", date: "2027-01-02", items: [
+    "Chuột phải vào một cụm hoặc sản phẩm quảng cáo ở cây Nội dung: Đổi tên, Đưa lên, Đưa xuống, Thêm sản phẩm, Chuyển cụm",
+    "Chuyển sản phẩm sang cụm khác thì link cũ tự chuyển tới link mới",
+    "Sản phẩm chưa đủ 5 card có dòng báo còn thiếu mấy card mới có trang trên site",
+  ] },
   { v: "0.13", date: "2027-01-02", items: [
     "Mở Menu toàn màn hình thì mọi viewport hiện menu đang mở, bấm vào tên mục là gõ sửa được ngay",
     "Bấm một mục của menu trên viewport thì mục đó mở ở Thuộc tính",

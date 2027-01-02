@@ -346,7 +346,7 @@ export function startPreview(at: string) {
   for (const [name, delay] of [["open", 0], ["change", DELAY]] as const) {
     everyRecord.addEventListener(name, (event) => { if (pageOf(keyOf((event as CustomEvent<Session>).detail)) === at) rebuild(at, delay); }, { signal });
   }
-  for (const name of ["trashed", "shared"]) state.addEventListener(name, () => rebuild(at), { signal }); // a photo or a logo of the page went, came back or moved
+  for (const name of ["trashed", "shared", "taxonomy"]) state.addEventListener(name, () => rebuild(at), { signal }); // a photo or a logo of the page went, came back or moved; or a name that its links show changed
   document.addEventListener("compositionstart", () => clearTimeout(preview.timer), { signal });
   document.addEventListener("compositionend", () => rebuild(at, DELAY), { signal });
   rebuild(at);

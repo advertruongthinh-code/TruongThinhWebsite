@@ -142,6 +142,9 @@ dialog::backdrop { background: var(--scrim); }
 .dialog { width: min(440px, calc(100vw - 32px)); padding: 0; }
 .dialog__form { padding: 20px 20px 16px; }
 dialog h2 { margin: 0 0 16px; font: var(--type-title); }
+.dialog__links, .dialog__note { margin: 0 0 12px; }
+.dialog__links code { overflow-wrap: anywhere; }
+.dialog__note { color: var(--muted); font: var(--type-caption); }
 .dialog__error { margin: 0 0 12px; color: var(--danger); }
 .dialog__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 

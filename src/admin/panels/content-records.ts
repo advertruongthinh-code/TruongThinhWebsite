@@ -21,7 +21,7 @@ const FIXED: Record<string, Record<string, [name: string, path: string]>> = {
 };
 const KINDS: Record<string, string> = {
   "page-copy": "Trang chuẩn", "home-projects": "Trang chuẩn", "hero-slide": "Ảnh hero", project: "Công trình", news: "News", "advertising-card": "Card",
-  "client-logo": "Logo khách hàng", menu: "Menu và liên hệ", contact: "Menu và liên hệ", media: "Media",
+  "client-logo": "Logo khách hàng", menu: "Menu và liên hệ", contact: "Menu và liên hệ", media: "Media", "ad-taxonomy": "Phân loại",
 };
 export const FILTERS = [
   { id: "all", label: "Tất cả", takes: () => true },

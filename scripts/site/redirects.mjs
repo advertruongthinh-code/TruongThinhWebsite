@@ -84,7 +84,9 @@ export const redirectsFile = (content, redirects = []) => {
   const moved = legacyRedirects(content);
   // Slug lines get no /vi/ twin: an old slug never lived under /vi/ (cms-data Q3), so 1,200 history rows stay under the limit.
   const oldVi = moved.filter(([from]) => !from.startsWith("/en/")).map(([from, to]) => [`/vi${from}`, to]);
-  const oldSite = Object.entries(OLD_SITE_PATHS).flatMap(([to, slugs]) => slugs.map((slug) => [`/${slug}`, to]));
+  // A page named there may have moved since: straight to where it is now.
+  const now = new Map(moved);
+  const oldSite = Object.entries(OLD_SITE_PATHS).flatMap(([to, slugs]) => slugs.map((slug) => [`/${slug}`, now.get(to) ?? to]));
   const lines = [...moved, ...slugRedirects(redirects, content), ...oldVi, ...oldSite, ["/vi", "/"], ["/vi/*", "/:splat"]].map(([from, to]) => `${from} ${to} 301`)
     .filter((line, index, all) => all.indexOf(line) === index); // slug lines come from both moved and slugRedirects
   // Workers static assets take at most 2,000 static redirects (cms-data Q3); keep a margin for the wildcard lines.

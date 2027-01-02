@@ -4,10 +4,9 @@
 // The UPDATE also checks the set again, so a save, create or restore between the read and the batch gives 409, not a
 // half-applied order. Two reorders at once: the later one wins without 409, since the set of ids did not change.
 import { ID } from "../../cms/contract.ts";
-import { ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
 import { cronStale, flushBuild, wantBuildStatement } from "../dispatch.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
-import { contentRevStatement } from "../records.ts";
+import { contentRevStatement, TAXONOMY_SQL, taxonomyOf } from "../records.ts";
 import type { Command } from "../command.ts";
 import type { RecordType } from "../../cms/contract.ts";
 import type { RecordRow, SettingRow } from "../rows.ts";
@@ -23,7 +22,7 @@ export default {
     if (!REORDER_TYPES.includes(type)) throw new HttpError(400, { error: "type" });
     const scoped = type === "advertising-card";
     if (!Array.isArray(ids) || ids.length > MAX_IDS || !ids.every((id) => typeof id === "string" && ID.test(id)) || new Set(ids).size !== ids.length
-      || (scoped ? !ADVERTISING_PRODUCTS.some(({ id }) => id === scope) : scope !== undefined)) throw new HttpError(400, { error: "shape" }, { type, id: null });
+      || (scoped ? !taxonomyOf(await env.DB.prepare(TAXONOMY_SQL).first<Pick<RecordRow, "version" | "data">>()).data.products.some(({ id }) => id === scope) : scope !== undefined)) throw new HttpError(400, { error: "shape" }, { type, id: null });
     const { results } = await env.DB
       .prepare(`SELECT id, status, position FROM records WHERE type = ? AND status != 'trashed'${scoped ? " AND json_extract(data, '$.productIds[0]') = ?" : ""} ORDER BY position, id`)
       .bind(...(scoped ? [type, scope] : [type]))

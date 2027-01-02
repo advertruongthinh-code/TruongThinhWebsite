@@ -13,7 +13,7 @@ Spec sở hữu (theo glob `source:`):
 
 ## Interface
 
-- `taxonomy.mjs`: `ADVERTISING_PRODUCT_THRESHOLD`, `ADVERTISING_CLUSTERS`, `ADVERTISING_PRODUCTS`, `ADVERTISING_RETIRED_PRODUCTS`. Dữ liệu đóng băng; thứ tự mảng là thứ tự rail.
+- `taxonomy.mjs`: `ADVERTISING_PRODUCT_THRESHOLD`, `ADVERTISING_CLUSTERS`, `ADVERTISING_PRODUCTS`, `ADVERTISING_RETIRED_PRODUCTS`, `REPO_TAXONOMY`, `setTaxonomy` (thay cụm và sản phẩm của tiến trình hay trang này bằng bản của CMS; Worker không dùng vì phục vụ nhiều yêu cầu cùng lúc), `leftLinks`. Dữ liệu đóng băng; thứ tự mảng là thứ tự rail.
 - `photo-tags.mjs`: `ADVERTISING_TAG_REGISTRY` (nhóm tag `variant`, `use`, `service`, `framing`).
 - `media-manifest.mjs`: `ADVERTISING_MEDIA_MANIFEST`, `MERGED_CARD_REDIRECTS`, nạp từ `advertising-cards.json` và `advertising-merged.json` (bỏ dòng có card bìa không còn trong dữ liệu).
 - `media-contract.mjs`: `ADVERTISING_MEDIA_CATEGORY_COUNTS`, `validateAdvertisingCardMedia`, `validateAdvertisingMediaPool`.

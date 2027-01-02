@@ -5,9 +5,11 @@ import { SINGLETON_TYPES } from "../cms/contract.ts";
 import { isLegacy, mediaPlaces, mediaRefs } from "../cms/media-ref.ts";
 import { placeName } from "../cms/place-names.ts";
 import { homeNewsErrors, poolLoss, poolOf } from "../cms/rules.ts";
+import { repoTaxonomy, TAXONOMY } from "../cms/taxonomy.ts";
 import { HttpError } from "./http.ts";
 import type { FullContext, Media, RecordData, RecordType } from "../cms/contract.ts";
 import type { PoolRow } from "../cms/rules.ts";
+import type { Taxonomy } from "../cms/taxonomy.ts";
 import type { Loose, MediaUse } from "../cms/media-ref.ts";
 import type { Place } from "../cms/place.ts";
 import type { Env } from "./env.ts";
@@ -87,21 +89,29 @@ export const POOL_SQL = `SELECT id, json_extract(data, '$.productIds') AS produc
           UNION ALL SELECT i.value FROM json_each(data, '$.mediaItems') i WHERE i.type = 'object') o,
           json_each('["src","sourceId","mediaId"]') f) k WHERE k.value IS NOT NULL) AS keys
     FROM records WHERE type = 'advertising-card' AND status = 'published'`;
+/** The clusters and products as the CMS has them: those of the repo, version 0, until the first change of them (advertising-taxonomy R2). */
+export const taxonomyOf = (row?: Pick<RecordRow, "version" | "data"> | null): { version: number; data: Taxonomy } => (row ? { version: row.version, data: JSON.parse(row.data) } : { version: 0, data: repoTaxonomy });
+export const TAXONOMY_SQL = `SELECT version, data FROM records WHERE type = '${TAXONOMY}' AND id = 'main'`;
+// A write that was checked against the clusters happens only while they are the same: one parameter, the version, or null for no such check.
+const TAXONOMY_VERSION = `COALESCE((SELECT version FROM records WHERE type = '${TAXONOMY}' AND id = 'main'), 0)`;
+export const SAME_TAXONOMY = `COALESCE(?, ${TAXONOMY_VERSION}) = ${TAXONOMY_VERSION}`;
+
 export async function loadPool(env: Env) {
-  const { results } = await env.DB.prepare(POOL_SQL).all<PoolRow>();
-  return results.map(poolOf);
+  const [cards, taxonomy] = await env.DB.batch([env.DB.prepare(POOL_SQL), env.DB.prepare(TAXONOMY_SQL)]) as [D1Result<PoolRow>, D1Result<Pick<RecordRow, "version" | "data">>];
+  const { version, data: { products } } = taxonomyOf(taxonomy.results[0]);
+  return { taxonomy: version, products, pool: cards.results.map((row) => poolOf(row, products)) };
 }
 
 export async function validationContext(env: Env, type: RecordType, data: Loose, id: string) {
   const ids = [...new Set(mediaRefs(type, data).map((place) => place.mediaId).filter((mediaId) => typeof mediaId === "string"))];
-  const [mediaById, context, usage, pool] = await Promise.all([
+  const [mediaById, context, usage, cards] = await Promise.all([
     loadMedia(env, ids), loadContext(env), loadUsage(env, ids, type, id), type === "advertising-card" ? loadPool(env) : undefined,
   ]);
-  return { id, mediaById, ...context, usage, pool, categories: CATEGORIES, checkImage: mediaRowCheck(mediaById) };
+  return { id, mediaById, ...context, usage, ...cards, categories: CATEGORIES, checkImage: mediaRowCheck(mediaById) };
 }
 
 // Every statement after the conditional UPDATE of a batch appends this, so it writes only when that UPDATE wrote.
-export const guard = (type: RecordType, id: string, writeId: string): Guard => ({
+export const guard = (type: string, id: string, writeId: string): Guard => ({
   sql: "EXISTS (SELECT 1 FROM records WHERE type = ? AND id = ? AND write_id = ?)",
   args: [type, id, writeId],
 });
@@ -179,7 +189,8 @@ const message = (error: unknown) => String((error as Error | undefined)?.message
 export const takenSlug = (error: unknown) => /UNIQUE constraint failed: records\.type, records\.slug_(vi|en)/.exec(message(error))?.[1];
 export const isUniqueId = (error: unknown) => /UNIQUE constraint failed: records\.type, records\.id/.test(message(error));
 
-// Cross-record rules (Q10) checked before a record leaves the site by trash or purge. row: { status, page }.
+// Cross-record rules (Q10) checked before a record leaves the site by trash or purge. row: { status, page }. Returns the version of the
+// taxonomy that it was checked against, which the write then asks for (SAME_TAXONOMY); null for a record that has no cluster.
 export async function trashRefusal(env: Env, type: RecordType, id: string, row: Pick<RecordRow, "status"> & { page: string | null }, target: Target) {
   if (type === "media") {
     const usedBy = await mediaInUse(env, id);
@@ -192,8 +203,11 @@ export async function trashRefusal(env: Env, type: RecordType, id: string, row: 
   }
   if (type === "news" && row.status === "published" && homeNewsErrors(id, false, (await loadContext(env)).homeNews).length) throw new HttpError(409, { error: "home-news-min" }, target);
   if (type === "advertising-card" && row.status === "published") {
-    const loss = poolLoss(await loadPool(env), id, null);
+    const { pool, taxonomy } = await loadPool(env);
+    const loss = poolLoss(pool, id, null);
     if (loss.length) throw new HttpError(409, { error: "pool-min", missing: loss }, target);
+    return taxonomy;
   }
   if (type === "hero-slide" && row.status === "published" && await lastSlide(env, row.page, id)) throw new HttpError(409, { error: "last-slide" }, target);
+  return null;
 }

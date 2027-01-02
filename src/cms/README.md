@@ -7,6 +7,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 ## Interface
 
 - `contract.ts`: `TYPES`, `SINGLETON_TYPES`, `OPEN_TYPES`, `ID`, `recordName`, `recordSlugs`, `mediaErrors`, `deriveCard`, `shapeErrors`, `fullErrors` (hai mức lỗi mà Worker và bản dựng cùng dùng).
+- `taxonomy.ts`: cụm và sản phẩm quảng cáo sửa trong CMS: `changed(taxonomy, change, pool)` áp một ý định hoặc ném `TaxonomyError`, `pooled`, `cardsLeft`, `linksOf`, `lengthOf`, `repoTaxonomy`; kiểu `Taxonomy`, `TaxonomyChange`.
 - `rules.ts`: luật chéo giữa bản ghi (`crossErrors`, `altErrors`, `altDuplicate`, `poolEntry`, `poolOf`, `poolLoss`, `mayShare`, `mayBoth`, `homeNewsErrors`: News trang chủ từ 3 tới 9 bài).
 - `layouts.ts`, `legacy-layouts.ts`, `page-model.ts`: `LAYOUTS`, `expandLayout`, `layoutErrors`, `layoutChoices`, `relayout`, `fitCrops`, `cropTo`; `LEGACY_LAYOUTS` là chuỗi block cũ đã đóng băng.
 - `card-model.ts`: `setCardMedia`, `addCardMedia`, `swapCardMedia`, `setCardFrame`, `setCardCrop`, `setCardProducts`, `frameOf`, `videoFrame`, `centredCrop` (sửa card quảng cáo), `projectFrame`, `addProjectMedia`, `setProjectFrame`, `setProjectCrop` (sửa card công trình).

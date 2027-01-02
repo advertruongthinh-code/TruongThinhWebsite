@@ -37,6 +37,7 @@ import mediaSearch from "./commands/media-search.ts";
 import prefsSet from "./commands/prefs-set.ts";
 import presence from "./commands/presence.ts";
 import snapshot from "./commands/snapshot.ts";
+import taxonomy from "./commands/taxonomy.ts";
 import trash from "./commands/trash.ts";
 import updateMedia from "./commands/update-media.ts";
 import uploadMedia from "./commands/upload-media.ts";
@@ -77,6 +78,7 @@ export const COMMANDS: Record<string, Command> = {
   rollback,
   save,
   snapshot,
+  taxonomy,
   trash,
   "update-media": updateMedia,
   "upload-media": uploadMedia,

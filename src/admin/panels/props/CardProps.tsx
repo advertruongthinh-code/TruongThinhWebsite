@@ -15,6 +15,7 @@ import { Fold } from "../../ui/Fold.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { endSwap, pick, Picker } from "./media-parts.tsx";
 import { TextPair } from "./TextTools.tsx";
+import { useTaxonomy } from "../taxonomy-change.ts";
 import { edit, inputOf, session, setView, swapNow, type Card } from "./page.ts";
 
 const change = (fn: (data: CardData, mediaById: Card["mediaById"]) => void) => session.mutate((draft) => fn(draft.data as unknown as CardData, draft.mediaById));
@@ -23,11 +24,14 @@ const TAGS: readonly Tag[] = ADVERTISING_TAG_REGISTRY;
 const labelOf = (list: readonly { id: string; labelVi: string }[], id: string) => list.find((entry) => entry.id === id)?.labelVi ?? id;
 
 /** The products by cluster, for a select. */
-export const ProductOptions = ({ without = [] }: { without?: string[] }) => ADVERTISING_CLUSTERS.map((cluster) => (
-  <optgroup key={cluster.id} label={cluster.labelVi}>
-    {ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id && !without.includes(product.id)).map((product) => <option key={product.id} value={product.id}>{product.labelVi}</option>)}
-  </optgroup>
-));
+export function ProductOptions({ without = [] }: { without?: string[] }) {
+  useTaxonomy();
+  return ADVERTISING_CLUSTERS.map((cluster) => (
+    <optgroup key={cluster.id} label={cluster.labelVi}>
+      {ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id && !without.includes(product.id)).map((product) => <option key={product.id} value={product.id}>{product.labelVi}</option>)}
+    </optgroup>
+  ));
+}
 
 const errorIn = ({ problems }: Card) => (name: string) => problems.find((problem) => inputOf(problem) === name)?.text;
 
@@ -94,6 +98,7 @@ export function Adder({ label, children, onAdd }: { label: string; children: Rea
 }
 
 function Products({ data, error }: { data: CardData; error?: string }) {
+  useTaxonomy();
   const ids = data.productIds ?? [];
   const set = (next: string[]) => change((draft) => setCardProducts(draft, next));
   return (

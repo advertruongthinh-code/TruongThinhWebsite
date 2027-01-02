@@ -337,9 +337,10 @@ test("save: a card that takes another card's photo with a new crop is 400 pool-d
   assert.ok(codesOf(saved.body).includes("pool-dup"), JSON.stringify(saved.body));
 });
 
-// Plan E10 section 7: save reads D1 at most once more for media-reuse and once more for the card pool.
+// Plan E10 section 7: save reads D1 at most once more for media-reuse and once more for the card pool, which
+// has a second statement since the clusters are in D1.
 // Main before E10, with a live Cron: 16 statements for a news save, 14 for a card save.
-test("save prepares main + 1 statements for a news and main + 2 for a card", async () => {
+test("save prepares main + 1 statements for a news and main + 3 for a card", async () => {
   const { call, DB } = setup();
   // A live Cron, so a save never takes the dead-Cron dispatch path (its statements depend on the clock).
   DB.sqlite.prepare("INSERT OR REPLACE INTO settings VALUES ('cron_at', ?)").run(new Date().toISOString());
@@ -347,7 +348,7 @@ test("save prepares main + 1 statements for a news and main + 2 for a card", asy
   let count = 0;
   DB.prepare = (...args) => { count += 1; return prepare(...args); };
   // +2 since cms-account: the dev login reads account_session, and save deletes the caller's server draft.
-  for (const [type, expected] of [["news", 18 + 1], ["advertising-card", 16 + 2]]) {
+  for (const [type, expected] of [["news", 18 + 1], ["advertising-card", 16 + 3]]) {
     const id = firstOf(DB, type);
     const got = await call("get", undefined, `?type=${type}&id=${id}`);
     count = 0;

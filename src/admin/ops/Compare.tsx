@@ -81,7 +81,7 @@ function Table({ changes: { since, until, items, truncated, codeChanged }, open 
                     <tr key={`${type}:${id}`}>
                       <td><Badge tone={TONES[kind]}>{KINDS[kind]}</Badge></td>
                       <th scope="row">
-                        {kind === "delete" || type === "media" ? name : <button type="button" className="link" onClick={() => open(type, id)}>{name}</button>}
+                        {kind === "delete" || ["media", "ad-taxonomy"].includes(type) ? name : <button type="button" className="link" onClick={() => open(type, id)}>{name}</button>}
                         {pending && <small>Đang chờ xử lý media, staging vẫn hiện bản trước</small>}
                       </th>
                       <td>{kindOf(type)}</td>

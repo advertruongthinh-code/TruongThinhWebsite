@@ -6,7 +6,7 @@ source:
   - scripts/site/**
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 # Nội dung CMS
@@ -35,6 +35,7 @@ là bộ file này, qua cùng validator với build (một module dùng chung, k
 | `advertising-card` | `content/advertising-cards.json` | `shapeErrors`, `fullErrors` (`src/cms/contract.ts`), `validateAdvertisingCardMedia` (`src/site/advertising-products/media-contract.mjs`) |
 | `page-copy` | `content/page-copy.json` (chỉ có trong bản chụp, không commit) | `pageCopyErrors` (`src/cms/contract.ts`), `scripts/site/slots.mjs`: chữ và media theo slot trang chuẩn (R6) |
 | `contact` | `content/contact.json` | `contactErrors` (`src/cms/contract.ts`): cách liên hệ và nút CTA (R7) |
+| `ad-taxonomy` | `content/advertising-taxonomy.json` (chỉ có trong bản chụp, từ lần sửa đầu tiên trong CMS) | `changed` (`src/cms/taxonomy.ts`), `validateAdvertisingTaxonomy` (`src/site/advertising-products/media-contract.mjs`): cụm và sản phẩm quảng cáo ([phân loại R2](../site/advertising-taxonomy.md#r2-dữ-liệu-phân-loại-sửa-được)) |
 
 `home-projects` lưu từ CMS phải đúng 5 id (owner 2026-12-28). `photos` của nó là ảnh chọn riêng theo id công trình; ảnh phải có trong công trình đó, không chọn thì thẻ hiện ảnh bìa.
 

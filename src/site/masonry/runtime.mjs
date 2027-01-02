@@ -2213,8 +2213,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   // The rail shows the browse filter, or in search mode the filter inside the results (owner 2026-11-18).
   const railFilter = () => (search ? searchFilter : filter);
-  // A product filter (id "<cluster>/<slug>") still marks its cluster on the rail.
-  const isRailCurrent = (slug) => railFilter() === slug || railFilter().startsWith(`${slug}/`);
+  // A product filter still marks the cluster of the product on the rail; its id keeps the name of the cluster it was made in.
+  const isRailCurrent = (slug) => railFilter() === slug || cards.some(({ productIds, clusterIds }) => productIds && clusterIds[productIds.indexOf(railFilter())] === slug);
   // In search mode a rail entry or chip with no result hides (owner 2026-11-18); "all" and the entry in use always show.
   const inResults = (slug) => !search || slug === "all" || slug === searchFilter || search.order.some((card) => matchesFilter(card, slug));
   const railEntries = () => [...filters.querySelectorAll("[data-masonry-filter]"), ...container.querySelectorAll("[data-masonry-product]")];

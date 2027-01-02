@@ -88,6 +88,19 @@ Tạo mới mở một hộp thoại: tên tiếng Việt (bắt buộc) và cá
 
 Công trình trong một mảng và card trong một sản phẩm xếp được bằng tay kéo ở cuối dòng ([hệ giao diện CMS R8](cms-ui-system.md#r8-thành-phần-dùng-chung)), tay kéo thay chỗ của ngày sửa. Xếp xong thì gọi lệnh `reorder` với toàn bộ danh sách id theo thứ tự mới; công trình giữ một dãy chung cho cả site, nên xếp trong một mảng chỉ đổi chỗ các công trình của mảng đó với nhau. 409 (danh sách đã đổi ở máy khác) thì tải lại danh sách và báo "Danh sách vừa đổi, xếp lại giúp."; lỗi khác thì trả thứ tự cũ. Alt + mũi tên lên, xuống dời dòng đang focus. Đang tìm hoặc lọc thì không xếp được. Danh sách tải lỗi thì cuối nhánh có dòng "Chưa tải được danh sách. Thử lại", bấm là tải lại.
 
+**Cụm và sản phẩm quảng cáo.** Dòng cụm và dòng sản phẩm có menu chuột phải riêng; luật của các thay đổi ở [phân loại R2](../site/advertising-taxonomy.md#r2-dữ-liệu-phân-loại-sửa-được).
+
+| Dòng | Mục của menu |
+| --- | --- |
+| Cụm | Đổi tên (tên và tên ngắn trên thanh lọc, VI và EN), Đưa lên, Đưa xuống, Thêm sản phẩm |
+| Sản phẩm | Đổi tên (VI và EN), Đưa lên, Đưa xuống trong cụm, Chuyển cụm |
+
+- Alt + mũi tên lên, xuống cũng dời dòng đang focus, mỗi lần một chỗ. Hai loại dòng này không có tay kéo.
+- Thêm sản phẩm hỏi tên, một câu giới thiệu và link, VI và EN; link tự theo tên tới khi người dùng gõ link riêng. Chuyển cụm ghi rõ link cũ tự chuyển tới link mới nào.
+- Mỗi hộp thoại ghi rằng thay đổi lên staging ngay, không qua bản nháp. Xong thì dòng đó có focus, nhánh chứa nó mở sẵn.
+- Người khác vừa sửa phân loại thì hộp thoại báo "Phân loại vừa được người khác sửa. Hãy làm lại." và giữ mọi chữ đã gõ.
+- Dòng của sản phẩm chưa đủ card để có trang ghi "còn thiếu n card" thay cho số card.
+
 **Tên gọi.** Mỗi tên một nghĩa trong cả CMS (bảng owner duyệt 2026-12-28):
 
 | Tên | Nghĩa |

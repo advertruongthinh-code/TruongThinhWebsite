@@ -3,6 +3,7 @@
 import { deriveCard, HERO_PAGES, OPEN_TYPES, SINGLETON_TYPES, SVG } from "./contract.ts";
 import type { CardData, CardMedia, ContactData, HeroSlideData, LogoData, Media, MenuData, NewsData, PageCopyData, ProjectData, RecordData, RecordDataMap, RecordType, Redirect, Snapshot, StoredRecord } from "./contract.ts";
 import { mediaRefs } from "./media-ref.ts";
+import { TAXONOMY, type Taxonomy } from "./taxonomy.ts";
 import type { MediaRef } from "./media-ref.ts";
 
 // The repo content files the seed reads (parsed), plus `cards`.
@@ -104,6 +105,9 @@ export function snapshotToFiles(snapshot: Partial<Snapshot>, { mediaOrigin = "" 
     if (type === "advertising-card") { delete ref.mediaId; delete ref.crop; delete (ref as CardMedia).posterId; }
   }
   const files: Record<string, unknown> = {};
+  // Absent until the first change of the clusters and products: the build then reads those of the repo (advertising-taxonomy R2).
+  const taxonomy = (records as Record<string, unknown[]>)[TAXONOMY]?.[0] as Taxonomy | undefined;
+  if (taxonomy) files["advertising-taxonomy.json"] = taxonomy;
   const projectIds = new Set((records.project ?? []).map(({ id }) => id));
   const pages: Record<string, Set<unknown>> = { project: projectIds, news: new Set((records.news ?? []).map(({ id }) => id)) };
   const listOf: Record<string, string> = { project: "page:projects", news: "page:news" };
@@ -124,7 +128,7 @@ export function snapshotToFiles(snapshot: Partial<Snapshot>, { mediaOrigin = "" 
       // sourceOrder follows records.position within each category, from 0 (cms-plan part 2 K6).
       const next = new Map<string | undefined, number>();
       files[FILES[type]] = (rows as CardData[]).map((row) => {
-        const card = deriveCard(row);
+        const card = deriveCard(row, taxonomy);
         const sourceOrder = next.get(card.category) ?? 0;
         next.set(card.category, sourceOrder + 1);
         return { ...card, sourceOrder };

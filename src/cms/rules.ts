@@ -57,9 +57,12 @@ export function altErrors(type: RecordType, data: RecordData | null | undefined)
   return duplicate ? [missing(duplicate, "alt-dup")] : [];
 }
 
+/** The cluster of each product. The Worker passes what its database holds; elsewhere it is the taxonomy of the page or the build. */
+export type ProductClusters = readonly { id: string; cluster: string }[];
+
 // Pool entry of a card: { id, clusters, ratio, keys }; keys are the src, sourceId and m:<mediaId> of every media of the card.
 export interface PoolEntry { id?: string; clusters: string[]; ratio: number; keys: Set<string> }
-export function poolEntry(card: Partial<CardData>, { products = ADVERTISING_PRODUCTS } = {}): PoolEntry {
+export function poolEntry(card: Partial<CardData>, { products = ADVERTISING_PRODUCTS }: { products?: ProductClusters } = {}): PoolEntry {
   const cover = card.media ?? card.mediaItems?.[0];
   const clusters = [...new Set((card.productIds ?? []).map((id) => products.find((product) => product.id === id)?.cluster).filter(Boolean) as string[])];
   // mediaId too: an R2 media has no sourceId, and two crops of it have two src.
@@ -70,7 +73,7 @@ export function poolEntry(card: Partial<CardData>, { products = ADVERTISING_PROD
 
 // A published card as the Worker reads it for the pool, with its lists still JSON text (POOL_SQL of src/worker/records.ts).
 export interface PoolRow { id: string; products: string | null; width: number; height: number; keys: string }
-export const poolOf = ({ id, products, width, height, keys }: PoolRow): PoolEntry => ({ ...poolEntry({ id, productIds: JSON.parse(products ?? "[]"), media: { width, height } }), keys: new Set<string>(JSON.parse(keys)) });
+export const poolOf = ({ id, products, width, height, keys }: PoolRow, taxonomy?: ProductClusters): PoolEntry => ({ ...poolEntry({ id, productIds: JSON.parse(products ?? "[]"), media: { width, height } }, { products: taxonomy }), keys: new Set<string>(JSON.parse(keys)) });
 
 // Clusters that lose a ratio class when the card `id` leaves the pool or is replaced by `next` (a pool entry or null).
 export function poolLoss(pool: readonly PoolEntry[], id: string, next: PoolEntry | null | undefined, clusters: readonly { id: string }[] = ADVERTISING_CLUSTERS) {
@@ -98,6 +101,7 @@ export function homeNewsErrors(id: string, ticked: boolean, set: readonly string
 }
 
 export interface CrossContext {
+  products?: ProductClusters;
   homeNews?: readonly string[]; // published news on the home page, as stored
   projects?: LinkContext["projects"]; // published records by id
   news?: LinkContext["news"];
@@ -127,7 +131,7 @@ export function crossErrors(type: RecordType, id: string, data: RecordData, ctx:
   if (type === "news" && ctx.homeNews) errors.push(...homeNewsErrors(id, data.homeNews === true, ctx.homeNews));
   // Advertising pool: no media shared with another card, and no cluster loses a ratio class.
   if (type === "advertising-card" && ctx.pool) {
-    const entry = poolEntry(data);
+    const entry = poolEntry(data, ctx);
     const clash = ctx.pool.find((card) => card.id !== id && [...entry.keys].some((key) => card.keys.has(key)));
     if (clash) errors.push(missing(`${at}: media already used by card ${clash.id}`, "pool-dup"));
     for (const loss of poolLoss(ctx.pool, id, entry)) errors.push(missing(`${at}: ${loss}`, "pool-min"));

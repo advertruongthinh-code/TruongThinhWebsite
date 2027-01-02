@@ -6,9 +6,15 @@ import { KINDS } from "./block-pages.mjs";
 import { plainPage } from "./description.mjs";
 import { readJsonSync, validateImage } from "./lib.mjs";
 import { resolveVideoRungs } from "./media-src.mjs";
+import { setTaxonomy } from "../../src/site/advertising-products/taxonomy.mjs";
 
 // TT_CONTENT_DIR points the build at a projected snapshot (cms R6, Q8); empty (the workflow passes "") means the repo. `||`, not `??`.
 export const contentDirOf = (siteRoot) => process.env.TT_CONTENT_DIR || path.join(siteRoot, "content");
+
+// The clusters and products of the CMS (advertising-taxonomy R2); a snapshot from before its first change of them has no file.
+// Here, as this runs before any module that builds its lists from them.
+const taxonomyFile = process.env.TT_CONTENT_DIR && path.join(process.env.TT_CONTENT_DIR, "advertising-taxonomy.json");
+if (taxonomyFile && existsSync(taxonomyFile)) setTaxonomy(readJsonSync(taxonomyFile));
 
 // R2 videos get their rung files from variants.json right after loading (cms-plan part 2 K5).
 export const loadBlockContent = (siteRoot) => resolveVideoRungs(Object.fromEntries(Object.keys(KINDS).map((kind) => {

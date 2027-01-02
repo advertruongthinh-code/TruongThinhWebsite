@@ -391,7 +391,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     }
     total = products.length;
     if (products.length) {
-      lastGroup = products[0].dataset.masonryProduct.split("/")[0];
+      lastGroup = products[0].closest("[data-masonry-chips]").dataset.masonryChips;
       lastQuery = input.value.trim().toLowerCase();
     }
     syncGhosts();
