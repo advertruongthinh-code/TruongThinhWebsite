@@ -39,14 +39,14 @@
     "worktree:new": "node scripts/tooling/worktree-new.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261210.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "playwright": "1.66.1",
     "sharp": "0.35.6",
     "typescript": "7.1.2"
@@ -60,8 +60,8 @@
     "lazysizes": "5.3.2",
     "linkedom": "0.18.15",
     "locomotive-scroll": "4.1.4",
-    "react": "19.2.9",
-    "react-dom": "19.2.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "swiper": "14.5.0"
   }
 }
