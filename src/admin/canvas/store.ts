@@ -6,7 +6,7 @@ import { store } from "../app/store.ts";
 import { canvasInUse, canvasLayout, setCanvasLayout } from "../dock/controller.ts";
 import type { Size } from "../dock/rules.ts";
 import type { Point } from "./geometry.ts";
-import { cameraOf, followed, fromSaved, setProfiles, toSaved, zoomed, type Canvas } from "./views.ts";
+import { allSeen, cameraOf, followed, fromSaved, setProfiles, toSaved, zoomed, type Canvas } from "./views.ts";
 
 const canvases = new Map<string, Canvas>();
 const lately = new Map<string, ReturnType<typeof toSaved>>(); // layouts of a type that are not written yet
@@ -56,6 +56,23 @@ export const useCanvas = (key: string): Canvas => useSyncExternalStore((listener
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }, () => canvasOf(key));
+
+// ---------- Minimap (R5) ----------
+
+// null: it comes by itself when a viewport is out of sight. Else what the user asked for, until the CMS loads again.
+let asked: boolean | null = null;
+const hasMinimap = (canvas: Canvas, box: Size) => asked ?? !allSeen(canvas, box);
+export const flipMinimap = () => {
+  asked = !hasMinimap(canvasNow(), boxOf());
+  listeners.forEach((listener) => listener());
+};
+export function useMinimap(canvas: Canvas, box: Size): boolean {
+  useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  }, () => asked);
+  return hasMinimap(canvas, box);
+}
 
 // ---------- Room on screen ----------
 

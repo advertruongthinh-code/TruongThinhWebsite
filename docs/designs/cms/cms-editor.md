@@ -147,15 +147,7 @@ Trên preview: bấm một chữ để sửa tại chỗ (R5); bấm một khung
 
 Panel Chỗ cần sửa (mép phải, tên tab kèm số mục) chạy `shapeErrors` và `fullErrors` của `src/cms/contract.ts` ngay trong trình duyệt sau mỗi thay đổi; mỗi dòng ghi lỗi bằng tiếng Việt và bấm vào thì chọn đúng chỗ trên preview hoặc đúng trường. Trường chữ, link, alt còn trống hiện thành chip đầu panel, sau nhãn "Còn trống:", mỗi trường một chip ghi ngôn ngữ và chỗ, ví dụ "EN: Tên", "EN: Mô tả", "EN: Link", "VI: Khối 4, chữ", "EN: Khối 3 mục 2, tiêu đề", "EN: Alt ảnh" (owner 2026-11-29); chip EN màu tím, chip VI màu vàng; bấm chip chọn chỗ đó như một dòng; chữ của một khối thì con trỏ vào đúng ô chữ, và ô đó cũng có dòng lỗi. Lỗi khác vẫn là dòng, kể cả lỗi phải so với bản ghi khác (ảnh đã nằm ở trang khác, card làm nhóm Advertising thiếu khung): panel đọc nơi dùng ảnh và card đã đăng từ lệnh `context`, nên báo giống lúc lưu. Ô lỗi của tab Thông tin có dòng lỗi ngay dưới ô; thiếu tiếng Anh thì lỗi nằm ở ô EN. Đầu panel Thuộc tính có badge "Thiếu n". Hai ô slug của bài đã `published` có icon giải thích "Bài đã đăng mà đổi link thì link cũ sẽ tự chuyển sang link mới."
 
-Bản đồ trang (owner duyệt 2026-12-27): dải dọc ở mép phải panel Thuộc tính, có ở mọi loại bản ghi, vẽ cả trang web thu nhỏ.
-
-- Trang trên dải là trang của viewport đang thấy được bấm gần nhất (bấm trong trang hoặc bấm nhãn, ở canvas hoặc ở panel riêng), kể cả khi đã bỏ chọn; chưa bấm viewport nào thì là viewport đầu tiên đang thấy. Dải vẽ từ chính trang đang mở ở đó (màu nền, ảnh đã tải, mỗi dòng chữ một vạch), không mở thêm khung, và vẽ lại sau khi nội dung đổi. Phần đứng yên trên màn hình (thanh menu, nút nổi) không vẽ.
-- Ô sáng là phần đang thấy ở viewport đó. Trang dài hơn dải thì dải trôi theo khi trang cuộn.
-- Bấm ngoài ô sáng thì trang cuộn để chỗ đó vào giữa; kéo thì trang đi theo; thả ra thì chỗ dưới con trỏ được chọn, Thuộc tính mở ô của nó. Dải là một `scrollbar` với bàn phím: mũi tên, Page Up, Page Down, Home, End; Enter chọn chỗ ở giữa phần đang thấy. Trình đọc màn hình đọc tên các chỗ chưa lưu ở mô tả của dải.
-- Vạch đỏ, dày hơn: chỗ có lỗi phải sửa mới lưu được. Vạch vàng: chỗ còn thiếu để đăng, slot đang hiện chữ mẫu, và chỗ khác với bản đã lưu. Rê vạch thì hiện tên chỗ kèm lý do. Chỗ không nằm trên trang (link, tiêu đề SEO) không có vạch.
-- Panel hẹp hơn 320px thì dải còn 24px, chỉ có ô sáng và các vạch.
-- Trang đang tải lại thì dải trống nhưng giữ chỗ: ô nhập bên cạnh không dịch, nên nút đang bấm không chạy khỏi con trỏ. Bản ghi chưa có trang để xem (card chưa có ảnh) thì không có dải.
-- Viewport đang được vẽ mà mất đi, kể cả khi đóng cửa sổ riêng của nó hay hoàn tác việc mở cửa sổ, thì dải chuyển sang viewport khác của bản ghi đang thấy; không còn viewport nào thì dải trống.
+Bản đồ trang nằm cạnh canvas, không còn trong Thuộc tính ([canvas R5](cms-viewports.md#r5-một-thanh-công-cụ-minimap-và-bản-đồ-trang)).
 
 ```gherkin
 Given bài News có 5 media, đang ở layout "2 tới 5 media"

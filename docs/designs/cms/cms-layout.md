@@ -517,6 +517,7 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
 | `canvas` | Bố cục canvas theo loại nội dung ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) |
 | `tabs` | `{ "<loại>:<id>": { color, order, folded } }` của các trang đang mở (R9): màu, thứ tự tab Viewport theo cỡ màn hình, đang thu hay không. Màu lạ, trang không còn mở thì bỏ; bố cục có tên không giữ và không đổi |
 | `tree` | Các nhánh đang mở của panel Nội dung ([editor R2](cms-editor.md#r2-panel-nội-dung)); bố cục có tên không giữ và không đổi |
+| `pageMap` | Bản đồ trang cạnh canvas đang hiện hay ẩn, mặc định hiện; bố cục có tên không giữ và không đổi |
 | `thumb` | Cỡ ảnh nhỏ ở panel Thư viện media, 72 tới 240px, mặc định 120; bố cục có tên không giữ và không đổi |
 
 - Trước khi lưu, panel đang ở cửa sổ rời được ghi vào group cũ của nó, nên tải lại hay lỗi trang vẫn còn tab đó.

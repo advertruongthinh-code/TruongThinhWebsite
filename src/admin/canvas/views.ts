@@ -2,7 +2,7 @@
 // the next canvas and changes nothing in the one it got.
 import { MAX_VIEWPORTS, PROFILES, SIDE, type Profile } from "../../cms/viewport-profiles.ts";
 import type { Size } from "../dock/rules.ts";
-import { arrange, fit, VIEW_GAP, ZOOM_MAX, ZOOM_MIN, type Point, type Rect } from "./geometry.ts";
+import { arrange, fit, middle, VIEW_GAP, ZOOM_MAX, ZOOM_MIN, type Point, type Rect } from "./geometry.ts";
 
 /** `width` and `height` are the ones shown, so already swapped when `rotated`. `profile` is the id of one that may be gone. */
 export type Viewport = Rect & { id: string; profile: string; rotated: boolean };
@@ -18,8 +18,6 @@ export interface Canvas {
   /** null: all viewports in sight, whatever the size of the panel. */
   camera: Camera | null;
   tool: Tool;
-  /** Navigation cluster and minimap on screen (R5). */
-  nav: boolean;
   // For the whole record, never saved (R7).
   locale: "vi" | "en";
   editing: boolean;
@@ -51,7 +49,7 @@ function freshId(views: readonly Viewport[]): string {
 const place = (views: Viewport[], { id: profile, width, height }: Profile): Viewport[] =>
   [...views, { id: freshId(views), profile, width, height, rotated: false, x: right(views), y: top(views) }];
 const starting = (views: Viewport[]): Canvas =>
-  ({ views, apart: [], picked: views.slice(-1).map(({ id }) => id), camera: null, tool: "frame", nav: true, locale: "vi", editing: true });
+  ({ views, apart: [], picked: views.slice(-1).map(({ id }) => id), camera: null, tool: "frame", locale: "vi", editing: true });
 
 /** The profiles marked open, side by side, the last one selected. */
 export const firstCanvas = (): Canvas => starting(profiles.filter(({ open }) => open).reduce<Viewport[]>((views, profile) => place(views, profile), []));
@@ -131,14 +129,26 @@ export function panned<T extends Scene>(canvas: T, box: Size, dx: number, dy: nu
 export const pickedViews = ({ views, picked }: Canvas): Viewport[] => views.filter(({ id }) => picked.includes(id));
 export const fitPicked = (canvas: Canvas, box: Size): Canvas => (canvas.picked.length ? { ...canvas, camera: fit(pickedViews(canvas), box) } : canvas);
 
+/** Whether every viewport is on screen as a whole: then the minimap has nothing to tell (R5). */
+export function allSeen(canvas: Canvas, box: Size): boolean {
+  const { zoom, pan } = cameraOf(canvas, box);
+  return canvas.views.every(({ x, y, width, height }) => x * zoom + pan.x > -1 && y * zoom + pan.y > -1 && (x + width) * zoom + pan.x < box.width + 1 && (y + height) * zoom + pan.y < box.height + 1);
+}
+/** Selects a viewport and brings it to the middle at the zoom of now; one that is too large shows its start. */
+export function goTo(canvas: Canvas, box: Size, id: string): Canvas {
+  const { zoom } = cameraOf(canvas, box);
+  const { x, y, width, height } = canvas.views.find((view) => view.id === id)!;
+  return pick({ ...canvas, camera: { zoom, pan: middle({ x: x * zoom, y: y * zoom, width: width * zoom, height: height * zoom }, box) } }, [id]);
+}
+
 // ---------- Saved (R9) ----------
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 /** What the account keeps for a record type: no selection, no language, every viewport on the canvas. */
-export const toSaved = ({ views, camera, tool, nav }: Canvas) => ({
+export const toSaved = ({ views, camera, tool }: Canvas) => ({
   views: views.map((view) => ({ ...view, x: Math.round(view.x), y: Math.round(view.y) })),
   camera: camera && { zoom: round(camera.zoom), pan: { x: Math.round(camera.pan.x), y: Math.round(camera.pan.y) } },
-  tool, nav,
+  tool,
 });
 
 const isNumber = (value: unknown): value is number => Number.isFinite(value);
@@ -147,7 +157,7 @@ const isSide = (value: unknown): boolean => isNumber(value) && value >= SIDE.min
 const isView = (value: any): boolean => typeof value?.id === "string" && typeof value.profile === "string" && isPoint(value) && isSide((value as Viewport).width) && isSide((value as Viewport).height);
 /** The canvas of a saved value, whatever it is; without one viewport that can be read it is the first canvas. */
 export function fromSaved(saved: unknown): Canvas {
-  const { views, camera, tool, nav } = (saved ?? {}) as Record<string, any>;
+  const { views, camera, tool } = (saved ?? {}) as Record<string, any>;
   const kept: Viewport[] = (Array.isArray(views) ? views : []).filter((view, index, all) => isView(view) && all.findIndex((other) => other?.id === view.id) === index).slice(0, MAX_VIEWPORTS)
     .map(({ id, profile, width, height, rotated, x, y }) => ({ id, profile, width, height, rotated: rotated === true, x, y }));
   if (!kept.length) return firstCanvas();
@@ -155,6 +165,5 @@ export function fromSaved(saved: unknown): Canvas {
     ...starting(kept),
     camera: isPoint(camera?.pan) && isNumber(camera.zoom) && camera.zoom >= ZOOM_MIN && camera.zoom <= ZOOM_MAX ? { zoom: camera.zoom, pan: { x: camera.pan.x, y: camera.pan.y } } : null,
     tool: tool === "lasso" || tool === "hand" ? tool : "frame",
-    nav: nav !== false,
   });
 }

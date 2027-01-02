@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { inFrame, inLasso, snap, SNAP_PX, type Point } from "./geometry.ts";
-import { NavCluster } from "./NavCluster.tsx";
+import { CanvasTools } from "./CanvasTools.tsx";
+import { Minimap } from "./Minimap.tsx";
 import { takeBack } from "./commands.ts";
 import { CropFrame } from "./CropFrame.tsx";
 import { usePhoto } from "./photo.ts";
 import { usePlane } from "./plane.ts";
 import { pressView } from "./preview.ts";
-import { boxOf, change as changeOf, zoomBy } from "./store.ts";
-import { ToolCluster } from "./ToolCluster.tsx";
+import { boxOf, change as changeOf, useMinimap, zoomBy } from "./store.ts";
 import { openViewport } from "../dock/controller.ts";
 import { Button } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
@@ -26,7 +26,7 @@ type Gesture = { kind: "pan" | "move" | "draw"; from: Point; last: Point; moved:
 // The plane with the viewports of one record (cms-viewports R1, R3, R4, R10). Every viewport takes the mouse like a page, but for the middle
 // button, and the wheel over one that is not the main one; during a gesture none does (canvas.css), so the pointer stays on the canvas.
 // `tab`: the key of the canvas (store.ts).
-export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: string; canvas: State; empty: boolean; narrow: boolean }) {
+export function Canvas({ at, tab, canvas, empty }: { at: string; tab: string; canvas: State; empty: boolean }) {
   const mine = useRef(tab); // for what a frame or a listener keeps
   mine.current = tab;
   const box = boxOf(tab);
@@ -39,6 +39,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
   const camera = cameraOf(canvas, box);
   const { zoom, pan } = camera;
   const main = mainOf(canvas);
+  const minimap = useMinimap(canvas, box);
   useEffect(() => { if (main) pressView(tab, main); }, [tab, main]); // picked in any way, it is the one that goes to what is selected
   const open = usePhoto();
   const photo = open?.tab === tab ? open : null;
@@ -160,7 +161,7 @@ export function Canvas({ at, tab, canvas, empty, narrow }: { at: string; tab: st
       {guides.y !== null && <i className="canvas__guide" style={{ left: 0, top: guide.y, width: "100%", height: 1 }} />}
       {drawn.length > 1 && <svg className="canvas__drawn" data-crossing={crossing || undefined} aria-hidden="true"><polygon points={shape.map(({ x, y }) => `${x},${y}`).join(" ")} /></svg>}
       {photo && (home || !photo.view) ? <CropFrame key={`${photo.media.id} ${photo.rect.x} ${photo.rect.y}`} photo={photo} zoom={home ? zoom : 1} page={home ? { ...onScreen(home), width: home.width * zoom, height: home.height * zoom } : { x: 0, y: 0, ...box }} room={box} />
-        : <><ToolCluster canvas={canvas} />{canvas.nav && !narrow && <NavCluster canvas={canvas} box={box} />}</>}
+        : <>{minimap && <Minimap canvas={canvas} box={box} tab={tab} />}<CanvasTools at={at} tool={canvas.tool} zoom={zoom} minimap={minimap} /></>}
     </div>
   );
 }

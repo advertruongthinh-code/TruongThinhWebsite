@@ -218,8 +218,7 @@
     },
   };
 
-  // For the map of the page in the editor: what lies at a height of the page, and how high a place is. The nearest one where nothing is, and of
-  // two that both have it the smaller one.
+  // For the map of the page in the editor: how high a place is.
   // How far the page has gone up by now: its smooth scroll says where it is going, and gets there some frames later.
   const goneUp = () => {
     const main = document.querySelector("main");
@@ -229,15 +228,6 @@
   };
   Object.assign(window.TTOverlay, {
     goneUp,
-    placeAt(y) {
-      const line = y - goneUp();
-      const all = [...document.querySelectorAll(PLACES)].filter((node) => node.checkVisibility()).map((node) => {
-        const { top, bottom, height } = node.getBoundingClientRect();
-        return { node, away: Math.max(top - line, line - bottom, 0), height };
-      });
-      const [first] = all.sort((a, b) => a.away - b.away || a.height - b.height);
-      return first && idOf(first.node);
-    },
     topOf(place) {
       const node = place.block === undefined ? null : nodeOf(place.block);
       return node?.checkVisibility() ? goneUp() + node.getBoundingClientRect().top : null; // also before it has come in

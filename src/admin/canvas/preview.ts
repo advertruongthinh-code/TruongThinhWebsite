@@ -28,7 +28,7 @@ const RETRY = 5000; // and this long after what it needs did not load
 
 interface Page { at: string; locale: string; html: string; path: string; doc: Document; card?: ShownCard; catalog?: (built: Catalog) => Catalog }
 interface Frame { at: string; tab: string; id: string; node: HTMLIFrameElement; shown: boolean; loading: boolean; pressed: number; page: Page | null; card?: ShownCard; asked?: () => void; onWindow: (win: Window) => void }
-type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; stopTyping: () => void; settle: () => void; refuse: () => void; photo: (block: number | string, nth: number) => void; placeAt: (y: number) => number | string | undefined; topOf: (place: Place) => number | null } };
+type Overlay = Window & { TruongThinhMotion: { getLogicalScroll: () => number }; TTOverlay?: { scrollTo: (y: number) => void; select: (place: Place | null, options?: { scroll?: boolean }) => boolean; stopTyping: () => void; settle: () => void; refuse: () => void; photo: (block: number | string, nth: number) => void; topOf: (place: Place) => number | null } };
 
 const frames = new Map<HTMLIFrameElement, Frame>();
 const scrolls = new Map<string, number>(); // by record and viewport: a frame that comes back is where it was (R1)
@@ -202,18 +202,15 @@ function press(frame: Frame) {
 }
 /** A press on the label of a viewport, or a key that picks it, is about its page too. */
 export const pressView = (tab: string, id: string) => frames.forEach((frame) => frame.tab === tab && frame.id === id && press(frame));
-/** The frame that the map of the page is about: of those in sight the one that was pressed last, else the first. Only a page with its overlay:
-    a page whose own window was just closed has no window, and one that the browser loaded again by itself is the plain page of the site. */
-const mapped = (at: string) => latest([...frames.values()].filter((frame) => frame.at === at && frame.shown && !frame.loading && frame.page?.at === at && (frame.node.contentDocument?.defaultView as Overlay | null | undefined)?.TTOverlay));
+/** The frame that the map of the page beside canvas `tab` is about: of those in sight there or in a panel of their own the one that was
+    pressed last, else the first. Only a page with its overlay: a page whose own window was just closed has no window, and one that the
+    browser loaded again by itself is the plain page of the site. */
+const mapped = (at: string, tab: string) => latest([...frames.values()].filter((frame) => frame.at === at && (frame.tab === tab || frame.tab.startsWith("viewport:")) && frame.shown && !frame.loading && frame.page?.at === at && (frame.node.contentDocument?.defaultView as Overlay | null | undefined)?.TTOverlay));
 /** Its document: another one when the page loads again. */
-export const useMapped = (at: string) => useSyncExternalStore(listen, () => mapped(at)?.node.contentDocument ?? null);
+export const useMapped = (at: string, tab: string) => useSyncExternalStore(listen, () => mapped(at, tab)?.node.contentDocument ?? null);
+/** The viewport it is in. */
+export const useMappedView = (at: string, tab: string) => useSyncExternalStore(listen, () => mapped(at, tab)?.id);
 export const scrollPage = (doc: Document, y: number) => (doc.defaultView as unknown as Overlay).TTOverlay!.scrollTo(y);
-/** Selects what is at a height of that page. */
-export function selectOnPage(doc: Document, y: number) {
-  const win = doc.defaultView as unknown as Overlay;
-  const block = win.TTOverlay!.placeAt(y);
-  if (block !== undefined) select({ block }, { by: win });
-}
 /** Where on that page a place is; null also on one that the browser is loading again. */
 export const topOnPage = (doc: Document, place: Place) => (doc.defaultView as unknown as Overlay | null)?.TTOverlay?.topOf(place) ?? null;
 

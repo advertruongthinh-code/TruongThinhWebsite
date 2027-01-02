@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon.tsx";
+import type { IconName } from "./icons.ts";
 import { place } from "./place.ts";
 
 const DELAY = 500; // R8
@@ -98,11 +99,11 @@ export function Tooltips() {
 }
 
 // The only form help text takes (R8): an icon beside the thing it explains. `about` names that thing for screen readers.
-export function Help({ about, children }: { about: string; children: string }) {
+export function Help({ about, icon = "info", children }: { about: string; icon?: IconName; children: string }) {
   const id = useId();
   return (
     <>
-      <button type="button" className="ui-help" aria-label={`Giải thích: ${about}`} aria-describedby={id} data-tip={children}><Icon name="info" /></button>
+      <button type="button" className="ui-help" aria-label={`Giải thích: ${about}`} aria-describedby={id} data-tip={children}><Icon name={icon} /></button>
       <span id={id} hidden>{children}</span>
     </>
   );

@@ -1,6 +1,9 @@
 /* Preview canvas (cms-viewports, cms-ui-system R8). `--px` is one px of the screen in canvas units. */
 .panel:is(.panel--record, .panel--viewport) { display: flex; flex-direction: column; padding: 0; overflow: clip; }
 .canvas-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: 44px; padding: 7px var(--space-4); border-bottom: 1px solid var(--line); background: var(--paper); }
+/* A narrow bar keeps its icons. */
+.canvas-bar { container: bar / inline-size; }
+@container bar (width < 900px) { .canvas-bar .ui-btn--both { --pad: 0; --label: none; } }
 .canvas-bar > hr { width: 1px; height: 20px; margin: 0 var(--space-1); border: 0; background: var(--line); }
 .canvas-bar .seg { padding: 0 var(--space-3); }
 .canvas-bar__size { color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -10,7 +13,8 @@
 .preview__note { position: absolute; z-index: 1; inset: 0 0 auto; margin: 0; padding: 8px 12px; background: var(--warn-soft); color: var(--warn-text); }
 .preview__note[hidden] { display: none; }
 
-.canvas-stage { position: relative; flex: 1; min-height: 0; }
+.canvas-area { display: flex; flex: 1; min-height: 0; container: area / inline-size; }
+.canvas-stage { position: relative; flex: 1; min-width: 0; min-height: 0; container: stage / inline-size; }
 .viewport-stage { overflow: clip; background: var(--stage); }
 .viewport-stage[data-cursor="grab"] { cursor: grab; }
 .viewport-stage[data-cursor="grabbing"] { cursor: grabbing; }
@@ -47,17 +51,33 @@
 .canvas__drawn > polygon { fill: var(--drop); stroke: var(--resize); stroke-width: 1.5; }
 .canvas__drawn[data-crossing] > polygon { fill: color-mix(in srgb, var(--ok-text) 10%, transparent); stroke: var(--ok-text); stroke-dasharray: 6 4; }
 
-.canvas__float { position: absolute; bottom: var(--space-4); cursor: default; }
-.canvas__tools, .canvas__nav > div { border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); }
-.canvas__tools { left: 50%; display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px; transform: translateX(-50%); }
-.canvas__nav { right: var(--space-4); display: grid; gap: 6px; width: 168px; }
-.canvas__nav > [role="toolbar"] { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 2px; }
+.canvas__float { position: absolute; bottom: var(--space-4); border-radius: var(--radius); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); cursor: default; }
+:is(.canvas__tools, .canvas__nav) { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px; }
+.canvas__tools { left: 50%; transform: translateX(-50%); }
+.canvas__tools > [role="group"] { display: flex; align-items: center; gap: 2px; }
+.canvas__tools > [role="group"]:not(:last-of-type)::after { content: ""; width: 1px; height: 18px; margin: 0 var(--space-1); background: var(--line); }
+.canvas__nav { right: var(--space-4); }
 .canvas__zoom { width: 44px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; font: var(--type-control); font-variant-numeric: tabular-nums; }
 .canvas__zoom:hover { background: var(--hover); }
-.canvas__map { position: relative; height: 108px; overflow: hidden; cursor: pointer; touch-action: none; }
+.canvas__map { left: var(--space-4); width: 168px; height: 108px; overflow: hidden; cursor: pointer; touch-action: none; }
 .canvas__map > i { position: absolute; background: var(--muted); pointer-events: none; }
 .canvas__map > i[data-main] { background: var(--accent); }
 .canvas__map > .canvas__seen { border: 1px solid var(--ink); background: none; }
+@container stage (width < 760px) { .canvas__map { bottom: calc(var(--space-4) + 40px); } } /* over the bar, which is in the middle */
+
+/* The map of the page (R5). */
+.page-map { display: flex; flex: none; flex-direction: column; width: 89px; border-left: 1px solid var(--line); background: var(--paper); }
+.page-map__name { flex: none; height: 26px; margin: 0; padding: 0 var(--space-2); overflow: hidden; border-bottom: 1px solid var(--line); color: var(--muted); font: var(--type-caption); line-height: 26px; text-overflow: ellipsis; white-space: nowrap; }
+.page-map__strip { position: relative; isolation: isolate; flex: 1; min-height: 0; overflow: clip; cursor: default; touch-action: none; user-select: none; }
+.page-map__strip:focus-visible { outline-offset: -2px; }
+.page-map__strip > * { z-index: -1; } /* under the focus ring */
+.page-map canvas { display: block; width: 88px; }
+.page-map__sheet { position: absolute; inset: 0 0 auto; }
+.page-map__mark { position: absolute; left: 0; width: 100%; height: 3px; margin-top: -1px; background: var(--warn-text); box-shadow: 0 0 0 1px var(--pop); }
+.page-map__mark[data-bad] { height: 6px; background: var(--danger); }
+.page-map__seen { position: absolute; top: 0; left: 0; width: 100%; border-block: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: 0 0 0 1px var(--pop); pointer-events: none; }
+
+@container area (width < 560px) { .canvas__tools > .canvas__wide, .canvas__map, .page-map { display: none; } }
 
 /* Crop frame (cms-editor-media R4): the photo reaches out of its frame, dimmed; plain, there is only the frame on the page as it is. */
 .crop__shade, .crop__on, .crop__ground, .crop__rest, .crop__frame, .crop__frame > img, .crop__seen, .crop__bar { position: absolute; }

@@ -28,12 +28,14 @@ export interface Workspace {
   tree: string[];
   /** The width of a photo in the panel Media, in px (cms-editor-media R1). */
   thumb: number;
+  /** The map of the page beside the canvas is on screen (cms-viewports R5). */
+  pageMap: boolean;
   tabs: Pages;
 }
 /** What the open pages remember of their tab groups (R9), by recordKey: the order is one of slots (rules.ts). */
 export type Pages = Record<string, { color: string; order: string[]; folded?: boolean }>;
 /** What of it is not about the panels: a named layout leaves it as it is. */
-export type Own = Pick<Workspace, "canvas" | "tree" | "thumb" | "tabs">;
+export type Own = Pick<Workspace, "canvas" | "tree" | "thumb" | "pageMap" | "tabs">;
 export const THUMB = { min: 72, max: 240, first: 120 };
 
 type GroupState = SerializedDockview["grid"]["root"] extends SerializedGridObject<infer State> ? State : never;
@@ -245,7 +247,7 @@ export function readWorkspace(value: unknown, dock: Size, windowWidth: number, a
   const shown = leavesOf(inner.grid.root as Branch).map(({ data }) => inner.panels[data.activeView!].contentComponent);
   const open = fitEdges(edges, sizes, dock.width, shown.some(showsRecord));
   if (!open.left && edges.left.state === "open") edges.left = { ...edges.left, state: FOLDED.left };
-  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas), tree: readTree(known.tree), thumb: readThumb(known.thumb), tabs: readTabs(known.tabs, inner.panels) };
+  return { v: VERSION, dockview: DOCKVIEW, layout: { outer: outerDock(groups, sizes, open, dock), inner }, edges, canvas: objectOf(known.canvas), tree: readTree(known.tree), thumb: readThumb(known.thumb), pageMap: known.pageMap !== false, tabs: readTabs(known.tabs, inner.panels) };
 }
 
 export const defaultWorkspace = (dock: Size, windowWidth: number): Workspace => readWorkspace(null, dock, windowWidth);
