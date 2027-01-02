@@ -5,7 +5,8 @@ source: []
 tests:
   - tests/site/advertising-search.e2e.mjs
   - tests/site/search-note-color.e2e.mjs
-updated: 2026-11-30
+  - tests/site/shell-stability.e2e.mjs
+updated: 2027-01-02
 ---
 
 # Thanh tìm kiếm, một khối ở ba chỗ
@@ -187,4 +188,5 @@ Then trang trượt lên, đầu lưới cách đáy header 15px (lề của lư
 | R | Test |
 | --- | --- |
 | R1 đến R5, R7 đến R9 | `node tests/site/advertising-search.e2e.mjs` (bảng ở [Tìm kiếm](advertising-search.md#kiểm-tra)); R7, R8, R9 có test riêng `search-bar R7`, `search-bar R8`, `search-bar R9` |
+| R4 | `shell-stability.e2e.mjs` (Chromium, chạy trong CI: cuối lưới tiêu đề và thanh ở tâm thị giác, trong khoảng giữa header và footer); đo từng px ở bài trên, soft |
 | R6 | script audit chạy trên dev server; số và ảnh đính kèm PR |

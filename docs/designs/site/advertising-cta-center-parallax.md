@@ -11,7 +11,7 @@ tests:
   - tests/site/advertising-skeleton-logic.test.mjs
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/mobile-layout-parity.e2e.mjs
-updated: 2026-11-22
+updated: 2027-01-02
 ---
 
 # CTA Advertising giữa viewport, cỡ tiêu đề, footer cửa sổ nhỏ, parallax, CTA cuối related
@@ -256,7 +256,7 @@ E2E cần `pnpm dev`, `BASE_URL`. `advertising-continuation.e2e.mjs` chạy ph�
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `advertising-continuation.e2e.mjs` (CTA và footer không bị cắt; soft: chân chữ trên đường giữa sai số 1px, nút một khoảng giữa dưới dòng cuối); 320px, route mềm, Back chưa có ca CTA |
+| R1 | `advertising-continuation.e2e.mjs` (CTA và footer không bị cắt; soft: có khe thanh tìm kiếm thì cụm ở tâm thị giác, không có thì chân chữ trên đường giữa sai số 1px, nút một khoảng giữa dưới dòng cuối); 320px, route mềm, Back chưa có ca CTA |
 | R2 | `advertising-continuation.e2e.mjs` (soft: `footer-top-gap` 0, đáy batch trùng đáy CTA, chiều cao grid); `node --test tests/site/advertising-skeleton-logic.test.mjs` (đáy khung cuối mỗi cột) |
 | R3 | `advertising-continuation.e2e.mjs` (tiêu đề từ 20.8px; soft); ca giảm cỡ 1366×645 chưa có test |
 | R4 | `footer-consistency.e2e.mjs` (mười ba cỡ, CTA ẩn ở cuối trang, không đè nội dung footer ở 404; soft: icon tròn 38px, 24px ở landscape thấp, nhãn ẩn, không logo, không quá 38.2% viewport kể cả 568×320) |

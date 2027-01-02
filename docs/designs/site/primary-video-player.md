@@ -6,7 +6,7 @@ tests:
   - tests/site/site-media-card-m02a.e2e.mjs
   - tests/site/primary-video-keyframes.test.mjs
   - tests/site/advertising-photo-layout.test.mjs
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 # Player video primary, khung media ngang và chữ nút gợi ý
@@ -256,7 +256,7 @@ Dev: `pnpm dev`; E2E: `BASE_URL=http://127.0.0.1:8787 node tests/site/site-media
 | --- | --- |
 | R1 | `site-media-card-m02a.e2e.mjs`: context cảm ứng 390px (`isMobile`, `hasTouch`, khớp `hover: none`) đo thứ tự nút phát, giờ, thanh tua, tiếng (hàng 40px: soft); không nền gradient (soft), không nút giữa kể cả khi dừng, chạm nút tiếng không mở cột âm lượng; desktop không có nút giữa |
 | R2 | `site-media-card-m02a.e2e.mjs`: giả `video.buffered`, kéo trong đoạn đã tải (frame theo núm, video không phát, không hai lệnh tua chồng nhau, thả tay phát tiếp; video đang dừng thì thả tay vẫn dừng, PC và cảm ứng) và ra ngoài (giữ frame, không tua tới khi thả); thả tay khi lệnh tua lúc kéo còn chạy thì lệnh thả chờ `seeked`, thả đúng chỗ đang tua thì không tua lần hai |
-| R3 | `primary-video-keyframes.test.mjs`: đọc bảng `stss`, `stts` của mọi MP4 trong `src/site/assets`, khoảng cách keyframe (kể cả tới cuối clip) không quá 0,5s |
+| R3 | `primary-video-keyframes.test.mjs`: đọc bảng `stss`, `stts` của mọi MP4 trong `src/site/assets` và fixture `video-ladder`, khoảng cách keyframe (kể cả tới cuối clip) không quá 0,5s |
 | R4 | `site-media-card-m02a.e2e.mjs`: text-shadow hai lớp ở nút chưa chọn, không có ở nút đang chọn; bóng hai lớp ở icon, nút phát (`drop-shadow`), đường tua và núm (`box-shadow`, thanh tua không filter), giờ của player; nút icon, thumbnail video, mũi tên card có `will-change: transform`; thanh không nền gradient (soft) |
 | R5 | `site-media-card-m02a.e2e.mjs`: đọc rule CSS núm `::-webkit-slider-thumb`, `::-moz-range-thumb` (`getComputedStyle` không đọc được pseudo này), màu đặc alpha 1 (soft) |
 | R6 | `advertising-photo-layout.test.mjs`: ca ngang, dọc ở 1440×900 và ca catalog theo `min(W/r, H)`; `detail-view.e2e.mjs` so khung với mô hình độc lập theo R6 (soft) |

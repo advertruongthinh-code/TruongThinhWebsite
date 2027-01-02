@@ -6,8 +6,10 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const assets = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/site/assets");
-const videos = readdirSync(assets, { recursive: true }).filter((file) => file.endsWith(".mp4"));
+// Site videos live on R2; the fixtures were made by the same encoder, so the law is read on real files even when assets has none.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const videos = ["../../src/site/assets", "fixtures/video-ladder"].flatMap((folder) => readdirSync(path.resolve(here, folder), { recursive: true })
+  .filter((file) => file.endsWith(".mp4")).map((file) => path.join(path.resolve(here, folder), file)));
 
 const boxes = (buffer, start, end) => {
   const list = [];
@@ -91,8 +93,9 @@ function fragmentKeyframeTimes(buffer, moov, track, timescale) {
 }
 
 test("site videos keep a keyframe at least every 0.5s", () => {
+  assert(videos.length > 0, "no video to read");
   for (const file of videos) {
-    const times = keyframeTimes(readFileSync(path.join(assets, file)));
+    const times = keyframeTimes(readFileSync(file));
     const widest = Math.max(...times.slice(1).map((time, index) => time - times[index]));
     assert(widest <= 0.5 + 1e-6, `${file}: keyframe gap ${widest.toFixed(3)}s over ${times.length - 1} keyframes`);
   }

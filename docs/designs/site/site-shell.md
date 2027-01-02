@@ -17,6 +17,7 @@ tests:
   - tests/site/shared-header-*.mjs
   - tests/site/menu-reference-parity.e2e.mjs
   - tests/site/scrollbar-parity.e2e.mjs
+  - tests/site/shell-stability.e2e.mjs
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/mobile-*.mjs
   - tests/site/cross-browser.smoke.spec.cjs
@@ -35,7 +36,7 @@ tests:
   - tests/site/bfcache-restore.e2e.mjs
   - tests/site/leave-back-scroll.e2e.mjs
   - tests/site/soft/zalo-disc-size.e2e.mjs
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 # Shell website
@@ -442,9 +443,9 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
 | R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs`, `first-load-parity.e2e.mjs` (file treo) |
 | R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `back-forward.e2e.mjs` (bấm nhanh bỏ trang giữa, vị trí đúng px, Back một và hai lần khi đang tải, Back khi lưới chưa mount xong, xoay máy giữa trang rồi xoay lại ở điện thoại và tablet, cả ngay sau Back về lưới), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
-| R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
+| R9 | `shell-stability.e2e.mjs` (một scrollbar, không gutter, kéo thumb tới hai đầu, phone không có); `scrollbar-parity.e2e.mjs` (chạy tay, `SCROLLBAR_ENGINES` chọn engine; Firefox đang đỏ, #1424) |
 | R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY` (soft: khoảng cách, cỡ icon), `shared-header-menu-p7.test.mjs` |
-| R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |
+| R11 | `shell-stability.e2e.mjs` (thanh địa chỉ hiện thì primary đứng yên, cửa sổ đổi cỡ thật thì tính lại); `mobile-viewport-stability.e2e.mjs` (chạy tay; đang đỏ ở nút viewer, #1423); Android thật: `mobile-viewport-android-record.mjs` |
 | R12 | `mobile-layout-parity.e2e.mjs --scope matrix` (22 × 5 × 2 cỡ chữ × 3 engine = 660 ca) |
 | R13 | `TT_E2E_REDUCED_ONLY`, `cross-browser.smoke.spec.cjs`; `reduced-motion-live.e2e.mjs` (đổi reduced motion khi trang đang mở thì dừng hoặc chạy lại, không reload) |
 | R14 | `shared-header-bottom-p7-1.e2e.mjs` (8 trang × điện thoại, tablet, PC: màn cuối không còn nội dung phía trên, navbar không che lời mời; hai khoảng bằng nhau khi đổi chiều cao), `contact-menu.test.mjs`, `cta-last.test.mjs` (mặt bằng ở khối cuối, một markup), `footer-consistency.e2e.mjs` (soft: khoảng trên footer) |

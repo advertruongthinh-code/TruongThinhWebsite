@@ -126,6 +126,10 @@ jobs:
           BROWSERS: ${{ matrix.suite == 'adv-browse' && 'chromium webkit' || 'chromium' }}
         run: scripts/ci/install-browsers.sh
 
+      # The media suite encodes two short clips to check the video ladder (video-delivery R1); blank runners have no ffmpeg.
+      - if: matrix.suite == 'media' && runner.environment == 'github-hosted'
+        run: command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; }
+
       # The script builds itself, opens a preview on its own free port and cleans up the server.
       # The smoke job runs the first command of each stable suite (SMOKE_SUITES); other suites ignore it.
       # soft-changed runs the soft commands of the baselines the PR edits (SOFT_COMMANDS, spec R20).
