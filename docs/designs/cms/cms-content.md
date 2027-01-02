@@ -89,7 +89,7 @@ trang công trình và News nhận cả ảnh lẫn video, nên gọi chung là 
   nằm ở bucket public sau `media.truongthinhads.vn`; lần dựng chỉ kiểm biến thể có đủ, không sinh. Không bao giờ phát
   bản gốc. Job biến thể ghi vào bucket public bằng token R2 chỉ ghi bucket đó.
 - Xóa media (lệnh `trash`, `purge`) đang được nội dung dùng trả 409 kèm danh sách chỗ dùng. Bản gốc không còn bản ghi nào
-  trỏ tới (orphan) được dọn sau 30 ngày; biến thể public theo [CMS R6](cms.md#r6-xuất-bản-và-rollback).
+  trỏ tới (orphan) được dọn sau 30 ngày; biến thể public bị xóa ngay khi `purge`, và `purge` bị chặn trong lúc site chính còn dùng ảnh ([dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)).
 - Job biến thể: lệnh upload hay lưu crop gọi `workflow_dispatch` của `cms-variants.yml` (cùng token GitHub), job đọc
   bản gốc qua endpoint chỉ đọc sau service token như `snapshot`; media hiện "đang xử lý" tới khi xong, job lỗi thì hiện
   "lỗi" kèm nút thử lại. Bản chụp bỏ qua bản ghi có media chưa sẵn sàng (giữ phiên bản `published` trước của bản ghi

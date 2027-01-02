@@ -149,6 +149,8 @@ const KEPT: Record<string, string> = {
   "pool-min": "Thiếu card này thì trang Advertising không còn đủ khung ảnh ngang, dọc, vuông của nhóm. Đăng một card cùng loại khung trước.",
   "in-use": "Media này đang được dùng. Gỡ nó khỏi các bài đó trước.",
   "live-on-production": "Site chính còn dùng media này. Phát hành bản không còn nó trước.",
+  "live-unreadable": "Chưa đọc được site chính nên chưa biết ảnh còn dùng ở đó không. Thử lại sau ít phút.",
+  "release-running": "Đang có lần phát hành chạy. Đợi xong rồi xóa.",
   slug: "Link của bài này đã có bài khác dùng, đổi link bài kia trước.",
   "not-found": "Mục này vừa đổi ở nơi khác. Tải lại danh sách.",
   forbidden: MESSAGES.forbidden,

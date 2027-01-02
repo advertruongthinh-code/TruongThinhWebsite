@@ -1,24 +1,32 @@
-// Daily cleanup (cms.md R3, cms-content.md R3): the trash after 30 days, the originals of purged media 30 days later, the log after a year.
+// Daily cleanup (cms.md R3, cms-content.md R3): the trash after 30 days, the public files of purged media with them, their originals 30 days later, the log after a year.
 import { contentRevStatement } from "./records.ts";
+import { liveGuard, owePublicFiles, ownKeys } from "./public-files.ts";
 import type { Env } from "./env.ts";
 import type { RecordRow } from "./rows.ts";
 
 const daysAgo = (days: number, now: number) => new Date(now - days * 86_400_000).toISOString();
 
-/** The daily twin of the purge command: same rows gone, same log line. A media still in use stays. */
+/** The daily twin of the purge command: same rows gone, same log line. A media that a record or the live site still uses stays. */
 export async function purgeOldTrash(env: Env, now = Date.now()) {
   const due = "status = 'trashed' AND trashed_at < ? AND NOT (type = 'media' AND id IN (SELECT media_id FROM record_media))";
   const before = daysAgo(30, now);
   // The oldest 500; what is left goes the next day.
-  const { results } = await env.DB.prepare(`SELECT type, id FROM records WHERE ${due} ORDER BY trashed_at LIMIT 500`).bind(before).all<Pick<RecordRow, "type" | "id">>();
+  const { results } = await env.DB.prepare(`SELECT type, id, json_extract(data, '$.hash') AS hash FROM records WHERE ${due} ORDER BY trashed_at LIMIT 500`).bind(before).all<Pick<RecordRow, "type" | "id"> & { hash: string | null }>();
   if (!results.length) return;
-  const ids = JSON.stringify(results.map(({ type, id }) => [type, id]));
+  const owned = await ownKeys(env, results.filter(({ type }) => type === "media"));
+  const refused = [...owned.values()].some((keys) => keys.length) ? await liveGuard(env) : () => null;
+  const going = results.filter(({ type, id }) => type !== "media" || !refused(owned.get(id)!));
+  if (!going.length) return;
+  const keys = going.flatMap(({ type, id }) => (type === "media" ? owned.get(id)! : []));
+  const ids = JSON.stringify(going.map(({ type, id }) => [type, id]));
   const listed = "(type, id) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))";
   await env.DB.batch([
     // `due` again: a record restored since the read keeps everything.
     env.DB.prepare(`INSERT INTO audit_log (at, email, command, type, id, result, detail) SELECT ?, 'cron', 'purge', type, id, 'ok', data FROM records WHERE ${listed} AND ${due}`).bind(new Date(now).toISOString(), ids, before),
     env.DB.prepare(`DELETE FROM records WHERE ${listed} AND ${due}`).bind(ids, before),
     ...["versions", "record_media", "slug_history", "drafts"].map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE ${listed} AND NOT EXISTS (SELECT 1 FROM records r WHERE r.type = ${table}.type AND r.id = ${table}.id)`).bind(ids)),
+    // A media restored since the read keeps its files.
+    owePublicFiles(env, keys, { sql: "media_id NOT IN (SELECT id FROM records WHERE type = 'media')", args: [] }),
     contentRevStatement(env, { sql: "1", args: [] }),
   ]);
 }

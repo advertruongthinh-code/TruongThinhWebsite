@@ -4,6 +4,8 @@ import test from "node:test";
 import { seedSql } from "../../scripts/cms/seed.mjs";
 import { variantKey } from "../../src/cms/media-ref.ts";
 import { dispatchVariants } from "../../src/worker/dispatch.ts";
+import { purgeOldTrash } from "../../src/worker/cleanup.ts";
+import { settlePublicFiles } from "../../src/worker/public-files.ts";
 import worker from "../../src/worker/index.ts";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 import { createR2 } from "./r2-fake.mjs";
@@ -285,13 +287,79 @@ test("after a purge the same file name gets a new id, and the same bytes that fa
   const crop = [0, 0, 1500, 1000];
   t.DB.sqlite.prepare("INSERT INTO variants (key, media_id, crop, status, created_at) VALUES (?, ?, ?, 'pending', 't')").run(await variantKey(hash, crop), first.body.id, crop.join());
   t.DB.sqlite.exec("UPDATE variants SET status = 'error', error = 'timeout'");
+  live(t, { ...SEEN, mediaKeys: [] });
   assert.equal((await t.post("purge", { type: "media", id: first.body.id, confirm: t.row("media", first.body.id).name })).status, 200);
 
   assert.equal((await json(await t.upload(WEBP))).body.id, "can-ho-02");
-  assert.deepEqual(variants(), ["can-ho-01|0,0,1500,1000|error|timeout", "can-ho-02|0,0,3000,2000|pending|"]);
+  assert.deepEqual(variants(), ["can-ho-01|0,0,1500,1000|error|purge", "can-ho-02|0,0,3000,2000|pending|"]);
   const made = await json(await t.post("create", { type: "news", id: "bai", data: { id: "bai", layout: "news-2-5", title: { vi: "Bài", en: "Post" }, blocks: [], cover: { mediaId: "can-ho-02", crop } } }));
   assert.equal(made.status, 201, JSON.stringify(made.body));
   assert.equal(variants()[0], "can-ho-02|0,0,1500,1000|pending|");
+});
+
+const SEEN = { commit: "a".repeat(40), snapshotId: "1".repeat(64) };
+const live = (t, info) => { t.env.SITE_LIVE = { fetch: async () => (info ? Response.json(info) : new Response("", { status: 500 })) }; };
+const publicFiles = (t) => [...t.env.MEDIA_PUBLIC.objects.keys()];
+async function shown(t, options) {
+  const { body } = await json(await t.upload(WEBP, options));
+  for (const name of [`${body.id}-480.webp`, "manifest.json"]) await t.env.MEDIA_PUBLIC.put(`v/${body.variant.key}/${name}`, "x");
+  return { id: body.id, key: body.variant.key, purge: async () => json(await t.post("purge", { type: "media", id: body.id, confirm: t.row("media", body.id).name })) };
+}
+
+test("a purge takes the public files of a photo with it, and the daily job what a late variants job still wrote", async () => {
+  const t = setup(), photo = await shown(t);
+  await t.env.MEDIA_PUBLIC.put("v/other/x.webp", "x");
+  live(t, { ...SEEN, mediaKeys: ["other"] });
+  assert.equal((await photo.purge()).status, 200);
+  assert.deepEqual(publicFiles(t), ["v/other/x.webp"]);
+  await t.env.MEDIA_PUBLIC.put(`v/${photo.key}/late.webp`, "x");
+  await settlePublicFiles(t.env);
+  assert.equal(publicFiles(t).length, 2, "a job may still run");
+  await settlePublicFiles(t.env, Date.now() + 3 * 3_600_000);
+  assert.deepEqual(publicFiles(t), ["v/other/x.webp"]);
+});
+
+test("a photo that the live site shows, or may show after a release, stays; so does one when the site cannot be read", async () => {
+  const t = setup(), photo = await shown(t);
+  const refused = async () => { const { status, body } = await photo.purge(); return [status, body.error]; };
+  live(t, { ...SEEN, mediaKeys: [photo.key] });
+  assert.deepEqual(await refused(), [409, "live-on-production"]);
+  live(t, null);
+  assert.deepEqual(await refused(), [503, "live-unreadable"]);
+  live(t, SEEN);
+  assert.deepEqual(await refused(), [503, "live-unreadable"], "a CMS build without the list");
+  live(t, { ...SEEN, mediaKeys: [] });
+  const job = t.DB.sqlite.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('live_job', ?)");
+  job.run(JSON.stringify({ kind: "release", commit: "b", snapshotId: null, at: new Date().toISOString(), runId: null }));
+  assert.deepEqual(await refused(), [409, "release-running"]);
+  assert.deepEqual([publicFiles(t).length, t.row("media", photo.id) !== undefined], [2, true]);
+  t.DB.sqlite.exec("DELETE FROM settings WHERE key = 'live_job'");
+  live(t, { commit: "a".repeat(40), snapshotId: null });
+  assert.equal((await photo.purge()).status, 200, "a site built from the repo shows no uploaded photo");
+});
+
+test("two photos of the same bytes: the files stay for the one that is left, and go with it; neither id is given again", async () => {
+  const t = setup(), first = await shown(t), second = await shown(t);
+  live(t, { ...SEEN, mediaKeys: [first.key] });
+  assert.equal((await first.purge()).status, 200, "the live site keeps its files");
+  assert.equal(publicFiles(t).length, 3);
+  live(t, { ...SEEN, mediaKeys: [] });
+  assert.equal((await second.purge()).status, 200);
+  assert.deepEqual(publicFiles(t), []);
+  assert.equal((await json(await t.upload(PNG, { type: "image/png" }))).body.id, "can-ho-03");
+});
+
+test("the daily cleanup keeps an old photo of the trash while the live site shows it", async () => {
+  const t = setup(), photo = await shown(t), twin = await shown(t);
+  t.DB.sqlite.exec("UPDATE records SET status = 'trashed', trashed_at = '2026-01-01T00:00:00.000Z' WHERE type = 'media' AND id LIKE 'can-ho-0_'");
+  live(t, { ...SEEN, mediaKeys: [photo.key] });
+  await purgeOldTrash(t.env);
+  assert.ok(t.row("media", photo.id) && t.row("media", twin.id));
+  live(t, { ...SEEN, mediaKeys: [] });
+  await purgeOldTrash(t.env);
+  assert.equal(t.row("media", photo.id) ?? t.row("media", twin.id), undefined);
+  await settlePublicFiles(t.env, Date.now() + 3 * 3_600_000);
+  assert.deepEqual(publicFiles(t), []);
 });
 
 test("media-list looks for the words of the alts, with or without Vietnamese marks, and not for the field names", async () => {

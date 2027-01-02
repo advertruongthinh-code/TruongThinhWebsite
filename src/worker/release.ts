@@ -20,13 +20,21 @@ const JOB_UNKNOWN_MS = 30 * 60_000;
 export interface BuildInfo { commit: string | null; snapshotId: string | null; snapshotAt: string | null; contract: string | null; version: string | null }
 
 // Read from the running site itself: the newest marker in R2 is wrong after a rollback and after a skipped build.
-export async function readBuildInfo(site: Fetcher | undefined): Promise<BuildInfo | null> {
+export const readBuildInfo = async (site: Fetcher | undefined) => (await siteMediaKeys(site))?.info ?? null;
+
+/** The build of a site and the keys of the public media files in it (`mediaKeys`); keys null: a CMS build that does not say. */
+export async function siteMediaKeys(site: Fetcher | undefined): Promise<{ info: BuildInfo; keys: Set<unknown> | null } | null> {
   try {
     const response = await site?.fetch("https://site/build-info.json", { signal: AbortSignal.timeout(SITE_TIMEOUT_MS) });
     if (!response?.ok) return null;
     const info = await response.json<Record<string, unknown>>();
     const field = (key: string, shape: RegExp) => { const value = info[key]; return typeof value === "string" && shape.test(value) ? value : null; };
-    return { commit: field("commit", COMMIT), snapshotId: field("snapshotId", HASH), snapshotAt: field("snapshotAt", ISO), contract: field("contract", HASH), version: field("version", VERSION) };
+    const { mediaKeys } = info;
+    return {
+      info: { commit: field("commit", COMMIT), snapshotId: field("snapshotId", HASH), snapshotAt: field("snapshotAt", ISO), contract: field("contract", HASH), version: field("version", VERSION) },
+      // A build from the repo shows no uploaded media.
+      keys: Array.isArray(mediaKeys) ? new Set(mediaKeys) : info.snapshotId === null ? new Set() : null,
+    };
   } catch {
     return null;
   }

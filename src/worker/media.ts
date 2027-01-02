@@ -30,8 +30,8 @@ export function sniff(head: Uint8Array, ext: string) {
 // Smallest two-digit number from 01 not yet used by `<slugBase>-NN`; trashed records keep their id.
 export async function nextMediaId(env: Env, slugBase: string) {
   // instr, not LIKE: D1 refuses a pattern over 50 bytes.
-  // The id of a purged media stays taken (its rows in variants outlive it): an old version of a post that names it never shows another photo.
-  const { results } = await env.DB.prepare("SELECT id FROM records WHERE type = 'media' AND instr(id, ?1) = 1 UNION SELECT media_id FROM variants WHERE instr(media_id, ?1) = 1").bind(`${slugBase}-`).all<{ id: string }>();
+  // The id of a purged media stays taken (its rows in variants outlive it; one that shared its bytes has none, and the log names it for a year): an old version of a post that names it never shows another photo.
+  const { results } = await env.DB.prepare("SELECT id FROM records WHERE type = 'media' AND instr(id, ?1) = 1 UNION SELECT media_id FROM variants WHERE instr(media_id, ?1) = 1 UNION SELECT id FROM audit_log WHERE command = 'purge' AND type = 'media' AND result = 'ok' AND instr(id, ?1) = 1").bind(`${slugBase}-`).all<{ id: string }>();
   const taken = new Set(results.map((row) => row.id));
   for (let n = 1; n <= 999; n++) {
     const id = `${slugBase}-${String(n).padStart(2, "0")}`;

@@ -183,7 +183,7 @@ sau." Người xóa có nháp của bản đó thì hộp thoại nói nháp cũ
 
 Panel Thùng rác (đã có code) đọc `list` với `status=trashed` mỗi lần hiện ra và sau mỗi lần xóa, khôi phục; liệt kê bản ghi `trashed` theo kiểu, mới xóa trước: tên, người xóa, ngày xóa, số ngày còn lại trong 30 ngày. "Khôi
 phục" gọi `restore`, bản ghi về trạng thái trước khi xóa; về nháp vì vướng luật ([CMS R3](cms.md#r3-trạng-thái-và-thùng-rác)) thì ghi "Đã khôi phục, chưa đăng." kèm lỗi đầu tiên; 409 slug thì ghi "Link của bài này đã có bài khác dùng, đổi
-link bài kia trước." Owner có thêm "Xóa hẳn": hộp thoại bắt gõ lại đúng tên bản ghi rồi mới gọi `purge`. Nhân viên
+link bài kia trước." Owner có thêm "Xóa hẳn": hộp thoại bắt gõ lại đúng tên bản ghi rồi mới gọi `purge`; site chính còn dùng ảnh đó thì bị từ chối bằng câu "Site chính còn dùng media này. Phát hành bản không còn nó trước." Nhân viên
 không thấy nút đó.
 
 ```gherkin
