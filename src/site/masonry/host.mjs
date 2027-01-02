@@ -186,7 +186,8 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
       return coordinates;
     },
     // Put `ordered` nodes in that DOM order after the placeholder layer, which stays first, below every card. moveBefore keeps a moved
-    // card's running animations (reveal fade); insertBefore detaches it, so its opacity jumps to the end. Focus stays where it was.
+    // card's running animations (reveal fade); insertBefore detaches it, so its opacity jumps to the end. Focus stays where it was; a
+    // focused card gives it up for the move, because moveBefore makes Chromium scroll the page to the focus it carries.
     restoreOrder(ordered) {
       const active = root.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
       let cursor = root.firstElementChild;
@@ -196,6 +197,7 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
           cursor = cursor.nextElementSibling;
           continue;
         }
+        if (active && node.contains(active)) active.blur();
         // moveBefore needs both ends connected; a node not yet in the document goes in with insertBefore.
         (root.isConnected && node.isConnected && root.moveBefore ? root.moveBefore : root.insertBefore).call(root, node, cursor);
       }

@@ -1,6 +1,7 @@
-// Short Chromium cases of three owner laws whose full suites are manual: the address bar never reflows the page (site-shell R11,
+// Short Chromium cases: three owner laws whose full suites are manual (the address bar never reflows the page (site-shell R11,
 // mobile-viewport-stability.e2e.mjs, #1423), one overlay scrollbar whose thumb reaches both ends (R9, scrollbar-parity.e2e.mjs,
-// #1424), and the Advertising heading and search bar centred at the end of the grid (search-bar R4, #1422).
+// #1424), and the Advertising heading and search bar centred at the end of the grid (search-bar R4, #1422)), and a
+// reordered grid that keeps the page where it is.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { BASE_URL, MOTION, launchBrowser, openPage, quietFor, settleTransitions } from "./harness.mjs";
@@ -102,4 +103,30 @@ test("search-bar R4: at the end of the grid the heading and the bar sit at the o
     assert.ok(Math.abs(at.off) <= at.room * 0.03, `${viewport.width}px: cluster off the optical centre ${JSON.stringify(at)}`);
     await context.close();
   }
+});
+
+// A direct card link then Escape sometimes landed in the middle of the grid: moveBefore on a card holding focus makes Chromium scroll
+// to it, whatever preventScroll said when it took focus.
+test("masonry: putting the cards in order does not scroll the page to a focused card off screen", async () => {
+  const { context, page } = await openPage(browser, { width: 1440, height: 900 });
+  await page.goto(`${BASE_URL}/privacy/`, { waitUntil: "load" });
+  await ready(page);
+  await page.evaluate(async () => {
+    const url = "/masonry/host.mjs";
+    const { createMasonryHost } = await import(url);
+    const root = document.querySelector("main").appendChild(document.createElement("div"));
+    const cards = [0, 1, 2].map(() => {
+      const card = root.appendChild(document.createElement("figure"));
+      card.style.height = "1500px";
+      card.innerHTML = '<a href="/">card</a>';
+      return card;
+    });
+    const link = cards[2].querySelector("a");
+    link.id = "focused-card";
+    link.focus({ preventScroll: true });
+    createMasonryHost(root, { create: () => cards[0] }).restoreOrder([cards[2], cards[0], cards[1]]);
+  });
+  await quietFor(page, 400);
+  assert.deepEqual(await page.evaluate(() => [scrollY, document.activeElement.id]), [0, "focused-card"]);
+  await context.close();
 });
