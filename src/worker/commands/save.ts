@@ -4,7 +4,7 @@ import { materialize } from "../../cms/media-ref.ts";
 import { cronStale, dispatchVariants, flushBuild, wantBuildStatement } from "../dispatch.ts";
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.ts";
 import { dropDraft } from "./draft-delete.ts";
-import { contentRevStatement, FIXED_TYPES, guard, lastSlide, mediaUses, slugStatements, takenSlug, validationContext } from "../records.ts";
+import { contentRevStatement, FIXED_TYPES, guard, lastSlide, mediaUses, SAME_TAXONOMY, slugStatements, takenSlug, validationContext } from "../records.ts";
 import type { Command } from "../command.ts";
 import type { RecordData, RecordType } from "../../cms/contract.ts";
 import type { Loose } from "../../cms/media-ref.ts";
@@ -82,8 +82,8 @@ export default {
     let results: D1Result<{ pending: number; cron_at: string | null }>[];
     try {
       results = await env.DB.batch([
-        env.DB.prepare("UPDATE records SET version = ?, status = ?, data = ?, name = ?, slug_vi = ?, slug_en = ?, write_id = ?, updated_at = ?, updated_by = ? WHERE type = ? AND id = ? AND version = ? AND status != 'trashed'")
-          .bind(newVersion, status, text, recordName(type, prepared.next) || id, slugs.vi, slugs.en, writeId, now, actor.email, type, id, version),
+        env.DB.prepare(`UPDATE records SET version = ?, status = ?, data = ?, name = ?, slug_vi = ?, slug_en = ?, write_id = ?, updated_at = ?, updated_by = ? WHERE type = ? AND id = ? AND version = ? AND status != 'trashed' AND ${SAME_TAXONOMY}`)
+          .bind(newVersion, status, text, recordName(type, prepared.next) || id, slugs.vi, slugs.en, writeId, now, actor.email, type, id, version, prepared.ctx.taxonomy ?? null),
         ...writeStatements(env, { type, id, version: newVersion, status, text, usesJson: prepared.usesJson, now, actor, writeId, G }),
         ...slugRows,
         contentRevStatement(env, G),
@@ -103,6 +103,7 @@ export default {
       const now = await readRow();
       if (!now) throw new HttpError(404, { error: "not-found" }, target);
       if (now.status === "trashed") throw new HttpError(409, { error: "trashed" }, target);
+      if (now.version === version) throw new HttpError(409, { error: "stale" }, target); // the clusters changed since this card was checked against them
       throw stale(now);
     }
     const { pending = 0, cron_at: cronAt } = results.at(-1)!.results[0] ?? {};

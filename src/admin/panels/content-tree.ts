@@ -21,6 +21,8 @@ export type Node = {
   scope?: string;
   /** The records in it as `media-list` names them (`in`), for a branch that does not hold them one by one. */
   takes?: string;
+  /** A cluster or a product of Advertising: its row changes it (advertising-taxonomy R2). */
+  taxon?: string;
 };
 export type Note = "loading" | "error" | "empty" | "more";
 export type Row = Partial<Node> & { key: string; name: string; level: number; parent?: Row; /** For each branch it is in, the outermost first: does another row of that branch follow? The lines at its left say so. */ lines: boolean[]; note?: Note; /** The list that a branch or a note is about. */ of?: string };
@@ -62,7 +64,7 @@ export function contentTree(lists: Lists, strip: string[] = []): Node[] {
       ...(homeless.length ? [branch("projects:none", "Chưa chọn mảng", homeless)] : []),
     ], { list: "project", create: "project", takes: "project" }),
     branch("cards", "Sản phẩm quảng cáo", ADVERTISING_CLUSTERS.map((cluster) => branch(`cards:${cluster.id}`, cluster.labelVi, ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id)
-      .map(({ id, labelVi }) => branch(`cards:${id}`, labelVi, cards.get(id) ?? [], { create: "advertising-card", scope: id, takes: `advertising-card@${id}` })))), { list: "advertising-card", takes: "advertising-card" }),
+      .map(({ id, labelVi }) => branch(`cards:${id}`, labelVi, cards.get(id) ?? [], { create: "advertising-card", scope: id, takes: `advertising-card@${id}`, taxon: id })), { taxon: cluster.id })), { list: "advertising-card", takes: "advertising-card" }),
     branch("news", "News", records("news"), { list: "news", create: "news", takes: "news" }),
     fixed("page-copy", "about"),
     branch("site", "Chung cả site", [fixed("menu"), fixed("contact")]),
@@ -109,14 +111,20 @@ export const countOf = (nodes: Node[]): number => nodes.reduce((sum, { item, chi
 const PHOTOLESS = ["menu", "contact"];
 const within = ({ takes, type, item, children = [] }: Node): string => takes ?? [...(item && !PHOTOLESS.includes(type!) ? [`${type}/${item.id}`] : []), ...children.map(within).filter(Boolean)].join();
 const flat = (nodes: Node[], level = 0): { key: string; name: string; level: number; at: string }[] => nodes.flatMap((node) => [{ key: node.key, name: node.name, level, at: within(node) }, ...flat(node.children ?? [], level + 1)]);
-const ALL = flat(contentTree({}));
+let known: { of: unknown[]; all: ReturnType<typeof flat> } | undefined; // until the clusters or the products change
+function places() {
+  const of = [ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS];
+  if (!known || of.some((list, index) => list !== known!.of[index])) known = { of, all: flat(contentTree({})) };
+  return known.all;
+}
 /** The pages and groups of the site that show media, whatever records there are: `at` is what `media-list` takes as `in`. */
-export const PAGES = ALL.filter(({ at }) => at);
+export const pagesWithMedia = () => places().filter(({ at }) => at);
 
 /** Where a record is in the tree: the names of the branches it is in, and its turn among records of any kind. */
 export function whereabouts(type: string, { id, page, sector, product }: Pick<Item, "id" | "page" | "sector" | "product">): { path: string[]; turn: number } {
-  const own = ALL.findIndex(({ key }) => key === `${type}:${id}`);
+  const all = places();
+  const own = all.findIndex(({ key }) => key === `${type}:${id}`);
   if (own >= 0) return { path: [], turn: own };
-  const path = ALL.filter(({ key }) => branchesTo(type, page ?? sector ?? product).includes(key));
-  return { path: path.map(({ name }) => name), turn: path.length ? ALL.indexOf(path.at(-1)!) : ALL.length };
+  const path = all.filter(({ key }) => branchesTo(type, page ?? sector ?? product).includes(key));
+  return { path: path.map(({ name }) => name), turn: path.length ? all.indexOf(path.at(-1)!) : all.length };
 }

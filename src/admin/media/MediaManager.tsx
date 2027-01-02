@@ -4,7 +4,8 @@ import { flushSync } from "react-dom";
 import { prepareImage } from "../../site/search/images.mjs";
 import { setThumb, useThumb } from "../dock/controller.ts";
 import { THUMB } from "../dock/layout.ts";
-import { PAGES } from "../panels/content-tree.ts";
+import { pagesWithMedia } from "../panels/content-tree.ts";
+import { useTaxonomy } from "../panels/taxonomy-change.ts";
 import { smallOf } from "../panels/props/media-parts.tsx";
 import { useShown } from "../panels/shown.ts";
 import { Badge } from "../ui/Badge.tsx";
@@ -43,6 +44,7 @@ function Tile({ item, open, refusal, onOpen }: { item: Item; open: boolean; refu
 }
 
 export function MediaManager() {
+  useTaxonomy(); // the names in "Theo trang"
   const [ask, setAsk] = useState<Ask>({ text: "" });
   const { ids, busy, problem, now: searchNow } = useSearch(ask);
   const [filter, setFilter] = useState("");
@@ -101,7 +103,7 @@ export function MediaManager() {
         </select>
         <select aria-label="Theo trang" value={within} onChange={(event) => setWithin(event.target.value)}>
           <option value="">Mọi trang</option>
-          {PAGES.map(({ key, name, level, at }) => <option key={key} value={at}>{"\u2003".repeat(level) + name}</option>)}
+          {pagesWithMedia().map(({ key, name, level, at }) => <option key={key} value={at}>{"\u2003".repeat(level) + name}</option>)}
         </select>
         <Button kind="primary" icon="upload" label="Chọn từ máy" onClick={() => picker.current!.click()} />
         <input ref={picker} type="file" multiple hidden accept={TYPES.join()} aria-label="File ảnh, video" onChange={({ target }) => { queue.add(target.files!); target.value = ""; }} />

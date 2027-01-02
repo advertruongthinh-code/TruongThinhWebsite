@@ -1,15 +1,16 @@
 import { memo, useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { recordKey } from "../../cms/draft-session.ts";
+import { cardsLeft, pooled, type PooledCard } from "../../cms/taxonomy.ts";
 import { EditingMark } from "../app/PresenceSlot.tsx";
 import { pageOf } from "../app/page-parts.ts";
 import { openRecord } from "../app/record.ts";
-import { say } from "../app/store.ts";
+import { say, toast } from "../app/store.ts";
 import { keepTab, recordsShown, setTree, useDock, useTree } from "../dock/controller.ts";
 import type { Peek } from "../dock/EdgePeek.tsx";
 import { shortTime, time } from "../dom.js";
 import { drafts } from "../drafts.js";
-import { loadContext } from "../site-context.js";
+import { loadContext, taxonomyVersion } from "../site-context.js";
 import { state } from "../state.js";
 import { Badge } from "../ui/Badge.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -21,6 +22,8 @@ import { useLists } from "./content-lists.ts";
 import { CREATE_TITLE, FILTERS, fold, isFixed, nameOf, stagingUrl, type Named } from "./content-records.ts";
 import { branchesTo, contentTree, countOf, rowsOf, search, TREE_TYPES, type Row } from "./content-tree.ts";
 import { CreateDialog } from "./ContentCreate.tsx";
+import { changeTaxonomy, useTaxonomy } from "./taxonomy-change.ts";
+import { TaxonomyDialog, type Asked } from "./TaxonomyDialog.tsx";
 import { TrashConfirm } from "./TrashConfirm.tsx";
 
 const isOpenRecord = (type: string, id: string) => state.open !== null && pageOf(recordKey(state.open.type, state.open.id)) === recordKey(type, id);
@@ -63,6 +66,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   const [focused, setFocused] = useState<string>(); // the tree is one stop of Tab: this row, else the open record, else the first
   const [creating, setCreating] = useState<{ type: Named; scope?: string } | null>(null);
   const [menu, setMenu] = useState<{ name: string; items: MenuEntry[]; at: { x: number; y: number } } | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
   const [trashing, setTrashing] = useState<Row | null>(null);
   const tree = useRef<HTMLUListElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -79,10 +83,18 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
 
   const query = fold(text.trim());
   const filtering = query !== "" || filter !== FILTERS[0];
-  const [strip, setStrip] = useState<string[]>([]);
+  // What is published, again after every save: the names of the project strip, and how many cards each product still needs.
+  const [{ strip, pool }, setPublished] = useState<{ strip: string[]; pool?: PooledCard[] }>({ strip: [] });
+  useTaxonomy();
   useEffect(() => {
-    if (filtering) loadContext().then(({ projects, shared }: { projects: { id: string; title: { vi: string } }[]; shared: Record<string, { ids: string[] }[]> }) => setStrip((shared["home-projects"]?.[0].ids ?? []).map((id) => projects.find((project) => project.id === id)?.title.vi ?? id)), () => {});
-  }, [filtering]);
+    const gone = new AbortController();
+    const read = () => void loadContext().then(({ projects, shared, pool: cards }: { projects: { id: string; title: { vi: string } }[]; shared: Record<string, { ids: string[] }[]>; pool: Parameters<typeof pooled>[0] }) => {
+      if (!gone.signal.aborted) setPublished({ strip: (shared["home-projects"]?.[0].ids ?? []).map((id) => projects.find((project) => project.id === id)?.title.vi ?? id), pool: pooled(cards) });
+    }, () => {});
+    state.addEventListener("context", read, { signal: gone.signal });
+    read();
+    return () => gone.abort();
+  }, []);
   const nodes = contentTree(lists, strip);
   const rows = filtering
     ? rowsOf(search(nodes, (type, item) => filter.takes(item) && fold(nameOf(type, item)).includes(query)), lists, (key) => !shut.includes(key))
@@ -128,34 +140,57 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   const press = ({ key, type, item, children, note, of }: Row) => (note ? note === "error" && load(of!, { whole: of !== "news" }) : item ? open(type!, item.id) : children && toggle(key));
 
   // The place of a row among those it can change places with; nothing where the order cannot change.
-  const placeOf = ({ key, type, parent }: Row) => {
+  const placeOf = ({ key, type, parent, taxon }: Row) => {
     const list = lists[type ?? ""];
-    if (filtering || !MOVABLE.includes(type!) || !list.done || list.loading) return;
+    if (filtering || (!taxon && (!MOVABLE.includes(type!) || !list.done || list.loading))) return;
     const all = parent!.children!;
     return { all, at: all.findIndex((node) => node.key === key) };
   };
   const move = (row: Row, to: number) => {
     const { all, at } = placeOf(row) ?? { all: [], at: -1 };
     if (at < 0 || to < 0 || to >= all.length || at === to) return;
+    if (row.taxon) return void moveTaxon(row, to, all.length);
     const order = all.map((node) => node.item!.id);
     order.splice(to, 0, ...order.splice(at, 1));
     flushSync(() => void reorder(row.type!, order, row.parent!.scope));
+    arrived(row, to, all.length);
+  };
+  const arrived = (row: Row, to: number, count: number) => {
     const moved = rowAt(row.key)!;
     moved.focus({ preventScroll: true });
     moved.scrollIntoView({ block: "nearest" });
-    say(`${row.name}, vị trí ${to + 1} trên ${all.length}`);
+    say(`${row.name}, vị trí ${to + 1} trên ${count}`);
+  };
+  // A cluster or a product goes one place at a time, and only when the server has it: the key held down does not run ahead of the answers.
+  const moving = useRef(false);
+  const moveTaxon = async (row: Row, to: number, count: number) => {
+    if (moving.current) return;
+    moving.current = true;
+    const refusal = await changeTaxonomy({ op: "move", id: row.taxon!, step: to > placeOf(row)!.at ? 1 : -1 }, taxonomyVersion());
+    moving.current = false;
+    flushSync(redraw);
+    if (refusal) return toast(refusal.text!);
+    const at = document.activeElement;
+    if (at === document.body || at === rowAt(row.key)) arrived(row, to, count); // the user may be elsewhere by now
   };
   const onMenu = (event: MouseEvent, row: Row) => {
-    const { type, item } = row;
+    const { type, item, taxon, parent } = row;
     const url = item && stagingUrl(type!, item, state.user?.stagingOrigin);
     const place = placeOf(row);
-    const items = item ? [
-      ...(url ? [{ label: "Mở trên staging", run: () => void window.open(url, "_blank", "noopener") }] : []),
+    const order = [
       ...(place && place.at > 0 ? [{ label: "Đưa lên", run: () => move(row, place.at - 1) }] : []),
       ...(place && place.at < place.all.length - 1 ? [{ label: "Đưa xuống", run: () => move(row, place.at + 1) }] : []),
+    ];
+    const items = taxon ? [
+      { label: "Đổi tên", run: () => setAsked({ op: "rename", id: taxon }) },
+      ...order,
+      parent!.taxon ? { label: "Chuyển cụm", run: () => setAsked({ op: "transfer", id: taxon }) } : { label: "Thêm sản phẩm", run: () => setAsked({ op: "add", id: taxon }) },
+    ] : item ? [
+      ...(url ? [{ label: "Mở trên staging", run: () => void window.open(url, "_blank", "noopener") }] : []),
+      ...order,
       ...(isFixed(type!) ? [] : [{ label: "Đưa vào thùng rác", run: () => setTrashing(row) }]),
     ] : [];
-    if (items.length) openAtPointer(event, (at) => setMenu({ name: nameOf(type!, item!), items, at }));
+    if (items.length) openAtPointer(event, (at) => setMenu({ name: row.name, items, at }));
     else event.preventDefault(); // no entry applies, so there is no menu
   };
 
@@ -163,6 +198,14 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
     setTree([...new Set([...opened, ...branchesTo(type, scope)])]);
     await load(type, { whole: true, reset: true });
     open(type, id);
+  }
+
+  // The product is where it is now, with the focus, in a branch that is open.
+  function changedTaxon(id: string, cluster?: string) {
+    flushSync(() => { if (cluster) setTree([...new Set([...opened, "cards", `cards:${cluster}`])]); redraw(); });
+    const row = rowAt(`cards:${id}`);
+    if (row) row.focus();
+    else toast("Đã lưu."); // a search leaves out what does not match
   }
 
   const reach = rows.filter(({ note }) => note !== "more");
@@ -186,10 +229,11 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
             const isOpen = children && (filtering ? !shut.includes(key) : opened.includes(key));
             const place = placeOf(row);
             const label = `${ids}${key}`;
+            const left = pool && scope && children ? cardsLeft(pool, scope) : 0; // too few cards for a page of its own on the site
             return (
               <li key={key} {...base} data-key={key} data-type={type} className={note ? "row row--note" : "row"} tabIndex={key === stop ? 0 : -1}
                 aria-labelledby={label} aria-expanded={isOpen} aria-current={item && isOpenRecord(type!, item.id) ? "true" : undefined}
-                title={[name, item?.status === "draft" && "Chưa đăng", item?.updatedBy, item?.updatedAt && time(item.updatedAt)].filter(Boolean).join("\n")}
+                title={[name, left > 0 && "Chưa có trang trên site", item?.status === "draft" && "Chưa đăng", item?.updatedBy, item?.updatedAt && time(item.updatedAt)].filter(Boolean).join("\n")}
                 ref={(node) => {
                   if (!node) return;
                   keys.set(node, {
@@ -214,9 +258,9 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                   {item?.status === "draft" && <span className="row__draft" role="img" aria-label="Chưa đăng" />}
                   {item ? [item, ...parts.map((part) => part.item)].some(({ variantError }) => variantError) ? <Badge tone="danger">Lỗi media</Badge> : item.pending > 0 ? <Badge>Đang xử lý media</Badge>
                     : [{ type: type!, item }, ...parts].some((one) => drafts.sync(recordKey(one.type, one.item.id))) ? <Badge tone="warn">Chưa lưu</Badge> : item.updatedAt && <span className="row__when">{shortTime(item.updatedAt)}</span>
-                    : children && lists[of ?? ""]?.done && <span className="count">{countOf(children)}</span>}
+                    : left ? <span className="count">còn thiếu {left} card</span> : children && lists[of ?? ""]?.done && <span className="count">{countOf(children)}</span>}
                 </span>
-                {place && place.all.length > 1 && <span className="drag-handle" aria-hidden="true" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
+                {place && !row.taxon && place.all.length > 1 && <span className="drag-handle" aria-hidden="true" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
                   onPointerDown={(event) => dragRow(event, rowAt(key)!, place.all.map((node) => rowAt(node.key)!), (to) => move(row, to))}><Icon name="grip-vertical" /></span>}
                 {create && <Button size="s" kind="ghost" icon="plus" iconOnly label={CREATE_TITLE[create]} tabIndex={key === stop ? 0 : -1} onDoubleClick={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); setCreating({ type: create, scope }); }} />}
               </li>
@@ -230,6 +274,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
       </div>
       {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={menu.items} />}
       {trashing && <TrashConfirm record={{ ...trashing.item!, type: trashing.type! }} name={nameOf(trashing.type!, trashing.item!)} onClose={() => setTrashing(null)} />}
+      {asked && <TaxonomyDialog {...asked} onClose={() => setAsked(null)} onDone={changedTaxon} />}
       {creating && <CreateDialog type={creating.type} product={creating.scope} onClose={() => setCreating(null)} onCreated={(id, scope) => created(creating.type, id, scope)} />}
     </>
   );

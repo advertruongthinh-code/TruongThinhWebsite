@@ -695,6 +695,65 @@ parts: try {
       await page.locator('.row[data-type="project"]').first().waitFor();
       assert.deepEqual([await branch(page, "projects:residential").getAttribute("aria-expanded"), await branch(page, "projects:commercial").getAttribute("aria-expanded")], ["true", "false"]);
     },
+    // advertising-taxonomy R2
+    "a cluster and a product are renamed, moved, added and moved to another cluster from their rows": async () => {
+      const row = (id) => branch(page, `cards:${id}`);
+      const dialog = page.locator("dialog.dialog");
+      const choose = async (id, entry) => {
+        await row(id).click({ button: "right" });
+        await page.getByRole("menuitem", { name: entry }).click();
+      };
+      const send = async (button) => (await Promise.all([page.waitForResponse("**/api/admin/taxonomy"), dialog.getByRole("button", { name: button, exact: true }).click()]))[0].status();
+      const focused = (id) => page.waitForFunction((key) => globalThis.document.activeElement.dataset.key === key, `cards:${id}`);
+      await unfold(page, "cards", "cards:signage");
+
+      await choose("signage", "Đổi tên");
+      await dialog.getByLabel("Tên (VI)").fill("");
+      await dialog.getByText("Nhập tên (VI).").waitFor();
+      assert.equal(await dialog.getByRole("button", { name: "Lưu" }).isDisabled(), true);
+      await dialog.getByLabel("Tên (VI)").fill("Bảng hiệu đổi tên");
+      assert.equal(await send("Lưu"), 200);
+      await row("signage").getByText("Bảng hiệu đổi tên").waitFor();
+      await focused("signage");
+
+      // The last one of its cluster has no way down, and another person's change is not written over.
+      await choose("signage/raised-letters", "Đưa lên");
+      await page.getByRole("status").getByText(/Chữ nổi, vị trí 1 trên/).waitFor();
+      await focused("signage/raised-letters");
+      await page.keyboard.press("Alt+ArrowDown");
+      await page.getByRole("status").getByText(/Chữ nổi, vị trí 2 trên/).waitFor();
+      await choose("signage/raised-letters", "Đổi tên");
+      const { version } = (await api(page, "context")).taxonomy;
+      assert.equal((await api(page, "taxonomy", { version, change: { op: "move", id: "signage", step: 1 } })).version, version + 1);
+      await dialog.getByLabel("Tên (VI)").fill("Chữ nổi và logo");
+      assert.equal(await send("Lưu"), 409);
+      await dialog.getByRole("alert").getByText("vừa được người khác sửa").waitFor();
+      assert.equal(await dialog.getByLabel("Tên (VI)").inputValue(), "Chữ nổi và logo");
+      assert.equal(await send("Lưu"), 200);
+      await row("signage/raised-letters").getByText("Chữ nổi và logo").waitFor();
+
+      await choose("signage", "Thêm sản phẩm");
+      for (const [label, words] of [["Tên (VI)", "Chữ nổi"], ["Tên (EN)", "Foam letters"], ["Câu giới thiệu (VI)", "Chữ xốp cho sự kiện."], ["Câu giới thiệu (EN)", "Foam letters for events."]]) await dialog.getByLabel(label).fill(words);
+      assert.equal(await send("Thêm"), 409);
+      await dialog.getByText("Link này đã có cụm hoặc sản phẩm khác dùng.").waitFor();
+      await dialog.getByLabel("Link (VI)").fill("chu-xop");
+      assert.equal(await send("Thêm"), 200);
+      await row("signage/foam-letters").getByText("còn thiếu 5 card").waitFor();
+      await focused("signage/foam-letters");
+
+      await choose("signage/raised-letters", "Chuyển cụm");
+      await dialog.getByLabel("Cụm mới").selectOption("office-signs");
+      await dialog.getByText("/advertising-products/bien-van-phong/chu-noi/").waitFor();
+      assert.equal(await send("Chuyển"), 200);
+      await focused("signage/raised-letters");
+      await choose("mobile-retail", "Đổi tên");
+      await dialog.getByRole("button", { name: "Hủy" }).click();
+      await unfold(page, "cards:mobile-retail");
+      await choose("mobile-retail/carts", "Chuyển cụm");
+      assert.equal(await send("Chuyển"), 409);
+      await dialog.getByRole("alert").getByText("sẽ thiếu khung").waitFor();
+      await dialog.getByRole("button", { name: "Hủy" }).click();
+    },
     // cms-ui-system R8
     "a row follows its handle and the others make room; Esc takes it back, the rest of the row drags nothing, and the list scrolls at its end": async () => {
       const inBranch = () => page.locator('.row[data-key="projects:residential"] ~ .row').evaluateAll((rows) => rows.slice(0, rows.findIndex(({ dataset }) => dataset.type !== "project")).map(({ dataset }) => dataset.key));

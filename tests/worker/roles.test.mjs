@@ -11,6 +11,7 @@ const SERVICE = ["media-original", "snapshot"];
 const STAFF = [
   "account-signout", "audit-log", "build-status", "claim", "context", "create", "draft-delete", "draft-list", "draft-put", "get", "list",
   "media-file", "media-list", "media-search", "prefs-set", "presence", "rebuild", "release", "release-changes", "reorder", "restore", "retry-variant", "save",
+  "taxonomy",
   "trash", "update-media", "upload-media", "whoami",
 ];
 const [TEAM, ORIGIN] = ["https://team.cloudflareaccess.com", "https://admin.example.test"];

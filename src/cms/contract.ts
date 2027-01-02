@@ -18,7 +18,7 @@ import { CONTACT_HREF } from "./links.ts";
 import type { MarksKind } from "./inline-marks.ts";
 import type { PageKind } from "./layouts.ts";
 import type { Loose, MediaById, MediaRef, Raw } from "./media-ref.ts";
-import type { CrossContext } from "./rules.ts";
+import type { CrossContext, ProductClusters } from "./rules.ts";
 
 export const TYPES = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "client-logo", "contact", "page-copy"] as const;
 export type RecordType = (typeof TYPES)[number];
@@ -180,7 +180,7 @@ const cropErrors = (crop: unknown, media: Media, where: string) => {
 // (else slugEn) of the main product's cluster; productKey: <category>-product-<id> for a new card. A card that already has
 // them keeps them (10 seeded cards sit in another category than their main product's cluster; changing that moves cards).
 // tagIds: one group-<category>; a framing tag from the cover ratio when none is set. sourceOrder: snapshotToFiles renumbers.
-export function deriveCard<T extends Partial<CardData>>(data: T, { products = ADVERTISING_PRODUCTS, clusters = ADVERTISING_CLUSTERS } = {}) {
+export function deriveCard<T extends Partial<CardData>>(data: T, { products = ADVERTISING_PRODUCTS, clusters = ADVERTISING_CLUSTERS }: { products?: ProductClusters; clusters?: readonly { id: string; slugEn: string; legacySlug?: string }[] } = {}) {
   const product = products.find(({ id }) => id === data.productIds?.[0]);
   const cluster = clusters.find(({ id }) => id === product?.cluster);
   const category = data.category ?? cluster?.legacySlug ?? cluster?.slugEn;
@@ -236,7 +236,7 @@ function contactErrors(data: Loose) {
 }
 
 // mediaById holds media that are not trashed, so a trashed id reads as unknown.
-export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: string; mediaById?: MediaById } = {}): Promise<RecordError[]> {
+export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: string; mediaById?: MediaById; products?: ProductClusters } = {}): Promise<RecordError[]> {
   if (!isObject(data)) return [shape(`${type}: data must be an object`)];
   if (!TYPES.includes(type)) return [shape(`unknown type ${type}`)];
   const errors: RecordError[] = [];
@@ -255,7 +255,7 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
     errors.push(...blockMarksErrors(data, at));
     for (const [field, kind] of [["title", "name"], ["description", "card"]] as const) errors.push(...pairErrors(data[field] as Raw<Text>, kind, `${at}.${field}`));
   }
-  if (type === "advertising-card" && !ADVERTISING_PRODUCTS.some(({ id }) => id === (data.productIds as unknown[] | undefined)?.[0])) errors.push(shape(`${at}: a card needs a known main product (productIds[0])`, "card-product"));
+  if (type === "advertising-card" && !(ctx.products ?? ADVERTISING_PRODUCTS).some(({ id }) => id === (data.productIds as unknown[] | undefined)?.[0])) errors.push(shape(`${at}: a card needs a known main product (productIds[0])`, "card-product"));
   if (type === "advertising-card") errors.push(...pairErrors({ vi: data.descriptionVi, en: data.descriptionEn }, "card", `${at}.description`));
   // fullErrors reads both lists.
   if (type === "advertising-card" && data.tagIds != null && !(Array.isArray(data.tagIds) && data.tagIds.every((tag) => typeof tag === "string"))) errors.push(shape(`${at}: tagIds must be a list of strings`));

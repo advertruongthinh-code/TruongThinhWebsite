@@ -5,7 +5,7 @@ import type { RecordType } from "../cms/contract.ts";
 
 const MAX_ITEMS = 1000;
 // upload-media is left out: a new file reaches the site only through a record that uses it.
-const COMMANDS = ["create", "save", "trash", "restore", "purge", "update-media"];
+const COMMANDS = ["create", "save", "trash", "restore", "purge", "update-media", "taxonomy"];
 const ADDS = "('create', 'restore')";
 const REMOVES = "('trash', 'purge')";
 // Live = the row is in the snapshot (commands/snapshot.ts LIVE); media records never are, so they only follow the commands.

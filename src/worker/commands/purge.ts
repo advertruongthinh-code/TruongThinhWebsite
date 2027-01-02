@@ -5,7 +5,7 @@ import { ID, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.ts";
 import { HttpError, json, readJson } from "../http.ts";
 import { deletePublicFiles, liveGuard, owePublicFiles, ownKeys } from "../public-files.ts";
-import { FIXED_TYPES, referencedBy, trashRefusal } from "../records.ts";
+import { FIXED_TYPES, referencedBy, SAME_TAXONOMY, trashRefusal } from "../records.ts";
 import type { Command } from "../command.ts";
 import type { RecordType } from "../../cms/contract.ts";
 import type { RecordRow } from "../rows.ts";
@@ -20,7 +20,7 @@ export default {
     const row = await env.DB.prepare("SELECT status, version, name, data, json_extract(data, '$.page') AS page FROM records WHERE type = ? AND id = ?").bind(type, id).first<Pick<RecordRow, "status" | "version" | "name" | "data"> & { page: string | null }>();
     if (!row) throw new HttpError(404, { error: "not-found" }, target);
     if (confirm !== row.name) throw new HttpError(400, { error: "confirm" }, target);
-    if (row.status !== "trashed" || type === "media") await trashRefusal(env, type, id, row, target);
+    const taxonomy = row.status !== "trashed" || type === "media" ? await trashRefusal(env, type, id, row, target) : null;
     const hash: string | null = (type === "media" && JSON.parse(row.data).hash) || null;
     const keys = type === "media" ? (await ownKeys(env, [{ id, hash }])).get(id)! : [];
     const refusal = keys.length ? (await liveGuard(env))(keys) : null;
@@ -28,7 +28,7 @@ export default {
     // The first DELETE holds the version that was read: a save landing in between turns the purge into a 409, and so does a post saved with the photo.
     const gone = "NOT EXISTS (SELECT 1 FROM records WHERE type = ? AND id = ?)";
     const [deleted, ...rest] = await env.DB.batch<{ key: string }>([
-      env.DB.prepare("DELETE FROM records WHERE type = ? AND id = ? AND version = ? AND status = ? AND NOT (type = 'media' AND id IN (SELECT media_id FROM record_media))").bind(type, id, row.version, row.status),
+      env.DB.prepare(`DELETE FROM records WHERE type = ? AND id = ? AND version = ? AND status = ? AND NOT (type = 'media' AND id IN (SELECT media_id FROM record_media)) AND ${SAME_TAXONOMY}`).bind(type, id, row.version, row.status, taxonomy),
       ...["versions", "record_media", "slug_history", "drafts"].map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE type = ? AND id = ? AND ${gone}`).bind(type, id, type, id)),
       env.DB.prepare(`INSERT INTO audit_log (at, email, command, type, id, result, detail) SELECT ?, ?, 'purge', ?, ?, 'ok', ? WHERE ${gone}`)
         .bind(new Date().toISOString(), actor.email, type, id, row.data, type, id),

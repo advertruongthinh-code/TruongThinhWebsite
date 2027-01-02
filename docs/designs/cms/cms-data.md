@@ -15,6 +15,7 @@ tests:
   - tests/tooling/release-workflow.test.mjs
   - tests/tooling/content-rules-hash.test.mjs
   - tests/worker/schema.test.mjs
+  - tests/worker/taxonomy.test.mjs
 updated: 2027-01-02
 ---
 
@@ -54,6 +55,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 `home-projects`, `menu`, `contact`, `page-copy`; kiểu đơn có đúng một dòng `id = 'main'`, không tạo, không xóa.
 `page-copy` có bốn bản ghi cố định `home`, `residential`, `commercial`, `about`, không tạo thêm, không xóa
 ([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.ts`).
+Ngoài các kiểu đó, `records` có một dòng `ad-taxonomy`, id `main`: cụm và sản phẩm quảng cáo ([phân loại R2](../site/advertising-taxonomy.md#r2-dữ-liệu-phân-loại-sửa-được)). Chỉ lệnh `taxonomy` ghi nó; các lệnh khác coi như không có. Chưa ai sửa phân loại thì chưa có dòng này, và mọi nơi đọc phân loại trong repo.
 Media là một kiểu bản ghi, cùng trạng thái, phiên bản và thùng rác; media là `published` khi có đủ `altVi`, `altEn`
 ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
 các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409; `create`, `save` cũng vậy (409 `slug` kèm `locale` là `vi` hoặc `en`). `save` ghi bằng một câu
@@ -117,6 +119,8 @@ dừng build khi quá 1.900 dòng (giới hạn 2.000 redirect tĩnh của Worke
 `slug-history-full` cho lần đổi slug khi `slug_history` đã có 1.200 dòng. Mỗi dòng lịch sử sinh đúng một dòng
 redirect: slug cũ không có bản `/vi/…` riêng (path `/vi/` đã bỏ trước khi CMS chạy; `/vi/*` chung bỏ tiền tố rồi tới
 dòng slug), nên 1.200 dòng cộng phần cố định vẫn dưới 1.900.
+
+Link của sản phẩm quảng cáo đã chuyển cụm không nằm trong `slug_history` mà trong bản ghi `ad-taxonomy` ([phân loại R4](../site/advertising-taxonomy.md#r4-url-và-trang-index)).
 
 ```gherkin
 Given bài news đang published đổi slugVi từ "a" sang "b" rồi sang "c"
@@ -242,10 +246,11 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `rollback` | `{ versionId, target }`; `target` là `staging` (mặc định) hoặc `production`; `versionId` là một trong 10 dấu gần nhất của đích đó, trừ dấu mới nhất (staging) hoặc bản đang chạy (site chính) | 202; đích `staging` thì tự đăng tạm dừng. 400 `version`; đích `production` dùng khóa `live_job` nên 409 `release-running` khi một việc khác của site chính chưa xong, kể cả `Release site` chạy tay; 502 `dispatch` |
 | `release` | `{ scope, commit, snapshotId }`; `scope` là `content` hoặc `all`, hai trường sau là bản staging mà người bấm đang xem | 202; 403 `role` khi nhân viên gửi `all`; 409, 502, 503 theo bảng dưới |
 | `reorder` | `{ type, ids }`, `type` là `project`, `advertising-card`, `client-logo` hoặc `hero-slide` (kiểu khác 400 `type`): mọi id chưa vào thùng rác của kiểu, theo thứ tự mới; Card thêm `scope` (id sản phẩm chính), chỉ xếp card của sản phẩm đó | 200; 409 khi tập id khác hiện tại |
+| `taxonomy` | `{ version, change }`; `version` là bản đang xem, 0 khi phân loại còn là của repo; `change` là `{ op: "rename", id, words }`, `{ op: "move", id, step: 1 hoặc -1 }`, `{ op: "add", cluster, words }` hoặc `{ op: "transfer", id, cluster }` | 200 `{ version, data }`; 400 `shape`; 404 `not-found`; 409 `version` khi người khác vừa sửa, `slug` kèm `locale`, `pool-min` kèm `missing` (loại khung mà cụm cũ sẽ thiếu) |
 | `retry-variant` | `{ key }` của một biến thể `error` | 202, biến thể về `pending` |
 | `resume-publish`, `rebuild` | `{}` | 200, 202 |
 | `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status`, `draft-list` | query | 200; `draft-list` trả `[{ type, id, name, changes, updatedAt }]` nháp của người gọi; `account-list` kèm `revokePending` và `drafts` (số nháp của dòng); `list` kèm `sector` của công trình, `product` của card, `page` của ảnh hero, `mediaId`, `src`, `legacySrc` của ảnh hero và logo (ô ảnh ở Asset, [editor R4](cms-editor.md)); `get` kèm `draft` (`{ baseVersion, rev, body, updatedAt }` của người gọi hoặc `null`), `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp), riêng `type=media` thêm `usedBy` (`type`, `id`, `name`, `status` của từng bản ghi đang dùng media, `page` của ảnh hero, `sector` của công trình, `product` của card, và `places`: từng vị trí trong bản ghi kèm `name`, tên của nó ở Thuộc tính, rỗng khi cả bản ghi là một ảnh; ảnh bìa của video là một vị trí rỗng); `media-list` nhận `q`, `ids` (tối đa 100 id), `words` (trả id, alt, tag của mọi media, không kèm gì khác), `filter` (`image`, `video`, `used`, `unused`, `alt`, `error`), `in` (tối đa 40 mục cách nhau bằng dấu phẩy: `type`, `type/id`, hoặc `type@` kèm trang của ảnh hero, mảng của công trình, sản phẩm của card) và `cursor`, trả mỗi media kèm `variant`, `usedBy` như trên và `usedByCount` (tổng số vị trí); `build-status` trả `paused`, `dispatchError`, `lastSaveAt`, `stagingBehind`, `held`, `cronAt`, `cronStale`, `deployments` (10 dấu staging), `cmsLive`, `staging`, `live`, `releaseBlock`, `releases` (10 dấu phát hành), `liveJob` (xem dưới), `runs`, `rollbackRuns`, `tokenExpiresAt`, `backupAt`, và `accessDrift` (chỉ owner) |
-| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, profiles, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `{ news, projects, shared, uses, pool }` cho preview và panel Chỗ cần sửa: `data` của mọi News và công trình `published`; `shared` là `data` của trang chuẩn, menu, liên hệ, logo khách hàng, ảnh hero, dải công trình `published`; `uses` là `[media, kiểu, id]` của các bản ghi `published`, `pool` là khung và media của mọi card `published`; `release-changes` trả `{ since, until, truncated, items, codeChanged }` (xem dưới) |
+| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, profiles, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `{ news, projects, shared, uses, pool, taxonomy }` cho preview và panel Chỗ cần sửa: `data` của mọi News và công trình `published`; `shared` là `data` của trang chuẩn, menu, liên hệ, logo khách hàng, ảnh hero, dải công trình `published`; `uses` là `[media, kiểu, id]` của các bản ghi `published`, `pool` là khung và media của mọi card `published`, `taxonomy` là `{ version, data }` hoặc `null` khi phân loại còn là của repo; `release-changes` trả `{ since, until, truncated, items, codeChanged }` (xem dưới) |
 | `media-file` | `?id=&small` | Byte bản gốc cho người đã đăng nhập, dùng cho xem trước; kèm `nosniff` và CSP `sandbox`. Có `small` thì là bản rộng 480px của ảnh, trình duyệt giữ một năm; chưa có bản đó thì là bản gốc, không giữ |
 | `snapshot`, `media-original` | chỉ service token | R2; byte bản gốc kèm `X-Hash` |
 

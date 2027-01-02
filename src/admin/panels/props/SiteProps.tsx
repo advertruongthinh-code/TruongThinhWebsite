@@ -11,6 +11,7 @@ import { call } from "../../api.js";
 import { toast } from "../../app/store.ts";
 import { openCardPhoto } from "../../canvas/photo.ts";
 import { loadContext } from "../../site-context.js";
+import { useTaxonomy } from "../taxonomy-change.ts";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
@@ -59,7 +60,10 @@ export function usePublished() {
 }
 
 /** Every place of the site that a link can go to. */
-export const useLinks = () => choicesOf(usePublished());
+export function useLinks() {
+  useTaxonomy();
+  return choicesOf(usePublished());
+}
 
 const WEB = "https://";
 export function LinkField({ link, choices, onInput }: { link: string; choices: Choices; onInput: (link: string) => void }) {

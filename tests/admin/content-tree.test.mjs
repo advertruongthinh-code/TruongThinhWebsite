@@ -1,8 +1,8 @@
 // The tree of the Nội dung panel (cms-editor R2): record lists to rows.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ADVERTISING_PRODUCTS } from "../../src/site/advertising-products/taxonomy.mjs";
-import { arrange, branchesTo, contentTree, countOf, PAGES, rowsOf, search, TREE_TYPES, whereabouts } from "../../src/admin/panels/content-tree.ts";
+import { ADVERTISING_PRODUCTS, REPO_TAXONOMY, setTaxonomy } from "../../src/site/advertising-products/taxonomy.mjs";
+import { arrange, branchesTo, contentTree, countOf, pagesWithMedia, rowsOf, search, TREE_TYPES, whereabouts } from "../../src/admin/panels/content-tree.ts";
 
 const item = (id, more = {}) => ({ id, name: id, status: "published", pending: 0, variantError: false, ...more });
 const list = (items, more = {}) => ({ items, next: null, loading: false, done: true, error: false, ...more });
@@ -110,12 +110,27 @@ test("the branches to open for a new record are the ones above its row, and a br
 });
 
 test("the pages of the media filter are what media-list takes, and a record knows its branches and its turn", () => {
-  const of = (name) => PAGES.find((page) => page.name === name).at;
+  const of = (name) => pagesWithMedia().find((page) => page.name === name).at;
   assert.deepEqual([of("Trang chủ"), of("Kinh doanh"), of("Công trình"), of("News")], ["page-copy/home,hero-slide@home,client-logo", "page-copy/commercial,hero-slide@commercial", "project", "news"]);
-  assert.equal(PAGES.some(({ key }) => ["menu:main", "contact:main", "site"].includes(key)), false, "nothing there shows a photo");
-  assert.ok(PAGES.every(({ at }) => at.split(",").length <= 40 && at.split(",").every((term) => /^[a-z-]{1,40}(?:[/@][a-z0-9/-]{0,80})?$/.test(term))));
+  assert.equal(pagesWithMedia().some(({ key }) => ["menu:main", "contact:main", "site"].includes(key)), false, "nothing there shows a photo");
+  assert.ok(pagesWithMedia().every(({ at }) => at.split(",").length <= 40 && at.split(",").every((term) => /^[a-z-]{1,40}(?:[/@][a-z0-9/-]{0,80})?$/.test(term))));
   const uses = [["news", { id: "n" }], ["project", { id: "p", sector: "residential" }], ["hero-slide", { id: "commercial-hero-2", page: "commercial" }], ["page-copy", { id: "home" }], ["media", { id: "clip" }], ["advertising-card", { id: "k", product: first.id }]];
   assert.deepEqual(uses.toSorted((a, b) => whereabouts(...a).turn - whereabouts(...b).turn).map(([type]) => type), ["page-copy", "hero-slide", "project", "advertising-card", "news", "media"]);
   assert.deepEqual(whereabouts(...uses[2]).path, ["Kinh doanh"]);
   assert.deepEqual([whereabouts(...uses[1]).path, whereabouts(...uses[3]).path, whereabouts(...uses[5]).path.length], [["Công trình", "Công trình nhà ở"], [], 3]);
+});
+
+test("the tree and the places of a record follow the clusters and products of now", () => {
+  const [first, second] = REPO_TAXONOMY.clusters;
+  const moved = REPO_TAXONOMY.products.find(({ cluster }) => cluster === first.id);
+  const card = { id: "one", product: moved.id };
+  assert.deepEqual(whereabouts("advertising-card", card).path, ["Sản phẩm quảng cáo", first.labelVi, moved.labelVi]);
+  try {
+    setTaxonomy({ clusters: REPO_TAXONOMY.clusters, products: REPO_TAXONOMY.products.map((product) => (product === moved ? { ...product, cluster: second.id, labelVi: "Tên mới" } : product)) });
+    assert.deepEqual(whereabouts("advertising-card", card).path, ["Sản phẩm quảng cáo", second.labelVi, "Tên mới"]);
+    assert.deepEqual(branchesTo("advertising-card", moved.id), ["cards", `cards:${second.id}`, `cards:${moved.id}`]);
+    assert.ok(pagesWithMedia().some(({ name }) => name === "Tên mới"));
+  } finally {
+    setTaxonomy(REPO_TAXONOMY);
+  }
 });

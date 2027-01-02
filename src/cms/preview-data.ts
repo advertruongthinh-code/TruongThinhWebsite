@@ -9,6 +9,7 @@ import { stripOf } from "../../scripts/site/home-projects.mjs";
 import { finishPage } from "../../scripts/site/page-finish.mjs";
 import { fillPageSource, linkContext, renderStandardPage, standardPageHref } from "../../scripts/site/page-source.mjs";
 import { SLOT_PAGES } from "../../scripts/site/slots.mjs";
+import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../site/advertising-products/taxonomy.mjs";
 import { scheduleRank } from "../site/masonry/layout.mjs";
 import { deriveCard } from "./contract.ts";
 import { materialize, mediaRefs } from "./media-ref.ts";
@@ -168,9 +169,19 @@ export function renderStandardPreview(type: RecordType, shell: string, view: Rec
 }
 
 // Advertising template and list pages of the repo build, written by build-admin.
-export interface AdvertisingSource { template: string; pages: object[] }
+export interface AdvertisingSource { template: string; pages: ListPage[] }
+type ListPage = { filter: string; labelVi: string; labelEn: string; vi: string; en: string };
+// The names and links of the list pages as the CMS has them now: a cluster or product renamed or moved since that build (taxonomy R4).
+const pagesNow = <T extends ListPage>(pages: readonly T[]): T[] => pages.map((page) => {
+  const product = ADVERTISING_PRODUCTS.find(({ id }) => id === page.filter);
+  const cluster = ADVERTISING_CLUSTERS.find(({ id }) => id === (product?.cluster ?? page.filter));
+  if (!cluster) return page;
+  const { labelVi, labelEn } = product ?? cluster;
+  const [vi, en] = product ? [`${cluster.slugVi}/${product.slugVi}`, `${cluster.slugEn}/${product.slugEn}`] : [cluster.slugVi, cluster.slugEn];
+  return { ...page, labelVi, labelEn, vi, en };
+});
 type CatalogCard = CardData & { sourceOrder: number; rank: number };
-export interface Catalog { cards: CatalogCard[]; categories: { slug: string }[] }
+export interface Catalog { cards: CatalogCard[]; categories: { slug: string; titleVi: string; titleEn: string }[]; pages: ListPage[] }
 
 // The page of an open Advertising card, and the catalog its scripts read: the one of the repo build with the open card in it. The page asks
 // for `catalog` through window.parent.TTPreview (CATALOG_SCRIPT). Null for a card without media: the site has no page for it.
@@ -184,7 +195,7 @@ export function renderCardPreview(view: CardData, { template, pages }: Advertisi
   const cover = mediaItems.find(({ id }) => id === record.coverMediaId) ?? mediaItems[0];
   const text = (field: "titleVi" | "titleEn" | "descriptionVi" | "descriptionEn") => ({ [field]: record[field] ?? "" });
   const card = compileCard({ ...deriveCard(record), ...text("titleVi"), ...text("titleEn"), ...text("descriptionVi"), ...text("descriptionEn"), media: record.media ?? cover }, { mediaItems, coverMediaId: cover.id });
-  const html = localeHtml(finishPage(renderCardPage(card, fill(template, "advertising-products/index.html"), pages), { file: `advertising-products/p/${card.id}`, ...finish }), locale);
+  const html = localeHtml(finishPage(renderCardPage(card, fill(template, "advertising-products/index.html"), pagesNow(pages)), { file: `advertising-products/p/${card.id}`, ...finish }), locale);
   // Where the scripts of the page show the photo in view, the description and the name (cms-editor R5, R11).
   const marked = !editor ? html : html
     .replace(/<figure(?=[^>]*\sdata-detail-hero[\s>])/, () => `<figure data-place="mediaItems" data-media-ids="${mediaItems.map(({ id: item }) => escapeHtml(item)).join(" ")}"`)
@@ -200,7 +211,11 @@ export function renderCardPreview(view: CardData, { template, pages }: Advertisi
       const others = catalog.cards.filter((other) => other !== saved);
       const last = Math.max(-1, ...others.filter(({ category }) => category === card.category).map(({ sourceOrder }) => sourceOrder));
       const entry = { ...card, sourceOrder: saved && saved.category === card.category ? saved.sourceOrder : last + 1 };
-      return { ...catalog, cards: scheduleRank([...others, entry], catalog.categories.map(({ slug }) => slug)) };
+      const categories = catalog.categories.map((category) => {
+        const { railVi, railEn } = ADVERTISING_CLUSTERS.find(({ id }) => id === category.slug) ?? { railVi: category.titleVi, railEn: category.titleEn };
+        return { ...category, titleVi: railVi, titleEn: railEn };
+      });
+      return { ...catalog, categories, pages: pagesNow(catalog.pages), cards: scheduleRank([...others, entry], catalog.categories.map(({ slug }) => slug)) };
     },
   };
 }

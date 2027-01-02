@@ -1,4 +1,5 @@
-// Advertising taxonomy data (spec advertising-taxonomy R1, R2): clusters, products, slugs and VI/EN text.
+// Advertising taxonomy data (spec advertising-taxonomy R1, R2): clusters, products, slugs and VI/EN text. What is written here holds until
+// the CMS changes the taxonomy for the first time; from then on the record of the CMS holds, and the build and the CMS set it (setTaxonomy).
 // The internal id is the EN slug at creation time; if a slug changes later the id is kept. Array order is rail order.
 // railVi, railEn: short names on the rail (owner chose 2026-10-17); h1, kicker and SEO title still use the full label,
 // title.
@@ -7,7 +8,7 @@
 // and always has its own page; below the threshold it has no chip and no page.
 export const ADVERTISING_PRODUCT_THRESHOLD = 5;
 
-export const ADVERTISING_CLUSTERS = Object.freeze([
+const CLUSTERS = [
   {
     id: "signage", slugVi: "bang-hieu-quang-cao", slugEn: "signage", legacySlug: "signage-raised-letters",
     labelVi: "Bảng hiệu, chữ nổi & hộp đèn", labelEn: "Signage, raised letters & light boxes",
@@ -74,7 +75,7 @@ export const ADVERTISING_CLUSTERS = Object.freeze([
     introVi: "Xe bán hàng và quầy di động cho cà phê, trà sữa, đồ ăn, sampling và hội chợ, làm theo mẫu chuỗi nhượng quyền hoặc theo nhận diện riêng.",
     introEn: "Carts and mobile counters for coffee, milk tea, food, sampling and fairs, built to a franchise standard or to your own brand.",
   },
-]);
+];
 
 // Products removed by a merge: their old page 301s to the cluster page (taxonomy R4).
 // Mobile counters merged into carts (owner 2026-11-14, Keyword Planner: "xe bán hàng lưu động" outranks "quầy bán hàng di động").
@@ -83,7 +84,7 @@ export const ADVERTISING_RETIRED_PRODUCTS = Object.freeze([
 ]);
 
 // A product's introduction doubles as the meta description (noi-dung-trang in the plan).
-export const ADVERTISING_PRODUCTS = Object.freeze([
+const PRODUCTS = [
   {
     id: "signage/aluminium-signs-facades", cluster: "signage", slugVi: "bang-hieu-alu-mat-dung", slugEn: "aluminium-signs-facades",
     labelVi: "Bảng hiệu alu & mặt dựng", labelEn: "Aluminium signs & facades",
@@ -252,4 +253,26 @@ export const ADVERTISING_PRODUCTS = Object.freeze([
     introVi: "Xe bán hàng lưu động cho cà phê, trà sữa, đồ ăn và xe đẩy trưng bày. Đóng theo mẫu hoặc theo yêu cầu, giao tại Vĩnh Long và miền Tây.",
     introEn: "Mobile retail carts for coffee, milk tea, food and display push carts. Built from a model or to order and delivered in Vĩnh Long and the Mekong Delta.",
   },
-]);
+];
+
+/** What the repo holds: the taxonomy as long as the CMS has no record of its own. */
+export const REPO_TAXONOMY = { clusters: CLUSTERS, products: PRODUCTS };
+
+// A product added in the CMS has no title of its own.
+const titled = (product) => ({ ...product, titleVi: product.titleVi ?? `${product.labelVi} | Trường Thịnh`, titleEn: product.titleEn ?? `${product.labelEn} | Trường Thịnh` });
+
+// Live bindings: a module that builds a list of its own from them does so in a function, or after scripts/site/content-files.mjs has run.
+/** @type {readonly import("../../cms/taxonomy.ts").Cluster[]} */
+export let ADVERTISING_CLUSTERS;
+/** @type {readonly import("../../cms/taxonomy.ts").Product[]} */
+export let ADVERTISING_PRODUCTS;
+/** Sets the taxonomy of this process or page. The Worker, which serves many requests at once, passes it along instead. */
+export function setTaxonomy({ clusters, products }) {
+  ADVERTISING_CLUSTERS = Object.freeze(clusters);
+  ADVERTISING_PRODUCTS = Object.freeze(products.map(titled));
+}
+setTaxonomy(REPO_TAXONOMY);
+
+/** The old links of a product that changed cluster, as [locale, path after /advertising-products/]; `was` lists the clusters it left. */
+export const leftLinks = ({ was = [], slugVi, slugEn }, clusters) => was.map((id) => clusters.find((cluster) => cluster.id === id))
+  .flatMap((cluster) => [["vi", `${cluster.slugVi}/${slugVi}`], ["en", `${cluster.slugEn}/${slugEn}`]]);

@@ -12,6 +12,7 @@ import { siteRoot } from "../../scripts/site/lib.mjs";
 import { headInlineSource } from "../../scripts/site/head-inline-source.mjs";
 import { contact, readFrameSource, readShellSource } from "../../scripts/site/sync-site-menu.mjs";
 import { buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
+import { REPO_TAXONOMY, setTaxonomy } from "../../src/site/advertising-products/taxonomy.mjs";
 import { validateMasonryCards } from "../../src/site/masonry/layout.mjs";
 import { renderAdvertisingTemplate } from "../../scripts/site/advertising-template.mjs";
 import { SLOT_PAGES } from "../../scripts/site/slots.mjs";
@@ -197,6 +198,22 @@ test("a card previews as its built page, with its own entry of the built catalog
   assert.equal(marked.replace(/ data-(place|text|media-ids)="[^"]*"/g, ""), html);
   assert.deepEqual([...marked.matchAll(/ data-place="([^"]*)"/g)].map(([, place]) => place).toSorted(), ["description", "mediaItems", "title"]);
   assert.ok(marked.includes(` data-media-ids="${card.mediaItems.map(({ id }) => id).join(" ")}"`));
+});
+
+test("a card shows the cluster and product names and links of the CMS, not those of the last build", async () => {
+  const card = published("advertising-card").find(({ productIds }) => productIds[0] === "signage/raised-letters");
+  const { clusters, products } = REPO_TAXONOMY;
+  const moved = ({ id }) => id === "signage/raised-letters";
+  setTaxonomy({ clusters: clusters.map((cluster) => cluster.id === "office-signs" ? { ...cluster, railVi: "Cụm đổi tên" } : cluster),
+    products: products.map((product) => moved(product) ? { ...product, cluster: "office-signs", labelVi: "Chữ đổi tên" } : product) });
+  try {
+    const { html, catalog } = await cardPreview(card, { finish: { hasFile: () => false, mediaOrigin: "", headInline: "" } });
+    const href = "/advertising-products/bien-van-phong/chu-noi/";
+    assert.match(html, new RegExp(`<a[^>]* href="${href}"[^>]*>Chữ đổi tên</a>`));
+    const now = catalog(artifact);
+    assert.equal(now.pages.find(({ filter }) => filter === card.productIds[0]).vi, "bien-van-phong/chu-noi");
+    assert.equal(now.categories.find(({ slug }) => slug === "office-signs").titleVi, "Cụm đổi tên");
+  } finally { setTaxonomy(REPO_TAXONOMY); }
 });
 
 test("an unsaved card change is on its page and in the catalog; a new card goes last in its cluster, one without media has no page", async () => {

@@ -3,11 +3,16 @@ title: Phân loại sản phẩm Advertising theo cụm, sản phẩm và tag
 status: live
 source:
   - src/site/advertising-products/taxonomy.mjs
+  - src/cms/taxonomy.ts
+  - src/worker/commands/taxonomy.ts
 tests:
   - tests/site/advertising-products-media.test.mjs
   - tests/site/advertising-random-browse.e2e.mjs
   - tests/site/advertising-pages.test.mjs
   - tests/site/advertising-rail-two-tier.e2e.mjs
+  - tests/site/advertising-taxonomy-file.test.mjs
+  - tests/cms/taxonomy.test.mjs
+  - tests/worker/taxonomy.test.mjs
 updated: 2027-01-02
 ---
 
@@ -83,6 +88,22 @@ phẩm hay tag không có; trùng slug trong cùng locale; slug VI có dấu; th
 12 `productKey` mỗi nhóm" của masonry R2 bỏ. Hình dữ liệu này là bảng của CMS sau này (cụm, sản phẩm,
 media-sản phẩm, embedding media); schema D1 thuộc [CMS](../cms/cms.md).
 
+**Sửa trong CMS** (owner 2026-12-28: "làm mức 1"). Người dùng CMS đổi tên và xếp cụm; thêm, đổi tên, xếp sản phẩm và chuyển sản phẩm sang cụm khác, từ menu chuột phải ở cây Nội dung ([CMS editor R2](../cms/cms-editor.md#r2-panel-nội-dung)). Không thêm, bớt cụm; không bỏ sản phẩm.
+
+- Nguồn thật là bản ghi `ad-taxonomy` trong D1 từ lần sửa đầu tiên; trước đó là `taxonomy.mjs`. Bản chụp xuất bản mang bản ghi đó thành `advertising-taxonomy.json`; build, runtime và CMS đọc qua `setTaxonomy`.
+- Lệnh gửi ý định (`rename`, `move`, `add`, `transfer`) kèm phiên bản người đó đang xem; Worker áp lên bản mới nhất ([dữ liệu CMS R7](../cms/cms-data.md#r7-bảng-lệnh-admin)). Không có bản nháp: staging đổi ở lần dựng sau, site chính đổi khi phát hành.
+- `id` và slug không bao giờ đổi, kể cả khi đổi tên. `title`, `h1`, mô tả viết riêng theo từ khóa cũng giữ nguyên. Sản phẩm mới không có title riêng thì title là "<tên> | Trường Thịnh". Slug của sản phẩm mới không trùng slug của cụm, sản phẩm hay sản phẩm đã gộp nào.
+- Cụm của một sản phẩm đọc ở trường `cluster`, không đọc ở phần đầu của `id`: `id` giữ tên cụm lúc tạo.
+- Chuyển sản phẩm làm cụm cũ thiếu một trong bốn loại tỷ lệ ảnh thì không cho chuyển. Lưu hay bỏ card cùng lúc với một lần sửa phân loại thì một trong hai bên bị từ chối, nên cụm không thể thiếu loại nào vì hai người làm cùng lúc.
+
+```gherkin
+Given sản phẩm "Chữ nổi" có link /advertising-products/bang-hieu-quang-cao/chu-noi/
+When đổi tên thành "Chữ nổi và logo"
+Then site hiện tên mới và link giữ nguyên
+When chuyển sản phẩm sang cụm "Biển văn phòng, bảng tên & kỷ niệm chương"
+Then trang của nó ở /advertising-products/bien-van-phong/chu-noi/ và link cũ chuyển 301 tới đó
+```
+
 ```gherkin
 Given dữ liệu chuyển tag "Kỷ niệm chương pha lê" thành sản phẩm riêng trong cụm "Biển văn phòng, bảng tên & kỷ niệm chương"
 When chạy pnpm prepare:site
@@ -134,6 +155,8 @@ khác. Site tĩnh không trả được 301 theo query; 301 phía server làm kh
 thì slug cũ chuyển về slug mới theo cùng cách R7 phát hành tĩnh. `?photo=` và `?tag=` dùng được trên mọi trang
 cụm và sản phẩm như trên trang gốc.
 
+**Link đã bỏ.** Sản phẩm chuyển cụm ghi các cụm nó từng ở trong trường `was`. Build cho mỗi link đã bỏ, VI và EN, một dòng 301 thẳng tới trang hiện nay của sản phẩm; sản phẩm không có trang (R5) thì tới trang cụm hiện nay. Chuyển đi rồi chuyển về thì link đang dùng thắng, không có vòng. Link của site Sapo cũ cũng tới thẳng trang hiện nay. Link, tên, mô tả và alt của card không đổi khi sản phẩm chuyển cụm.
+
 ```gherkin
 Given build xong
 When tải thẳng /en/advertising-products/printing-decals/office-printing/ không JavaScript
@@ -152,8 +175,10 @@ trang riêng R4, chip trỏ thẳng trang đó; không còn URL `?category=<id s
 `?category=` cũ để chuyển về path, R4). Dưới 5 card: không chip, không trang, không vào noscript hay sitemap, ảnh vẫn hiện
 trong cụm. Cụm luôn có trang. Cụm chỉ còn một sản phẩm thì sản phẩm đó không chip, không trang; trang cũ của nó và của sản phẩm đã gộp (`ADVERTISING_RETIRED_PRODUCTS`) chuyển 301 về trang cụm. Chip và trang tính lúc build từ số card, không có danh sách sản phẩm viết tay.
 
+"Cụm chỉ còn một sản phẩm" đếm các sản phẩm có card: sản phẩm vừa thêm, chưa có card nào, không làm sản phẩm kia có trang. CMS ghi "còn thiếu n card" ở dòng của sản phẩm chưa đủ 5.
+
 Sản phẩm tụt dưới 5 thì build không sinh trang nữa; URL cũ dưới trang cụm lấy `404.html` của thư mục cụm: trả 404, canonical
-trang cụm, chuyển tới trang cụm ([phát hành tĩnh R7](../shared/static-release.md#r7-sáu-trang-tương-thích-advertising)). Trong CMS thay bằng 301 (Gate còn mở).
+trang cụm, chuyển tới trang cụm ([phát hành tĩnh R7](../shared/static-release.md#r7-sáu-trang-tương-thích-advertising)).
 Ba sản phẩm từng có đúng 9 card (`displays-booths/backdrops`, `printing-decals/packaging-cards-tickets`, `office-signs/awards-plaques`)
 có thêm một card nhiều media 3 ảnh owner duyệt 2026-11-11 (`kiosk-posm-74`, `print-decals-37`, `office-signs-wayfinding-56`, [media-card R7](media-card.md#r7-gộp-card-thành-card-nhiều-media)) để đủ ngưỡng 10 lúc đó.
 
@@ -244,7 +269,9 @@ Then masonry có mọi card của sản phẩm đó, mỗi card có provenance i
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| Data | `taxonomy.mjs` | cụm, sản phẩm, slug, chữ VI/EN, ngưỡng 5 card R5; người hoặc CMS sửa |
+| Data | `taxonomy.mjs` | cụm, sản phẩm, slug, chữ VI/EN, ngưỡng 5 card R5; `setTaxonomy` nhận bản của CMS |
+| Data | `advertising-taxonomy.json` | cụm và sản phẩm do CMS ghi, trong bản chụp xuất bản; chưa có thì dùng `taxonomy.mjs` |
+| Lệnh | `POST /api/admin/taxonomy` | sửa cụm, sản phẩm; luật ở `src/cms/taxonomy.ts` |
 | Data | `photo-tags.mjs` | tag `variant` mang `productId`; `productIds` mỗi media, sửa nhãn R8 |
 | Data | file vector media (R6) | sinh trên PC, build đọc; không vào bundle trình duyệt |
 | Route | `/{locale}/advertising-products/<cụm>/[<sản phẩm>/]` | trang tĩnh R4; `<cụm>/404.html` chuyển về trang cụm (R5) |
@@ -261,9 +288,9 @@ Không đổi typography hay layout ngoài rail.
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2 | `advertising-products-media.test.mjs` (validator, map sản phẩm cũ, ngưỡng R5, lọc cụm theo mọi sản phẩm, hạng trong filter và lọc sản phẩm) |
+| R1, R2 | `advertising-products-media.test.mjs` (validator, map sản phẩm cũ, ngưỡng R5, lọc cụm theo mọi sản phẩm, hạng trong filter và lọc sản phẩm); sửa trong CMS: `tests/cms/taxonomy.test.mjs` (luật), `tests/worker/taxonomy.test.mjs` (lệnh, hai người cùng sửa), `tests/admin/editor.e2e.mjs` (menu và hộp thoại) |
 | R3 | `advertising-random-browse.e2e.mjs` (rail sáu cụm, lọc cụm); `advertising-pages.test.mjs` (filter ghi path, link sản phẩm tĩnh); `advertising-rail-two-tier.e2e.mjs` (gherkin ở 1440px, chip trên điện thoại, vùng chạm 24px ở cả ba trang có hàng lọc; soft: gạch chân và cao gạch, số lượt vào của chip, hàng chip đứng yên, mép hàng chip) |
-| R4 | `advertising-pages.test.mjs` (trang tĩnh, canonical, hreflang, noscript, filter theo path), `advertising-products-detail-routes.test.mjs` (URL cũ tới trang cụm), `advertising-random-browse.e2e.mjs` (`?category=` slug cũ, slug cụm) |
+| R4 | `advertising-pages.test.mjs` (trang tĩnh, canonical, hreflang, noscript, filter theo path), `advertising-products-detail-routes.test.mjs` (URL cũ tới trang cụm), `advertising-random-browse.e2e.mjs` (`?category=` slug cũ, slug cụm), `advertising-taxonomy-file.test.mjs` (link đã bỏ sau khi chuyển cụm) |
 | R5 | `advertising-pages.test.mjs` (chip và trang từ 5 card, ba card thay placeholder có 3 media, 404 cụm); `advertising-rail-two-tier.e2e.mjs` (bấm chip sang trang sản phẩm) |
 | R6 | chưa có test (đọc file vector, cảnh báo sha256 lệch) |
 | R7 | `advertising-pages.test.mjs` (Kỷ niệm chương đứng trước, nút gợi ý theo sản phẩm), `advertising-products-static.test.mjs` (thứ tự theo tầng); chưa có test điểm vector (T8) |
@@ -273,7 +300,7 @@ Không đổi typography hay layout ngoài rail.
 
 - Số Keyword Planner cả nước đủ 92 từ khóa chưa có (mới có 20 dòng), cần thì owner tải thêm một lần để soát lại
   title, meta description trong `taxonomy.mjs`.
-- 301 phía server cho `?category=`, slug cũ và trang sản phẩm tụt ngưỡng R5: làm khi có Worker CMS.
+- 301 phía server cho `?category=` và trang sản phẩm tụt ngưỡng R5: làm khi có Worker CMS.
 - Vector tìm kiếm đã có: ảnh upload trong CMS được tính mỗi đêm trong workflow ([media của CMS R9](../cms/cms-editor-media.md)), ảnh trong repo lúc deploy
   ([Tìm kiếm R1](advertising-search.md#r1-chỉ-mục-vector-lúc-deploy)). Khi làm R6 thì xét dùng lại vector đó trước khi tính riêng trên PC.
 - R6 embedding EmbeddingGemma 2 chưa làm: chưa có vector, related và gợi ý loại vẫn theo tag.

@@ -206,8 +206,8 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PRODUCT_TEXT_FIELDS = ["label", "title", "intro"];
 const CLUSTER_TEXT_FIELDS = [...PRODUCT_TEXT_FIELDS, "description"];
 
-// Check clusters and products (spec advertising-taxonomy R2); returns a list of errors to merge with the pool's errors.
-function validateAdvertisingTaxonomy(clusters, products) {
+/** What is wrong with clusters and products (spec advertising-taxonomy R2): the build and the CMS command ask the same. */
+export function validateAdvertisingTaxonomy(clusters, products) {
   const errors = [];
   const clusterIds = new Set(clusters.map((cluster) => cluster.id));
   const entries = [...clusters, ...products];

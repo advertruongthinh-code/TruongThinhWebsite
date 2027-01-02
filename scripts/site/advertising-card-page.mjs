@@ -9,7 +9,8 @@ import { descriptionHtml, openingOf } from "./description.mjs";
 import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, descriptionPatch, escapeHtml, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, replaceCounted, titleTag } from "./lib-pure.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 
-const clusterIdByProductId = new Map(ADVERTISING_PRODUCTS.map((product) => [product.id, product.cluster]));
+// Looked up at each call: the CMS changes the taxonomy while the editor is open.
+const clusterOf = (productId) => ADVERTISING_PRODUCTS.find(({ id }) => id === productId)?.cluster;
 
 // Catalog entry of a card record. mediaItems, coverMediaId: checked by the caller (validateAdvertisingCardMedia on the build).
 export function compileCard(record, { mediaItems, coverMediaId }) {
@@ -21,12 +22,12 @@ export function compileCard(record, { mediaItems, coverMediaId }) {
   return {
     ...card,
     // A card belongs to the cluster of its main product (taxonomy R1); test fixtures without productIds keep their category.
-    category: card.productIds ? clusterIdByProductId.get(card.productIds[0]) : card.category,
+    category: card.productIds ? clusterOf(card.productIds[0]) : card.category,
     // The photo's products are also product-group tags, so ?tag= and the suggestion button work with the new products (taxonomy R7).
     // clusterIds: the cluster of each product, in productIds order, for filtering and ranking by cluster (taxonomy R1).
     ...(card.productIds ? {
       tagIds: [...card.productIds, ...card.tagIds],
-      clusterIds: card.productIds.map((id) => clusterIdByProductId.get(id)),
+      clusterIds: card.productIds.map(clusterOf),
     } : {}),
     media,
     mediaItems,
@@ -70,8 +71,8 @@ const renderCardStatic = (card, pages) => {
   ].join("");
 };
 // The parts of the photo view known from the card alone, so the first paint has them (masonry/first-paint.mjs); the runtime writes the same.
-const railNames = ADVERTISING_CLUSTERS.map(({ id, railVi, railEn }) => ({ slug: id, titleVi: railVi, titleEn: railEn }));
-const breadcrumbList = (card, pages) => `<ol>${detailBreadcrumb(card, { categories: railNames, pages }).map(({ filter, labelVi, labelEn }) => {
+const railNames = () => ADVERTISING_CLUSTERS.map(({ id, railVi, railEn }) => ({ slug: id, titleVi: railVi, titleEn: railEn }));
+const breadcrumbList = (card, pages) => `<ol>${detailBreadcrumb(card, { categories: railNames(), pages }).map(({ filter, labelVi, labelEn }) => {
   const page = pages.find((entry) => entry.filter === filter);
   return `<li>${localized("a", { vi: labelVi, en: labelEn }, ` href="${pageHref("vi", page)}" data-en-href="${pageHref("en", page)}" data-detail-crumb="${filter}" data-no-tie`)}</li>`;
 }).join("")}</ol>`;
