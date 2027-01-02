@@ -3,7 +3,7 @@
 import { BLOCK_TYPES, blockMarksErrors, validateBlockPage } from "../../scripts/site/blocks.mjs";
 import { kindFieldErrors, menuShapeErrors } from "../../scripts/site/block-pages.mjs";
 import { heroSlideErrors } from "../../scripts/site/hero-slides.mjs";
-import { validateHomeProjects } from "../../scripts/site/home-projects.mjs";
+import { HOME_PROJECTS_MAX, validateHomeProjects } from "../../scripts/site/home-projects.mjs";
 import { validateAdvertisingCardMedia } from "../../src/site/advertising-products/media-contract.mjs";
 import { IMAGE_SRC } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../src/site/advertising-products/taxonomy.mjs";
@@ -22,6 +22,8 @@ import type { CrossContext } from "./rules.ts";
 
 export const TYPES = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "client-logo", "contact", "page-copy"] as const;
 export type RecordType = (typeof TYPES)[number];
+/** The logo strip of the homepage keeps this many (owner 2026-12-28). */
+export const LOGOS_MIN = 6;
 export const SINGLETON_TYPES: readonly RecordType[] = ["home-projects", "menu", "contact"];
 export const OPEN_TYPES: readonly RecordType[] = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "page-copy", "contact", "client-logo"];
 export const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -96,8 +98,9 @@ export interface CardData {
   coverMediaId?: string;
   sourceOrder?: number;
 }
-type Point = { x: number; y: number };
-export interface HeroSlideData extends MediaRef { id: string; page: (typeof HERO_PAGES)[number]; phoneMove?: { kind: string; from?: Point; to?: Point } }
+export interface HeroSlideData extends MediaRef { id: string; page: (typeof HERO_PAGES)[number] }
+/** The project strip of the homepage. `photos`: by project, the photo of its card where that is not the cover. */
+export interface StripData { ids: string[]; photos?: Record<string, MediaRef> }
 export interface MenuItem { label?: Text; link: string }
 export interface MenuData { groups: { title: Text; aria?: Text; link: string; items: MenuItem[] }[] }
 export interface ContactData {
@@ -115,7 +118,7 @@ export interface RecordDataMap {
   project: ProjectData;
   "advertising-card": CardData;
   "hero-slide": HeroSlideData;
-  "home-projects": { ids: string[] };
+  "home-projects": StripData;
   menu: MenuData;
   "client-logo": LogoData;
   contact: ContactData;
@@ -259,6 +262,8 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
   if (type === "advertising-card" && data.mediaItems != null && !(Array.isArray(data.mediaItems) && data.mediaItems.every(isObject))) errors.push(shape(`${at}: mediaItems must be a list of objects`));
   if (type === "page-copy") errors.push(...pageCopyErrors(data as Loose & { id: string }, at)); // an id that is no string is no page either
   if (type === "contact") errors.push(...contactErrors(data));
+  // A photo of no project of the strip would be stored and never checked below.
+  if (type === "home-projects" && data.photos !== undefined && !(isObject(data.photos) && Object.entries(data.photos).every(([id, ref]) => Array.isArray(data.ids) && data.ids.includes(id) && isObject(ref)))) errors.push(shape("home-projects: photos must be of projects of the strip", "strip-photos"));
   // Client logo (K9): the name is the alt; src and viewBox come from the SVG media on save; a logo is never cropped.
   if (type === "client-logo") {
     if (typeof data.name !== "string") errors.push(shape(`${at}: name must be a string`, "logo-name"));
@@ -342,7 +347,7 @@ export async function fullErrors(type: RecordType, data: RecordData, ctx: FullCo
       ...await heroSlideErrors(data, at, ctx.checkImage),
       ...((HERO_PAGES as readonly unknown[]).includes(data.page) ? [] : [`${at}: page must be ${HERO_PAGES.join(", ")}`]),
     ];
-  } else if (type === "home-projects") messages = validateHomeProjects(data.ids, projects);
+  } else if (type === "home-projects") messages = validateHomeProjects(data.ids, projects, HOME_PROJECTS_MAX);
   else if (type === "advertising-card") {
     // A variant gets the media origin in snapshotToFiles; the validator tells a media of the library by it.
     // The build finds out whether a video has sound.

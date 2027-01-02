@@ -112,7 +112,7 @@ Chỉ lệnh `save` tạo phiên bản; nháp tự lưu theo [tài khoản CMS R
 hẳn thì mất. Xóa hẳn cần gõ lại tên bản ghi để xác nhận; nhật ký giữ phiên bản cuối 1 năm; bản gốc media
 của bản ghi chờ hết 30 ngày orphan ([nội dung CMS R3](cms-content.md#r3-media)) rồi mới dọn, còn file public của nó bị xóa ngay ([dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)). Id của media đã xóa hẳn không cấp lại. URL của bài trong thùng rác rơi về trang 404 tĩnh: xem bảng phương án. Cron Trigger
 hằng ngày của admin Worker dọn thùng rác quá 30 ngày, orphan, nhật ký quá 1 năm và chạy export D1 (R6). Xóa nội dung đang được nội dung khác trỏ tới (menu, `home-projects`) thì lần dựng
-bỏ tham chiếu đó và admin báo chỗ bị ảnh hưởng.
+bỏ tham chiếu đó và admin báo chỗ bị ảnh hưởng. Công trình đang ở Dải công trình trang chủ thì phải đổi sang công trình khác trước, vì dải luôn có 5 (owner 2026-12-28).
 
 ```gherkin
 Given nhân viên xóa một công trình đang có trong menu

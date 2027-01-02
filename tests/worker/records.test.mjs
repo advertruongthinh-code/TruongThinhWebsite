@@ -191,23 +191,24 @@ test("trash, restore, purge round trip; staff cannot purge; purge needs the exac
   assert.equal(COMMANDS.purge.owner, true);
 });
 
-test("trash keeps home-projects at 3 and the last published hero slide of a page", async () => {
+test("trash keeps the projects of the home page strip and the last published hero slide of a page", async () => {
   const { call, DB } = setup();
-  const ids = JSON.parse(DB.sqlite.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects'").get().ids);
-  DB.sqlite.prepare("UPDATE records SET data = json_set(data, '$.ids', json(?)) WHERE type = 'home-projects'").run(JSON.stringify(ids.slice(0, 3)));
-  assert.equal((await call("trash", { type: "project", id: ids[0] })).body.error, "home-projects-min");
+  const ids = stripIds(DB);
+  for (const id of ids) assert.equal((await call("trash", { type: "project", id })).body.error, "in-strip");
+  const other = liveIds(DB, "project").find((id) => !ids.includes(id));
+  assert.equal((await call("trash", { type: "project", id: other })).status, 200);
   const slides = DB.sqlite.prepare("SELECT id FROM records WHERE type = 'hero-slide' AND status = 'published' AND json_extract(data, '$.page') = 'commercial'").all().map((r) => r.id);
   for (const slide of slides.slice(0, -1)) assert.equal((await call("trash", { type: "hero-slide", id: slide })).status, 200);
   assert.equal((await call("trash", { type: "hero-slide", id: slides.at(-1) })).body.error, "last-slide");
 });
 
-test("trash of a page in the menu or the home page strip reports referencedBy", async () => {
+test("trash of a page in the menu reports referencedBy", async () => {
   const { call, DB } = setup();
-  const [project] = JSON.parse(DB.sqlite.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects'").get().ids);
+  const project = liveIds(DB, "project").find((id) => !stripIds(DB).includes(id));
   const news = firstOf(DB, "news");
   const link = DB.sqlite.prepare("UPDATE records SET data = json_insert(data, '$.groups[0].items[#]', json_object('link', ?)) WHERE type = 'menu'");
   for (const place of [`page:project/${project}`, `page:news/${news}`]) link.run(place);
-  assert.deepEqual((await call("trash", { type: "project", id: project })).body.referencedBy, ["home-projects", "menu"]);
+  assert.deepEqual((await call("trash", { type: "project", id: project })).body.referencedBy, ["menu"]);
   assert.deepEqual((await call("trash", { type: "news", id: news })).body.referencedBy, ["menu"]);
 });
 
@@ -359,12 +360,38 @@ test("save prepares main + 1 statements for a news and main + 2 for a card", asy
 // Found by using the CMS (card 1901): each of these left a published set the content build refuses.
 const liveIds = (DB, type, where = "1") => DB.sqlite.prepare(`SELECT id FROM records WHERE type = ? AND status = 'published' AND ${where} ORDER BY position`).all(type).map(({ id }) => id);
 
-test("trash counts only published projects of the home page strip", async () => {
+const stripIds = (DB) => JSON.parse(DB.sqlite.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects'").get().ids);
+
+test("the home page strip has exactly five projects, each with a photo of its own", async () => {
   const { call, DB } = setup();
-  const ids = JSON.parse(DB.sqlite.prepare("SELECT json_extract(data, '$.ids') AS ids FROM records WHERE type = 'home-projects'").get().ids);
+  const save = async (data) => call("save", { type: "home-projects", id: "main", version: (await call("get", undefined, "?type=home-projects&id=main")).body.version, data });
+  const ids = liveIds(DB, "project").slice(0, 6);
+  for (const count of [3, 4, 6]) assert.equal((await save({ ids: ids.slice(0, count) })).status, 400, `${count} projects`);
+  const five = ids.slice(0, 5);
+  const photosOf = (id) => DB.sqlite.prepare("SELECT media_id FROM record_media WHERE type = 'project' AND id = ? ORDER BY media_id").all(id).map((row) => row.media_id);
+  const mine = photosOf(five[1]).find((id) => !photosOf(five[0]).includes(id));
+  const crop = [0, 0, 50, 70];
+  assert.equal((await save({ ids: five, photos: { [five[1]]: { mediaId: mine, crop } } })).status, 200);
+  const stored = (await call("get", undefined, "?type=home-projects&id=main")).body.data;
+  assert.deepEqual([stored.ids, stored.photos[five[1]].mediaId, stored.photos[five[1]].crop], [five, mine, crop]);
+  assert.match(stored.photos[five[1]].src, /^\/v\//);
+  assert.ok(stored.photos[five[1]].altVi);
+  const foreign = await save({ ids: five, photos: { [five[0]]: { mediaId: mine } } });
+  assert.deepEqual([foreign.status, foreign.body.missing?.map(({ code }) => code)], [400, ["strip-photo"]]);
+  assert.equal((await save({ ids: five, photos: { [ids[5]]: { mediaId: photosOf(ids[5])[0] } } })).status, 400, "a photo of a project that is not in the strip");
+  const project = (await call("get", undefined, `?type=project&id=${five[1]}`)).body;
+  assert.equal((await call("save", { type: "project", id: five[1], version: project.version, data: project.data })).status, 200, "the project keeps its own photo");
+});
+
+test("trash keeps six published logos", async () => {
+  const { call, DB } = setup();
+  const logos = liveIds(DB, "client-logo");
   const replies = [];
-  for (const id of ids) replies.push((await call("trash", { type: "project", id })).body.error ?? "ok");
-  assert.deepEqual(replies, ids.map((_, index) => (index < ids.length - 3 ? "ok" : "home-projects-min")));
+  for (const id of logos) replies.push((await call("trash", { type: "client-logo", id })).body.error ?? "ok");
+  assert.deepEqual(replies, logos.map((_, index) => (index < logos.length - 6 ? "ok" : "logos-min")));
+  const [left] = liveIds(DB, "client-logo");
+  DB.sqlite.prepare("UPDATE records SET status = 'draft' WHERE type = 'client-logo' AND id = ?").run(left);
+  assert.equal((await call("trash", { type: "client-logo", id: left })).status, 200, "a draft is not on the site");
 });
 
 test("the home page News set stays at 3 to 9 posts through trash and save", async () => {

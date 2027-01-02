@@ -15,7 +15,7 @@ export const COMMANDS: Record<string, string> = {
 const REASONS: Record<string, string> = {
   "not-found": "không tìm thấy mục này", version: "bản trên server mới hơn", stale: "trang đang xem bản cũ", changed: "mục vừa đổi ở nơi khác", moved: "CMS đang mở ở nơi khác",
   slug: "link đã có mục khác dùng", exists: "tên đã có", trashed: "mục đang ở thùng rác", "in-use": "đang được dùng", confirm: "tên gõ lại không khớp",
-  "home-projects-min": "dải trang chủ cần ít nhất 3 công trình", "home-news-min": "khối News trang chủ cần ít nhất 3 bài", "pool-min": "cụm sản phẩm thiếu khung ảnh", "last-slide": "ảnh hero cuối cùng của trang", "live-on-production": "site chính còn dùng",
+  "home-projects-min": "dải trang chủ cần ít nhất 3 công trình", "in-strip": "đang ở dải công trình trang chủ", "logos-min": "dải logo cần ít nhất 6 logo", "home-news-min": "khối News trang chủ cần ít nhất 3 bài", "pool-min": "cụm sản phẩm thiếu khung ảnh", "last-slide": "ảnh hero cuối cùng của trang", "live-on-production": "site chính còn dùng",
   "release-running": "đang phát hành", role: "tài khoản không có quyền", access: "Cloudflare chưa đổi được", "last-owner": "owner cuối cùng", "too-large": "dữ liệu quá lớn", shape: "dữ liệu sai dạng", 429: "thao tác quá nhanh",
   missing: "thiếu nội dung bắt buộc", "alt-dup": "trùng mô tả ảnh trong một card", "too-many-uses": "ảnh dùng ở quá nhiều chỗ", "card-foreign": "card có ảnh ngoài công trình", limit: "đã đủ số lượng cho phép",
   dispatch: "GitHub chưa nhận lệnh", "one-owner": "CMS chỉ có một owner", owner: "không đổi được tài khoản owner", "slug-history-full": "đã hết chỗ nhớ link cũ", "ids-full": "danh sách đã đầy",

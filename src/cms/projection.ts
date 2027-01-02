@@ -10,7 +10,7 @@ export interface ContentFiles {
   "news.json"?: NewsData[];
   "projects.json"?: ProjectData[];
   "hero-slides.json"?: Partial<Record<string, Omit<HeroSlideData, "page">[]>>;
-  "home-projects.json"?: string[];
+  "home-projects.json"?: string[] | RecordDataMap["home-projects"];
   "menu.json"?: MenuData;
   "contact.json"?: ContactData;
   "page-copy.json"?: Record<string, Omit<PageCopyData, "id">>;
@@ -26,6 +26,14 @@ type FileFacts = Pick<Media, "hash" | "bytes">;
 const FILES: Record<string, string> = { news: "news.json", project: "projects.json", "advertising-card": "advertising-cards.json", "hero-slide": "hero-slides.json", "home-projects": "home-projects.json", menu: "menu.json", "page-copy": "page-copy.json", contact: "contact.json", "client-logo": "client-logos.json" };
 // Media id = file name without extension, cut to the 80-character id limit (a few Advertising audit files are longer).
 const stem = (path: string) => (path.split("/").pop() as string).replace(/\.[^.]+$/, "").slice(0, 80).replace(/-+$/, "");
+
+const stripRecord = (file: string[] | RecordDataMap["home-projects"]): RecordDataMap["home-projects"] => (Array.isArray(file) ? { ids: file } : file);
+/** Without the projects that are gone; a photo that its project no longer has leaves the cover in its place. */
+function stripFile({ ids, photos = {} }: RecordDataMap["home-projects"], projects: ReadonlyMap<string, ProjectData>) {
+  const live = ids.filter((id) => projects.has(id));
+  const kept = live.filter((id) => photos[id] && mediaRefs("project", projects.get(id)).some(({ mediaId }) => mediaId === photos[id].mediaId));
+  return kept.length ? { ids: live, photos: Object.fromEntries(kept.map((id) => [id, photos[id]])) } : live;
+}
 
 // Returns [{ type, id, data, position }]: media records first, then content in OPEN_TYPES order. Inputs are not mutated.
 export function filesToRecords(files: ContentFiles, fileFacts: ReadonlyMap<string, FileFacts> = new Map()): StoredRecord[] {
@@ -73,7 +81,7 @@ export function filesToRecords(files: ContentFiles, fileFacts: ReadonlyMap<strin
       records.push({ type, id: data.id as string, data, position }); // every row of these files has an id
     }
   }
-  const singles: { type: RecordType; data: RecordData | undefined }[] = [{ type: "home-projects", data: { ids: structuredClone(files["home-projects.json"] ?? []) } }, { type: "menu", data: structuredClone(files["menu.json"]) },
+  const singles: { type: RecordType; data: RecordData | undefined }[] = [{ type: "home-projects", data: stripRecord(structuredClone(files["home-projects.json"] ?? [])) }, { type: "menu", data: structuredClone(files["menu.json"]) },
     { type: "contact", data: structuredClone(files["contact.json"]) }];
   for (const single of singles) if (single.data !== undefined) records.push({ ...single as { type: RecordType; data: RecordData }, id: "main", position: 0 });
   return [...[...mediaByPath.values()].map((data, position): StoredRecord => ({ type: "media", id: data.id, data, position })), ...records];
@@ -106,7 +114,7 @@ export function snapshotToFiles(snapshot: Partial<Snapshot>, { mediaOrigin = "" 
     const rows: unknown[] = records[type] ?? [];
     if (SINGLETON_TYPES.includes(type) && !rows.length) throw new Error(`snapshot: missing ${type}`);
     if (type === "hero-slide") files[FILES[type]] = Object.fromEntries(HERO_PAGES.map((page) => [page, (rows as HeroSlideData[]).filter((slide) => slide.page === page).map(({ page: _, ...slide }) => slide)]));
-    else if (type === "home-projects") files[FILES[type]] = (rows[0] as RecordDataMap["home-projects"]).ids.filter((id) => projectIds.has(id));
+    else if (type === "home-projects") files[FILES[type]] = stripFile(rows[0] as RecordDataMap["home-projects"], new Map((records.project ?? []).map((project) => [project.id, project])));
     // An item on a trashed page leaves the menu file too; the group stays (cms-plan part 2 K8), on the list when its own page is gone.
     else if (type === "menu") files[FILES[type]] = { ...rows[0] as MenuData, groups: (rows[0] as MenuData).groups.map((group) => ({ ...group, link: listOf[goneKind(group.link) ?? ""] ?? group.link, items: group.items.filter(({ link }) => !goneKind(link)) })) };
     else if (type === "page-copy") files[FILES[type]] = Object.fromEntries((rows as PageCopyData[]).map(({ id, ...data }) => [id, data]));

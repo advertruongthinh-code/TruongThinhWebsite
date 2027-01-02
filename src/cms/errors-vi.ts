@@ -4,6 +4,7 @@
 // null. Anything not listed reads "Chưa hợp lệ: <message>".
 import type { RecordError } from "./contract.ts";
 import { CTA_NAMES, slotName } from "./site-model.ts";
+import { listOf, paragraphs, plainText, typoWarnings } from "./inline-marks.ts";
 
 const GROUP = /nhóm (\d+)(?:, mục (\d+))?/;
 const BY_CODE: Record<string, (error: RecordError) => string> = {
@@ -24,6 +25,7 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
     const [, first, second] = /media (\S+) and (\S+) share alt/.exec(error.message) ?? [];
     return `Hai media trùng mô tả ảnh${first ? `: ${first} và ${second}` : ""}.`;
   },
+  "strip-photo": () => "Ảnh này không còn trong công trình. Chọn ảnh khác, hoặc dùng ảnh bìa.",
   "card-product": () => "Chưa chọn sản phẩm chính.",
   "pool-dup": (error) => `Có media đã dùng ở card ${/by card (\S+)/.exec(error.message)?.[1] ?? "khác"}.`,
   "pool-min": () => "Cụm sản phẩm này sẽ thiếu một kiểu khung (đứng, vuông, ngang hoặc rất dài). Giữ khung cũ, hoặc thêm card khác có khung đó trước.",
@@ -43,7 +45,7 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
 const BY_TEXT: [RegExp, string][] = [
   [/seoTitle: missing VI text/, "Tiêu đề SEO chưa có chữ tiếng Việt."],
   [/seoTitle: missing EN text/, "Tiêu đề SEO chưa có chữ tiếng Anh."],
-  [/^home-projects: need/, "Dải cần từ 3 tới 5 công trình."],
+  [/^home-projects: need/, "Dải cần đúng 5 công trình."],
   [/^home-projects\[/, "Có công trình trong dải không còn trên site."],
   [/altVi and altEn must both/, "Mô tả ảnh cần đủ hai tiếng, hoặc để trống cả hai."],
   [/logo cần tên \(alt\)/, "Chưa có tên tiếng Việt."],
@@ -83,6 +85,8 @@ const siteField = (message: string) => {
   if (/altVi and altEn must both|logo cần tên EN/.test(message)) return "en";
   if (/logo cần tên \(alt\)/.test(message)) return "vi";
   if (/: card(?:\.|:| công trình)/.test(message)) return "card";
+  const [, card] = /^home-projects\[(\d+)\]/.exec(message) ?? [];
+  if (card) return `ids.${card}`;
   const [, group] = /^menu: nhóm (\d+)/.exec(message) ?? [];
   if (group) return `groups.${Number(group) - 1}`;
   const [, channel, cta] = /^contact: (?:(\w+)\.|cta (\S+) )/.exec(message) ?? [];
@@ -145,3 +149,8 @@ export function explain(error: RecordError): { text: string; block: number | nul
 export const fitMessage = (code: string) => (code === "video-slot"
   ? "Video chỉ đặt được ở khung một media rộng hết trang. Đổi thứ tự hoặc layout để video vào khung đó."
   : "Số media chưa khớp layout. Chọn layout ở tab Layout.");
+
+/** Advice on the line breaks of a text (cms-editor R5), which saves as it is. The end of a paragraph and the lines of a list are not such breaks. */
+export const breakNotes = (text: string) => [...new Set(paragraphs(text).filter((part) => !listOf(part)).flatMap(typoWarnings).map(({ code, line }) => (code === "lone-word"
+  ? `Chữ “${plainText(line)}” đứng một mình sau chỗ xuống dòng. Nên xuống dòng sớm hơn.`
+  : `Dòng “${plainText(line)}” kết bằng dấu câu ngay trước chỗ xuống dòng. Nên bỏ dấu đó.`)))];

@@ -246,13 +246,13 @@ export function marksErrors(vi: unknown, en: unknown, allowed: Allowed): RecordE
   return errors;
 }
 
-// Writing checks of cms-editor R5 (warnings, the editor underlines them): an intentional line break must not end with , . or ;
+// Writing checks of cms-editor R5 (warnings, the editor says them under the text): an intentional line break must not end with , . or ;
 // (the break carries the pause, hero-typography R7), and a word must not stand alone on the line after a break.
 export const LINE_END_PUNCT = /[,.;]\s*$/;
-export function typoWarnings(text: unknown): { code: string; message: string }[] {
+export function typoWarnings(text: unknown): { code: string; message: string; line: string }[] {
   const lines = String(text ?? "").split("\n");
   return lines.flatMap((line, index) => [
-    ...(index < lines.length - 1 && line.trim() && LINE_END_PUNCT.test(line) ? [{ code: "line-end-punct", message: `"${line}": a line must not end with , . or ;` }] : []),
-    ...(index > 0 && /^\S+$/.test(line.trim()) && lines[index - 1].trim() ? [{ code: "lone-word", message: `"${line}": one word alone after a line break` }] : []),
+    ...(index < lines.length - 1 && line.trim() && LINE_END_PUNCT.test(line) ? [{ code: "line-end-punct", line: line.trim(), message: `"${line}": a line must not end with , . or ;` }] : []),
+    ...(index > 0 && /^\S+$/.test(line.trim()) && lines[index - 1].trim() ? [{ code: "lone-word", line: line.trim(), message: `"${line}": one word alone after a line break` }] : []),
   ]);
 }

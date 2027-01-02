@@ -107,8 +107,8 @@ const refsOf = (block?: Block): MediaRef[] => (block?.image ? [block.image] : bl
 type Placed = Pick<PageData, "blocks"> & Partial<Pick<PageCopyData, "slots"> & Pick<CardData, "mediaItems">>;
 /** The photo, or the video, at a place of the page: its block and its number there, its slot on a standard page, or its number in a card. */
 export const photoAt = (page: Placed, block: number | string, nth: number): MediaRef | undefined => (block === "mediaItems" ? page.mediaItems ?? [] : typeof block === "string" ? [page.slots?.[block]] : refsOf(page.blocks?.[block]))[nth];
-/** Writes the crop or the kept point of a photo; the media list keeps its own copy for the next layout. Mutates both. */
-export function setPhoto({ data, media }: Listed, block: number | string, nth: number, change: Pick<MediaRef, "crop" | "focal">) {
+/** Writes the crop, the kept point or the motion of a photo; the media list keeps its own copy for the next layout. Mutates both. */
+export function setPhoto({ data, media }: Listed, block: number | string, nth: number, change: Pick<MediaRef, "crop" | "focal" | "phoneMove">) {
   Object.assign(photoAt(data, block, nth)!, change);
   const listed = media?.[listedAt({ data, media }, block, nth)]?.image;
   if (listed) Object.assign(listed, change);

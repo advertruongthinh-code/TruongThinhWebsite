@@ -34,6 +34,11 @@ test("snapshotToFiles drops gone project ids, prefixes R2 srcs and requires sing
   snapshot.records.news[0].cover.src = "/v/0123456789abcdef0123456789abcdef/x.webp";
   const files = snapshotToFiles(snapshot, { mediaOrigin: "https://media.example" });
   assert.ok(!files["home-projects.json"].includes("can-ho-go-soi"));
+  const [strip] = snapshot.records["home-projects"];
+  const [kept, other] = strip.ids.filter((id) => id !== "can-ho-go-soi");
+  const own = snapshot.records.project.find(({ id }) => id === kept).cover.mediaId;
+  strip.photos = { [kept]: { mediaId: own, src: "/v/0123456789abcdef0123456789abcdef/y.webp" }, [other]: { mediaId: own } };
+  assert.deepEqual(snapshotToFiles(snapshot, { mediaOrigin: "https://media.example" })["home-projects.json"], { ids: files["home-projects.json"], photos: { [kept]: { mediaId: own, src: "https://media.example/v/0123456789abcdef0123456789abcdef/y.webp" } } }, "a photo its project no longer has gives way to the cover");
   const links = files["menu.json"].groups.flatMap(({ items }) => items.map(({ link }) => link));
   assert.ok(!links.includes("page:project/can-ho-go-soi") && links.includes("page:project/nha-gieng-troi"));
   assert.equal(files["menu.json"].groups.length, 6, "a group keeps its place when its items go");

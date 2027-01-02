@@ -159,7 +159,7 @@ về chỗ cũ. Phóng tối đa 8 lần. Cắt một ảnh có trước CMS l�
 kèm cảnh báo mờ của R5; cho ảnh của trang chuẩn: bấm ảnh trên trang, tỷ lệ là của slot
 ([editor R6](cms-editor.md#r6-trang-chuẩn)). Khung trên trang thường khác tỷ lệ của slot và khác nhau theo cỡ màn hình, nên khung cắt
 trùm ra ngoài khung trên trang và nét đứt ghi phần viewport đang bấm cho thấy; và cho ảnh của card quảng cáo, card công trình: nút "Cắt ảnh" dưới mỗi ảnh ở panel Thuộc tính mở
-khung giữa canvas, vì ảnh đó không có chỗ cố định trên trang đang xem; đóng khung thì focus về nút. Điểm giữ của khối phủ đặt
+khung giữa canvas, vì ảnh đó không có chỗ cố định trên trang đang xem, và ảnh của Dải công trình trang chủ cũng vậy, khung 5:7; đóng khung thì focus về nút. Điểm giữ của khối phủ đặt
 ở panel Thuộc tính trên ảnh nguyên khung (bấm, kéo, hoặc hai thanh trượt), và các viewport cập nhật theo: ảnh của khối
 `hero-project` khi chọn khối đó, ảnh bìa ở nút "Điểm giữ của ảnh bìa" (dùng cho thẻ công trình và tin), ảnh hero ở bản
 ghi của nó. Chưa có: vùng tô mờ theo mốc của khối phủ (R5); hiện xem phần bị cắt ngay trên các viewport.
@@ -180,7 +180,7 @@ khung mở bằng cú bấm trên trang thì canvas, hoặc panel của viewport
 
 `crop` lưu là bốn số nguyên `[x, y, w, h]` tính bằng pixel của bản gốc. Luật riêng: `media-pair` bằng nhau đổi tỷ lệ
 một ảnh thì ảnh kia đổi theo; mỗi ảnh của `media-carousel` chọn tỷ lệ riêng; khối phủ (`hero-project`, ảnh hero, thẻ
-`project-slider`, ảnh bìa) không có khung tỷ lệ mà chỉ có một điểm giữ kéo được trên ảnh. Chỗ đặt còn `legacySrc`
+`project-slider`, ảnh bìa) không có khung tỷ lệ mà chỉ có một điểm giữ kéo được trên ảnh. Ngoại lệ: Dải công trình trang chủ có khung cắt 5:7 cho ảnh chọn riêng của từng thẻ. Ảnh của `hero-project` có thêm chuyển động trên điện thoại như ảnh hero của trang chuẩn: lùi ra, hoặc lia từ điểm giữ về một phía. Chỗ đặt còn `legacySrc`
 (ảnh cắt sẵn từ trước CMS) thì khung crop hiện nhãn "Ảnh cắt cũ"; mở khung crop và bấm "Xong" là đổi sang media gốc với vùng crop mới.
 
 ```gherkin

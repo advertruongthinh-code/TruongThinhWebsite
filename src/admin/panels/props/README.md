@@ -9,11 +9,11 @@ Panel Thuộc tính của editor CMS, hai vùng chia bằng `../../ui/Split.tsx`
 - `PageProps.tsx:PageProps`: panel, hai vùng của bài News và trang dự án, việc viền và cuộn tới ô đang chọn. `LayoutTab.tsx`: phần Layout; `CardTab.tsx:CardTab`: phần "Card ngoài danh sách" của trang dự án, card lấy media của chính bài.
 - `media-parts.tsx`: `Picker`, `Tiles`, `Row` và `pick` (đưa media đã chọn vào nháp, video thì kèm poster), dùng chung với `../Asset.tsx` và card.
 - `CardProps.tsx:CardPicked`, `CardShared`: hai vùng của card quảng cáo; `ProductOptions`: danh sách sản phẩm theo cụm cho một ô chọn; `PhotoActions`: nút bìa và "Cắt ảnh" dưới một ảnh của card, dùng chung với `CardTab.tsx`.
-- `SiteProps.tsx:MenuProps`, `ContactProps`, `HomeProjectsProps`: ô sửa của dữ liệu chung.
+- `SiteProps.tsx:MenuProps`, `ContactProps`, `HomeProjectsProps`: ô sửa của dữ liệu chung; dải công trình có năm dòng, mở một dòng thì chọn công trình, chọn ảnh, cắt ảnh. `usePublished`: công trình và tin đã đăng.
 - `TextTools.tsx`: thanh nút chữ theo kiểu chữ; `TextPair` đặt nó trên hai ô VI, EN. `words.ts`: đọc và gõ vào ô đang sửa, ở panel hay trên trang (`useTyping`).
 - `StandardProps.tsx:SlotPicked`: slot đang chọn của một trang chuẩn; `Samples`: số chỗ còn dùng chữ hoặc ảnh mẫu.
 - `FocalPoint.tsx:FocalPoint`: chọn điểm giữ của một ảnh phủ, dùng cho ảnh đầu bài, ảnh bìa và ảnh hero; `Slider`: thanh trượt phần trăm.
-- `SlideProps.tsx:SlideProps`, `LogoProps`: ô sửa của một ảnh hero và một logo khách hàng, kèm nút gỡ (`../../app/record.ts:trashRecord`).
+- `SlideProps.tsx:SlideProps`, `LogoProps`: ô sửa của một ảnh hero và một logo khách hàng, kèm nút gỡ (`../../app/record.ts:trashRecord`). `HeroPhoto`: điểm giữ và chuyển động trên điện thoại, dùng cho ảnh hero của trang chuẩn và của trang công trình.
 - `page.ts:startPageProps({ onCount, reveal })`: nghe phiên nháp, kiểm bài sau mỗi thay đổi; `onCount` nhận số mục còn thiếu, `reveal` mở panel. Trả `{ show, showErrors, linkTaken, swap }` cho `../../app/record.ts`.
 - `page.ts:fieldAt(view, place)`: `data-field` của ô ở một chỗ; `PageProps.tsx` viền ô có tên đó (`data-here`) và cuộn tới nó. `lookAt(field)`: ô vừa nhận focus thì trang tới chỗ của nó. Ô mới cần một chỗ trên trang thì đặt `data-field` là tên của nó.
 - `page.ts:useView`, `setView`, `edit`, `inputOf`: bản chép của phiên nháp mà hai panel đọc, và cách sửa một giá trị.

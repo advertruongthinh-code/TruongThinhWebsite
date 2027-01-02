@@ -202,7 +202,8 @@ export async function resolveDraft(choice: "take" | "keep") {
 // Why the server refuses (cms-editor-ops R4), as what has to happen first.
 const KEPT: Record<string, string> = {
   "last-slide": "Trang phải còn ít nhất một ảnh hero. Thêm ảnh khác trước.",
-  "home-projects-min": "Dải công trình trang chủ phải còn ít nhất 3 công trình. Thêm công trình khác vào dải trước.",
+  "in-strip": "Công trình đang ở Dải công trình trang chủ. Đổi sang công trình khác trước.",
+  "logos-min": "Dải logo phải còn ít nhất 6 logo. Thêm logo khác trước.",
   "home-news-min": "Khối News trang chủ phải còn ít nhất 3 bài. Bật \"Hiện ở trang chủ\" cho một bài khác trước.",
   "pool-min": "Thiếu card này thì trang Sản phẩm quảng cáo không còn đủ khung ảnh ngang, dọc, vuông của cụm. Đăng một card cùng loại khung trước.",
   "in-use": "Media này đang được dùng. Gỡ nó khỏi các chỗ đó trước.",

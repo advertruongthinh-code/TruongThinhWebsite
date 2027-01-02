@@ -185,10 +185,10 @@ export async function trashRefusal(env: Env, type: RecordType, id: string, row: 
     const usedBy = await mediaInUse(env, id);
     if (usedBy.length) throw new HttpError(409, { error: "in-use", usedBy }, target);
   }
-  // Only published pages count: the strip and the menu keep the id of a trashed one, and the build leaves it out.
+  // The strip has exactly five projects (owner 2026-12-28). The menu keeps the id of a trashed page, and the build leaves it out.
   if (type === "project" && row.status === "published") {
-    const { results } = await env.DB.prepare("SELECT p.id FROM records h, json_each(h.data, '$.ids') i JOIN records p ON p.type = 'project' AND p.id = i.value AND p.status = 'published' WHERE h.type = 'home-projects' AND h.id = 'main'").all<Pick<RecordRow, "id">>();
-    if (results.some((page) => page.id === id) && results.length - 1 < 3) throw new HttpError(409, { error: "home-projects-min" }, target);
+    const listed = await env.DB.prepare("SELECT 1 FROM records h, json_each(h.data, '$.ids') i WHERE h.type = 'home-projects' AND h.id = 'main' AND i.value = ?").bind(id).first();
+    if (listed) throw new HttpError(409, { error: "in-strip" }, target);
   }
   if (type === "news" && row.status === "published" && homeNewsErrors(id, false, (await loadContext(env)).homeNews).length) throw new HttpError(409, { error: "home-news-min" }, target);
   if (type === "advertising-card" && row.status === "published") {

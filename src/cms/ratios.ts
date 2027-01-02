@@ -54,6 +54,8 @@ export function slotRatio(ratio: number): Ratio {
   while (!matchesRatio([0, 0, ratio, 1], [Math.round(ratio * h), h])) h += 1;
   return [Math.round(ratio * h), h];
 }
+/** The frame of a card of the project strip on a computer; narrower screens cut a little more off. */
+export const STRIP_RATIO: Ratio = [5, 7];
 export const ratioLabel = ([w, h]: Ratio) => `${w}:${h}`;
 
 // Ratios allowed for one placement, or null when the placement has a free frame (cover, hero, slider card, logo, page slot)

@@ -104,6 +104,7 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Soạn | Ở cây Nội dung: mở nhánh, rồi vào dòng con; đóng nhánh, hoặc về dòng cha | Mũi tên phải; Mũi tên trái | danh sách |
 | Soạn | Đổi tên dòng đang chọn, ở danh sách có dòng đổi tên được (mới) | F2 | danh sách |
 | Soạn | Đổi thứ tự dòng đang chọn, ở danh sách sắp lại được | Alt+Mũi tên lên, Alt+Mũi tên xuống; thêm Shift cũng được | danh sách |
+| Soạn | Tới các nút chữ của ô đang gõ ở Thuộc tính | Alt+F10 | bản ghi |
 | Bố cục | Thu hoặc mở mép trái | Ctrl+B | mọi lúc, trừ lúc đang gõ chữ nhận Đậm |
 | Bố cục | Thu hoặc mở mép phải | Ctrl+Alt+B | mọi lúc |
 | Bố cục | Ẩn cả hai mép, trả hai mép về như trước | Ctrl+\ | mọi lúc |

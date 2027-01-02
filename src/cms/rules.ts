@@ -23,7 +23,9 @@ const OWN = new Set<string>(["news", "project"]);
 export const mayShare = (a: string, b: string) => !OWN.has(a) && !OWN.has(b) && !(a === "page" && b === "page");
 const ownerKind = (type: RecordType) => (OWN.has(type) ? type : type === "page-copy" ? "page" : "other");
 /** One photo in both records: what media-reuse and pool-dup of crossErrors let through, told by the types alone. */
-export const mayBoth = (a: RecordType, b: RecordType) => mayShare(ownerKind(a), ownerKind(b)) && !(a === "advertising-card" && b === "advertising-card");
+export const mayBoth = (a: RecordType, b: RecordType) => share(a, b) && !(a === "advertising-card" && b === "advertising-card");
+// The project strip of the homepage shows photos of its projects (owner 2026-12-28): the project that has the photo keeps it from other pages.
+const share = (a: RecordType, b: RecordType) => a === "home-projects" || b === "home-projects" || mayShare(ownerKind(a), ownerKind(b));
 
 // Advertising pool (advertising-masonry R2): each cluster keeps a portrait, near-square, landscape and extreme ratio card.
 export const RATIO_CLASSES: Record<string, (ratio: number) => boolean> = {
@@ -109,15 +111,18 @@ export function crossErrors(type: RecordType, id: string, data: RecordData, ctx:
   const errors = [...altErrors(type, data)];
   // media-reuse: one media in one news, project or standard page.
   const usage: NonNullable<CrossContext["usage"]> = ctx.usage ?? new Map();
-  const kind = ownerKind(type);
   const reported = new Set<string>();
   for (const ref of mediaRefs(type, data)) {
     const media = ctx.mediaById?.get(ref.mediaId);
     if (typeof ref.mediaId !== "string" || reported.has(ref.mediaId) || media?.mime === "image/svg+xml" || isPlaceholder(media?.path ?? ref.src)) continue;
-    const other = (usage.get(ref.mediaId) ?? []).find((use) => !(use.type === type && use.id === id) && !mayShare(kind, ownerKind(use.type)));
+    const other = (usage.get(ref.mediaId) ?? []).find((use) => !(use.type === type && use.id === id) && !share(type, use.type));
     if (!other) continue;
     reported.add(ref.mediaId);
     errors.push(missing(`${at}: media ${ref.mediaId} is already used by ${other.type} ${other.id} (one photo, one page)`, "media-reuse"));
+  }
+  if (type === "home-projects" && ctx.usage) for (const [nth, project] of (Array.isArray(data.ids) ? data.ids : []).entries()) {
+    const photo = data.photos?.[project]?.mediaId;
+    if (photo !== undefined && !ctx.usage.get(photo)?.some((use) => use.type === "project" && use.id === project)) errors.push(missing(`home-projects[${nth}]: media ${photo} is not a photo of project ${project}`, "strip-photo"));
   }
   if (type === "news" && ctx.homeNews) errors.push(...homeNewsErrors(id, data.homeNews === true, ctx.homeNews));
   // Advertising pool: no media shared with another card, and no cluster loses a ratio class.

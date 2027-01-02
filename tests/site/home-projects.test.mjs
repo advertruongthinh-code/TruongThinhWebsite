@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { validateHomeProjects } from "../../scripts/site/home-projects.mjs";
+import { renderBlocks } from "../../scripts/site/blocks.mjs";
+import { stripOf, validateHomeProjects } from "../../scripts/site/home-projects.mjs";
 
 const read = async (file) => JSON.parse(await readFile(new URL(`../../src/site/content/${file}`, import.meta.url), "utf8"));
 const ids = await read("home-projects.json");
@@ -16,6 +17,14 @@ test("accepts the real list and rejects unknown, duplicate ids and counts outsid
   assert.match(validateHomeProjects(ids.slice(0, 2), projects).join(), /need 3-5 project ids, got 2/);
   assert.match(validateHomeProjects("x", projects).join(), /need 3-5 project ids, got string/);
   assert.match(validateHomeProjects([...projects.keys()].slice(0, 6), projects).join(), /need 3-5 project ids, got 6/);
+});
+
+test("a card of the strip shows the photo picked for it, the others their cover", () => {
+  const photo = { src: "/assets/content/x/khac.webp", width: 5, height: 7, altVi: "Khác", altEn: "Other" };
+  const html = renderBlocks({ blocks: [{ type: "project-slider", projectIds: ids, photos: { [ids[1]]: photo } }] }, { projects });
+  const shown = [...html.matchAll(/project-card__media"><img src="([^"]+)"/g)].map(([, src]) => src);
+  assert.deepEqual(shown, ids.map((id, index) => (index === 1 ? photo.src : projects.get(id).cover.src)));
+  assert.deepEqual([stripOf(ids), stripOf({ ids, photos: { a: photo } })], [{ ids, photos: {} }, { ids, photos: { a: photo } }]);
 });
 
 test("built home page links one card per id, in order, and a see-all line", async () => {

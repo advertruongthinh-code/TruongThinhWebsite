@@ -76,3 +76,9 @@ test("a card, a hero slide and a slot of a standard page", () => {
   assert.equal(page.data.slots["dich-vu.image-2"].mediaId, "new");
   assert.equal(page.data.slots["dich-vu.image-3"].mediaId, "other");
 });
+
+test("a logo with another drawing keeps its names", () => {
+  const draft = { record: { type: "client-logo", id: "bcj" }, data: { id: "bcj", name: "BCJ", nameEn: "BCJ Ltd", mediaId: "old", src: "/v/k/old.svg", viewBox: "0 0 1 1" }, media: null, mediaById: new Map() };
+  putMedia(draft, [{}], { id: "new", kind: "image", mime: "image/svg+xml" });
+  assert.deepEqual(draft.data, { id: "bcj", name: "BCJ", nameEn: "BCJ Ltd", mediaId: "new" });
+});

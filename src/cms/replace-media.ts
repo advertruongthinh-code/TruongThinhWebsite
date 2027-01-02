@@ -1,6 +1,6 @@
 // Another media in the place of one (cms-editor-media R1, R6; cms-editor R7). Pure module: the editor and its tests share it.
 import { centredCrop, frameOf, projectFrame, swapCardMedia } from "./card-model.ts";
-import type { CardData, HeroSlideData, Media, PageCopyData, ProjectData } from "./contract.ts";
+import type { CardData, HeroSlideData, LogoData, Media, PageCopyData, ProjectData } from "./contract.ts";
 import type { OpenState } from "./draft-session.ts";
 import { mediaPlaces } from "./media-ref.ts";
 import { cropTo, fitCrops, listedAt, pageMedia } from "./page-model.ts";
@@ -11,8 +11,9 @@ import { SLOTS } from "./slots.generated.ts";
 type Draft = Pick<OpenState, "data" | "media" | "mediaById"> & { record: Pick<OpenState["record"], "type" | "id"> };
 
 /** The places of a record that show a media and can take another one. Not the cover of a card, which is a copy, nor the card of a project,
- * which shows media of its page only. */
-export const whereUsed = ({ record: { type }, data, media }: Draft, id: string): Place[] => mediaPlaces(type, data)
+ * which shows media of its page only,
+ * nor the project strip, whose photos are of its projects. */
+export const whereUsed = ({ record: { type }, data, media }: Draft, id: string): Place[] => (type === "home-projects" ? [] : mediaPlaces(type, data))
   .filter(({ ref, place: { block, nth, field } }) => ref.mediaId === id && field !== "card" && ref !== (data as CardData).media && (typeof block !== "number" || listedAt({ data, media }, block, nth!) >= 0))
   .map(({ place }) => place);
 
@@ -38,6 +39,9 @@ export function putMedia(draft: Draft, places: readonly Place[], media: Media) {
     else if (type === "hero-slide") {
       const { page, focal, phoneMove } = data as unknown as HeroSlideData;
       draft.data = { id: data.id, page, focal, phoneMove, mediaId: media.id } as unknown as typeof data;
+    } else if (type === "client-logo") {
+      const { name, nameEn } = data as unknown as LogoData;
+      draft.data = { id: data.id, name, nameEn, mediaId: media.id } as unknown as typeof data;
     } else if (type === "page-copy") {
       const slot = SLOTS[id][block!];
       (data as unknown as PageCopyData).slots[block!] = { mediaId: media.id, crop: cropTo(media, (slot.kind === "media" && slot.ratio) || 1) };

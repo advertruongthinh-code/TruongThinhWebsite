@@ -60,11 +60,11 @@ const GROUP_MS = 800; // typing in one field inside this gap is one undo step
 const UNDO_MAX = 100;
 const RETRY = "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau.";
 
-// What the Worker gets: a placement inside a record is only its media, crop and kept point (the Worker writes src, size and alt itself); a seeded one stays as is.
+// What the Worker gets: a placement inside a record is only its media, crop, kept point and motion (the Worker writes src, size and alt itself); a seeded one stays as is.
 // A media of a card is more than its placement (id, kind, origin, its own name and products), and a hero slide or a logo is its placement:
 // there only what the Worker writes goes.
 const WHOLE: RecordType[] = ["advertising-card", "hero-slide", "client-logo"];
-const SENT = ["mediaId", "crop", "focal"];
+const SENT = ["mediaId", "crop", "focal", "phoneMove"];
 const WRITTEN = ["src", "legacySrc", "width", "height", "altVi", "altEn", "viewBox"];
 export function wireData<T extends RecordData>(type: RecordType, data: T): T {
   const copy = structuredClone(data);
