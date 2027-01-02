@@ -60,7 +60,7 @@ test("errors: unclosed, empty, nested, bad link, not allowed, mismatch", () => {
   assert.deepEqual(codes(marksErrors("[](page:home)", "x", "body")), ["link"]);
   assert.deepEqual(codes(marksErrors("[a](javascript:alert(1))", "x", "body")), ["link"]);
   assert.deepEqual(codes(marksErrors("[a](http://x.y)", "x", "body")), ["link"]);
-  assert.deepEqual(codes(marksErrors("**a**", "**a**", "small")), ["mark-not-allowed", "mark-not-allowed"]);
+  assert.deepEqual(codes(marksErrors("[a](page:home)", "[a](page:home)", "small")), ["mark-not-allowed", "mark-not-allowed"]);
   assert.deepEqual(codes(marksErrors("a\nb", "a\nb", "small")), ["mark-not-allowed", "mark-not-allowed"]);
   assert.deepEqual(codes(marksErrors("*a*", "*a*", "plain")), ["mark-not-allowed", "mark-not-allowed"]);
   assert.deepEqual(codes(marksErrors("**a** b", "*a* b", "body")), ["marks-mismatch"]);
@@ -71,10 +71,10 @@ test("errors: unclosed, empty, nested, bad link, not allowed, mismatch", () => {
 });
 
 test("random strings never produce a tag or attribute outside the allowed set", () => {
-  const alphabet = [..."<>&\"'*^[]()\\ \nab"];
+  const alphabet = [..."<>&\"'*_^[]()\\ \nab"];
   let seed = 42; // mulberry32, fixed seed
   const random = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 2 ** 32; };
-  const tags = new Set(["span", "strong", "em", "sup", "a", "br", "ul", "ol", "li"]);
+  const tags = new Set(["span", "strong", "em", "u", "sup", "a", "br", "ul", "ol", "li"]);
   const attributes = new Set(["data-en", "data-vi", "data-seg", "href", "data-en-href", "target", "rel", "start"]);
   let rendered = 0;
   for (let index = 0; index < 200; index += 1) {

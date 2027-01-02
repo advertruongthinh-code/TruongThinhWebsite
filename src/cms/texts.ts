@@ -35,7 +35,7 @@ export function evenSides(type: RecordType, data: RecordData, locale: string) {
   for (const { text, kind } of textsOf(type, data)) {
     if (!kind || !text?.vi?.trim() || !text.en?.trim()) continue;
     const own = text[locale as keyof Text];
-    if (marksErrors(text.vi, text.en, kind).some(({ code }) => MISMATCH.has(code))) text.vi = text.en = plainText(own).replace(/[*^[\\]/g, "\\$&");
+    if (marksErrors(text.vi, text.en, kind).some(({ code }) => MISMATCH.has(code))) text.vi = text.en = plainText(own).replace(/[*_^[\\]/g, "\\$&");
     else if (paragraphs(text.vi).length !== paragraphs(text.en).length) text.vi = text.en = own;
   }
 }

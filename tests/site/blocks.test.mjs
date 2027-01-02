@@ -213,7 +213,7 @@ test("marked text and lists render as leaf segments; unmarked text keeps the old
 test("mark errors carry the block field and the kind of text slot", async () => {
   const page = fixture();
   page.blocks[2].text = t("**sồi", "**oak**");
-  page.blocks[8].items[0].label = t("**Loại**", "**Type**");
+  page.blocks[8].items[0].label = t("[Loại](page:news)", "[Type](page:news)");
   page.blocks[11].text = t("Xem *thêm*", "See *more*");
   const errors = await validateBlockPage(page, ctx);
   assert.ok(errors.some((error) => error.startsWith("sample.blocks[2].text:") && error.includes("no closing mark")), errors.join("\n"));

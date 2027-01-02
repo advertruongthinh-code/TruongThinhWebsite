@@ -19,6 +19,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `nouns.ts`: `nounOf`, `NounOf` (gọi một bản ghi theo loại trong câu báo), `isNamed`.
 - `place-names.ts`: `placeName(type, id, data, place)` (tên của một chỗ đặt media, như Thuộc tính gọi), `sectionName`, `sectionOf`, `BLOCK_NAMES`.
 - `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaPlaces` (mỗi chỗ đặt media kèm `Place`), `mediaRefs`, `mediaIds` (cả ảnh bìa của video), `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `isFrameOf`, `keptPart`, `COVER_FRAMES`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
+- `mark-tools.ts`: việc của các nút chữ trên chuỗi có dấu: `toggleLook`, `toggleList`, `setLink`, `toggleTied`; `looksOf`, `listAt`, `linkOf`: nút nào đang bật.
 - `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt), `blockInput` (ô chữ của lỗi trong một khối).
 - `projection.ts`, `collect-snapshot.ts`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
 - `viewport-profiles.ts`: `PROFILES` (danh sách cỡ màn hình gốc của canvas xem thử), `profilesProblem` (kiểm danh sách owner lưu), `GROUP_NAMES`, `MAX_VIEWPORTS`, `MAX_PROFILES`, `SIDE`.

@@ -1,7 +1,9 @@
 import { Fragment } from "react";
+import { textKindOf } from "../../../../scripts/site/slots.mjs";
 import type { Media, SlotValue } from "../../../cms/contract.ts";
 import { sectionName, sectionOf } from "../../../cms/place-names.ts";
 import { putMedia } from "../../../cms/replace-media.ts";
+import type { MarksKind } from "../../../cms/inline-marks.ts";
 import { slotName } from "../../../cms/site-model.ts";
 import { SLOTS } from "../../../cms/slots.generated.ts";
 import { showPhoto } from "../../canvas/preview.ts";
@@ -14,6 +16,7 @@ import { Field } from "../../ui/Field.tsx";
 import { Alt, Hint } from "./CardProps.tsx";
 import { endSwap, nameOfImage, Picker, thumbOf } from "./media-parts.tsx";
 import { edit, session, setView, type Open } from "./page.ts";
+import { TextPair } from "./TextTools.tsx";
 
 type Slots = Record<string, SlotValue>;
 export const isEmpty = (kind: string, value: SlotValue) => (kind === "text" ? !value.vi?.trim() : !value.src && !value.mediaId);
@@ -30,10 +33,10 @@ export function SlotPicked({ page: { record, data, mediaById, place, problems, s
     <Fragment key={id}>
       <h3>{`${sectionName(record.id, data.slots, sectionOf(id))} · ${slotName(id)}`}</h3>
       {kind.kind === "text"
-        ? (["vi", "en"] as const).map((side) => {
+        ? <TextPair kind={textKindOf(id) as MarksKind} name={id}>{(["vi", "en"] as const).map((side) => {
           const name = side === "en" ? `${id}.en` : id;
-          return <Field key={side} name={name} label={`${slotName(id)} (${side.toUpperCase()})`} help={side === "vi" ? "Chữ nằm giữa hai dấu * là chữ nghiêng." : undefined} rows={rows} value={value[side] ?? ""} error={errorAt(name)} onInput={(typed) => edit(["slots", id, side], typed)} />;
-        })
+          return <Field key={side} name={name} label={`${slotName(id)} (${side.toUpperCase()})`} rows={rows} value={value[side] ?? ""} error={errorAt(name)} onInput={(typed) => edit(["slots", id, side], typed)} />;
+        })}</TextPair>
         : <Photo id={id} label={slotName(id)} value={value} picking={swap?.block === id} name={nameOfImage(value, mediaById)} media={mediaById.get(value.mediaId)} error={errorAt(id) ?? errorAt(`${id}.en`)} />}
     </Fragment>
   );

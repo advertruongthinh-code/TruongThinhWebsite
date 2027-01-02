@@ -21,6 +21,7 @@ tests:
   - tests/cms/errors-vi.test.mjs
   - tests/cms/changed-places.test.mjs
   - tests/cms/site-model.test.mjs
+  - tests/cms/mark-tools.test.mjs
   - tests/tooling/admin-output.test.mjs
 updated: 2027-01-02
 ---
@@ -192,26 +193,31 @@ Bấm một chữ trên preview thì chữ đó thành ô sửa tại chỗ (`co
 - Bấm chữ của link hoặc nút thì sửa chữ, không mở link.
 - Chữ đã gõ không mất khi sửa xong. VI và EN chưa cùng dãy dấu thì trang tạm hiện chữ không dấu, Chỗ cần sửa vẫn báo. Lỗi khác, như dấu mở thiếu dấu đóng, thì trang chưa dựng được: chữ vừa gõ ở lại chỗ của nó với viền đỏ.
 - Số đoạn đổi thì các khung tải lại và giữ vị trí cuộn.
+
+Bộ nút chữ cũng đứng trên hai ô VI và EN ở vùng trên của Thuộc tính, sau tên kiểu chữ của chỗ đang chọn (Tiêu đề, Đoạn chữ, Trích dẫn, Nhãn, Chữ hero), và tác động vào ô vừa dùng (owner 2026-12-28 phân loại thành từng dạng văn bản). Nút tác động vào phần đang bôi; không bôi thì vào từ ở con trỏ, riêng Chỉ số trên thì vào số vừa gõ. Ctrl+B, Ctrl+I, Ctrl+U là Đậm, Nghiêng, Gạch chân khi đang gõ chữ nhận dấu đó. Ctrl+Z trong ô bỏ được cả lần bấm nút.
+
 Khi đang sửa chữ, cụm ngữ cảnh của toolbar xem trước ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)) hiện đúng các nút chỗ đó cho phép ([nội dung CMS R8](cms-content.md#r8-soạn-chữ)); không có thanh nổi cạnh chữ (owner 2026-11-28):
 
 | Nút | Dữ liệu lưu | Hiện trên site |
 | --- | --- | --- |
 | Đậm | `**chữ**` | `<strong>` |
 | Nghiêng | `*chữ*` (dấu sẵn có của dòng hero) | `<em>` |
+| Gạch chân | `__chữ__` | `<u>` |
 | Chỉ số trên | `^2^` | `<sup>` |
 | Link | `[chữ](page:<id trang>)` hoặc `[chữ](https://…)` | `<a>`; link nội bộ chọn trang trong danh sách, không gõ URL |
 | Xuống dòng chủ ý | ký tự xuống dòng trong đoạn | `<br>` |
 | Không tách dòng | dấu cách không ngắt (U+00A0) giữa các từ | giữ cụm trên một dòng |
 | Danh sách | dòng bắt đầu bằng "• " hoặc "1. " | `<ul>`, `<ol>` (chỉ khối `paragraph` và slot cho phép) |
 
-Dữ liệu là chuỗi thuần kèm các dấu trên; một hàm thuần `inlineMarks` dùng chung cho build, preview và validator đổi dấu thành thẻ và thoát mọi ký tự HTML khác, nên không HTML, CSS hay script thô nào tới được trang. Đoạn mới trong khối `paragraph` là một dòng trống như dữ liệu hiện có. Mỗi chỗ có đúng một kiểu đoạn do khối hoặc slot quyết định; người soạn không chọn cỡ, màu, font. Dấu `\` đứng trước `*`, `^`, `[`, `\` biến ký tự đó thành chữ thường; dấu không lồng nhau; dấu mở thiếu dấu đóng trên cùng dòng là lỗi. VI và EN của một chỗ phải có cùng dãy dấu và ngắt dòng, vì site ghép từng đoạn VI với đoạn EN tương ứng. Bộ kiểm chữ (chữ mồ côi, dòng ngắt chủ ý kết thúc bằng dấu câu) chạy khi rời ô và hiện gạch chân vàng kèm lý do; `save` vẫn từ chối theo validator.
+Dữ liệu là chuỗi thuần kèm các dấu trên; một hàm thuần `inlineMarks` dùng chung cho build, preview và validator đổi dấu thành thẻ và thoát mọi ký tự HTML khác, nên không HTML, CSS hay script thô nào tới được trang. Đoạn mới trong khối `paragraph` là một dòng trống như dữ liệu hiện có. Mỗi chỗ có đúng một kiểu đoạn do khối hoặc slot quyết định; người soạn không chọn cỡ, màu, font. Dấu `\` đứng trước `*`, `_`, `^`, `[`, `\` biến ký tự đó thành chữ thường. Một chữ mang được nhiều kiểu Đậm, Nghiêng, Gạch chân cùng lúc, luôn ghi theo một thứ tự (đậm ngoài, nghiêng giữa, gạch chân trong: `***__chữ__***`); ngoài ca đó dấu không lồng nhau, nút không đổi chữ của link và chỉ số trên. Chữ trên trang vốn đã ở độ đậm 600, mức cao nhất của site, thì không có nút Đậm; dấu mở thiếu dấu đóng trên cùng dòng là lỗi. VI và EN của một chỗ phải có cùng dãy dấu và ngắt dòng, vì site ghép từng đoạn VI với đoạn EN tương ứng. Bộ kiểm chữ (chữ mồ côi, dòng ngắt chủ ý kết thúc bằng dấu câu) chạy khi rời ô và hiện gạch chân vàng kèm lý do; `save` vẫn từ chối theo validator.
 
 | Kiểu chỗ chữ | Dấu nhận |
 | --- | --- |
-| `title`: tiêu đề mục trong khối, slot tiêu đề | Nghiêng, xuống dòng, không tách dòng |
-| `body`: khối `paragraph`, slot thân bài | Đậm, nghiêng, chỉ số trên, link, xuống dòng, không tách dòng, danh sách |
-| `quote` | Đậm, nghiêng, xuống dòng, không tách dòng |
-| `small`: ô `facts-grid`, chú thích, slot nhãn, link, chữ ngắn | Chỉ số trên, không tách dòng |
+| `title`: tiêu đề mục trong khối, slot tiêu đề | Đậm, nghiêng, gạch chân, xuống dòng, không tách dòng |
+| `body`: khối `paragraph`, slot thân bài | Đậm, nghiêng, gạch chân, chỉ số trên, link, xuống dòng, không tách dòng, danh sách |
+| `quote` | Đậm, nghiêng, gạch chân, xuống dòng, không tách dòng |
+| `small`: ô `facts-grid`, chú thích, slot nhãn, link, chữ ngắn | Đậm, nghiêng, gạch chân, chỉ số trên, không tách dòng |
+| Dòng hero của bài | Nghiêng, không tách dòng; mỗi dòng nhiều nhất một chỗ nghiêng |
 | `plain`: tiêu đề, mô tả, tiêu đề SEO của bài News và công trình; alt, slug, tên | Không dấu nào |
 
 ```gherkin
@@ -220,6 +226,14 @@ When bôi "25 m2", sửa thành "25 m" rồi gõ 2 và bấm Chỉ số trên
 Then dữ liệu lưu "25 m^2^", preview hiện m² bằng thẻ sup
 When dán một đoạn có thẻ <b> từ trang web khác
 Then chỉ chữ thuần được dán, không thẻ nào vào dữ liệu
+```
+
+```gherkin
+Given đang gõ "Gỗ sồi cho phòng khách" vào một đoạn chữ ở viewport Laptop
+When bôi "Gỗ sồi", bấm Gạch chân rồi nhấn Ctrl+B
+Then chữ thành "**__Gỗ sồi__** cho phòng khách", mép trái của CMS đứng yên
+When nhấn Ctrl+Z
+Then chữ còn "__Gỗ sồi__ cho phòng khách"
 ```
 
 ```gherkin

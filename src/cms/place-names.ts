@@ -1,5 +1,6 @@
 // The Vietnamese name of a place of a record, as Thuộc tính calls it. Pure module: the Worker names the uses of a media (cms-editor-media R1).
 import type { RecordType } from "./contract.ts";
+import { plainText } from "./inline-marks.ts";
 import type { Place } from "./place.ts";
 import { slotName } from "./site-model.ts";
 import { SLOTS } from "./slots.generated.ts";
@@ -12,8 +13,8 @@ export const sectionOf = (slot: string) => slot.split(".")[0];
 export function sectionName(page: string, slots: Slots, section: string) {
   if (section === "hero") return "Đầu trang";
   const ids = Object.keys(SLOTS[page] ?? {}).filter((id) => sectionOf(id) === section);
-  const text = (id?: string) => (id && slots[id]?.vi) || "";
-  return (text(ids.find((id) => /\.title/.test(id))) || ids.map(text).filter(Boolean).join(" ") || "Ảnh lớn").replace(/\*/g, "").replace(/\s+/g, " ");
+  const text = (id?: string) => plainText((id && slots[id]?.vi) || "");
+  return (text(ids.find((id) => /\.title/.test(id))) || ids.map(text).filter(Boolean).join(" ") || "Ảnh lớn").replace(/\s+/g, " ");
 }
 
 /** The name of a photo's place; empty for a record that is one photo. */

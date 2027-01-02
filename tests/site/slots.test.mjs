@@ -64,6 +64,12 @@ test("fillSlots writes text, marked text and images, and never touches outside <
   assert.ok(out.startsWith(html.slice(0, html.indexOf("<main>"))), "the header is unchanged");
 });
 
+test("a link in a slot goes where the link context says (cms-editor R5)", () => {
+  const links = { projects: new Map([["a", { slugVi: "cong-trinh-a", slugEn: "project-a" }]]) };
+  const out = fillSlots(html, { slots: { "a.title": { vi: "Xem [nhà](page:project/a)", en: "See [home](page:project/a)" } } }, { links });
+  assert.match(out, /<a href="\/projects\/cong-trinh-a\/" data-en-href="\/en\/projects\/project-a\/"[^>]*>nhà<\/a>/);
+});
+
 // cms-content R2 (owner 2026-11-29 QĐ2): a text slot needs EN, the EN page never falls back to VI.
 test("a slot with VI and empty EN text or alt stops the build", () => {
   assert.throws(() => fillSlots(html, { slots: { "a.label": { vi: "VỀ CHÚNG TÔI", en: " " } } }), /page-copy slot a\.label has no EN text/);
@@ -93,7 +99,7 @@ test("page-copy contract: fixed ids, known slots, marks by slot kind; image slot
   assert.deepEqual(await codes({ id: "home", slots: { [title.id]: { vi: "Một *hai*", en: "One *two*" } } }), []);
   assert.deepEqual(await codes({ id: "shop", slots: {} }), ["page-id"]);
   assert.deepEqual(await codes({ id: "home", slots: { "nope.title": { vi: "A", en: "A" } } }), ["slot-unknown"]);
-  assert.ok((await codes({ id: "home", slots: { [small.id]: { vi: "Một *hai*", en: "One *two*" } } })).includes("mark-not-allowed"));
+  assert.ok((await codes({ id: "home", slots: { [small.id]: { vi: "Một [hai](page:news)", en: "One [two](page:news)" } } })).includes("mark-not-allowed"));
   const slot = { mediaId: "m", crop: [0, 0, 10, 10] };
   assert.deepEqual(mediaRefs("page-copy", { id: "home", slots: { [image.id]: slot, [title.id]: { vi: "A", en: "A" } } }), [slot]);
 });

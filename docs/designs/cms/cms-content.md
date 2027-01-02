@@ -230,7 +230,7 @@ trúc, không lưu HTML thô: chuỗi thuần kèm bộ dấu cố định ở [
 | Nhóm | Tùy chọn |
 | --- | --- |
 | Kiểu đoạn | Tiêu đề mục (độ đậm 400; 64px, 56px từ 1200px trở xuống, 48px từ 960px, 40px từ 750px), Đoạn (độ đậm 400; 24px, 20.8px từ 960px), Nhãn (600, dòng nhỏ trên tiêu đề), Thẻ tên (500), Tiêu đề CTA (500; 64, 48px), Trích dẫn (cỡ Đoạn), Chữ nhỏ (16px, chú thích, metadata) |
-| Trong dòng | đậm, nghiêng, chỉ số trên (m²), link, xuống dòng chủ ý, giữ cụm từ không tách dòng |
+| Trong dòng | đậm, nghiêng, gạch chân (owner 2026-12-28), chỉ số trên (m²), link, xuống dòng chủ ý, giữ cụm từ không tách dòng |
 | Khối | danh sách gạch đầu dòng, danh sách số |
 
 Slot quyết định kiểu đoạn nào được dùng, canh lề và màu chữ (ink trên giấy, trắng có bóng D trên ảnh); người soạn

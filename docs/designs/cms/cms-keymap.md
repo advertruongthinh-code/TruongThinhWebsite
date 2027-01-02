@@ -8,7 +8,7 @@ tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/keymap.test.mjs
   - tests/cms/draft-session.test.mjs
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 # CMS phím tắt
@@ -97,13 +97,14 @@ Các dòng đánh dấu "mới" thêm theo claude.ai (owner 2026-12-15, theo cla
 | Soạn | Lưu | Ctrl+S | bản ghi |
 | Soạn | Hoàn tác nội dung | Ctrl+Z | bản ghi |
 | Soạn | Làm lại nội dung | Ctrl+Shift+Z, Ctrl+Y | bản ghi |
+| Soạn | Đậm, Nghiêng, Gạch chân, khi đang gõ chữ nhận dấu đó ([editor R5](cms-editor.md#r5-soạn-chữ)) | Ctrl+B, Ctrl+I, Ctrl+U | bản ghi |
 | Soạn | Tìm trong panel Nội dung | Ctrl+Shift+E | mọi lúc |
 | Soạn | Dòng kế tiếp, dòng trước (mới) | Mũi tên xuống, Mũi tên lên | danh sách |
 | Soạn | Dòng đầu, dòng cuối | Home, End | danh sách |
 | Soạn | Ở cây Nội dung: mở nhánh, rồi vào dòng con; đóng nhánh, hoặc về dòng cha | Mũi tên phải; Mũi tên trái | danh sách |
 | Soạn | Đổi tên dòng đang chọn, ở danh sách có dòng đổi tên được (mới) | F2 | danh sách |
 | Soạn | Đổi thứ tự dòng đang chọn, ở danh sách sắp lại được | Alt+Mũi tên lên, Alt+Mũi tên xuống; thêm Shift cũng được | danh sách |
-| Bố cục | Thu hoặc mở mép trái | Ctrl+B | mọi lúc |
+| Bố cục | Thu hoặc mở mép trái | Ctrl+B | mọi lúc, trừ lúc đang gõ chữ nhận Đậm |
 | Bố cục | Thu hoặc mở mép phải | Ctrl+Alt+B | mọi lúc |
 | Bố cục | Ẩn cả hai mép, trả hai mép về như trước | Ctrl+\ | mọi lúc |
 | Bố cục | Đóng tab đang có focus, trừ tab của mép và tab ghim (mới) | Delete, Backspace | tab |

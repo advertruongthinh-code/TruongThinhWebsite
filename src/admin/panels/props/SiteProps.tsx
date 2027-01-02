@@ -53,8 +53,11 @@ function usePublished() {
   return published;
 }
 
+/** Every place of the site that a link can go to. */
+export const useLinks = () => choicesOf(usePublished());
+
 const WEB = "https://";
-function LinkField({ link, choices, onInput }: { link: string; choices: Choices; onInput: (link: string) => void }) {
+export function LinkField({ link, choices, onInput }: { link: string; choices: Choices; onInput: (link: string) => void }) {
   const id = useId();
   const web = link.startsWith(WEB);
   const known = web || choices.some(([, options]) => options.some(([value]) => value === link));
@@ -74,7 +77,7 @@ function LinkField({ link, choices, onInput }: { link: string; choices: Choices;
 }
 
 export function MenuProps({ menu: { data, problems } }: { menu: Open<"menu"> }) {
-  const choices = choicesOf(usePublished());
+  const choices = useLinks();
   const [open, setOpen] = useState<number | null>(null);
   return (
     <>
