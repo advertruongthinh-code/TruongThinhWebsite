@@ -170,6 +170,18 @@ test("429 and 503 are tried again; a missing record waits for the next change", 
   }
 });
 
+test("a draft over the number the account may have says so, until the server takes it", async () => {
+  const { server, type, sync } = await editing();
+  server.fail["draft-put"] = refuse(409, "limit");
+  type("Mới");
+  await after(3000);
+  assert.equal(sync("a"), "full");
+  server.fail = {};
+  type("Mới hơn");
+  await after(30_000);
+  assert.equal(sync("a"), "synced");
+});
+
 test("a draft too large for the server stays here, says so, and goes up once it is smaller", async () => {
   const { server, local, type, sync } = await editing();
   server.fail["draft-put"] = refuse(413, "too large");

@@ -39,6 +39,7 @@ panel này.
 
 ### R1. Trạng thái staging và site chính
 
+Thanh trạng thái ở đáy hoãn từ 2026-12-14, nên hiện nay hai mục dưới đây nằm đầu panel Trạng thái.
 Bên phải thanh trạng thái ở đáy editor ([editor R1](cms-editor.md#r1-khung-làm-việc), owner 2026-11-28) luôn có hai mục ngắn, bấm vào thì mở panel Trạng thái ở mép trái (nội dung xếp dọc, đọc được ở 280px):
 
 | Dòng | Giá trị | Nguồn (`build-status`) |
@@ -47,8 +48,8 @@ Bên phải thanh trạng thái ở đáy editor ([editor R1](cms-editor.md#r1-k
 | Site chính | "Bản phát hành lúc <giờ>", thêm "· staging có thay đổi chưa phát hành" khi hai bên khác nhau | `live` so với `staging`: `build-info.json` của hai bản đang chạy. Dấu trong R2 chỉ là lịch sử: sau khi quay về bản trước, dấu mới nhất vẫn là bản lỗi |
 
 Staging "chậm hơn lần lưu cuối" (`stagingBehind`: gọi dựng bị lỗi, run dựng nội dung bị lỗi, hoặc run đã tạo quá 10 phút mà chưa xong) thì
-dòng Staging ghi thêm điều đó. Panel Trạng thái hiện đủ: 5 run dựng gần nhất kèm link sang GitHub, lý do lỗi của lần
-dựng hỏng (id bản ghi và trường lỗi khi validator chặn), nút "Dựng lại" (lệnh `rebuild`), danh sách bản ghi đang bị giữ
+dòng Staging ghi thêm điều đó. Panel Trạng thái hiện đủ: 5 run dựng gần nhất kèm link sang GitHub, lần dựng hỏng thì báo hỏng kèm link sang run (bản ghi và
+trường lỗi đọc ở đó), nút "Dựng lại" (lệnh `rebuild`), danh sách bản ghi đang bị giữ
 lại vì media chưa xong (`held`), link "Mở staging". Editor hỏi lại `build-status` mỗi 15 giây khi tab đang mở và
 staging đang chờ hoặc đang dựng, mỗi 60 giây khi không; tab ẩn thì không hỏi.
 
@@ -59,9 +60,9 @@ panel ghi nội dung lưu chưa lên hai nơi đó và ẩn nút "Dựng lại".
 ```gherkin
 Given nhân viên vừa lưu một bài News
 When lần dựng nội dung đang chạy
-Then thanh đáy ghi "Staging: Đang dựng"
+Then panel Trạng thái ghi "Staging: Đang dựng"
 When lần dựng xong
-Then thanh đáy ghi "Staging: Đã lên lúc <giờ>" và "Site chính: … · staging có thay đổi chưa phát hành", không cần tải lại trang
+Then panel Trạng thái ghi "Staging: Đã lên lúc <giờ>" và "Site chính: … · staging có thay đổi chưa phát hành", không cần tải lại trang
 ```
 
 ### R2. Phát hành lên site chính
@@ -175,7 +176,7 @@ Then site chính chạy bản trước, staging không đổi, tự đăng lên 
 
 ### R4. Thùng rác
 
-"Đưa vào thùng rác" (menu chuột phải của panel Nội dung, đã có code; chi tiết media, chưa có code), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (panel Thuộc tính, đã có code) gọi `trash`; bản ghi cố định (trang chuẩn, dải công trình, menu, liên hệ) không có mục đó. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
+"Đưa vào thùng rác" (menu chuột phải của panel Nội dung, và chi tiết media, đã có code), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (panel Thuộc tính, đã có code) gọi `trash`; bản ghi cố định (trang chuẩn, dải công trình, menu, liên hệ) không có mục đó. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
 bản ghi đang `published`, câu "Trang này sẽ biến mất khỏi staging ở lần dựng sau, và khỏi site chính ở lần phát hành
 sau." Người xóa có nháp của bản đó thì hộp thoại nói nháp cũng mất. Đang mở bản đó thì workspace về trang chuẩn. Kết quả có `referencedBy` thì editor liệt kê chỗ bị ảnh hưởng (menu, dải công trình trang chủ). Các mã 409
 (`in-use`, `home-projects-min`, `home-news-min`, `last-slide`, `pool-min`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.
@@ -197,7 +198,7 @@ Then nút xác nhận vẫn mờ, không lệnh nào được gọi
 
 Panel Nhật ký đọc `audit-log`, mới nhất trước, tải thêm khi cuộn: giờ, người, lệnh bằng tiếng Việt ("Lưu", "Tạo",
 "Đưa vào thùng rác", "Phát hành", "Quay về bản trước"…), tên bản ghi hiện nay (bấm để mở; đang trong thùng rác thì mở panel Thùng rác; đã xóa hẳn thì hiện định danh, không bấm được), kết quả. Dòng bị từ chối tô nhạt
-kèm lý do. Owner thấy mọi người và có bộ lọc theo người, theo lệnh; nhân viên chỉ thấy dòng của mình.
+kèm lý do bằng chữ, không hiện mã lỗi. Owner thấy mọi người và có bộ lọc theo người, theo lệnh; nhân viên chỉ thấy dòng của mình.
 
 ```gherkin
 Given nhân viên mở panel Nhật ký
@@ -210,8 +211,8 @@ Then mọi dòng mang email của nhân viên đó, không có bộ lọc theo n
 Chỉ owner thấy phần Tài khoản của panel Cài đặt ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục); đọc `account-list`): email, vai trò, trạng thái, lần sửa cuối. "Thêm tài khoản" nhận
 email rồi gọi `account-add` với vai trò nhân viên, vì CMS chỉ có một owner (owner 2026-11-29; server từ chối owner thứ hai bằng 409 `one-owner`); mỗi dòng có "Khóa" hoặc "Mở lại" (`account-update`) và "Đăng xuất người này khỏi mọi máy" (`account-signout`, hỏi lại trước, không khóa tài khoản; dòng của chính owner không có nút này, phần Cá nhân đã có "Đăng xuất khỏi mọi máy"; `revokePending` thì dòng ghi "Chưa thu hồi ở Cloudflare, đang thử lại", [tài khoản CMS R2](cms-account.md#r2-đá-phiên)); dòng nhân viên còn có "Xóa" (`account-delete`, hộp hỏi lại có số nháp sẽ mất, [tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)).
 502 (API Access lỗi) thì ghi "Chưa đổi được quyền đăng nhập, thử lại sau", danh sách không đổi. `accessSynced: false`
-sau khi khóa thì dòng đó ghi "Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập" kèm "Thử lại". 409 owner cuối thì ghi
-"Phải còn ít nhất một owner đang mở." Email chỉ nằm trong bảng `accounts`, `account_session`, `account_prefs`, `drafts`, các cột `created_by`, `updated_by` của `accounts` và `records`, `versions.saved_by` và nhật ký; panel Nội dung hiện email người sửa cuối trên mỗi dòng ([editor R2](cms-editor.md#r2-panel-nội-dung), owner 2026-11-28).
+sau khi khóa thì dòng đó ghi "Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập" kèm "Thử lại", còn cả sau khi tải lại trang (`accessDrift`). 409 owner cuối thì ghi
+"Phải còn ít nhất một owner đang mở." Email chỉ nằm trong bảng `accounts`, `account_session`, `account_prefs`, `drafts`, các cột `created_by`, `updated_by` của `accounts` và `records`, `versions.saved_by`, `settings.access_drift` và nhật ký; panel Nội dung hiện email người sửa cuối trên mỗi dòng ([editor R2](cms-editor.md#r2-panel-nội-dung), owner 2026-11-28). Email đó nằm ở tooltip của dòng.
 
 ```gherkin
 Given chỉ còn một owner đang mở

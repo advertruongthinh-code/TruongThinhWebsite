@@ -348,7 +348,7 @@ export async function fullErrors(type: RecordType, data: RecordData, ctx: FullCo
   } else if (type === "media") messages = mediaErrors(data);
   else if (type === "page-copy") messages = pageCopyMissing(data, at);
   else if (type === "client-logo") messages = [...(isText(data.name) ? [] : [`${at}: logo cần tên (alt)`]), ...(isText(data.nameEn) ? [] : [`${at}: logo cần tên EN (alt EN)`])];
-  // A button on a channel without a link renders disabled: the save goes through but the record is not complete.
+  // A button on a channel without a link renders disabled: the save goes through, and the editor lists it as something to look at.
   else if (type === "contact") messages = Object.entries(data.cta ?? {}).filter(([, cta]) => !data.channels?.[cta?.channel]?.href).map(([key, cta]) => `contact: cta ${key} points to ${cta?.channel}, which has no link`);
   // Cross-record rules (K10) carry their code; the same text from a build validator is not listed twice.
   const cross = crossErrors(type, ctx.id ?? data?.id ?? "main", data, ctx);

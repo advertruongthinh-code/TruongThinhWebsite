@@ -1,4 +1,4 @@
-// The canvas of each record opened since the CMS started, and what the account keeps of it for the record's type (cms-viewports R9). Two tabs of
+// The canvas of each record with a tab, and what the account keeps of it for the record's type (cms-viewports R9). Two tabs of
 // one record have a canvas each that differ in their camera only; the key of the second is the recordKey, a space and the id of its tab.
 import { useSyncExternalStore } from "react";
 import type { Profile } from "../../cms/viewport-profiles.ts";
@@ -9,6 +9,7 @@ import type { Point } from "./geometry.ts";
 import { cameraOf, followed, fromSaved, setProfiles, toSaved, zoomed, type Canvas } from "./views.ts";
 
 const canvases = new Map<string, Canvas>();
+const lately = new Map<string, ReturnType<typeof toSaved>>(); // layouts of a type that are not written yet
 const listeners = new Set<() => void>();
 const typeOf = (at: string) => at.slice(0, at.indexOf(":"));
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -18,8 +19,12 @@ const recordIn = (key: string) => key.split(" ")[0];
 /** One opened for the first time starts from the layout of its type, a second one of a record with all viewports in sight. */
 export function canvasOf(key: string): Canvas {
   let canvas = canvases.get(key);
-  if (!canvas) canvases.set(key, canvas = key === recordIn(key) ? fromSaved(canvasLayout(typeOf(key))) : { ...canvasOf(recordIn(key)), camera: null });
+  if (!canvas) canvases.set(key, canvas = key === recordIn(key) ? fromSaved(lately.get(typeOf(key)) ?? canvasLayout(typeOf(key))) : { ...canvasOf(recordIn(key)), camera: null });
   return canvas;
+}
+/** Lets go of the canvas of every record that no tab shows: the next time it opens, it starts from the layout of its type (R9). */
+export function keepCanvases(shown: readonly string[]) {
+  for (const key of canvases.keys()) if (!shown.includes(recordIn(key))) canvases.delete(key);
 }
 /** The one of the record in hand, in the tab that was used last. */
 export const keyNow = (): string => canvasInUse(store.get().at);
@@ -33,7 +38,11 @@ export function change(command: (canvas: Canvas) => Canvas, key = keyNow()) {
   canvases.set(key, next);
   listeners.forEach((listener) => listener());
   clearTimeout(timer);
-  timer = setTimeout(() => setCanvasLayout(typeOf(key), toSaved(next)), 250); // a wheel or a drag is many changes
+  lately.set(typeOf(key), toSaved(next));
+  timer = setTimeout(() => { // a wheel or a drag is many changes
+    for (const [type, layout] of lately) setCanvasLayout(type, layout);
+    lately.clear();
+  }, 250);
 }
 
 /** The owner saved another list of profiles: every open canvas shows it at once (cms-viewports R8). */

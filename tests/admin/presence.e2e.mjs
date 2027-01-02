@@ -117,6 +117,15 @@ try {
   await beat(others([]), "");
   assert.equal(await slot.getByRole("status").textContent(), "");
   assert.equal(await mark.count(), 0);
+  // A record that is open behind the one in hand has the mark on its row too.
+  await row.dblclick();
+  const second = page.locator('.row[data-type="news"]').nth(3);
+  await second.click();
+  await page.locator('.row[data-type="news"][aria-current="true"]').and(second).waitFor();
+  const at = await row.getAttribute("data-key");
+  await beat((one) => others(at.endsWith(one.id) ? ["b"] : [])(one), "");
+  assert.equal(await row.locator(".row__mark [role=img]").getAttribute("aria-label"), "b đang sửa bài này");
+  assert.equal(await mark.count(), 1);
   assert.deepEqual(errors, []);
   console.log("presence e2e ok");
 } finally {

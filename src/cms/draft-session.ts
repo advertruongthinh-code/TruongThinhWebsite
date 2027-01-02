@@ -35,7 +35,7 @@ export interface Drafts {
   known(at: string): { rev: number; puts: string[] };
   /** `saved`: the save went through, and the server dropped its draft with it. */
   release(at: string, saved: boolean): void;
-  sync(at: string): "synced" | "waiting" | "large" | "clash" | null;
+  sync(at: string): "synced" | "waiting" | "large" | "full" | "clash" | null;
 }
 // data is a page: the editor opens other types too, but only a page has its layout and media edited (media is null for the others).
 export interface SessionState {
@@ -216,8 +216,11 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
     },
     discard() {
       s.record = { ...s.record }; // a save that is out finds no edits of its own here
-      s.changes = 0;
+      // The saved text is back at once: without a connection no answer brings it, and the next edit would keep what was dropped.
+      Object.assign(s, { data: structuredClone(s.saved), media: isPage() ? pageMedia(s.saved!) : null, changes: 0 });
+      forget();
       persist();
+      emit("change");
     },
     // "Lấy bản mới" (take) or "Giữ bản của tôi" (keep) of the 409 dialog.
     async resolve(choice: "take" | "keep"): Promise<CallResult | SaveResult> {

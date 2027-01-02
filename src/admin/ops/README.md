@@ -13,7 +13,7 @@ Việc vận hành: Tài khoản (owner thêm người bằng email, khóa hoặ
 
 ## Invariants
 
-- Email chỉ hiển thị trong panel này; không ghi vào `localStorage` hay bố cục dock.
+- Email hiện ở panel này, Nhật ký, Thùng rác và tooltip của Nội dung; không ghi vào `localStorage` hay bố cục dock.
 - Quyền thật do Worker kiểm tra (lệnh `owner: true`); panel chỉ ẩn giao diện với staff.
 
 ## Side Effects

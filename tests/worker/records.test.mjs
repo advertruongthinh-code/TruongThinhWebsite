@@ -229,6 +229,8 @@ test("a single type saves only id main and refuses missing fields", async () => 
   const got = await call("get", undefined, "?type=contact&id=main");
   assert.equal(got.status, 200);
   assert.equal((await call("save", { type: "contact", id: "main", version: got.body.version, data: got.body.data })).status, 200);
+  const empty = { ...got.body.data, channels: { ...got.body.data.channels, zalo: { ...got.body.data.channels.zalo, href: "" } } };
+  assert.equal((await call("save", { type: "contact", id: "main", version: got.body.version + 1, data: empty })).body.status, "published", "a channel left empty dims its buttons");
   assert.equal((await call("save", { type: "contact", id: "other", version: 1, data: got.body.data })).status, 400);
 });
 

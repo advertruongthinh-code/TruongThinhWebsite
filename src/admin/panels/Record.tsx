@@ -5,7 +5,7 @@ import { windowOf } from "../ui/place.ts";
 import { fillTab } from "../app/record.ts";
 import { Canvas } from "../canvas/Canvas.tsx";
 import { startPreview, usePreview } from "../canvas/preview.ts";
-import { boxOf, useCanvas } from "../canvas/store.ts";
+import { boxOf, keepCanvases, useCanvas } from "../canvas/store.ts";
 import { ViewportBar } from "../canvas/ViewportBar.tsx";
 import { keepTab, recordsShown, setPanelTitle, useDock, useOnScreen } from "../dock/controller.ts";
 import { Viewports } from "./Viewport.tsx";
@@ -15,7 +15,7 @@ const NARROW = 560; // px: under it the minimap would cover the tools
 /** A panel for each tab "Bài", and the viewports of its record that have a panel of their own. */
 export function Records() {
   const tabs = useDock()?.records ?? [];
-  useEffect(() => keepRecords(recordsShown));
+  useEffect(() => { keepRecords(recordsShown); keepCanvases(recordsShown()); });
   return (
     <>
       {tabs.map(({ id, at, canvas, out }) => at && <Panel key={`${id} ${out}`} id={id}><Record id={id} at={at} tab={canvas} /></Panel>)}

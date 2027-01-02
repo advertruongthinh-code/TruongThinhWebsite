@@ -50,7 +50,8 @@ export const closeEdge = (how: Closed): EdgeState => ({ state: how, closed: how 
 export const toggleEdge = ({ state, closed }: EdgeState): EdgeState => ({ state: state === "open" ? closed : "open", closed });
 /** One key for both edges: with either on screen both go away whole, else each is again what it was then; one that was closed by itself opens. */
 export const toggleBoth = (edges: Record<Edge, EdgeState>, seen: boolean): Record<Edge, EdgeState> => {
-  const next = ({ state, closed, before = "open" }: EdgeState): EdgeState => (seen ? { state: "off", closed, before: state } : { state: before, closed });
+  // An edge that this key hid earlier, and nobody opened since, still goes back to what it was then.
+  const next = ({ state, closed, before }: EdgeState): EdgeState => (seen ? { state: "off", closed, before: (state === "off" && before) || state } : { state: before ?? "open", closed });
   return { left: next(edges.left), right: next(edges.right) };
 };
 /** What the left edge shows while its sash is dragged to `x`, counted from the window's side (measured on claude.ai's sidebar). */

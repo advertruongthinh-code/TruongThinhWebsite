@@ -173,6 +173,8 @@ const treeNames = (page) => page.getByRole("tree", { name: "Nội dung" }).getBy
 const branch = (page, key) => page.locator(`.row[data-key="${key}"]`);
 // The projects are open from the start (FIRST): when their list comes during a press, the rows below move and the press opens nothing.
 const projectsHere = (page) => page.locator('.row[data-type="project"]').first().waitFor();
+/** "Bỏ thay đổi" asks first, wherever it is pressed (cms-editor R8). */
+const confirmDrop = (page) => page.getByRole("alertdialog", { name: "Bỏ thay đổi" }).getByRole("button", { name: "Bỏ thay đổi" }).click();
 const unfold = async (page, ...keys) => { for (const key of keys) if (await branch(page, key).getAttribute("aria-expanded") === "false") await branch(page, key).locator(".row__arrow").click(); };
 // The Worker closes a connection that was idle for 5 seconds; a call that meets that moment is reset before the Worker reads it.
 const RESET = { maxRetries: 3 };
@@ -1617,6 +1619,7 @@ parts: try {
   await page.locator(".drafts__row").first().waitFor();
   assert.equal(await page.locator(".drafts__row").count(), 1);
   await page.locator(".drafts__row button", { hasText: "Bỏ thay đổi" }).click();
+  await confirmDrop(page);
   await page.getByText("Không có gì chưa lưu").waitFor();
   assert.doesNotMatch(await recordSays(page), /Chưa lưu/);
   await edgeTab(page, "Nội dung").click();
@@ -2187,6 +2190,10 @@ parts: try {
       assert.equal(await pickedSays(), "3 viewport");
       await page.keyboard.press("Delete");
       assert.equal(await page.locator(".viewport").count(), 3, "one viewport always stays");
+      // A press inside the page of the main one takes it alone, as a press inside another does (R3).
+      await viewport(page, await mainName()).locator("body").click({ position: { x: 4, y: 4 } });
+      assert.notEqual(await pickedSays(), "3 viewport");
+      await page.locator(".canvas").focus();
       await page.keyboard.press("Escape");
       assert.equal(await pickedSays(), "Chưa chọn viewport");
       // A key of one letter works from the page, a row of the tree and a button too, not from a field; Delete only on the canvas.
@@ -2419,7 +2426,7 @@ parts: try {
       assert.deepEqual(await frame(), fitted);
     },
     // R9
-    "a record starts from the last canvas of its type, and keeps its own": async () => {
+    "a record starts from the last canvas of its type, also when it was open before": async () => {
       const news = page.locator('.row[data-type="news"]');
       const name = async (index) => nameIs(page, await news.nth(index).locator(".row__name").textContent());
       const sent = [];
@@ -2439,7 +2446,7 @@ parts: try {
       assert.equal(await page.locator(".viewport").count(), 1);
       await news.nth(0).click();
       await name(0);
-      assert.deepEqual(await boxesNow(), first);
+      assert.equal(await page.locator(".viewport").count(), 1, "its tab was gone, so it starts again");
       await page.locator('.row[data-type="page-copy"]').first().click();
       await nameIs(page, "Trang chủ");
       assert.equal(await page.locator(".viewport").count(), 3, "another type has its own");
@@ -2796,6 +2803,7 @@ parts: try {
       await page.waitForFunction((text) => globalThis.document.querySelector("[data-field='title'] input")?.value === text, one);
       await edgeTab(page, "Chưa lưu").click();
       await page.locator(".drafts__row", { hasText: two }).getByRole("button", { name: "Bỏ thay đổi" }).click();
+      await confirmDrop(page);
       await says(two, "Đã đăng");
       assert.equal(await title.inputValue(), one);
       await tabs.filter({ hasText: two }).click();
@@ -2919,12 +2927,16 @@ parts: try {
       await win.close();
       await back(1);
       await page.waitForFunction((name) => globalThis.document.querySelector(".dock-inner .viewport[data-main] iframe")?.contentDocument?.querySelector("h1")?.textContent.replaceAll("\u00a0", " ") === name, old);
-      // F5 in the window is a close.
+      // F5 in the window is a close. A pinned tab that went out is pinned no more when it comes back (R6).
+      await tabs.first().click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Ghim tab" }).click();
+      await tabs.first().and(page.locator(":has([data-pinned])")).waitFor();
       win = await pop();
       const closed = win.waitForEvent("close");
       await win.evaluate(() => globalThis.location.reload()).catch(() => {});
       await back(1);
       await closed;
+      assert.equal(await tabs.first().locator("[data-pinned]").count(), 0);
       // The first of two tabs goes back before the second.
       await page.locator('.row[data-type="project"]').nth(1).click();
       await back(2);
@@ -3247,6 +3259,7 @@ parts: try {
         await edgeTab(page, "Chưa lưu").click();
         for (const left of lefts) {
           await page.locator(".drafts__row").first().getByRole("button", { name: "Bỏ thay đổi" }).click();
+          await confirmDrop(page);
           await page.waitForFunction((count) => globalThis.document.querySelectorAll(".drafts__row").length === count, left);
         }
       };
@@ -3994,10 +4007,12 @@ parts: try {
   const focused = () => page.evaluate(() => globalThis.document.activeElement.textContent);
   await shot(page, "13-panel-nhap");
   await dropFirst.press("Enter");
+  await confirmDrop(page);
   await page.locator(".drafts__row").nth(1).waitFor({ state: "detached" });
   assert.equal(await focused(), "Mở");
   const gone = page.waitForResponse((response) => response.url().includes("draft-delete"));
   await dropFirst.press("Enter");
+  await confirmDrop(page);
   await page.getByText("Không có gì chưa lưu").waitFor();
   await gone;
   assert.match(await focused(), /^Không có gì chưa lưu/);

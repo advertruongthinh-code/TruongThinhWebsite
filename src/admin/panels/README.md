@@ -25,7 +25,7 @@ Các panel dock của editor: Nội dung, Chưa lưu, Trạng thái, Nhật ký,
 
 - Panel nhận callback `open` từ editor, không tự điều hướng.
 - Chữ tìm và bộ lọc là state của `Content`: panel chỉ dựng một lần nên chúng còn sau mọi lần đổi bố cục. Nhánh đang mở nằm ở `../dock/controller.ts:useTree`, lưu theo tài khoản.
-- Dấu "người khác đang sửa" chỉ gắn ở dòng của bản ghi đang mở (`../app/PresenceSlot.tsx:EditingMark`); cuối tên luôn chừa chỗ cho nó.
+- Dấu "người khác đang sửa" gắn ở dòng của mọi bản ghi đang mở mà người khác đang sửa (`../app/PresenceSlot.tsx:EditingMark`); cuối tên luôn chừa chỗ cho nó.
 - Dòng chỉ xếp được khi danh sách đã tải hết và không có chữ tìm hay bộ lọc.
 - Chữ đi vào DOM qua React hoặc `h()` của `../dom.js`, không dùng `innerHTML`.
 - Mọi lệnh gọi lên server đi qua `call` của `../api.js`.

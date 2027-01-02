@@ -96,6 +96,8 @@ async function post(upload: Blob, query: object, wait: number): Promise<{ id?: s
   }
 }
 
+const posters = new WeakMap<File, { at: number; id: string }>(); // of a video that did not go through: the next try uses it again
+
 /** Sends one file; "" once it is in the library, else why not. A video goes after its frame at `at` seconds, which becomes its poster. */
 export async function send(file: File, words: Words, { at = 0, wait = BUSY_MS } = {}): Promise<string> {
   if (!isVideo(file)) {
@@ -106,6 +108,11 @@ export async function send(file: File, words: Words, { at = 0, wait = BUSY_MS } 
   if (!video) return UNREADABLE;
   const { size, duration, frame } = video;
   if (duration > MAX_SECONDS) return "Video dài quá 10 phút.";
-  const poster = await post(frame, { ...words, ...size }, wait);
-  return poster.why || (await post(file, { ...words, ...size, duration, posterId: poster.id }, wait)).why;
+  let poster = posters.get(file);
+  if (poster?.at !== at) {
+    const { id, why } = await post(frame, { ...words, ...size }, wait);
+    if (!id) return why;
+    posters.set(file, poster = { at, id });
+  }
+  return (await post(file, { ...words, ...size, duration, posterId: poster.id }, wait)).why;
 }

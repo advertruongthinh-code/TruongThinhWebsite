@@ -39,10 +39,11 @@ const accounts = [
   { email: "old@example.com", role: "staff", status: "locked", drafts: 0, revokePending: true, updated_at: "2026-11-20T09:00:00.000Z" },
 ];
 let accessDown = false;
+let drift = null;
 const signedOut = [];
 function fake(command, body) {
   const now = new Date().toISOString();
-  if (command === "account-list") return [200, { items: [...accounts].sort((a, b) => a.email.localeCompare(b.email)), me: "owner@example.com", accessDrift: null }];
+  if (command === "account-list") return [200, { items: [...accounts].sort((a, b) => a.email.localeCompare(b.email)), me: "owner@example.com", accessDrift: drift }];
   if (command === "account-add") {
     if (accessDown) return [502, { error: "access" }];
     accounts.push({ email: body.email.trim().toLowerCase(), role: body.role, status: "active", updated_at: now });
@@ -97,7 +98,13 @@ try {
   await press("Khóa");
   await staff.getByText("Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập.").waitFor();
   await staff.getByText("Đã khóa", { exact: true }).waitFor();
+  // The warning comes back after a reload, from what the server knows.
+  drift = { at: "2026-11-21T03:00:00.000Z", onlyAccounts: [], onlyAccess: ["staff@example.com"] };
+  await page.reload();
+  await page.locator(".dock-strip .dock-settings").click();
+  await staff.getByText("Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập.").waitFor();
   accessDown = false;
+  drift = null;
   await staff.getByRole("button", { name: "Thử lại" }).click();
   await staff.getByText("Đã khóa trong CMS").waitFor({ state: "detached" });
 

@@ -7,8 +7,8 @@ import { draftName, type Drafts, type ServerDraft, type StoredDraft } from "../.
 export type DraftStorage = { readonly length: number; key(index: number): string | null; getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void };
 type Answer = { status: number; error: string | null; data: any };
 type Call = (command: "get" | "draft-put" | "draft-delete" | "draft-list", request?: { query?: Record<string, unknown>; body?: unknown; keepalive?: boolean }) => Promise<Answer>;
-/** clash: another draft of the same account is on the server, and the person has not chosen yet. large: over the server's limit. */
-export type Sync = "synced" | "waiting" | "large" | "clash";
+/** clash: another draft of the same account is on the server, and the person has not chosen yet. large: over the server's limit. full: the account has all the drafts it may. */
+export type Sync = "synced" | "waiting" | "large" | "full" | "clash";
 export type DraftRow = { type: string; id: string; name: string | null; changes: number; sync: Sync };
 
 export const DRAFT_PREFIX = "tt-cms-draft:";
@@ -38,6 +38,7 @@ const newEntry = (type: string, id: string) => ({
   timer: undefined as ReturnType<typeof setTimeout> | undefined,
   failures: 0,
   refused: undefined as string | null | undefined, // the text the server does not take: it does not go again by itself
+  full: false,
   limit: Infinity, // a size the server found too large
   out: null as Promise<void> | null,
   held: false, // a save is out
@@ -136,7 +137,7 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     if (!prefix) return; // another page may already write these keys
     const { status, error, data } = answer;
     if (!error) {
-      Object.assign(entry, { rev: text === null ? 0 : data.rev, dirty: entry.text !== text, tried: [], known: entry.known || entry.whole || text !== null, failures: 0, refused: undefined, limit: Infinity });
+      Object.assign(entry, { rev: text === null ? 0 : data.rev, dirty: entry.text !== text, tried: [], known: entry.known || entry.whole || text !== null, failures: 0, refused: undefined, full: false, limit: Infinity });
       keep(entry);
       if (!entry.known) await load(); // a draft from elsewhere may still be there, and this page never compared: the list shows it
     } else if (error === "stale") {
@@ -148,6 +149,7 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     } else if (error === "offline" || error === "unavailable") entry.failures += 1;
     else {
       entry.refused = text;
+      entry.full = error === "limit";
       if (status === 413) entry.limit = size;
     }
   }
@@ -173,9 +175,9 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
   function all() {
     if (rows) return rows;
     rows = new Map(remote.map(({ type, id, name, changes }) => [`${type}:${id}`, { type, id, name, changes, sync: "synced" }]));
-    for (const [at, { type, id, text, name, changes, dirty, known, clash, limit }] of entries) {
+    for (const [at, { type, id, text, name, changes, dirty, known, clash, limit, full }] of entries) {
       if (!known && !dirty) continue; // a copy of an earlier page: the server says whether it is still there
-      if (text !== null) rows.set(at, { type, id, name, changes, sync: clash ? "clash" : !dirty ? "synced" : limit < Infinity ? "large" : "waiting" });
+      if (text !== null) rows.set(at, { type, id, name, changes, sync: clash ? "clash" : !dirty ? "synced" : limit < Infinity ? "large" : full ? "full" : "waiting" });
       else rows.delete(at);
     }
     return rows;
@@ -250,7 +252,7 @@ export function createDraftSync({ call, storage }: { call: Call; storage: DraftS
     release(at, saved) {
       const entry = entryOf(at);
       entry.held = false;
-      if (saved) Object.assign(entry, { rev: 0, dirty: entry.text !== null, tried: [], failures: 0, refused: undefined });
+      if (saved) Object.assign(entry, { rev: 0, dirty: entry.text !== null, tried: [], failures: 0, refused: undefined, full: false });
       schedule(entry);
     },
     sync: (at) => all().get(at)?.sync ?? null,

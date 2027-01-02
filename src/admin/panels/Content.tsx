@@ -4,7 +4,7 @@ import { recordKey } from "../../cms/draft-session.ts";
 import { EditingMark } from "../app/PresenceSlot.tsx";
 import { openRecord } from "../app/record.ts";
 import { say } from "../app/store.ts";
-import { keepTab, setTree, useTree } from "../dock/controller.ts";
+import { keepTab, recordsShown, setTree, useDock, useTree } from "../dock/controller.ts";
 import type { Peek } from "../dock/EdgePeek.tsx";
 import { shortTime, time } from "../dom.js";
 import { drafts } from "../drafts.js";
@@ -97,6 +97,8 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
   const failed = wanted.filter((type) => lists[type]?.error && (filtering || isFixed(type)));
   const looking = filtering && wanted.some((type) => !lists[type] || lists[type].loading);
 
+  useDock();
+  const withTab = recordsShown();
   const rowAt = (key?: string) => (key ? tree.current!.querySelector<HTMLElement>(`[data-key=${JSON.stringify(key)}]`) : null);
   // The row that had the focus is gone (sent to the trash, or a note whose list came): the branch it was in has it next.
   const last = useRef<Row>(null);
@@ -203,7 +205,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                 <span className="row__body" id={label}>
                   {icon && <Icon name={icon} />}
                   <span className="row__name">{name}</span>
-                  {item && isOpenRecord(type!, item.id) && <span className="row__mark"><EditingMark at={recordKey(type!, item.id)} /></span>}
+                  {item && withTab.includes(recordKey(type!, item.id)) && <span className="row__mark"><EditingMark at={recordKey(type!, item.id)} /></span>}
                   {/* One thing at the end of the line: what needs the user first, else the day. A draft also has its ring. */}
                   {item?.status === "draft" && <span className="row__draft" role="img" aria-label="Chưa đăng" />}
                   {item ? item.variantError ? <Badge tone="danger">Lỗi media</Badge> : item.pending > 0 ? <Badge>Đang xử lý media</Badge>

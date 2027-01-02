@@ -107,6 +107,16 @@ test("a change is a draft on this machine, shown again on reopen, and gone after
   assert.deepEqual(listDrafts(storage), []);
 });
 
+test("Bỏ thay đổi gives the saved text back at once: the next edit keeps nothing of what was dropped", async () => {
+  const { session } = await open(fake({ current: record(page()) }));
+  const saved = structuredClone(session.state.data);
+  session.mutate((s) => { s.data.title.vi = "Bỏ đi"; });
+  session.discard();
+  assert.deepEqual([session.state.data, session.state.changes, session.canUndo()], [saved, 0, false]);
+  session.mutate((s) => { s.data.title.en = "Kept"; });
+  assert.deepEqual(session.state.data.title, { ...saved.title, en: "Kept" });
+});
+
 test("a record that answers after the user opened another one changes nothing", async () => {
   const waiting = {};
   const call = (_command, { query }) => new Promise((resolve) => { waiting[query.id] = () => resolve({ status: 200, error: null, data: { ...record(page({ id: query.id })), id: query.id } }); });

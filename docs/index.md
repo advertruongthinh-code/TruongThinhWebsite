@@ -8,7 +8,7 @@ nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git s
 
 | Công việc | Nguồn bắt đầu |
 | --- | --- |
-| Mục tiêu và phase | [Goal](goal.md): static (đang ở), CMS (chưa mở) |
+| Mục tiêu và phase | [Goal](goal.md): static và CMS (cả hai đang chạy) |
 | Tech stack, runtime, ownership, deploy | [Architecture](architecture.md#tech-stack), [phát hành tĩnh](designs/shared/static-release.md) |
 | Sửa một phần website | Chỉ mục spec: [site](designs/site/SITEMAP.md), [CMS](designs/cms/SITEMAP.md), [dùng chung](designs/shared/SITEMAP.md); [capability map](designs/shared/docs-system.md#r2-capability-map-và-spec-sống): mỗi phần một spec sống |
 | SEO, Google, bot AI | [SEO](designs/site/seo.md), planned, tạm dừng tới khi đủ feature website |

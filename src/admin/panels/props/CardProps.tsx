@@ -177,6 +177,7 @@ function CardMediaList({ card: { data, mediaById, picking, swap }, error }: { ca
 const REFUSED: Record<string, string> = {
   "alt-dup": "Trùng mô tả với media khác trong một card đang dùng ảnh này.",
   "in-use": "Ảnh đang dùng phải có mô tả cả hai tiếng.",
+  "too-many-uses": "Ảnh dùng ở quá nhiều chỗ nên không sửa một lần được. Tải ảnh lên lại thành ảnh mới rồi sửa mô tả ở đó.",
   version: "Ảnh vừa được sửa ở nơi khác. Bấm lưu lần nữa.",
   forbidden: "Tài khoản không có quyền này.",
 };

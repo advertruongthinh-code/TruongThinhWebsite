@@ -13,6 +13,7 @@ Token và các bộ phận nhỏ của giao diện admin. Dock và thanh trên d
 - `Tooltip.tsx:Tooltips()`: đặt một lần ở gốc trang; hiện `data-tip`, `data-tip-keys` của bất kỳ phần tử nào. `Help({ about, children })`: icon giải thích, dạng duy nhất của chữ hướng dẫn.
 - `Segmented.tsx:Segmented({ label, options, value, onChange })`: nút chọn một trong vài, chỉ có icon; mỗi lựa chọn là `{ id, label, icon }`.
 - `Confirm.tsx:Confirm({ text, stay, go, onGo, onClose })`: hộp hỏi trước việc khó lùi; Esc và nút `stay` (nhận focus đầu tiên) không làm gì.
+- `DropConfirm.tsx`: hộp hỏi của "Bỏ thay đổi", dùng ở thanh trên và panel Chưa lưu.
 - `Badge.tsx:Badge({ tone, icon, children })`: `tone` là `ok`, `warn`, `danger` hoặc bỏ trống.
 - `Loading.tsx:Loading({ rows, className })`: khung xám của một danh sách đang tải; `className` là lưới của các ô ảnh, không có thì là các dòng.
 - `More.tsx:More({ load })`: cuối một danh sách còn trang sau, gọi `load` khi cuộn tới.

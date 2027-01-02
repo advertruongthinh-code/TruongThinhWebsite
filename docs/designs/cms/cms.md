@@ -152,14 +152,14 @@ Media đang dùng ở đâu chỉ do server tính, từ bản đã lưu: `get`, 
 | `save` | Phiên bản mới; đủ trường (kể cả số media tối thiểu) thì `published` và xếp lần dựng, chưa đủ thì giữ `draft` | 400 khi bản ghi đã `published` mà bản lưu chưa đủ, 409 version lệch |
 | `trash`, `restore` | Đổi trạng thái R3, áp cho cả bản ghi media | 404, 409 khi slug đã bị bài khác dùng lúc khôi phục |
 | `purge` | Xóa hẳn từ thùng rác hoặc thẳng (chỉ owner) | 403, 404 |
-| `upload-media`, `update-media` | Bản ghi media theo [nội dung CMS R3](cms-content.md#r3-media) | 400 loại hoặc cỡ sai, 413 quá cỡ |
+| `upload-media`, `update-media` | Bản ghi media theo [nội dung CMS R3](cms-content.md#r3-media) | 415 sai loại, 400 cỡ sai, 413 quá cỡ |
 | `account-add`, `account-update`, `account-delete` | Theo R2 (chỉ owner); xóa theo [tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản) | 403, 409 owner cuối, 409 `one-owner`, 409 `owner` |
 | `rollback`, `resume-publish` | Quay site về deployment trước; mở lại tự đăng (chỉ owner) | 403 |
 | `rebuild` | Dựng lại từ bản chụp hiện tại sau lần dựng lỗi | 409 khi đang tạm dừng tự đăng |
 | `release` | Đưa nội dung của staging, hoặc cả nội dung và code (chỉ owner), lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 403, 409 kèm mã lý do, 502, 503 |
 | `viewport-profiles-set` | Thay danh sách [profile màn hình](cms-viewports.md#r8-profile-màn-hình) (chỉ owner) | 400 kèm lý do, 403 |
 | `account-signout`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete` | Đá phiên, một nơi sửa, cài đặt và nháp theo [tài khoản CMS](cms-account.md); `presence` còn [báo người khác đang sửa](cms-presence.md) | 400 `client`, 403 `role`, 409 `moved`, 409 `stale` |
-| `reorder`, `retry-variant` | Xếp lại thứ tự bản ghi của một kiểu; gọi lại job biến thể lỗi | 409 danh sách đã đổi; 404 |
+| `reorder`, `retry-variant` | Xếp lại thứ tự công trình, card, logo hoặc ảnh hero; gọi lại job biến thể lỗi | 409 danh sách đã đổi; 404 |
 
 Request ghi chỉ nhận `application/json` (upload gửi byte file làm thân, `Content-Type` là loại của file, 415 nếu khác); mọi request không phải GET
 thiếu `Origin` hay `Origin` khác origin admin trả 403; GET không bao giờ đổi dữ liệu. Không dùng CSRF token riêng (suy
@@ -178,20 +178,20 @@ Then trả 415, không phiên bản nào được tạo
 ### R6. Xuất bản và rollback
 
 Lần lưu `published` không tự gọi GitHub: nó đánh dấu cần dựng trong cùng batch ghi, và Cron mỗi phút của admin Worker gọi `workflow_dispatch` của `ci.yml` trên `main` nhiều nhất một lần khi có dấu mới (`ci.yml` gọi `Deploy demo`, workflow này chỉ có `workflow_call`), nên nhiều lần lưu trong một phút thành một lần dựng và staging chậm thêm tối đa khoảng một phút (owner 2026-11-23: "Giữ Free, tối ưu lệnh lưu", "CMS không cần cập nhật ngay nội dung trên site"; để CPU lệnh lưu dưới hạn Workers Free). Cron chết (owner 2026-11-23: "nếu dùng cron thì phải có fallback, kiểm tra khi cron chết"): mỗi phút Cron ghi `cron_at`; quá 5 phút thì lần lưu `published` và lần mở trang trạng thái tự gọi dựng, trang trạng thái cảnh báo, và lượt CI đêm đỏ (job `cms-cron`) nên có card trong Issues.
-Gọi lỗi thì thử lại 3 lần rồi gọi lại mỗi 5 phút, trong lúc đó admin hiện "site chậm hơn lần lưu cuối" (so thời điểm deploy cuối với lần lưu cuối) kèm nút "dựng lại". Không
+Gọi lỗi thì thử lại 3 lần rồi gọi lại mỗi 5 phút, trong lúc đó admin báo chưa gọi được lần dựng, đang tự thử lại ([dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)), kèm nút "Dựng lại". Không
 có hàng đợi riêng: nhóm `concurrency` của `ci.yml` và `Deploy demo` giữ một run chạy và một run chờ, run chờ mới thay run
 chờ cũ, và job deploy lấy bản chụp lúc bắt đầu, nên lưu dồn dập được gom (hành vi dự kiến).
 Lần dựng nội dung dựng trên commit đang chạy trên site ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)).
 Token GitHub fine-grained chỉ quyền Actions trên repo này, nằm ở secret; admin cảnh báo owner 14 ngày trước khi token hết
 hạn. Job deploy lấy bản chụp qua `GET /api/admin/snapshot` bằng service token, chạy validator dùng chung và bộ kiểm phát
-hành hiện có, rồi deploy. Hiện tại `Deploy demo` chỉ đưa lên bản thử staging; site thật chỉ cập nhật qua `Release site` khi owner nói
+hành hiện có, rồi deploy. **Từ khi CMS bật hẳn (2026-12-27), site thật chỉ phát hành bằng nút "Phát hành" trong CMS; lượt `Release site` từ repo dừng ở bước `inputs`.** Trước đó: `Deploy demo` chỉ đưa lên bản thử staging; site thật chỉ cập nhật qua `Release site` khi owner nói
 "ok phát hành" (owner 2026-11-22, [phát hành tĩnh](../shared/static-release.md)); lần lưu CMS vì vậy lên staging ngay, staging là bản thử cho mọi thao tác thêm, sửa, xóa trên CMS; người dùng thấy ổn thì dùng chức năng "Phát hành" trong CMS để đưa đúng bản staging đang hiện lên site thật, chạy bằng code cố định như mọi lệnh khác của CMS (owner 2026-11-22; phần 2 làm nút này, tới đó site thật dựng từ repo), theo hợp đồng ở [editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính). CMS chỉ có một bộ dữ liệu, staging không có D1 hay R2 riêng. Mục tiêu: lên staging trong 10 phút sau lần lưu cuối, cộng thời
 gian job biến thể nếu có media mới (suy luận theo thời gian `Deploy demo` hiện tại).
 
 Khi bật dựng từ bản chụp (biến `CMS_SNAPSHOT_URL` có giá trị; đặt ngày 2026-12-27 (#1915): staging dựng từ CMS, site thật giữ bản dựng từ repo tới lần phát hành đầu tiên từ CMS), mọi lần dựng kể cả merge code vào `main` đều lấy bản chụp mới nhất; file chiếu trong repo là seed và
 fixture (workflow `cms-pull.yml` kéo bản chụp về dạng file chiếu), nên merge code không ghi đè nội dung CMS. Endpoint bản
-chụp không trả lời thì lần dựng lỗi, không dùng file trong repo. Lỗi bước nào thì không deploy, site giữ bản cũ, admin hiện
-lý do và nút "dựng lại"; lần lưu kế tiếp cũng dựng lại. Admin đọc trạng thái run qua API GitHub bằng cùng token: chờ,
+chụp không trả lời thì lần dựng lỗi, không dùng file trong repo. Lỗi bước nào thì không deploy, site giữ bản cũ, admin báo
+lần dựng hỏng kèm link sang run (lý do đọc ở đó) và nút "Dựng lại"; lần lưu kế tiếp cũng dựng lại. Admin đọc trạng thái run qua API GitHub bằng cùng token: chờ,
 đang dựng, đã lên, lỗi.
 
 Owner quay staging hoặc site chính về deployment trước bằng lệnh `rollback` (nút trong admin vì owner không chạy lệnh shell; lệnh
@@ -205,7 +205,7 @@ thùng rác rồi bấm "Tiếp tục đưa lên staging"; bản sửa code kh�
 ```gherkin
 Given một biến thể đã mất khỏi bucket public
 When bộ kiểm phát hành chạy
-Then không deploy, site giữ bản trước, admin báo id media lỗi
+Then không deploy, site giữ bản trước, log của run nêu biến thể thiếu
 ```
 
 Sao lưu: D1 Time Travel 7 ngày (suy luận); Cron Trigger hằng ngày export D1 ra R2 private qua REST

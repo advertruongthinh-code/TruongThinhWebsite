@@ -1,5 +1,12 @@
 // Version of the CMS and what is new in it, newest first (docs/designs/shared/versioning.md R2). The build number comes from build-info.json.
 export const CMS_RELEASES = [
+  { v: "0.04", date: "2027-01-02", items: [
+    "Bỏ thay đổi ở danh sách Chưa lưu cũng hỏi lại trước khi bỏ, và trang về bản đã lưu ngay cả khi mất mạng",
+    "Bài đã đóng tab khi mở lại dùng cách xếp viewport mới nhất của loại trang đó",
+    "Nhấn vào một viewport khi đang chọn nhiều viewport thì chỉ chọn viewport đó",
+    "Tài khoản đã khóa mà Cloudflare chưa gỡ được thì cảnh báo còn nguyên sau khi tải lại trang, kèm nút Thử lại",
+    "Gửi lại video bị lỗi không tạo thêm ảnh bìa trùng",
+  ] },
   { v: "0.03", date: "2026-12-28", items: [
     "Nút Bỏ thay đổi cạnh nút Lưu: đưa bài về bản đã lưu, có hỏi lại trước khi bỏ",
     "Hết chữ Nháp hai nghĩa: mục cây bút chì là Chưa lưu, bộ lọc và nhãn của bài chưa lên site là Chưa đăng",

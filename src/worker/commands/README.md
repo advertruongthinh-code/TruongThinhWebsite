@@ -24,7 +24,7 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 - `release` và `build-status` lấy lý do chặn từ cùng hàm `../release.ts:releaseBlock`. `settings.live_job` là khóa chung của mọi việc làm đổi site chính: `release` và `rollback` đích `production` chỉ ghi nó qua `../release.ts:startLiveJob` (câu có điều kiện "còn đúng giá trị đã đọc").
 - Việc tạo variant ảnh/video (`dispatchVariants`, workflow `cms-variants.yml`) do `save`, `create`, `update-media`, `upload-media`, `retry-variant` gửi qua `ctx.waitUntil`.
 - Lệnh `snapshot` đọc JSON dạng chuỗi và ghép lại, không parse, để nằm trong giới hạn CPU của Workers Free; `context` làm tương tự.
-- Thứ tự ghi tài khoản: `account-add`, `account-delete` và mở lại khóa trong `account-update` ghi Access policy trước, D1 sau; khóa trong `account-update` và `account-signout` ghi D1 trước rồi mới gọi Access (lỗi Access hoặc revoke được báo bằng `accessSynced: false` hoặc 502, xem đầu từng file).
+- Thứ tự ghi tài khoản: `account-add`, `account-delete` và mở lại khóa trong `account-update` ghi Access policy trước, D1 sau; khóa trong `account-update` và `account-signout` ghi D1 trước rồi mới gọi Access (lỗi Access hoặc revoke được báo bằng `accessSynced: false` hoặc 502, xem đầu từng file; khóa lỗi còn nằm trong `accessDrift` của `account-list`).
 
 ## Side Effects
 

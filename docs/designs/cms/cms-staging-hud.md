@@ -55,8 +55,7 @@ của site. Hiện: có dấu trên trang (R2) và bảng thống kê (R3); nút
 
 Lần mở đầu tiên, khi trình duyệt chưa nhớ gì, HUD hiện và bảng thu về dòng tiêu đề, để thấy ngay mà che ít trang nhất
 (agent chọn). Chế độ đang chọn và trạng thái thu, mở của bảng nhớ trong `localStorage` của trình duyệt. Tham số `?hud=0` hoặc
-`?hud=1` trên URL đặt chế độ cho lần tải đó, không ghi vào `localStorage`; test hiệu năng và test so khớp chạy với
-`?hud=0`.
+`?hud=1` trên URL đặt chế độ cho lần tải đó, không ghi vào `localStorage`.
 
 HUD chỉ thêm vào trang một phần tử chủ cho shadow root và một stylesheet gắn qua `adoptedStyleSheets`; nút và bảng
 vẽ trong shadow root, khung và nhãn của dấu (R2) là luật của stylesheet.
