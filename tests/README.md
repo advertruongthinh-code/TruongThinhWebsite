@@ -92,7 +92,7 @@ Sau `pnpm prepare:site`, giữ `pnpm dev` tại 8787 và chạy
 | `shared-header-bottom-p7-1.e2e.mjs` | Navbar không tự expand ở cuối trang VI/EN |
 | `shared-header-single-line.e2e.mjs` | Ẩn mục navbar khi không vừa một hàng |
 | `reduced-motion-live.e2e.mjs` | Đổi reduced motion khi trang mở thì motion-paused và skeleton theo ngay |
-| `shared-header-locale.e2e.mjs` | Đổi ngôn ngữ từ header chung ở mọi trang |
+| `shared-header-locale.e2e.mjs` | Đổi ngôn ngữ rồi Back: nhãn cuộn đúng ngôn ngữ, không hiện header cũ; Ctrl+bấm không ghim header |
 
 Các suite có consumer release; không xóa. Gate hẹp không thay full-site parity.
 
