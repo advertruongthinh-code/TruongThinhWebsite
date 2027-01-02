@@ -26,7 +26,7 @@ export const isHeld = () => held;
 
 /** The marks that a text takes; a line of a hero has one rule of its own (hero-typography R7). */
 export const marksOf = (kind: MarksKind | null): readonly AllowedMark[] => (kind ? MARKS_BY_KIND[kind] : ["i"]);
-export const KIND_NAMES: Record<MarksKind | "hero", string> = { title: "Tiêu đề", body: "Đoạn chữ", quote: "Trích dẫn", small: "Nhãn, chữ ngắn", plain: "Chữ thường", hero: "Chữ hero" };
+export const KIND_NAMES: Record<MarksKind | "hero", string> = { name: "Tên", title: "Tiêu đề", body: "Đoạn chữ", quote: "Trích dẫn", small: "Nhãn, chữ ngắn", card: "Mô tả", plain: "Chữ thường", hero: "Chữ hero" };
 
 export function read(box: Box): Selected {
   if (isInput(box)) return { text: box.value, from: box.selectionStart, to: box.selectionEnd };

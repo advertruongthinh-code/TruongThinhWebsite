@@ -297,7 +297,7 @@ Object.assign(window, { TTPreview: {
     const own = id && (name === "title" ? frame.card!.mediaItems.find((item) => item.id === id)?.titleVi : frame.card!.mediaDescriptions?.[id]);
     if (!found || own) return null;
     typed = frame;
-    typedText = { name, kind: record!.type === "advertising-card" ? "plain" : found.kind };
+    typedText = { name, kind: found.kind };
     return { value: found.text[canvasOf(frame.at).locale as "vi" | "en"] ?? "", lines: found.lines, label: record!.type === "page-copy" ? slotName(name) : name === "title" ? "Tên" : name === "description" ? "Mô tả" : textName(name.split(".").slice(2)) };
   },
   typing(win: Window, box: HTMLElement) {

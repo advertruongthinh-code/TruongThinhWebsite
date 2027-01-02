@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
 import type { Media, NewsData, ProjectData } from "../../../cms/contract.ts";
@@ -122,16 +122,19 @@ function PagePicked({ page }: { page: Page }) {
   const index = Number(place?.block ?? NaN);
   if (page.media[row]) return <PagePhoto key={row} page={page} row={row} />;
   if (page.data.blocks?.[index]) return <BlockTexts key={index} page={page} index={index} />;
-  return place?.block === "title" ? <><h3>Tên</h3><Both page={page} label="Tên" path={["title"]} /></> : <Hint />;
+  const own = textsOf(page.record.type, { title: { vi: "", en: "" }, description: { vi: "", en: "" }, ...page.data }).find(({ name }) => name === place?.block);
+  if (!own) return <Hint />;
+  const label = own.name === "title" ? "Tên" : "Mô tả";
+  return <Fragment key={own.name}><h3>{label}</h3><TextPair kind={own.kind} name={own.name}><Both page={page} label={label} path={[own.name]} rows={own.lines ? 6 : undefined} /></TextPair></Fragment>;
 }
 
 function PageShared({ page }: { page: Page }) {
   const { record, data } = page;
   const slug = { page, spellCheck: false, help: record.status === "published" ? "Đã đăng mà đổi link thì link cũ sẽ tự chuyển sang link mới." : undefined };
-  const seo = record.type === "project";
   return (
     <>
       {!data.title?.vi && <Empty field="title">tên</Empty>}
+      {!data.description?.vi && <Empty field="description">mô tả</Empty>}
       <Fold title="Phân loại và link">
         <div className="props__pair">
           {record.type === "news" ? <>
@@ -148,10 +151,7 @@ function PageShared({ page }: { page: Page }) {
           <Value {...slug} label="Link tiếng Anh" path={["slugEn"]} />
         </div>
       </Fold>
-      <Fold title={seo ? "Mô tả và Google" : "Mô tả"} open={false}>
-        <Both page={page} label="Mô tả" path={["description"]} rows={3} />
-        {seo && <Both page={page} label="Tiêu đề SEO" path={["seoTitle"]} />}
-      </Fold>
+      {record.type === "project" && <Fold title="Google" open={false}><Both page={page} label="Tiêu đề SEO" path={["seoTitle"]} /></Fold>}
       <Fold title="Ảnh bìa" open={false}><Cover page={page} /></Fold>
       <Fold title="Layout" open={false}><LayoutTab page={page} /></Fold>
       {record.type === "project" && <Fold title="Card ngoài danh sách" open={false}><CardTab page={page} /></Fold>}

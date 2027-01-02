@@ -1,5 +1,6 @@
 // What the React frame shows: one small store read with useSyncExternalStore, fed by the draft session and by the frame itself.
 import { useSyncExternalStore } from "react";
+import { plainText } from "../../cms/inline-marks.ts";
 import { recordKey, type createSession } from "../../cms/draft-session.ts";
 import type { Profile } from "../../cms/viewport-profiles.ts";
 import { nameOf } from "../panels/content-records.ts";
@@ -75,7 +76,7 @@ export const say = (said: string) => store.set({ said });
 type Named = { title?: { vi?: string }; titleVi?: string; name?: string; page?: string } | null;
 export function recordName({ state: { record, data } }: Session): string {
   const named = data as Named;
-  return record ? nameOf(record.type, { id: record.id, name: named?.title?.vi ?? named?.titleVi ?? named?.name, page: named?.page }) : "";
+  return record ? nameOf(record.type, { id: record.id, name: plainText(named?.title?.vi) || named?.titleVi || named?.name, page: named?.page }) : "";
 }
 
 // Top bar and conflict dialog from the session (R8); "draft" on `state` tells the lists that a "Chưa lưu" label came or went.

@@ -2,6 +2,7 @@
 // (`context`), the frame pages, the files the repo build has and the shared scripts. Cached; `refreshContext` after a save.
 import { call } from "./api.js";
 import { poolOf } from "../cms/rules.ts";
+import { plainPage } from "../../scripts/site/description.mjs";
 import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 
 const VARIANT_SRC = /^\/v\/[0-9a-f]{32}\/[a-z0-9-]+\.webp$/;
@@ -22,7 +23,8 @@ const text = async (url) => {
 export const loadContext = () => once("context", async () => {
   const result = await call("context");
   if (result.error) throw new LoadError(`context ${result.error}`, { cause: result.error });
-  return result.data;
+  const { news, projects } = result.data;
+  return { ...result.data, news: news.map(plainPage), projects: projects.map(plainPage) }; // lists name them by plain words
 });
 export const refreshContext = () => cache.delete("context");
 export const loadFrame = (name) => once(`frame:${name}`, async () => (await text(`/admin/pages/frames/${name}.html`)).text());

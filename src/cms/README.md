@@ -12,14 +12,14 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `card-model.ts`: `setCardMedia`, `addCardMedia`, `swapCardMedia`, `setCardFrame`, `setCardCrop`, `setCardProducts`, `frameOf`, `videoFrame`, `centredCrop` (sửa card quảng cáo), `projectFrame`, `addProjectMedia`, `setProjectFrame`, `setProjectCrop` (sửa card công trình).
 - `site-model.ts`: `setPair`, `setPhone`, `namesItself` (sửa Menu và Liên hệ), `motionOf`, `setMotion` (điểm giữ và chuyển động của ảnh hero), `CHANNEL_NAMES`, `CTA_NAMES`, `slotName` (tên kênh, nút và slot trong CMS).
 - `crop.ts`: `viewOf`, `cropOf`, `movedBy`, `zoomedAt`, `withRatio`, `wholeView`, `zoomOf` (vùng cắt đang kéo; luôn đúng tỷ lệ, là số nguyên và nằm trong ảnh); `page-model.ts:photoAt`, `listedAt` tìm một ảnh hoặc video của trang, `setPhoto`, `swapPhoto` ghi vào nháp.
-- `texts.ts:textsOf(type, data)`: các chữ sửa được tại chỗ, kèm tên (`data-text`), đường dẫn, kiểu và có nhiều dòng hay không; `evenSides`: hai ngôn ngữ chưa cùng dấu thì bản xem trước dùng chữ không dấu.
+- `texts.ts:textsOf(type, data)`: các chữ sửa được tại chỗ, kèm tên (`data-text`), đường dẫn, kiểu và có nhiều dòng hay không; `evenSides`: hai ngôn ngữ chưa cùng dấu thì bản xem trước dùng chữ của ngôn ngữ đang xem, cả dấu.
 - `place.ts:Place`, `placeOf(type, field)`: một chỗ của bản ghi, trên trang và trong Thuộc tính.
 - `changed-places.ts`: `changedPlaces(type, before, after)` (các chỗ trên trang khác nhau giữa hai bản của một bản ghi), `nameOfPlace(type, id, data, place)`.
 - `replace-media.ts`: `whereUsed(draft, id)` (các chỗ trong bản ghi đổi được media), `takesMedia(draft, place, media)`, `putMedia(draft, places, media)`.
 - `nouns.ts`: `nounOf`, `NounOf` (gọi một bản ghi theo loại trong câu báo), `isNamed`.
 - `place-names.ts`: `placeName(type, id, data, place)` (tên của một chỗ đặt media, như Thuộc tính gọi), `sectionName`, `sectionOf`, `BLOCK_NAMES`.
 - `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaPlaces` (mỗi chỗ đặt media kèm `Place`), `mediaRefs`, `mediaIds` (cả ảnh bìa của video), `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `isFrameOf`, `keptPart`, `COVER_FRAMES`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
-- `mark-tools.ts`: việc của các nút chữ trên chuỗi có dấu: `toggleLook`, `toggleList`, `setLink`, `toggleTied`; `looksOf`, `listAt`, `linkOf`: nút nào đang bật.
+- `mark-tools.ts`: việc của các nút chữ trên chuỗi có dấu: `toggleLook`, `toggleList`, `toggleIndent`, `setLink`, `toggleTied`; `looksOf`, `listAt`, `linkOf`: nút nào đang bật.
 - `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt), `blockInput` (ô chữ của lỗi trong một khối).
 - `projection.ts`, `collect-snapshot.ts`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
 - `viewport-profiles.ts`: `PROFILES` (danh sách cỡ màn hình gốc của canvas xem thử), `profilesProblem` (kiểm danh sách owner lưu), `GROUP_NAMES`, `MAX_VIEWPORTS`, `MAX_PROFILES`, `SIDE`.

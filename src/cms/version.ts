@@ -1,5 +1,11 @@
 // Version of the CMS and what is new in it, newest first (docs/designs/shared/versioning.md R2). The build number comes from build-info.json.
 export const CMS_RELEASES = [
+  { v: "0.11", date: "2027-01-02", items: [
+    "Mô tả của bài News và công trình hiện trên trang, bấm vào là sửa được tại chỗ",
+    "Mô tả có nút chữ: Đậm, Nghiêng, Gạch chân, hai kiểu danh sách, Thụt đầu dòng; mô tả card cũng vậy",
+    "Tên bài News và công trình có nút Nghiêng, Gạch chân; Google và các danh sách vẫn nhận tên thường",
+    "Bấm nút chữ ở một ngôn ngữ thì trang hiện ngay, không chờ ngôn ngữ kia có cùng dấu",
+  ] },
   { v: "0.10", date: "2027-01-02", items: [
     "Nút chữ: Đậm, Nghiêng, Gạch chân, Chỉ số trên, Link, hai kiểu danh sách, Không tách dòng; mỗi kiểu chữ có các nút của nó",
     "Nút chữ có ở Thuộc tính và trên thanh viewport lúc đang gõ trên trang; Ctrl+B, Ctrl+I, Ctrl+U cũng được",

@@ -235,9 +235,9 @@ trúc, không lưu HTML thô: chuỗi thuần kèm bộ dấu cố định ở [
 
 Slot quyết định kiểu đoạn nào được dùng, canh lề và màu chữ (ink trên giấy, trắng có bóng D trên ảnh); người soạn
 không chọn cỡ chữ, khoảng chữ, khoảng dòng, màu hay font tự do. Hero giữ kiểu `hero-line` theo
-[chữ hero](../site/hero-typography.md). Mô tả Card (`descriptionVi`, `descriptionEn`) là chữ thuần nhiều dòng (owner
-2026-11-22): đoạn mở 1 tới 3 câu, các dòng bắt đầu bằng "• " là danh sách, một dòng kết; không HTML, markdown, tiêu đề
-hay emoji; thụt lề do CSS, không lưu tab. Bộ kiểm chữ (chưa nối vào CMS, card [#1921](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1921)): không chữ mồ côi, dòng ngắt chủ ý không kết thúc bằng ",",
+[chữ hero](../site/hero-typography.md). Mô tả của card, bài News và công trình là chuỗi nhiều dòng (owner
+2026-11-22): đoạn mở 1 tới 3 câu, các dòng bắt đầu bằng "• " hoặc "1. " là danh sách, một dòng kết; không HTML, tiêu đề
+hay emoji. Trong dòng nhận đậm, nghiêng, gạch chân; dòng thường thụt được một tab (owner 2026-12-28). Tên bài News và công trình cũng nhận đậm, nghiêng, gạch chân (owner 2026-12-28). `<title>`, meta description, JSON-LD, thẻ ở trang danh sách và tên trong CMS luôn lấy chữ không dấu. Bộ kiểm chữ (chưa nối vào CMS, card [#1921](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1921)): không chữ mồ côi, dòng ngắt chủ ý không kết thúc bằng ",",
 "." hay ";".
 
 ```gherkin

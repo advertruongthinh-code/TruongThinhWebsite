@@ -1,6 +1,7 @@
 // Shared block set for project pages and News (layout-library R1, R4): validates JSON data then builds static HTML.
 // VI text goes in the tag, EN goes in data-en like existing pages; the localeHtml build swaps to EN.
 // The same data always yields the same HTML; text is plain text only, all HTML characters are escaped.
+import { descriptionHtml } from "./description.mjs";
 import { IMAGE_SRC, escapeHtml, image, localized } from "./lib-pure.mjs";
 import { variantKeyOf } from "./media-src.mjs";
 import { PROJECT_STRIP_COUNT } from "./home-projects.mjs";
@@ -25,11 +26,23 @@ const marked = (tag, text, attributes, ctx) => {
   const all = attributes + textMark(ctx, text);
   return inner === null ? localized(tag, text, all) : `<${tag}${all}>${inner}</${tag}>`;
 };
-// The CMS preview names the element of every text that is typed on the page (cms-editor R5); a build has no ctx.texts. The name of the page is a
-// place of its own (R11).
+/** The name of a project or a News post at the head of its page, as its author marked it. */
+export const pageName = (page, attributes, ctx) => marked("h1", (page.marked ?? page).title, attributes, ctx);
+/** Its description, which opens the page (news R3, projects R3). */
+export function pageLead(page, ctx) {
+  const text = (page.marked ?? page).description;
+  return text?.vi?.trim() ? `  <div class="blk-lead" data-rows${textMark(ctx, text)} data-motion-fade>${descriptionHtml(text)}</div>` : "";
+}
+// On a project page it stands after the big photo, before the first heading (owner 2027-01-02).
+const leadSection = (page, ctx) => {
+  const lead = pageLead(page, ctx);
+  return lead && `<section class="blk section-gap" data-header-tone="ink">\n${lead}\n</section>`;
+};
+// The CMS preview names the element of every text that is typed on the page (cms-editor R5); a build has no ctx.texts. The name and the
+// description of the page are places of their own (R11).
 export const textMark = (ctx, text) => {
   const name = ctx?.texts?.get(text);
-  return name ? `${name === "title" ? ' data-place="title"' : ""} data-text="${name}"` : "";
+  return name ? `${/^(title|description)$/.test(name) ? ` data-place="${name}"` : ""} data-text="${name}"` : "";
 };
 // hero-typography R7: the orphan tie keeps the last two words on one line; at the 40px phone title a pair over 15 characters
 // ("wardrobe measured?") is wider than the 354px column, so such a title gets a smaller phone size instead.
@@ -239,7 +252,7 @@ const BLOCKS = {
       `  <figure class="hero-photo">${image(block.image, 'fetchpriority="high" data-motion-hero-media')}</figure>`,
       '  <div class="hero-shade" aria-hidden="true"></div>',
       '  <div class="hero-content">',
-      `    ${localized("h1", page.title, ' class="hero-kicker" id="project-title" data-motion-hero-kicker' + textMark(ctx, page.title))}`,
+      `    ${pageName(page, ' class="hero-kicker" id="project-title" data-motion-hero-kicker', ctx)}`,
       '    <p class="hero-title" id="page-title" data-motion-words data-motion-hero-title>',
       ...block.tagline.map((line) => `      <span class="detail-hero-line-mask"><span class="detail-title__quiet" data-motion-word-source${textMark(ctx, line)}>${taglineLine(line)}</span></span>`),
       "    </p>",
@@ -251,6 +264,7 @@ const BLOCKS = {
       '    <span data-scroll-cue-label data-vi="CUỘN XUỐNG" data-en="SCROLL DOWN">CUỘN XUỐNG</span>',
       "  </button>",
       "</section>",
+      leadSection(page, ctx),
     ].filter(Boolean).join("\n"),
   },
   "section-title": {

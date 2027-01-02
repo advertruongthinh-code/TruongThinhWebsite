@@ -17,5 +17,5 @@ export function placeOf(type: RecordType, field: string): Place {
   const [, part, nth] = (type === "advertising-card" && /^(title|description|mediaItems)(?:\.(\d+)|\.en)?$/.exec(field)) || [];
   if (part) return { block: part, ...(nth && { nth: Number(nth) }), field };
   const own = field.replace(/\.en$/, "");
-  return OFF_PAGE.includes(type) && own !== "title" ? { field } : { block: WHOLE[type] ?? own, field };
+  return OFF_PAGE.includes(type) && own !== "title" && own !== "description" ? { field } : { block: WHOLE[type] ?? own, field };
 }

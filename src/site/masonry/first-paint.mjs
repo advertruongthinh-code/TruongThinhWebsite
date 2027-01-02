@@ -1,7 +1,7 @@
 // Inlined into every Advertising page by advertising-template.mjs, right before </main>. A card page opened directly shows its name, description
 // and price button from the first paint (site-shell R7, owner 2026-12-27): fills the photo view from the static block of the page and lays it
 // out as the runtime will, with the photo frame empty. The runtime then takes the view over in place (revealPhotoView in runtime.mjs).
-import { applyDetailGeometry, createInfoMeasure, detailFrameOptions, layoutViewportHeight, measuredDetailGeometry, renderDescription } from "./detail-frame.mjs";
+import { applyDetailGeometry, createInfoMeasure, detailFrameOptions, layoutViewportHeight, measuredDetailGeometry } from "./detail-frame.mjs";
 import { masonrySpacing } from "./layout.mjs";
 import { syncScrollBox } from "./scroll-box.mjs";
 
@@ -14,7 +14,7 @@ if (card && document.documentElement.hasAttribute("data-content-first")) {
   const imageWidth = Number(card.dataset.coverWidth);
   const imageHeight = Number(card.dataset.coverHeight);
   const ratio = imageWidth / imageHeight;
-  renderDescription(parts.description, card.querySelector("p").textContent);
+  parts.description.replaceChildren(...card.querySelector("p").cloneNode(true).childNodes);
   // The page source names a placeholder photo; without a src the frame stays its plain waiting surface.
   [part("image"), part("background")].forEach((image) => image.removeAttribute("src"));
   const count = card.querySelectorAll("figure").length;

@@ -13,11 +13,11 @@ test("the texts typed on the page: name, path and whether Enter is a new line", 
   ] };
   const list = (type, data) => textsOf(type, data).map(({ name, text, lines }) => [name, text.vi, lines]);
   assert.deepEqual(list("project", page), [
-    ["title", "Tên", false], ["blocks.0.tagline.0", "a", false], ["blocks.0.tagline.1", "b", false],
+    ["title", "Tên", false], ["description", "Mô tả", true], ["blocks.0.tagline.0", "a", false], ["blocks.0.tagline.1", "b", false],
     ["blocks.1.items.0.label", "Khu vực", false], ["blocks.1.items.0.text", "TP.HCM", false],
     ["blocks.2.text", "Đoạn", true], ["blocks.3.caption", "Chú thích", false],
   ]);
-  assert.deepEqual(textsOf("project", page)[4].path.en, ["blocks", "1", "items", "0", "text", "en"]);
+  assert.deepEqual(textsOf("project", page)[5].path.en, ["blocks", "1", "items", "0", "text", "en"]);
   const card = { titleVi: "Kệ", descriptionVi: "Gỗ", descriptionEn: "Wood" };
   assert.deepEqual(list("advertising-card", card), [["title", "Kệ", false], ["description", "Gỗ", true]]);
   assert.deepEqual(textsOf("advertising-card", card)[1].path, { vi: ["descriptionVi"], en: ["descriptionEn"] });
@@ -31,13 +31,13 @@ test("sides that cannot be paired show the words of the language on show", () =>
     evenSides("news", page, locale);
     return page.blocks[0].text;
   };
-  assert.deepEqual(shown(both("Nội thất *gỗ* mới", "New furniture"), "vi"), both("Nội thất gỗ mới"));
+  assert.deepEqual(shown(both("Nội thất *gỗ* mới", "New furniture"), "vi"), both("Nội thất *gỗ* mới"), "the mark that was just put on is seen before the other language has it");
   assert.deepEqual(shown(both("Nội thất *gỗ* mới", "New furniture"), "en"), both("New furniture"));
-  assert.deepEqual(shown(both("5\\^ *gỗ*", "5"), "vi"), both("5\\^ gỗ"), "what was no mark is still none");
+  assert.deepEqual(shown(both("5\\^ *gỗ*", "5"), "vi"), both("5\\^ *gỗ*"));
   assert.deepEqual(shown(both("Một", "One\n\n*Two*"), "en"), both("One\n\n*Two*"), "one more paragraph");
   assert.deepEqual(shown(both("• a\n• b", "• a"), "vi", "paragraph"), both("• a\n• b"));
   for (const even of [both("*gỗ* mới", "new *wood*"), both("*gỗ*", ""), both("Một\n\nHai", "One\n\nTwo")]) assert.deepEqual(shown(structuredClone(even), "vi"), even);
   const page = { slots: { "hero.title": both("a *b*", "c") } };
   evenSides("page-copy", page, "vi");
-  assert.deepEqual(page.slots["hero.title"], both("a b"));
+  assert.deepEqual(page.slots["hero.title"], both("a *b*"));
 });

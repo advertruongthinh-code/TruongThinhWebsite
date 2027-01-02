@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { listHtml, markedInner, marksErrors, parseMarks, plainText } from "../../src/cms/inline-marks.ts";
-import { isTied, linkOf, listAt, looksOf, setLink, toggleList, toggleLook, toggleTied } from "../../src/cms/mark-tools.ts";
+import { isIndented, isTied, linkOf, listAt, looksOf, setLink, toggleIndent, toggleList, toggleLook, toggleTied } from "../../src/cms/mark-tools.ts";
 
 /** "a [b] c": the text with its selection between the brackets ‹ and ›. */
 const at = (marked) => ({ text: marked.replace(/[‹›]/g, ""), from: marked.indexOf("‹"), to: marked.indexOf("›") - 1 });
@@ -82,4 +82,18 @@ test("the site draws underline, and styles that lie on the same words, with the 
   assert.equal(markedInner("a_b \\__c", "a_b \\__c"), '<span data-en="a_b\u00a0__c" data-vi="a_b\u00a0__c" data-seg>a_b\u00a0__c</span>');
   assert.equal(marksErrors("**__gỗ__**", "__**oak**__", "title")[0].code, "mark-nested");
   assert.equal(marksErrors("**gỗ**", "__oak__", "small")[0].code, "marks-mismatch");
+});
+
+test("in a description a list and an indent are of the selected lines only", () => {
+  const list = (marked, tag) => toggleList(at(marked), tag, true);
+  assert.equal(list("Mở\n‹Một\nHai›\nKết", "ul").text, "Mở\n• Một\n• Hai\nKết");
+  assert.equal(list("1. Một\n‹Hai›", "ol").text, "1. Một\n2. Hai", "goes on from the item above");
+  assert.equal(list("Mở\n‹• Một›", "ul").text, "Mở\nMột");
+  assert.equal(list("\t‹Một›", "ul").text, "• Một", "an item has no tab");
+  const indented = toggleIndent(at("Mở\n‹Một›"));
+  assert.equal(indented.text, "Mở\n\tMột");
+  assert.ok(isIndented(indented));
+  assert.equal(toggleIndent(indented).text, "Mở\nMột");
+  assert.equal(toggleIndent(at("• ‹Một›")), null, "a list has its own indent");
+  assert.equal(shown(toggleLook(at("\t‹Một› hai"), "b")), "\t**‹Một›** hai");
 });

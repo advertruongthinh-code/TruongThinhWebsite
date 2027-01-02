@@ -3,6 +3,7 @@
 // not a copy of it.
 import { compileCard, renderCardPage } from "../../scripts/site/advertising-card-page.mjs";
 import { renderBlockPage, pageHref, KINDS } from "../../scripts/site/block-pages.mjs";
+import { plainPage } from "../../scripts/site/description.mjs";
 import { cardHref, escapeHtml, localeHtml } from "../../scripts/site/lib-pure.mjs";
 import { finishPage } from "../../scripts/site/page-finish.mjs";
 import { fillPageSource, linkContext, renderStandardPage, standardPageHref } from "../../scripts/site/page-source.mjs";
@@ -70,12 +71,13 @@ const withBlanks = (type: RecordType, page: PageData): PageData => {
 export function previewContext({ news, projects }: { news: PageData[]; projects: PageData[] }, contact: ContactData | null | undefined, type: RecordType, page: PageData, { editor = false, srcs }: { editor?: boolean; srcs?: PreviewSrcOptions } = {}) {
   const prepare = (rowType: RecordType) => (row: PageData): [string, PageData] => {
     const copy = previewSrcs(rowType, structuredClone(row), srcs);
-    return [copy.id, copy];
+    return [copy.id, plainPage(copy)];
   };
   const maps = { news: new Map(news.map(prepare("news"))), projects: new Map(projects.map(prepare("project"))) };
   const [id, entry] = prepare(type)(withBlanks(type, page));
+  const texts = new Map(textsOf(type, { ...entry, ...entry.marked }).map(({ name, text }) => [text, name]));
   maps[type === "project" ? "projects" : "news"].set(id, entry);
-  return { ...linkContext({ news: [], projects: [] }, contact), ...maps, editor, ...(editor && { texts: new Map(textsOf(type, entry).map(({ name, text }) => [text, name])) }) };
+  return { ...linkContext({ news: [], projects: [] }, contact), ...maps, editor, ...(editor && { texts }) };
 }
 
 // The page of the open record as the visitor sees it. frame: HTML of the kind's frame page; page: the view data (placements

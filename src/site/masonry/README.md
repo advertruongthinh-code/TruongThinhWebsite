@@ -19,7 +19,7 @@ Module theo vai trò và spec sở hữu (theo glob `source:`):
 | Skeleton Flow (WebGL) | `skeleton-flow.mjs`, `skeleton-flow-worker.mjs` | [advertising-skeleton](../../../docs/designs/site/advertising-skeleton.md) |
 | Kính glass và grain | `glass-surface.mjs`, `grain.mjs`, `grain-worker.mjs` | [glass-surface](../../../docs/designs/site/glass-surface.md) |
 | CTA và đường vòng của card | `cta-batch.mjs`, `detour-path.mjs` | [advertising-cta-center-parallax](../../../docs/designs/site/advertising-cta-center-parallax.md) |
-| Khung chi tiết: kích thước, mô tả, breadcrumb dùng chung; script nhúng cho lần vẽ đầu của trang card | `detail-frame.mjs`, `first-paint.mjs` | [site-shell R7](../../../docs/designs/site/site-shell.md) |
+| Khung chi tiết: kích thước, mô tả, breadcrumb dùng chung; script nhúng cho lần vẽ đầu của trang card | `detail-frame.mjs`, `description.mjs`, `first-paint.mjs` | [site-shell R7](../../../docs/designs/site/site-shell.md) |
 | Chi tiết: nút hỏi giá, slideshow gợi ý, xoay đẩy ngang | `ask-price.mjs`, `suggestion-slideshow.mjs`, `push-rotator.mjs` | [advertising-detail](../../../docs/designs/site/advertising-detail.md) |
 | Viewer ảnh/video (zoom, kéo, vuốt đóng) | `detail-viewer.mjs` | [advertising-viewer-touch-zoom](../../../docs/designs/site/advertising-viewer-touch-zoom.md) |
 | Dải media liên tục của card | `strip.mjs` | [media-card](../../../docs/designs/site/media-card.md) |
@@ -30,7 +30,7 @@ Export chính:
 
 - `runtime.mjs`: `mountMasonry(container, opts)` trả hàm cleanup, `unmountMasonry`, `preloadMasonry`, `selectRelated`, `selectSuggestions`, `parseBrowseLocation`, `serializeBrowseLocation`, `createBrowseHistoryController`, `writeVisitSeedHandoff`, `consumeVisitSeedHandoff`; gán `window.TruongThinhMasonry` (gồm `mount`, `unmount`, `setResults`, `clearResults`, `offerResults`, `countInScope`, `idsInScope`, `navigateQuery`, `handlePopState`).
 - `layout.mjs`: `MASONRY_LAYOUT_VERSION`, `compileMasonryLayout`, `validateMasonryCards`, `scheduleRank`, `getVirtualWindow`, `computeDetailGeometry`, `gridFrame` (bề rộng card của mọi lưới), `layoutMedia` (media bìa).
-- `detail-frame.mjs`: `detailFrameOptions`, `createInfoMeasure`, `measuredDetailGeometry`, `applyDetailGeometry`, `renderDescription`, `detailBreadcrumb`; `first-paint.mjs` không export, `scripts/site/advertising-template.mjs` nhúng nó vào HTML.
+- `detail-frame.mjs`: `detailFrameOptions`, `createInfoMeasure`, `measuredDetailGeometry`, `applyDetailGeometry`, `detailBreadcrumb`; `description.mjs`: `descriptionRows`, `looksOf` (không DOM, bản dựng trang cũng dùng), `renderDescription`; `first-paint.mjs` không export, `scripts/site/advertising-template.mjs` nhúng nó vào HTML.
 - `host.mjs`: `createMasonryHost`, `pickMounts`, `plainLeftClick`, `env`; `push-rotator.mjs`: `mountPushRotator`, `pushSlide`, `PUSH_TIMING`; `detail-viewer.mjs`: `createDetailViewer`; `glass-surface.mjs`: `createGlassSurface`; `cta-batch.mjs`: `createCtaBatch`.
 
 ## Invariants

@@ -5,6 +5,7 @@ import { MEDIA_COLORS } from "../../src/site/media-lib/colors.mjs";
 import { mediaColorKey } from "../../src/site/media-lib/responsive-image.mjs";
 import { sampleLine } from "../../src/site/masonry/ask-price.mjs";
 import { detailBreadcrumb } from "../../src/site/masonry/detail-frame.mjs";
+import { descriptionHtml, openingOf } from "./description.mjs";
 import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, descriptionPatch, escapeHtml, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, replaceCounted, titleTag } from "./lib-pure.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 
@@ -50,8 +51,6 @@ export const cardUrl = (locale, card) => `${PUBLIC_ORIGIN}${cardHref(locale, car
 const coverOf = (card) => card.mediaItems.find(({ id }) => id === card.coverMediaId) ?? card.mediaItems[0];
 export const mediaImage = (item) => (item.kind === "video" ? item.posterSrc : item.src);
 const mediaSize = (item) => (item.kind === "video" ? [item.posterWidth, item.posterHeight] : [item.width, item.height]);
-// Meta and JSON-LD descriptions take the opening paragraph only; the bullets below it are page copy (media-seo R7).
-const openingOf = (text) => text.split(/\n\s*\n/)[0].trim();
 const renderCardStatic = (card, pages) => {
   const listPages = [...new Set([...card.clusterIds, ...card.productIds])]
     .map((id) => pages.find(({ filter }) => filter === id)).filter(Boolean);
@@ -60,8 +59,8 @@ const renderCardStatic = (card, pages) => {
   return [
     `<article class="masonry-card-static" data-masonry-card-static data-cover-width="${cover.width}" data-cover-height="${cover.height}"${color ? ` data-cover-color="${color}"` : ""}>`,
     localized("h1", { vi: card.titleVi, en: card.titleEn }),
-    // data-no-tie here and below: the runtime writes the same text from data, and the description keeps its line breaks.
-    localized("p", { vi: card.descriptionVi, en: card.descriptionEn }, " data-no-tie"),
+    // data-no-tie here and below: the runtime writes the same text from data.
+    `<p data-rows>${descriptionHtml({ vi: card.descriptionVi, en: card.descriptionEn }, { attributes: " data-no-tie", tie: false })}</p>`,
     ...card.mediaItems.map((item) => {
       const [width, height] = mediaSize(item);
       return `<figure><img src="${mediaImage(item)}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${escapeHtml(item.altVi)}" data-en-alt="${escapeHtml(item.altEn)}" /></figure>`;

@@ -12,6 +12,7 @@ source:
   - src/site/head-inline.js
   - src/site/masonry/first-paint.mjs
   - src/site/masonry/detail-frame.mjs
+  - src/site/masonry/description.mjs
 tests:
   - tests/site/site.e2e.cjs
   - tests/site/shared-header-*.mjs

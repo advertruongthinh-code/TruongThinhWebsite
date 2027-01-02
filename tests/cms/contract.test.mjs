@@ -111,6 +111,15 @@ test("bad marks in a block are shape errors with a code, reported once (cms-plan
   assert.ok(!full.some(({ message }) => message.includes("no closing mark")), JSON.stringify(full));
 });
 
+test("the marks of a name and of a description are checked, and a record is listed by its plain name (cms-content R8)", async () => {
+  const post = { id: "bai", title: { vi: "Tủ **gỗ**", en: "An **oak** wardrobe" }, description: { vi: "• Một", en: "One" } };
+  assert.equal(recordName("news", post), "Tủ gỗ");
+  const errors = (type, data) => shapeErrors(type, data).then((list) => list.map(({ code, message }) => `${code} ${message.split(":")[0]}`));
+  assert.ok((await errors("news", post)).includes("list-mismatch bai.description"));
+  assert.ok((await errors("project", { ...post, title: { vi: "^2^", en: "^2^" } })).includes("mark-not-allowed bai.title"));
+  assert.ok((await errors("advertising-card", { id: "the", titleVi: "a", descriptionVi: "**a", descriptionEn: "b" })).includes("mark-unclosed the.description"));
+});
+
 test("a broken block, tag list or media list is a shape error, never a crash", async () => {
   const { ctx, find, records } = seed();
   for (const type of ["news", "project"]) {

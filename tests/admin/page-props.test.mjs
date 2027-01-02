@@ -71,8 +71,8 @@ test("with nothing selected the top says what to press; the words that lie on th
   const [top, bottom] = root().querySelectorAll("section[aria-label]");
   assert.deepEqual([top, bottom].map((zone) => zone.getAttribute("aria-label")), ["Đối tượng đang chọn", "Chung của trang"]);
   assert.match(top.textContent, /^Bấm một chữ hoặc ảnh trên trang để sửa/);
-  assert.equal(field("title"), null);
-  assert.ok(["slugVi", "group", "description", "cover"].every((name) => bottom.contains(field(name))));
+  assert.deepEqual([field("title"), field("description")], [null, null]);
+  assert.ok(["slugVi", "group", "cover"].every((name) => bottom.contains(field(name))));
 });
 
 test("typing keeps the input, a value from elsewhere gets a new one", async () => {

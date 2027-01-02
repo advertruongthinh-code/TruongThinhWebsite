@@ -19,6 +19,7 @@ import { absoluteSrc, hasFile, manifestOf, variantKeyOf } from "./media-src.mjs"
 import { validateHomeNews } from "./home-news.mjs";
 import { contentRulesHash } from "./content-rules-hash.mjs";
 import { validateHomeProjects } from "./home-projects.mjs";
+import { openingOf } from "./description.mjs";
 import { KINDS, newsListPages, newsListSource, pageSource, renderBlockPage, renderNewsListPage } from "./block-pages.mjs";
 import { legacyRedirects, redirectsFile } from "./redirects.mjs";
 import { buildProjectArtifact, projectListPages, projectListSource, renderProjectListPage, renderRedirectPage } from "./project-list.mjs";
@@ -322,7 +323,7 @@ const localizeHtmlOutput = async (directory) => {
 const cardById = new Map(ADVERTISING_CARDS.map((card) => [card.id, card]));
 for (const [mergedId, coverId] of Object.entries(MERGED_CARD_REDIRECTS)) {
   const cover = cardById.get(coverId);
-  const html = renderCompatibilityPage({ titleVi: cover.titleVi, titleEn: cover.titleEn, statementVi: cover.descriptionVi, statementEn: cover.descriptionEn },
+  const html = renderCompatibilityPage({ titleVi: cover.titleVi, titleEn: cover.titleEn, statementVi: openingOf(cover.descriptionVi), statementEn: openingOf(cover.descriptionEn) },
     { slugVi: `p/${coverId}`, slugEn: `p/${coverId}` });
   for (const locale of ["vi", "en"]) await emit(path.join(outputRoot, localePrefix(locale), "advertising-products", "p", mergedId, "index.html"), html);
 }

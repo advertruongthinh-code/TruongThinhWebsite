@@ -1,5 +1,6 @@
 // The primary block of a card page: what its boxes hold and measure. The runtime and the inline first-paint script (first-paint.mjs) both
 // build it from here, so the text painted before any script file stands exactly where the runtime puts it.
+import { renderDescription } from "./description.mjs";
 import { columnsForWidth, computeDetailGeometry } from "./layout.mjs";
 
 // The detail thumbnail strip spans the info column: the whole number of slots `base` high (width `base` times the media ratio) plus the 8px gap
@@ -37,29 +38,6 @@ export function detailBreadcrumb(card, { categories = [], pages = [] } = {}) {
     product && product.filter !== card.category && { filter: product.filter, labelVi: product.labelVi, labelEn: product.labelEn },
   ].filter(Boolean);
 }
-
-// Description text (media-seo R7, owner 2026-11-22): a blank line opens a new paragraph, a line starting "• " is a bullet
-// with a hanging indent. Built from text nodes only, the description stays plain text in data.
-export const renderDescription = (node, text) => {
-  let gap = false;
-  const rows = [];
-  for (const line of text.split("\n")) {
-    if (!line.trim()) { gap = rows.length > 0; continue; }
-    const row = document.createElement("span");
-    row.className = line.startsWith("• ") ? "detail-description__bullet" : "detail-description__line";
-    if (gap) row.classList.add("is-new-paragraph");
-    if (line.startsWith("• ")) {
-      const mark = document.createElement("span");
-      const body = document.createElement("span");
-      mark.textContent = "•";
-      body.textContent = line.slice(2);
-      row.append(mark, body);
-    } else row.textContent = line;
-    rows.push(row);
-    gap = false;
-  }
-  node.replaceChildren(...rows);
-};
 
 // view, info, description, descriptionBox, expand below: the photo view and its [data-detail-*] nodes.
 // Everything computeDetailGeometry takes from the page rather than from the card.
