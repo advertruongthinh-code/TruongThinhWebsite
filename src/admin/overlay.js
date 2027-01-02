@@ -10,11 +10,16 @@
   const NAMED = KINDS.map((kind) => `[${kind}]`).join();
   const LYING = ".hero-slide:not(.is-active)"; // a hero photo that waits for its turn lies over the one that shows
   const PLACES = `[data-block-index], ${NAMED}`;
+  const TEXT = "[data-slot]:not(img)";
+  // The letters of a text that is still coming in are out of its box: a press in that box lands on what holds the text.
+  const holds = ({ clientX: x, clientY: y }) => (node) => node.checkVisibility({ visibilityProperty: true }) && [...node.getClientRects()].some(({ left, right, top, bottom }) => left <= x && x < right && top <= y && y < bottom);
   // A slot may lie under the link of its card: then the one below the pointer counts.
-  const blockOf = ({ target, clientX, clientY }) => target.closest?.(PLACES) ?? document.elementsFromPoint(clientX, clientY).find((node) => node.matches(NAMED) && !node.matches(LYING));
+  const blockOf = (event) => event.target.closest?.(PLACES)
+    ?? (KINDS.includes("data-slot") ? [...event.target.querySelectorAll?.(TEXT) ?? []].find(holds(event)) : undefined)
+    ?? document.elementsFromPoint(event.clientX, event.clientY).find((node) => node.matches(NAMED) && !node.matches(LYING));
   const idOf = ({ dataset }) => (dataset.blockIndex === undefined ? dataset.place ?? dataset.part ?? dataset.slot : Number(dataset.blockIndex));
   // The element of a text that can be typed on the page: blocks.mjs names those of a block, a slot of a standard page is named already.
-  const textOf = (event) => event.target.closest?.("[data-text]") ?? [blockOf(event)].find((node) => node?.matches("[data-slot]:not(img)"));
+  const textOf = (event) => event.target.closest?.("[data-text]") ?? [blockOf(event)].find((node) => node?.matches(TEXT));
   let hovered = null;
 
   const mark = (node, name, on) => node?.classList.toggle(name, on);

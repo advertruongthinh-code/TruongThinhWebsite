@@ -187,6 +187,7 @@ Then cả ảnh hero và chữ được lưu, dấu chưa lưu mất
 Bấm một chữ trên preview thì chữ đó thành ô sửa tại chỗ (`contentEditable="plaintext-only"`), ở mọi viewport của canvas và ở panel Viewport riêng, không cần chọn trước (owner 2026-12-27). Chữ sửa được là slot chữ của bốn trang chuẩn, chữ trong khối, tên và mô tả của bài News, công trình, mô tả và tên của card (tên nằm ở dòng dưới nút Zalo); ảnh của card có tên hay mô tả riêng thì trang hiện chữ đó, chữ của card lúc ấy sửa ở Thuộc tính. Menu, Liên hệ, Logo, Dải công trình sửa ở Thuộc tính. Ô Thuộc tính hiện cùng chữ đó ở hai ô VI và EN.
 
 - Ô sửa hiện chữ của ngôn ngữ đang xem, kèm dấu như lúc lưu (`Nội thất *gỗ*`); xong thì chữ trở lại chữ nghiêng, chữ đậm. Đoạn văn nhiều đoạn là một ô, cách nhau một dòng trống. Dán chỉ nhận chữ thuần.
+- Bấm trong khung của một dòng chữ là bấm vào chữ đó, cả khi chữ còn đang chạy vào trên một tấm ảnh.
 - Mỗi phím vào nháp ngay như gõ ở Thuộc tính; các viewport khác theo sau 300 ms, viewport đang gõ đứng yên tới khi sửa xong. Bấm vào rồi ra mà không gõ thì nháp không đổi.
 - Kết thúc bằng Esc, bấm ra ngoài, hoặc Enter ở chữ một dòng. Chữ nhiều dòng thì Enter xuống dòng. Enter và Esc khi bộ gõ đang ghép chữ là của bộ gõ. Sang cửa sổ của chương trình khác thì ô sửa còn nguyên.
 - Ctrl+Z trong ô là hoàn tác chữ của ô. Nút Hoàn tác kết thúc ô sửa trước rồi hoàn tác bước của nháp. Mỗi lần mở ô là một bước riêng, dù mở lại ngay.

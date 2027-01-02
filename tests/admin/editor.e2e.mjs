@@ -3205,6 +3205,24 @@ parts: try {
       await fieldInSight("logo");
       await goesTo(["Laptop"], '[data-part^="client-logo:"]');
     },
+    // cms-editor R5: the letters slide into their box.
+    "a press on a text that is still coming in over a photo is about the text, not the photo": async () => {
+      await openRow("page-copy", "Trang chủ");
+      const text = viewport(page, "Laptop").locator('[data-slot="dich-vu.text-2"]').first();
+      await text.scrollIntoViewIfNeeded();
+      await pageReady();
+      // As in the middle of its motion: the box is in its place, its letters are not.
+      const aim = await text.evaluate((node) => {
+        node.style.clipPath = "inset(100%)";
+        const { left, top, width, height } = node.getBoundingClientRect();
+        const { innerWidth, innerHeight } = node.ownerDocument.defaultView;
+        return { x: (left + width / 2) / innerWidth, y: (top + height / 2) / innerHeight, under: node.ownerDocument.elementFromPoint(left + width / 2, top + height / 2).contains(node) };
+      });
+      assert.ok(aim.under, "the press lands on what holds the text");
+      const frame = await page.locator('iframe[title="Xem trước Laptop"]').boundingBox();
+      await page.mouse.click(frame.x + aim.x * frame.width, frame.y + aim.y * frame.height);
+      await fieldInSight("dich-vu.text-2");
+    },
     // cms-editor R4: one page, one Lưu.
     "a hero photo and a text of one page are saved by one Lưu, each as its own record": async () => {
       await openRow("page-copy", "Trang chủ");
