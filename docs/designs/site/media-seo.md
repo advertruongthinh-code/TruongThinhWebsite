@@ -6,7 +6,7 @@ tests:
   - tests/site/media-seo.test.mjs
   - tests/site/site-media-card-contract.test.mjs
   - tests/site/advertising-products-history.test.mjs
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 # SEO cho media của card
@@ -46,8 +46,7 @@ Then canonical là trang của card đó, sau Back lại là /advertising-produc
 
 Bot AI lớn (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot) đọc HTML ban đầu, không chạy JavaScript (suy luận từ
 phân tích của Vercel, nguồn thứ cấp; Googlebot thì có chạy). Nên trang R1 có sẵn trong HTML: `h1` tên card, đoạn mô tả,
-mọi media theo thứ tự hiển thị (ảnh là `<img>` có `src`, `alt`, `width`, `height`; video là `<video>` có `poster` và
-`<img>` poster), link tới trang cụm, trang sản phẩm của card. Runtime dựng detail tương tác trên cùng nội dung này;
+mọi media theo thứ tự hiển thị (ảnh là `<img>` có `src`, `alt`, `width`, `height`; video hiện bằng `<img>` poster), link tới trang cụm, trang sản phẩm của card. Runtime dựng detail tương tác trên cùng nội dung này;
 không ẩn chữ chỉ để bot đọc. Khi có JavaScript, CSS (`.media-gate .masonry-card-static`) ẩn khối tĩnh ở mọi cách vào trang, cả route mềm và Back/Forward;
 không dùng script inline để ẩn vì route mềm không chạy nó, khối thô từng hiện sau khi Back (card #1875). Mở trực tiếp thì khung sản phẩm hiện ngay từ lần vẽ đầu với chữ của khối tĩnh
 ([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)); breadcrumb và dòng hỏi giá của khung do build viết sẵn trong HTML.
@@ -156,5 +155,3 @@ R7 đổi cách hiện mô tả trong detail (`detail.css`, hàng bullet treo đ
 - Video chỉ có thể lên kết quả video khi là nội dung chính của trang (suy luận từ yêu cầu lập chỉ mục video của
   Google); card nhiều ảnh, một video có thể không đạt.
 - Ảnh site cũ có nằm trên CDN Sapo không: chưa kiểm được (domain không phân giải từ môi trường cloud).
-- Placeholder đang lặp alt của card nên sẽ trượt validator R3: plan sinh alt tạm phân biệt (thêm số thứ tự ảnh),
-  alt thật viết khi có ảnh thật.

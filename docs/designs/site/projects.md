@@ -12,7 +12,7 @@ tests:
   - tests/site/block-pages.test.mjs
   - tests/site/block-pages.e2e.mjs
   - tests/site/project-hero-motion.e2e.mjs
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # Công trình nhà ở và kinh doanh
@@ -43,7 +43,7 @@ Then ngay trên CTA cuối trang Nhà ở hiện đủ 5 công trình đó trong
 ### R2. Trang toàn bộ công trình
 
 Dạng masonry như trang Advertising (owner 2026-10-12), hero tiêu đề hai dòng như `/en/projects`. Bộ lọc: Nhà ở, Kinh doanh và
-loại con (căn hộ, nhà phố, homestay; shop, F&B, showroom, văn phòng), lọc nhiều điều kiện như admin. Thẻ là [card nhiều media](media-card.md#r1-dữ-liệu-media-của-card)
+loại con (căn hộ, nhà phố, homestay; shop, F&B, showroom, văn phòng), mỗi lần chọn một mục. Thẻ là [card nhiều media](media-card.md#r1-dữ-liệu-media-của-card)
 (owner 2026-11-09): người soạn đặt khung thẻ (`card.width`, `card.height`) rồi chọn ảnh cho thẻ (`card.media`, theo
 thứ tự chọn); mọi ảnh khít đúng tỷ lệ khung, không vùng dư (`kindFieldErrors` chặn); không chọn thì thẻ chỉ có ảnh bìa. CMS theo đúng flow này.
 Bấm thẻ mở trang chi tiết (R3), không mở viewer ảnh như Advertising. Mỗi bộ lọc có đường dẫn riêng crawl được.
@@ -111,7 +111,7 @@ Then trang chỉ ghi loại công trình và khu vực, không có tên khách
 
 Given mảng nhà ở có 9 công trình
 When mở trang chi tiết một công trình nhà ở
-Then trên khối CTA cuối trang có dải 8 công trình nhà ở còn lại và dòng "Xem toàn bộ công trình"
+Then trên khối CTA cuối trang có dải 5 công trình nhà ở khác và dòng "Xem toàn bộ công trình"
 ```
 
 ### R4. Ảnh và video công trình
@@ -145,10 +145,10 @@ khối nhận 0 media thì bỏ cùng đoạn văn ngay trước nó.
 Sáu trang có trước CMS mà chuỗi khác bảng (`can-ho-go-soi`, `nha-gieng-troi`, `van-phong-lam-viec-chung`, `tiem-banh-ngot`,
 `homestay-nha-go-ven-song`, `nha-pho-japandi-san-truoc`) giữ chuỗi riêng dạng `legacy`.
 
-18 trang mẫu (owner chọn "Dàn lại thân bài + motion" 2026-11-14) xếp theo bảng trên, thêm `image-text` (ảnh dọc cạnh đoạn văn
+18 trang mẫu (owner chọn "Dàn lại thân bài + motion" 2026-11-14) xếp theo bảng trên, thêm `media-text` (ảnh dọc cạnh đoạn văn
 như Espacio `-layout-parrafo -layout-right`). Trang 6 ảnh xen kẽ theo thứ tự chữ cái: trang chẵn `media-carousel`, `facts-grid`,
 `media-text`, `paragraph`, `media-single` rộng; trang lẻ `facts-grid`, `media-text`, `paragraph`, `media-single` 2/3 trái,
-`media-carousel` cuối. Hai nhà phố thêm `image-pair` và hai `image-single`; Japandi dùng 10 ảnh thật (owner duyệt), ảnh tủ giày dọc thành `image-text`, chữ khớp ảnh (tường vuông, chỉ đồ gỗ bo). Homestay nhà gỗ ven sông dùng 8 ảnh thật 16:9 bộ E (owner 2026-11-15, chưa phóng to): hero cắt giữa thành 3:2, card dùng 16:9 nguyên khung, thêm một cặp `paragraph`, `image-pair` (bàn ăn, bếp) so với hàng 6-7. Tiệm bánh ngọt dùng 7 ảnh thật (owner duyệt bộ v11 2026-11-15, 3 ngang 4 dọc): hero ngang, `gallery-carousel` 3 ảnh dọc, `image-text` ảnh dọc, hai cặp `paragraph`, `image-single` (rộng, 2/3 trái); card và cover dùng ảnh dọc. Bốn trang
+`media-carousel` cuối. Hai nhà phố thêm `media-pair` và hai `media-single`; Japandi dùng 10 ảnh thật (owner duyệt), ảnh tủ giày dọc thành `media-text`, chữ khớp ảnh (tường vuông, chỉ đồ gỗ bo). Homestay nhà gỗ ven sông dùng 8 ảnh thật 16:9 bộ E (owner 2026-11-15, chưa phóng to): hero cắt giữa thành 3:2, card dùng 16:9 nguyên khung, thêm một cặp `paragraph`, `media-pair` (bàn ăn, bếp) so với hàng 6-7. Tiệm bánh ngọt dùng 7 ảnh thật (owner duyệt bộ v11 2026-11-15, 3 ngang 4 dọc): hero ngang, `media-carousel` 3 ảnh dọc, `media-text` ảnh dọc, hai cặp `paragraph`, `media-single` (rộng, 2/3 trái); card và cover dùng ảnh dọc. Bốn trang
 có ảnh riêng giữ chuỗi riêng theo ảnh. Mọi trang kết thúc bằng đoạn xưởng, câu kết, `project-slider`, `cta-arrow`, `contact-quick`: khối CTA Zalo luôn cuối, ngay trên footer (owner 2026-11-22), là [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (owner 2026-12-25), `content-contract` chặn dữ liệu sai thứ tự.
 
 ```gherkin
@@ -186,9 +186,8 @@ Trang toàn bộ công trình dùng [Masonry](../../../design-system/components/
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2, R3 | `tests/site/block-pages.test.mjs`, `tests/site/blocks.test.mjs`, `tests/site/block-pages.e2e.mjs` (suite `block-pages`; R2: tên thẻ là tên link; soft: tên nằm trong media, chuột thật hover hiện tên và lớp tối Pinterest, cảm ứng không hiện, thẻ cao bằng media, skeleton không chừa chỗ tên, không zoom); R3 hero và motion thân bài: `tests/site/project-hero-motion.e2e.mjs` (hành vi: h1, kicker và CTA hiện, CTA đưa khối Zalo vào màn; soft: cỡ chữ, hình học, mẫu zoom và fade, motion thân bài); gallery ít ảnh vẫn kín hàng ([chi tiết R7](detail-pages.md#r7-gallery-ngang)): chưa có test |
-| R4, R5 | chưa có test |
+| R4, R5 | `tests/site/layouts.test.mjs`, `tests/site/static-locales.test.mjs` (một phần) |
 
 ## Gate còn mở
 
-- Nghiên cứu SEO và từ khóa cho công trình, loại công trình, slug làm trước khi code, như trang sản phẩm quảng cáo (owner 2026-10-12).
 - Slug loại con chốt theo Keyword Planner; đổi slug thì thêm redirect.

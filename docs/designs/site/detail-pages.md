@@ -42,8 +42,8 @@ nội thất; About kể cách làm của Trường Thịnh; cả ba kết bằn
 Thịnh" ("Commercial spaces | Trường Thịnh"), "Giới thiệu Trường Thịnh | Hơn 20 năm bền bỉ với nghề" ("About Trường
 Thịnh | 20+ Years of Craft"). Head còn `meta description` VI kèm `data-en-content`, `theme-color` trắng, favicon,
 preload hai font, CSS Locomotive chỉ từ 981px, `style.css`, `detail.css`, script `route-enter`, `__ttMotionBoot`
-([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)); không canonical, alternate, Open Graph,
-JSON-LD. `body.detail-page` (About thêm `about-page`) có `data-detail-hero-profile` `words-09` (Residential, About) hoặc
+([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)); canonical, hreflang và Open Graph do build chèn như [trang chủ R2](page-home.md#r2-head-và-bản-en).
+`body.detail-page` (About thêm `about-page`) có `data-detail-hero-profile` `words-09` (Residential, About) hoặc
 `zoom-09` (Commercial); namespace Barba là tên trang. Script `defer`: GSAP, SplitText, Locomotive, Barba, `detail.js`,
 `motion.js`; Swiper chỉ tải động cho gallery (R7). Build ghi `/`, `/en/` từ cùng file ([phát hành R5](../shared/static-release.md#r5-văn-bản-song-ngữ-và-route-locale)).
 Vào hoặc rời About đi route mềm như các trang khác ([shell R6](site-shell.md#r6-route-mềm-và-click-trong-shell)).
@@ -65,7 +65,7 @@ footer ([shell R10](site-shell.md#r10-floating-cta-và-footer)); không có lờ
 | 2 | `.detail-lead#tong-quan` | `h2` "Không gian để *sống.*" nét mảnh canh trái, đoạn mở cột phải thụt dòng đầu (như Espacio "Interior design") | `h2` "Không gian để *kinh doanh.*", cùng bố cục (như Espacio "Kitchens") | ink |
 | 3 | `figure.detail-media` | Ảnh `residential-detail` | Ảnh `commercial-active` | ink |
 | 4 | `.detail-note` | `h2.sr-only` "Một ngôi nhà được kiểm chứng mỗi ngày", một đoạn ngắn cùng kiểu đoạn mở | "Bằng chứng trong vận hành", một đoạn ngắn | ink |
-| 5 | `.detail-gallery#cong-trinh` | `h2` "Một ngôi nhà, nhiều *lớp.*", 42 `figure` (tính từ HTML), sáu chuỗi công trình (R7) | "Không gian *đang vận hành.*", 17 `figure` (tính từ HTML): ảnh lẻ và chuỗi "Văn phòng chia sẻ" (R7) | ink |
+| 5 | `.detail-gallery#cong-trinh` | `h2` "Một ngôi nhà, nhiều *lớp.*", các chuỗi công trình (R7) | "Không gian *đang vận hành.*", ảnh lẻ (R7) | ink |
 | 6 | `.detail-heading#quy-trinh` | Eyebrow "MỘT NHỊP XUYÊN SUỐT", `h2` "Từ nếp sống / đến ngôi nhà hoàn thiện" | Cùng eyebrow, `h2` "Tính kỹ từ bản vẽ / bền bỉ sau ngày mở cửa" | ink |
 | 7 | `.editorial-strip` | Năm bước một hàng: Khảo sát, Tư vấn, Sản xuất, Lắp đặt và bàn giao, Hậu mãi (R8) | Cùng năm bước, mô tả riêng | ink |
 | 7a | `.detail-heading#vat-lieu` + `.detail-note` | Eyebrow "VẬT LIỆU VÀ PHỤ KIỆN", `h2` "Vật liệu và phụ kiện / *chúng tôi tin dùng*", một đoạn về nhà cung cấp ván và phụ kiện, dưới đoạn là `.supplier-marquee`: một hàng `.supplier-logos` không khung chạy vòng tràn ngang màn hình như logo khách hàng trang chủ (hai bản danh sách, bản sau `aria-hidden`; điện thoại dọc, giảm chuyển động và in thì đứng yên, xếp dòng canh giữa), nhóm chỉ bằng thứ tự trong hàng (ván gỗ: An Cường, Ba Thanh, KES; tấm alu: Triều Chen; phụ kiện tủ: Häfele, Blum, Eurogold, Gerari; thiết bị bếp: KAFF, Dmestik), mỗi logo có hộp em theo diện tích để nặng thị giác bằng nhau, canh giữa một trục (owner 2026-11-22) | Eyebrow "VẬT LIỆU", `h2` "Vật liệu chịu được / *nhịp kinh doanh*", một đoạn về vật liệu theo cường độ sử dụng, rồi cùng hàng `.supplier-logos` thêm Mimaki, Graphtec ở cuối | ink |
@@ -79,7 +79,7 @@ footer ([shell R10](site-shell.md#r10-floating-cta-và-footer)); không có lờ
 ```gherkin
 Given output đã build
 When mở /residential/ và /commercial/
-Then mỗi trang có một h1 và mười một khối theo thứ tự bảng, gallery lần lượt có bốn mươi mốt và mười bảy figure
+Then mỗi trang có một h1 và mười hai khối theo thứ tự bảng, gallery có đủ figure của `galleries.json`
 ```
 
 ### R3. About: section và nội dung
@@ -159,7 +159,7 @@ trang: `unmount` hủy listener (AbortSignal), observer, frame, split, GSAP cont
 ```gherkin
 Given /residential/ đang xem #cong-trinh
 When mở menu và chọn EN
-Then tiêu đề gallery trượt lên lại bằng chữ EN, section khác không reveal lại
+Then trang EN tải lại từ đầu, mọi reveal chạy lại
 ```
 
 ### R7. Gallery ngang
@@ -178,9 +178,8 @@ Kéo, vuốt như gallery Espacio (đo Espacio): gallery cách viewport một m�
 Khác Espacio: vuốt hoặc kéo chậm cũng sang ảnh kế khi đã đi 20% bề ngang ảnh (`longSwipesRatio` 0.2, owner 2026-12-27). Mặc định của Swiper là
 nửa ảnh, trên điện thoại ảnh rộng hơn màn nên một lượt vuốt không tới và ảnh bật về chỗ cũ.
 Ảnh `draggable=false`, chặn `dragstart`; hàng chấm nằm trong track như Espacio và cả track nhận kéo (`touchEventsTarget: "container"`), nên kéo bắt đầu ở khe dưới caption hay hàng chấm là kéo carousel, không bôi đen caption (chữ vẫn chọn được). Chưa có Swiper (không JS, tải lỗi): track cuộn native, khe 20px (tới 750px 10px),
-snap `start` proximity, ẩn thanh cuộn ([shell R9](site-shell.md#r9-scrollbar)). Residential: sáu chuỗi công trình theo thứ tự nhà
-ống, nhà giếng trời 2 tầng, nhà giếng trời 1 tầng, căn hộ hai phòng ngủ Thủ Đức, homestay bên rạch, nhà phố ba tầng; mỗi chuỗi mở bằng ảnh toàn cảnh (homestay:
-ngoại thất; nhà phố ba tầng: bếp), theo thứ tự đi qua nhà; caption "<CÔNG TRÌNH> · <KHÔNG GIAN>"; thêm chuỗi là thêm `figure` (R4). Mỗi trang không dùng một ảnh hai lần, kể cả ảnh khác file nhưng cùng khung hình. Commercial: sáu ảnh lẻ, tiệm bánh ngọt, shop hoa tươi, cửa hàng kính mắt, tiệm may áo dài, rồi chuỗi "Văn phòng chia sẻ" mở bằng toàn cảnh, qua bàn làm việc chung, phòng một người, phòng nhóm, phòng họp, pantry, phòng nghỉ.
+snap `start` proximity, ẩn thanh cuộn ([shell R9](site-shell.md#r9-scrollbar)). Ảnh và thứ tự nằm ở `src/site/partials/galleries.json`; ảnh của một trang công trình chỉ dùng ở trang đó. Residential: các chuỗi công trình; mỗi chuỗi mở bằng ảnh toàn cảnh (homestay:
+ngoại thất; nhà phố ba tầng: bếp), theo thứ tự đi qua nhà; caption "<CÔNG TRÌNH> · <KHÔNG GIAN>"; thêm chuỗi là thêm `figure` (R4). Mỗi trang không dùng một ảnh hai lần, kể cả ảnh khác file nhưng cùng khung hình. Commercial: ảnh lẻ.
 
 ```gherkin
 Given /commercial/ ở 1440px với chuột
@@ -246,7 +245,7 @@ And mỗi nút tiến độ nằm ngang tâm năm của mốc mình ở mọi v�
 `.detail-cta#tu-van`: ảnh phủ khung có lớp tối 50%, eyebrow, `h2` hai dòng, nút mở `https://zalo.me/0949131050` ở tab mới (EN
 "Talk on Zalo"), `aria-label` riêng từng trang; footer giữ `id="lien-he"`. Rule CTA chung cho CTA này, khối
 "Giữ nghề" ([cảm giác cuộn R5](scroll-feel.md#r5-khối-giữ-nghề-theo-banner-cta-của-espacio)) và CTA Advertising: tiêu đề
-canh giữa ở mọi bề rộng, weight 500, cỡ `--cta-title-size` (`clamp(3.2rem, 6vw, 7rem)`; CTA Advertising giữ cỡ riêng,
+canh giữa ở mọi bề rộng, weight 500, cỡ `--cta-title-size` (Giữ nghề `clamp(3.2rem, 6vw, 7rem)`; CTA trang con 64px, từ 750px trở xuống `min(48px, 6svh)`; CTA Advertising giữ cỡ riêng,
 [R3](advertising-cta-center-parallax.md#r3-tiêu-đề-luôn-lớn-hơn-nút)); eyebrow (nếu có, About không có) ở trên, nút ở
 dưới. Ở `.detail-cta#tu-van` nét chữ nhìn thấy của tiêu đề (đỉnh chữ hoa tới chân chữ dòng cuối, không tính dấu) nằm đúng tâm
 khối theo chiều dọc, lệch tối đa 2px: copy là grid `1fr auto 1fr`, eyebrow và nút ở hai hàng 1fr bằng nhau, cả cụm dời
@@ -308,8 +307,8 @@ E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:si
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `static-locales.test.mjs`, `cross-browser.smoke.spec.cjs` (ba route VI); head chưa có test riêng |
-| R2 | `assertPersistentNavigationContracts` (khung trang), `assertOwnerSourceBaselines` (copy hero, soft), `TT_E2E_RESIDENTIAL_HERO_ONLY`, `TT_E2E_COMMERCIAL_HERO_ONLY` (đỏ, xem Gate); thứ tự khối chưa có test |
-| R3 | `TT_E2E_DETAIL_HERO_ONLY` (một cue, không chapter; đỏ, xem Gate); thứ tự khối chưa có test |
+| R2 | `assertPersistentNavigationContracts` (khung trang), `assertOwnerSourceBaselines` (copy hero, soft), `TT_E2E_RESIDENTIAL_HERO_ONLY`, `TT_E2E_COMMERCIAL_HERO_ONLY`; thứ tự khối chưa có test |
+| R3 | `TT_E2E_DETAIL_HERO_ONLY` (một cue, không chapter); thứ tự khối chưa có test |
 | R4 | `mobile-layout-parity.e2e.mjs --scope residential-commercial`, `home-about`; `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (soft: cỡ chữ, độ đậm); node lá, heading chưa có test |
 | R5 | `TT_E2E_DETAIL_HERO_ONLY` (zoom About; zoom Advertising khi chuyển trang, mở trực tiếp thì chữ đứng yên từ khung đầu theo [shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache); Residential, Commercial có slideshow và nút dừng), `TT_E2E_HERO_CONTINUITY_ONLY` (xáo, preload, crossfade), `hero-slideshow.test.mjs` (script giống trang chủ), `footer-consistency.e2e.mjs` (nút dừng không chồng CTA), hai flag hero ở R2, `TT_E2E_WHEEL_ONLY` (`.hero-slides`) |
 | R6 | `TT_E2E_LOCALE_SCROLL_ONLY` (Residential), `TT_E2E_WHEEL_ONLY` (parallax About) |
@@ -321,6 +320,5 @@ E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:si
 
 ## Gate còn mở
 
-- Gate chung, áp dụng cả ba trang: Zalo placeholder, SEO head ([trang chủ](page-home.md#gate-còn-mở)); LCP Residential ([phát hành](../shared/static-release.md#gate-còn-mở)).
-- About thiếu fact: năm thành lập, câu chuyện khởi đầu, điều khoản bảo hành và hậu mãi. Owner cung cấp.
+- About thiếu fact: câu chuyện khởi đầu, điều khoản bảo hành và hậu mãi. Owner cung cấp.
 - Không chặn phát hành. Carousel `advertising-product-detail` trong `detail.js` không trang nào dùng (CSS `.detail-carousel*` đã xóa, còn mã JS với `data-masonry-carousel*`); gallery R7 dùng chung loader Swiper.

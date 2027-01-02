@@ -15,7 +15,7 @@ tests:
   - tests/site/advertising-layout-pending.e2e.mjs
   - tests/site/masonry-hosts.e2e.mjs
   - tests/site/advertising-offer-cta.e2e.mjs
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 # Masonry xếp trực tiếp
@@ -132,8 +132,8 @@ chỉ đặt lại tọa độ. Thứ tự media trong card không đổi; lư�
   Giảm chuyển động thì đổi ngay, không mờ dần.
 - `setResults(ids, { scope, describe })`: `describe(số card)` trả chữ của [dòng số kết quả](advertising-inquiry.md#r3-dòng-số-kết-quả) (`[data-masonry-summary]`) ngay trên lưới; lưới gọi lại khi lọc trong kết quả, gỡ dòng khi rời tìm kiếm. `idsInScope(ids, scope)` trả các id thuộc bộ lọc.
 - `offerResults(ids, { describe, onShow })`: hiện nút "Có thêm kết quả gợi ý" / "More suggested results" ngay trên lưới; bấm mới đặt `ids`. Nút đẩy lưới xuống nên cụm CTA và Kính dời theo đúng khoảng đó (`grid.offsetTop`), hiện hay gỡ nút đều dựng lại batch CTA.
-- Gọi `setResults` trước khi lưới dựng xong: lượt mới nhất được giữ và áp ngay lần dựng đầu, không có lưới duyệt chớp qua.
-- Lọc trong kết quả (owner 2026-11-18): lúc vào tìm, rail chọn "Tất cả"; nhóm và chip không có kết quả nào mang
+- Gọi `setResults` trước khi lưới dựng xong: danh sách `ids` mới nhất được giữ (không giữ `scope`, `describe`) và áp ngay lần dựng đầu, không có lưới duyệt chớp qua.
+- Lọc trong kết quả (owner 2026-11-18): lúc vào tìm, rail giữ bộ lọc đang chọn và chỉ tìm trong đó; `scope: "all"` mở ra cả danh mục ([Thanh tìm kiếm R8](search-bar.md#r8-thanh-khi-đang-lọc-tìm-trong-nhóm)); nhóm và chip không có kết quả nào mang
   `data-search-empty` và ẩn, số trên chip thành số kết quả; mục còn lại trượt về chỗ mới (FLIP 0,5 giây), mục hiện lại thì hiện
   dần. Bấm nhóm hoặc chip thì lưới còn các kết quả thuộc mục đó, đúng thứ tự điểm, vẫn ở chế độ tìm; URL và history duyệt không
   đổi; bấm "Tất cả" về đủ kết quả.
@@ -193,7 +193,7 @@ Then mỗi card mới vào bộ đứng ngay tại đích, không trượt, lớ
 | Hàm public | `replayLayout`, `stackLayout`, `verifyLayout`, `bandKey` (`replay.mjs`) | Runtime và test (R4); không import `pack.mjs` |
 | Message | `{ id, pack, s }` → `{ id, candidate }` hoặc `{ id, error }` (`layout-worker.mjs`) | Worker xếp một ứng viên (R3) |
 | DOM hook | `aria-busy="true"` trên `[data-masonry-filter]` | Chip chờ xếp (R4) |
-| Hàm public | `window.TruongThinhMasonry.setResults(ids)`, `setPending(bool)`, `clearResults()`, `offerResults(ids)` (cũng có trên `getAdapter()`) | Chế độ tìm kiếm (R6) |
+| Hàm public | `window.TruongThinhMasonry.setResults(ids, { scope, describe })`, `setPending(bool)`, `clearResults()`, `offerResults(ids, { describe, onShow })`, `countInScope(ids, scope)`, `idsInScope(ids, scope)` (cũng có trên `getAdapter()`) | Chế độ tìm kiếm (R6) |
 | Sự kiện | `masonry:search-left` trên `window`, `detail.reason` là `clear`, `filter` hoặc `history` | Lưới rời tìm kiếm (R6) |
 | DOM hook | `data-masonry-pending` trên lưới; `button[data-masonry-offer]`; `[data-search-dock]` dưới tiêu đề CTA | Chờ kết quả, kết quả gợi ý đến muộn, khe thanh tìm kiếm (R6) |
 | Hàm public | `layoutMotion(instant)`, `cancelTransitions()`, `track(animation)`, `remainingMotion()`, `items()` trên host; `SLIDE_ID`, `SIZE_ID` (`host.mjs`) | Trượt card (R7) |
@@ -212,7 +212,7 @@ Then mỗi card mới vào bộ đứng ngay tại đích, không trượt, lớ
 | R4 | `masonry-live-layout.e2e.mjs` (`verifyLayout` trên hình học DOM 384–1920px, 8 lần tải khác card đầu, Back cùng tọa độ, resize, chip chờ, mở card khi đang xếp); `advertising-layout-pending.e2e.mjs` |
 | R5 | `masonry-layout-fuzz.test.mjs` |
 | R6 | `masonry-live-layout.e2e.mjs` mục 7 (đúng `stackLayout` ở 1440, 768, 384px; id lạ, id lặp; gọi liên tiếp; 0 kết quả; nút gợi ý; rail lọc trong kết quả và ẩn mục không có kết quả, `clearResults` và Back rời tìm kiếm với đúng `detail.reason`; gọi trước khi dựng) |
-| R7 | `masonry-live-layout.e2e.mjs` mục 8 (hard: hai lần bấm chip trong một task thì lưới cuối đúng; soft, theo frame: quỹ đạo từng khung: không lùi, không nhảy, kể cả bấm chip lần hai lúc đang trượt và hai lần đổi thứ tự kết quả tìm kiếm cách 40 ms; card mới dựng tại đích, lớp chờ hiện ngay, ở 1440 và 384px; hai lần bấm chip trong một task: chỉ lượt sau dựng; bấm chip chưa ghé ở 384px: task dựng chỉ tạo card giao vùng nhìn thấy, card mới còn lại là card tạm tại đích rồi thành card thật cùng chỗ, không trượt, không cần cuộn, trong 1 s sau cú trượt); `masonry-hosts.e2e.mjs`; `advertising-products-lifecycle.test.mjs` (không `window.Masonry`, `DUR.card`, `ease`); `site.e2e.cjs` (không cuộn nào tạo lượt trượt, artifact hỏng dừng trước khi đặt card) |
+| R7 | `masonry-live-layout.e2e.mjs` mục 8 (hard: hai lần bấm chip trong một task thì lưới cuối đúng; soft, theo frame: quỹ đạo từng khung: không lùi, không nhảy, kể cả bấm chip lần hai lúc đang trượt và hai lần đổi thứ tự kết quả tìm kiếm cách 40 ms; card mới dựng tại đích, lớp chờ hiện ngay, ở 1440 và 384px; hai lần bấm chip trong một task: chỉ lượt sau dựng; bấm chip chưa ghé ở 384px: task dựng chỉ tạo card giao vùng nhìn thấy, card mới còn lại là card tạm tại đích rồi thành card thật cùng chỗ, không trượt, không cần cuộn, trong 1 s sau cú trượt); `masonry-hosts.e2e.mjs`; `advertising-products-lifecycle.test.mjs` (soft: không `window.Masonry`, `DUR.card`, `ease`); `site.e2e.cjs` (không cuộn nào tạo lượt trượt, artifact hỏng dừng trước khi đặt card) |
 
 ## Gate còn mở
 

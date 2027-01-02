@@ -43,7 +43,7 @@ Không bề mặt nào khác tự viết `backdrop-filter`.
   vùng đó giữ trắng. Dạng cung dùng hạt trắng hòa trộn thường opacity `0.12`
   (nhìn như overlay trên kính sáng, tint bớt `0.06`), vì lớp hòa trộn làm
   Chromium bỏ nhòe khi trang cuộn bằng chuyển động.
-- **Màu sau kính:** độ bão hòa `1.7`, độ sáng `1.04` (mỗi bậc căn bậc năm),
+- **Màu sau kính:** độ bão hòa `1.7`, độ sáng `1.04` (mỗi bậc căn bậc ba),
   tint trắng alpha `0.12`. Dạng cung chỉ blur (bão hòa, độ sáng `1`, để không lộ
   gờ màu tại cung), tint `0.55` ở cung (owner 10/10).
 - Kính cung và kính nền primary đứng yên, giữ nguyên khi giảm chuyển động. Không có khúc xạ, viền sáng

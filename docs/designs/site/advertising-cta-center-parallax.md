@@ -18,8 +18,8 @@ updated: 2027-01-02
 
 ## Mục đích
 
-Cuối masonry Advertising, khách thấy tiêu đề "Dấu ấn tiếp theo / dành cho thương hiệu của bạn" với chân chữ dòng cuối ở
-đúng giữa viewport, nút "Trao đổi ý tưởng" ngay dưới, cụm chữ trôi parallax; ở cửa sổ nhỏ mọi trang dùng footer gọn để
+Cuối masonry Advertising, khách thấy tiêu đề "Dấu ấn tiếp theo / dành cho thương hiệu của bạn", khe thanh tìm kiếm rồi nút "Trao đổi ý tưởng", cụm tiêu đề và thanh ở tâm thị giác ([Thanh tìm kiếm R4](search-bar.md#r4-khe-cta));
+nơi không có khe (detail, Công trình) chân chữ dòng cuối ở đúng giữa viewport, nút ngay dưới. Cụm chữ trôi parallax; ở cửa sổ nhỏ mọi trang dùng footer gọn để
 vùng CTA là vùng chính. Detail có cùng CTA cuối related, card related không đi qua primary khi xếp lại (R9, R10). Markup CTA ở [masonry R1](advertising-masonry.md#r1-trang-và-cấu-trúc); khung skeleton, Flow ở
 [skeleton](advertising-skeleton.md); Kính ở [Kính](glass-surface.md); footer thường, icon ở [shell R10](site-shell.md#r10-floating-cta-và-footer).
 
@@ -41,7 +41,7 @@ trạng thái dòng đã reveal: bỏ độ lệch reveal hiện tại của `.m
 `margin-bottom: -0.22em` (mask đệm dưới `0.12em` cộng `0.1em` dòng nghỉ) để nút vẫn cách dòng cuối đúng một khoảng giữa.
 
 ```gherkin
-Given trang Advertising ở bất kỳ cỡ cửa sổ nào không thuộc R5
+Given detail Advertising hoặc trang Công trình (không có khe thanh tìm kiếm) ở bất kỳ cỡ cửa sổ nào không thuộc R5
 When người xem cuộn tới cuối trang
 Then chân chữ dòng cuối của tiêu đề nằm trên đường giữa viewport, sai số 1px
 And nút "Trao đổi ý tưởng" nằm dưới dòng cuối một khoảng giữa, footer hiện trọn bên dưới
@@ -52,7 +52,7 @@ And nút "Trao đổi ý tưởng" nằm dưới dòng cuối một khoảng gi�
 CTA phủ lên batch skeleton, bắt đầu một khoảng giữa dưới đáy masonry thật (`--masonry-cta-top`) và kết thúc ngay trên
 footer; đáy CTA là đáy batch ([skeleton R6](advertising-skeleton.md#r6-cta-kính-và-footer-trên-batch)). Mỗi lần dựng,
 `renderCtaSkeleton` lấy `vh` là chiều cao layout viewport ([shell R11](site-shell.md#r11-viewport-ổn-định-khi-thanh-địa-chỉ-đổi)),
-tính khoảng từ chân chữ dòng cuối tới đáy batch `D = max(vh/2 − footer, khoảng giữa + phần dưới chân chữ)` rồi ghi chiều cao
+tính khoảng từ chân chữ dòng cuối tới đáy batch `D = max(neo, khoảng giữa + phần dưới chân chữ)`, với neo là `vh/2 − footer` khi không có khe thanh tìm kiếm, `0.55 × (vh − header − footer)` khi có khe (`ctaAnchorGap`, lúc này "chân chữ" là tâm cụm tiêu đề và thanh), rồi ghi chiều cao
 CTA `--masonry-cta-tail-height` bằng số lớn nhất trong ba số: `0.25` bề rộng card cộng 1px, `vh − khoảng giữa − footer`,
 `D + phần trên chân chữ`. Vì vậy vị trí cuối của chân chữ không phụ thuộc số card thật phía trên, nút cách đáy batch ít nhất
 một khoảng giữa, và đoạn từ đáy masonry thật tới đáy batch ít nhất bằng viewport trừ footer. Khung cuối mỗi cột kéo tới
@@ -78,13 +78,13 @@ Kính phủ hết batch và CTA mất vị trí đẹp ở cuối trang. Hai quy
 không có transition để runtime đo đúng cỡ mới ngay.
 
 Dưới chân chữ cần chỗ cho phần còn lại của dòng cuối, một khoảng giữa, nút và một khoảng giữa tới đáy batch.
-`fitGridCtaHeading` so phần dưới chân chữ ở cỡ CSS với chỗ còn `vh/2 − footer − khoảng giữa`: đủ thì giữ cỡ CSS; thiếu thì
+`fitGridCtaHeading` so phần dưới chân chữ ở cỡ CSS với chỗ còn `neo − khoảng giữa` (neo ở R2): đủ thì giữ cỡ CSS; thiếu thì
 đo lại ở `1.3rem` và nội suy tuyến tính giữa hai cỡ, ghi `font-size` inline vừa đủ chỗ, không dưới `1.3rem` và không quá
 cỡ CSS. Phần trên chân chữ không giới hạn cỡ chữ vì CTA cao thêm (R2). Ví dụ: 844×390 dùng 20.8px; 1366×645 với footer
 laptop gọn (118px, R4) giữ cỡ CSS.
 
 ```gherkin
-Given cửa sổ 844×390
+Given detail ở cửa sổ 844×390
 When người xem cuộn tới cuối trang
 Then tiêu đề nhỏ lại vừa đủ để chân chữ dòng cuối nằm trên đường giữa
 And tiêu đề không nhỏ hơn 20.8px
@@ -96,7 +96,7 @@ Footer ở mọi trang VI/EN không cao quá `38.2%` viewport khi rộng tới 7
 `61.8%`; giữ nội dung và thứ tự của [footer thường](site-shell.md#r10-floating-cta-và-footer): địa chỉ,
 Hotline, Văn phòng, mạng xã hội. Footer gọn (`@media (max-width: 750px)` trong `style.css`):
 
-- Icon mạng xã hội 28px cách 16px, xếp dọc ở cột phải khi điện thoại dọc, xếp ngang khi nằm ngang; đệm dọc 32px; lề hai bên bằng `gutter`; hai số cách
+- Icon mạng xã hội 38px cách 16px, xếp dọc ở cột phải khi điện thoại dọc, xếp ngang khi nằm ngang; đệm dọc 32px; lề hai bên bằng `gutter`; hai số cách
   16px (10px khi cửa sổ cao `≤640px`).
 - Dọc: địa chỉ rồi hai số ở cột trái, chữ 18px. Cao khoảng 223px ở 390×844, 211px ở 320×568 (37.1%).
 - Cửa sổ cao `≤640px` nằm ngang (cả màn rộng hơn 750px): icon 24px cách 8px, đệm dọc 14px. Dưới 750px địa chỉ hàng
@@ -205,7 +205,7 @@ Then tiêu đề CTA chạy line reveal, nút fade vào như lần đầu ở ma
 
 ### R10. Card related không đi qua primary
 
-Tọa độ related grid; primary chiếm `[0, pw] × [0, ph]`. Hộp `w × h` góc trên trái `p` đè primary khi `p` thuộc
+Tọa độ related grid; primary chiếm `[0, pw] × [0, ph]`, là hai hộp (media và cột chữ) khi cột chữ cao hơn media ([detail R2](advertising-detail.md#r2-hình-học-primary)), mỗi hộp kiểm riêng. Hộp `w × h` góc trên trái `p` đè primary khi `p` thuộc
 `Z = (−w, pw) × (−h, ph)` (khoảng mở). `planDetourPath` (`masonry/detour-path.mjs`) kiểm đoạn cũ tới mới cắt `Z` bằng slab test;
 cỡ hộp là số lớn hơn của cỡ cũ và mới. Cắt thì card đi hai đoạn qua góc vuông `C = (x điểm bên cạnh, y điểm phía dưới)`
 (owner 2026-10-31), tổng `0.4s ease`, keyframe góc theo tỷ lệ độ dài; không cắt thì trượt thẳng. Điểm đầu nằm trong `Z`
@@ -219,7 +219,7 @@ Suggestion ghim dưới primary ([detail R5](advertising-detail.md#r5-suggestion
 ```gherkin
 Given detail 1569x912 layout split, card ở cột 4 cạnh primary
 When bật tag hoặc resize làm card chuyển xuống dưới primary
-Then ở mọi frame trong 0.4s hộp của card không giao hộp primary, card tới đúng placement
+Then ở mọi frame trong 0.4s hộp của card không giao hộp nào của primary, card tới đúng placement
 ```
 
 ## Giao diện và dữ liệu

@@ -31,7 +31,7 @@ Một ô sản phẩm trong masonry Advertising (masonry chính và related). Ru
   ([Motion](../../motion.md#ảnh-trong-card)).
 - iPhone và iPad chờ và lộ ảnh y như PC (owner 2026-11-29); mục dưới chỉ cho điện thoại khác (Android).
 - Điện thoại (cảm ứng hoặc viewport từ 750px trở xuống) không Flow, không Kính: card chờ ảnh mang `data-media-wait="colors"`, một lớp phẳng đổi qua 4 màu
-  chủ đạo của ảnh (mỗi màu `2s`, `ease-in-out`, lặp `8s`; lớp trên đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ; token màu `--wait-1..4`), ảnh ẩn tới khi tải và giải mã xong rồi hiện `0.45s`
+  chủ đạo của ảnh (mỗi màu `2s`, `ease-in-out`, lặp `8s`; lớp trên đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ; token màu `--wait-1..4`), ảnh ẩn tới khi tải và giải mã xong rồi hiện `0.6s`
   `cubic-bezier(0.16, 1, 0.3, 1)` trên lớp màu; xong lớp màu bị gỡ (`detail.css`, `[data-media-wait="colors"]`). Chưa đo trên A04s.
 - Card masonry không zoom ảnh khi hover hay focus (owner 2026-10-18). Dưới tên
   là lớp tối học nguyên Pinterest (`media-shade-card`: 48px trên phẳng
@@ -54,8 +54,7 @@ cột, hoặc hai cột khi cover từ tỷ lệ vàng).
 Contract runtime, history và test ở
 [spec media-card](../../../docs/designs/site/media-card.md).
 
-Catalog hiện chỉ có card một ảnh, nên trang public chưa hiện các trạng thái
-dưới đây. Preview chụp runtime thật ở 1440px với dữ liệu giả: một ảnh, ba
+Preview chụp runtime thật ở 1440px với dữ liệu giả: một ảnh, ba
 item, 11 item đang ở item 7, video cover kèm một ảnh; item thêm lặp lại ảnh
 của chính card, video chỉ giữ poster. Gallery
 Residential/Commercial (M03 tới M05) đang tạm dừng, chưa có thiết kế ở đây.
@@ -129,11 +128,11 @@ Chấm và nút bước có outline 2px `ink` offset 2px; link card outline
 
 ### Chờ tải, Vừa xem, reduced motion
 
-- **Card tạm:** vuốt rất nhanh thì card chưa dựng kịp là lớp màu 4 màu chủ đạo của media bìa (bìa là video: 4 màu của poster) đúng chỗ và cỡ card, PC và điện thoại như nhau (owner 2026-11-15), cùng pha với card chờ, không link, `aria-hidden`; lên card thật thì ảnh hiện dần `0.45s` hoặc card tạm gỡ ở frame sau dưới khung Flow nếu ảnh chưa xong ([Motion](../../motion.md#ảnh-trong-card)).
+- **Card tạm:** vuốt rất nhanh thì card chưa dựng kịp là lớp màu 4 màu chủ đạo của media bìa (bìa là video: 4 màu của poster) đúng chỗ và cỡ card, PC và điện thoại như nhau (owner 2026-11-15), cùng pha với card chờ, không link, `aria-hidden`; lên card thật thì ảnh hiện dần `0.6s` hoặc card tạm gỡ ở frame sau dưới khung Flow nếu ảnh chưa xong ([Motion](../../motion.md#ảnh-trong-card)).
 - **Chờ tải:** mũi tên và icon play thumbnail dùng bóng D hai lớp. Item chưa sẵn sàng sau `150ms` thì canvas mang
   [skeleton](../Skeleton/README.md) cuối masonry như card một ảnh; không có
   vòng xoay.
-- **Vừa xem:** lớp đen alpha 0.7 và nhãn trắng `0.8rem` 700 ở giữa có bóng D, chỉ phủ
+- **Vừa xem:** lớp đen alpha 0.7 và nhãn trắng `0.8rem` 600 ở giữa có bóng D, chỉ phủ
   cả canvas, kể cả hàng pill. Lớp đen chỉ hiện khi media của card đã sẵn sàng (cùng nhịp `0.6s` của lộ ảnh); card còn chờ ảnh thì chỉ có chữ.
 - **Reduced motion:** không slideshow, skeleton đứng yên, lớp màu (card tạm, card chờ trên điện thoại) đứng yên ở màu 1; ảnh hiện ngay, không transition,
   không zoom.

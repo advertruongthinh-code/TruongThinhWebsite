@@ -20,20 +20,20 @@ pnpm dev
 Machine mới hoặc repair agent stack (Claude Code hoặc Codex): xem
 [`scripts/tooling/README.md`](scripts/tooling/README.md).
 
-Mở `http://127.0.0.1:8787/vi/`. Một bước copy nhỏ có allowlist tạo static output
+Mở `http://127.0.0.1:8787/` (tiếng Anh ở `/en/`). Một bước copy nhỏ có allowlist tạo static output
 directory bị Git ignore là `.site-output/`. HTML, CSS, JavaScript và media được
 serve bằng static Node server của repository; current local preview không khởi
 động Cloudflare Worker.
 
 ## Phạm vi hiện tại
 
-Năm route VI/EN tĩnh (home, residential, commercial, advertising-products,
-about); route table ở [architecture](docs/architecture.md). Trang public
+Site VI/EN tĩnh (home, residential, commercial, advertising-products,
+about, projects, news); route table ở [architecture](docs/architecture.md). Trang public
 không đọc D1, R2, Access hoặc CMS secret. Admin và publishing thuộc CMS (admin Worker
 riêng). Quyết định cũ "phát hành chính thức chỉ khi xong CMS" (owner 2026-10-18) đã qua:
 site đã phát hành, CMS đang chạy và còn phát triển; bản tĩnh luôn là fallback và rollback.
 
-Public copy vẫn cần owner xác nhận Zalo, founding year và warranty; địa chỉ
+Public copy vẫn cần owner xác nhận founding year và warranty; địa chỉ
 trụ sở đã xác nhận ([PRODUCT](PRODUCT.md)).
 Không tự invent các giá trị này.
 
@@ -56,7 +56,7 @@ report, reference archive, CMS admin file và repository metadata.
 GitHub là source of truth. Pull request chạy static và browser smoke gate.
 Bản tĩnh chạy trên Cloudflare Workers static assets: workflow `Deploy demo`
 tự chạy `pnpm deploy:demo` lên bản thử `staging.truongthinhads.vn` khi CI xanh trên `main`;
-`truongthinhads.vn` chỉ cập nhật khi owner chạy workflow `Release site`, theo
+`truongthinhads.vn` chỉ cập nhật khi bấm phát hành trong CMS (workflow `Release site` từ repo chỉ dùng khi CMS tắt), theo
 [các bước phát hành](docs/designs/shared/static-release.md#r11-phát-hành-demo-cloudflare).
 Admin Worker của CMS do job `deploy-admin` trong `ci.yml` deploy từ `main`. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues); lịch sử thay đổi
 đọc trong PR và `git log`. Việc CMS còn mở: [spec CMS](docs/designs/cms/cms.md#gate-còn-mở).

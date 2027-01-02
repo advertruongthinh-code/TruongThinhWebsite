@@ -26,7 +26,7 @@ CTA "Dấu ấn tiếp theo / dành cho thương hiệu của bạn" nằm trên
   kề; trùng preset thì pha lệch xa. Giữ màu tới khi trang ổn định lại.
 - Khung không nhận focus, `aria-hidden`; không shimmer. Chỉ khung trong viewport
   và tab đang hiện mới chuyển động.
-- CTA: Plus Jakarta Sans 600, line-height 1.2, khung tối đa 78rem; EN là "The
+- CTA: Plus Jakarta Sans 500, line-height 1.2, khung tối đa 78rem; EN là "The
   next mark / for your brand". Tại cuối trang, chân chữ dòng cuối nằm giữa
   viewport, nút cách một gap; tiêu đề không nhỏ hơn `1.3rem`, chừa `0.15em`
   phía trên để dấu dòng đầu không bị cắt khi CTA chỉ cao bằng chữ (chữ 200%,

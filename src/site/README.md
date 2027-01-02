@@ -34,7 +34,7 @@ Invariants:
 - `head-inline.js` không nâng cấp ảnh trên điện thoại và nâng từng ảnh một khi trang rảnh; chỉ masonry và detail view giữ lazy, ảnh khác chuyển eager từng 3 ảnh, gần viewport trước, khi trang đã `load` và ảnh trong viewport tải xong; `sw.js` được `_headers` đặt `no-cache`.
 - Giảm chuyển động (`TruongThinhEnv.reducedMotion`) tắt hiệu ứng ở mọi module.
 
-Side effects chính của nhóm file này: `localStorage` khóa `tt-lang` (ngôn ngữ, `motion.js`); `sessionStorage` khóa `tt-locale-scroll:<đường dẫn>` (`motion.js`) và `tt-search-hash` (`head-inline.js`); `history.scrollRestoration = "manual"` và `replaceState`; tải script vendor (`gsap`, `SplitText`, `lazysizes`, Swiper, `hls.light`) từ `/assets/vendor/`; `fetch /assets/content/jxl-thresholds.json` (`head-inline.js`).
+Side effects chính của nhóm file này: `localStorage` khóa `tt-lang` (ngôn ngữ, `motion.js`); `sessionStorage` khóa `tt-locale-scroll:<đường dẫn>`, `tt-left-scroll:<đường dẫn>` (`motion.js`) và `tt-search-hash` (`head-inline.js`); `history.scrollRestoration = "manual"` và `replaceState`; tải script vendor (`gsap`, `SplitText`, `lazysizes`, Swiper, `hls.light`) từ `/assets/vendor/`; `fetch /assets/content/jxl-thresholds.json` (`head-inline.js`).
 
 ## Subdirectories & System Boundaries
 

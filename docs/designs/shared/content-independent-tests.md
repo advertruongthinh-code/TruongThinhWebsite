@@ -5,7 +5,7 @@ source:
   - scripts/ci/content-contract.mjs
 tests:
   - tests/tooling/content-contract.test.mjs
-updated: 2026-11-13
+updated: 2027-01-02
 ---
 
 # Test không phụ thuộc nội dung
@@ -27,7 +27,7 @@ Mỗi assertion thuộc đúng một loại:
 | --- | --- | --- |
 | Luật nội dung | Dữ liệu đúng luật (R2) | Luật trong spec sở hữu dữ liệu |
 | Bất biến | Hành vi đúng với mọi nội dung hợp lệ: không chồng lấn, giữ thứ tự, không card lấp chỗ, không tràn khung, số card bằng độ dài manifest | Tính từ chính dữ liệu lúc chạy |
-| Golden | Kết quả chính xác từng pixel hoặc hash của thuật toán | Fixture cố định trong `tests/fixtures/` (R3) |
+| Golden | Kết quả chính xác từng pixel hoặc hash của thuật toán | Fixture cố định trong `tests/site/fixtures/` (R3) |
 
 Assertion trên nội dung thật (`media-manifest.mjs`, `photo-tags.mjs`, `home-projects.json`, HTML trang) không chứa
 literal phụ thuộc nội dung: số card, số file ảnh, hash tọa độ, số card liên quan, id card hay đường dẫn ảnh cụ thể.
@@ -50,7 +50,7 @@ catalog, `validateHomeProjects`); biến thể ảnh do `build-image-variants.mj
 2. `<img>` nội dung có `alt`; ảnh chụp có alt VI thì có `data-en-alt` không rỗng; ảnh trang trí `alt=""`; logo SVG
    là tên riêng nên không cần bản EN.
 3. Tag, sản phẩm, cụm của card trỏ đúng [phân loại](../site/advertising-taxonomy.md).
-4. Hero slideshow: mảng `slides` trong head khớp thứ tự và số `figure.hero-slide`, `data-slide` liên tục từ 0.
+4. Hero slideshow: `hero-slides.json` đúng luật (`validateHeroSlides`).
 5. Mọi file trong `src/site/assets/content/` có ít nhất một consumer (trang, data, Design System preview) và mọi
    consumer trỏ tới file có thật. Kiểm này thay cho việc đếm số file WebP; chưa bật (xem Gate còn mở).
 6. Trang dựng từ khối `src/site/content/projects.json`, `news.json`: kiểu khối, chữ VI/EN, ảnh có thật đúng kích thước,
@@ -67,18 +67,14 @@ Lỗi nêu file, id và luật bị vi phạm, không dừng ở lỗi đầu ti
 
 ```gherkin
 Given PR thêm card có ảnh thiếu biến thể 480
-When chạy pnpm qa:content
-Then lệnh đỏ và nêu id card, đường dẫn ảnh, luật "đủ biến thể"
-
-Given PR xóa ảnh khỏi gallery nhưng giữ file ảnh
-When chạy pnpm qa:content
-Then lệnh đỏ và nêu file không còn consumer
+When chạy node scripts/site/build-image-variants.mjs --check
+Then lệnh đỏ và nêu biến thể thiếu
 ```
 
 ### R3. Golden chỉ trên fixture
 
 Hash tọa độ, snapshot hình học và kỳ vọng số chính xác của thuật toán (solver masonry, related, skeleton) chạy trên
-catalog mẫu cố định trong `tests/fixtures/`, không trên catalog thật. Fixture chỉ đổi khi thuật toán đổi có chủ đích,
+catalog mẫu cố định trong `tests/site/fixtures/`, không trên catalog thật. Fixture chỉ đổi khi thuật toán đổi có chủ đích,
 và PR đổi fixture ghi lý do. Catalog thật chỉ chạy bất biến R1.
 
 ```gherkin
@@ -99,7 +95,7 @@ nên giá trị đó nằm một chỗ và không lẫn vào assertion nội dun
 
 ### R5. Chặn tái phát
 
-`tests/tooling/content-literal-guard.test.mjs` quét `tests/site/` và đỏ khi một assertion trên nội dung thật dùng
+Chưa có code (Gate còn mở): một test tooling sẽ quét `tests/site/` và đỏ khi một assertion trên nội dung thật dùng
 literal R1 (ví dụ `ADVERTISING_MEDIA_MANIFEST.length, 266`, hash 8 ký tự hex trên catalog thật, id card trong
 assertion e2e). Ngoại lệ phải nằm trong danh sách có lý do; danh sách rỗng khi chuyển đổi xong.
 
@@ -115,8 +111,7 @@ Hiện trạng: lệnh lưu của admin (`src/worker/commands/save.ts`) kiểm b
 | --- | --- | --- |
 | Script | `scripts/ci/content-contract.mjs` | Kiểm nội dung thật (R2); in lỗi theo file, id, luật; exit khác 0 khi có lỗi |
 | Lệnh | `pnpm qa:content` | Gọi script trên; bộ `fast` chạy lệnh này |
-| Data | `tests/fixtures/` | Catalog, tag, hero mẫu cố định cho golden (R3) và ca e2e cần nội dung cố định |
-| Test | `tests/tooling/content-literal-guard.test.mjs` | Chặn literal phụ thuộc nội dung mới (R5) |
+| Data | `tests/site/fixtures/` | Catalog, tag, hero mẫu cố định cho golden (R3) và ca e2e cần nội dung cố định |
 
 ## UI
 
@@ -135,8 +130,7 @@ Không có; spec chỉ đổi test và tooling.
 
 ## Gate còn mở
 
-- R3, R4, R5 chưa làm: chưa có `tests/fixtures/`, test layout vẫn chạy golden trên catalog thật, chưa có
-  `content-literal-guard.test.mjs`; mỗi việc một PR, owner duyệt plan chia lát.
+- R5 chưa làm: chưa có test quét literal nội dung. R4 mới chuyển một phần: còn e2e ghi id card cụ thể.
 - R2 mục 5: 17 ảnh hiện không có consumer trên trang public; owner chọn xóa hay đưa vào ngoại lệ trước khi bật luật.
 - Lỗi nhấp nháy P13 adv-viewer và `advertising-suggestion-layout`
   ([issue #507](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/507)) xử lý riêng, không thuộc spec này.

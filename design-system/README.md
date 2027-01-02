@@ -28,7 +28,7 @@ Một theme sáng; website không có dark theme.
   (tương phản 3.6:1); `blue` cho nền `::selection` và indicator route.
 - **Media:** `media-loading-surface` là nền chờ ảnh; `media-label-overlay` (0.3, như Espacio) phủ ảnh portal; `media-shade-card` là lớp
   tối học Pinterest dưới tên card masonry, chỉ hiện khi chuột thật hover; nút gợi ý chưa
-  active dùng lớp tối 0.5 riêng; bốn token `media-control-*`, `control-disabled-*` là trạng thái control viewer Advertising.
+  active dùng lớp tối 0.5 riêng; hai token `media-control-*` là trạng thái control viewer Advertising.
 - **CTA:** `cta-black` chỉ dùng cho floating CTA.
 - **Logo:** bốn token `logo-mark-*` chỉ dùng trong mark ([Brand](brand.md)).
 
@@ -41,17 +41,17 @@ Không đổi font.
 
 | Style | Dùng cho | Ghi chú |
 | --- | --- | --- |
-| `hero-line` | Tiêu đề hero mọi trang | `min(7rem, bề rộng khung / 12,5)`, chữ hoa 500 xen 700, 1.4 ([Hero](components/Hero/README.md)) |
-| `cta-title` | Tiêu đề "Giữ nghề", CTA trang con | `clamp(3.2rem, 6vw, 7rem)`, 600, 0.98 |
-| `section-heading` | Tiêu đề khối trang con, About | `clamp(3rem, 5.8vw, 6.8rem)`, 600, 1.1 |
-| `portal-*` | Kicker, title, tagline portal | `min(4rem, 12cqw)` 600; kicker, tagline 700 |
-| `gallery-title` | Tiêu đề [Gallery ngang](components/Gallery/README.md) | `clamp(2.5rem, 4.45vw, 4rem)`, 300, 1.1, phần cuối nghiêng |
-| `menu-title` | Nhóm link trong full menu | 1.8rem, 600, title dài wrap |
-| `body` | Đoạn văn, metadata | 16px, 500, 1.4, word-spacing 0.1em |
-| `filter` | Filter Advertising | 1rem, 700; mục chọn gạch chân 3px |
-| `label` | Caption, nav nhỏ, CTA, eyebrow | 0.8rem, 700, thường uppercase |
+| `hero-line` | Tiêu đề hero mọi trang | `min(7rem, bề rộng khung / 12,5)`, chữ hoa 500, phần nghiêng 600, 1.4 ([Hero](components/Hero/README.md)) |
+| `cta-title` | Tiêu đề "Giữ nghề" | `clamp(3.2rem, 6vw, 7rem)`, 500, 0.98; CTA trang con 64px (từ 750px trở xuống `min(48px, 6svh)`), 500, 1.4 |
+| `section-heading` | Tiêu đề khối trang con, About | 64px, 56px ở 1200px, 48px ở 960px, 40px ở 750px; 400, 1.4 |
+| `portal-*` | Kicker, title, tagline portal | `min(4rem, 12cqw)` 500; kicker, tagline 600 |
+| `gallery-title` | Tiêu đề [Gallery ngang](components/Gallery/README.md) | Như `section-heading`, phần cuối nghiêng |
+| `menu-title` | Nhóm link trong full menu | 1.8rem, 500, title dài wrap |
+| `body` | Đoạn văn, metadata | 16px, 400, 1.4, word-spacing 0.1em; đoạn dẫn trang con 24px (20.8px từ 960px trở xuống) |
+| `filter` | Filter Advertising | 1rem, 600; mục chọn gạch chân 3px |
+| `label` | Caption, nav nhỏ, CTA, eyebrow | 0.8rem, 600, thường uppercase |
 
-Cỡ chữ theo từng độ rộng màn hình ở README component (ví dụ [Hero](components/Hero/README.md#theo-width)).
+Toàn site chỉ ba độ đậm 400, 500, 600 ([hero-typography R1](../docs/designs/site/hero-typography.md), owner 2026-11-22). Cỡ chữ theo từng độ rộng màn hình ở README component (ví dụ [Hero](components/Hero/README.md#theo-width)).
 
 **Quy tắc đọc trước.** Display tạo nhịp, body truyền thông tin, label định vị control. Không dùng weight hay
 tracking display cho đoạn đọc dài. Chữ không được clip dấu tiếng Việt (`Á`, `Ả`, `Ắ`); không dùng
@@ -90,9 +90,9 @@ là tín hiệu tương tác, không phải elevation.
 
 Mọi khung, nút, card, media, CTA, filter, control đều góc vuông. Token radius duy nhất là `square` bằng `0`.
 
-- Hình tròn chỉ ở chi tiết vốn là chấm hoặc vòng: chấm marquee, chấm timeline About, chấm chỉ báo media card và
-  gallery, vòng tải ảnh, nút bật tắt motion.
-- Control viewer Advertising vuông tối thiểu 48px, viền 1px `ink`, hover mở nhãn.
+- Hình tròn chỉ ở chi tiết vốn là chấm hoặc vòng: chấm marquee, chấm chỉ báo media card và
+  gallery, nút bật tắt motion.
+- Nút trên khung ảnh Advertising vuông 36px nền trắng, chỉ icon, không viền ([Primary](components/Primary/README.md)).
 - Focus: `outline: 2px solid` màu `orange`, offset 4px; card Advertising và control trên card dùng `ink`
   ([Media card](components/MediaCard/README.md#focus-và-nhãn)).
 

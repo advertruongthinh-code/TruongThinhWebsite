@@ -19,29 +19,25 @@ Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, m�
 - Ảnh foreground giữ trọn tỷ lệ. Khi còn chỗ trống quanh ảnh, nền khung là bản
   sao cover của chính ảnh (`aria-hidden`, không nhận pointer) dưới
   [Kính](../Glass/README.md) dạng phủ đều.
-- Nút `Xem lớn hơn` vuông 48px, viền 1px, neo phải trong vùng ảnh; mở
-  [Viewer](../Viewer/README.md). Màn cảm ứng ẩn nút này, chạm đúp ảnh để mở. Video có thêm nút tiếng.
+- Nút `Xem lớn hơn` ô 36px chỉ icon, không viền, neo phải trong vùng ảnh, hiện cả với video; mở
+  [Viewer](../Viewer/README.md). Màn cảm ứng ẩn nút này, chạm ảnh một lần để mở. Video có thêm nút tiếng.
   Nút không bao giờ khóa, icon phóng to đứng yên: ảnh chưa tải xong thì viewer vẫn mở ngay,
   ảnh chờ dưới lớp chờ (PC Flow, phone lớp màu). Màn cảm ứng chạm ảnh cũng vậy.
 - Cột chữ: breadcrumb phân loại (link tới từng cấp lọc), mô tả, CTA `Hỏi giá mẫu này qua Zalo` rộng hết cột, dưới có dòng chú thích nhỏ ghi tên mẫu, chữ trái, mũi tên phải (owner 2026-12-24). Cảm ứng: mô tả hiện đủ, CTA ghim cách đáy màn hình một lề cho tới hết chữ, chữ mờ dần 20px phía trên. Chuột: mô tả dài cuộn trong khung.
   Không có tiêu đề ảnh.
 - Mô tả hiện từng dòng: đoạn mở, các dòng `•` thụt một tab và treo đầu dòng (cột `•` 1.1em, lùi 2em), câu kết; giữa các đoạn cách 0.6em (media-seo R7).
-- Mô tả dài chia trang trọn dòng. Từ 2 đến 5 trang, dưới mô tả là hàng chấm:
-  nút 24px, chấm tròn 8px viền 1px `ink`, trang đang xem tô `ink`; bấm chấm để
-  nhảy trang, focus outline 2px `ink`. Từ 6 trang là chữ `n / N` cỡ 0.75rem.
-  Quẹt ngang và phím mũi tên vẫn lật trang.
 - Ảnh liên quan xếp quanh primary bằng cùng solver masonry.
 
 ## Thumbnail media
 
 Card nhiều media (xem [Media card](../MediaCard/README.md#nhiều-media-trong-card))
 có hàng thumbnail trong cột chữ, giữa breadcrumb và mô tả. Card một ảnh legacy
-không có hàng này. Catalog hiện chưa có card nào như vậy, nên preview chưa có.
+không có hàng này. Preview chưa có hàng này.
 
 - Một dòng, gap 8px, `role="group"`, nhãn `Media sản phẩm` /
   `Product media`; thừa thì cuộn ngang, mép còn nội dung mờ về trắng.
 - Nút giữ đúng tỷ lệ của media (`--detail-thumb-ratio`, mọi media một card
-  cùng tỷ lệ, owner 2026-11-14): cao tối thiểu 60px, rộng theo tỷ lệ.
+  cùng tỷ lệ, owner 2026-11-14): cao 7% chiều cao màn hình, 36 tới 80px (owner 2026-11-24), rộng theo tỷ lệ.
 - Dãy trải hết bề rộng cột chữ: số nút nguyên vừa cột, mỗi nút nới đều phần
   dư (`--detail-thumb-size` là bề rộng, runtime đặt, owner 2026-11-12).
 - Góc vuông, không viền, nền `media-loading-surface`; ảnh
@@ -54,26 +50,22 @@ không có hàng này. Catalog hiện chưa có card nào như vậy, nên previ
 - Thumbnail của media chưa tải file lớn có [Vệt sáng](../LoadSweep/README.md) chạy trên ảnh nhỏ, tải xong thì vệt mờ dần `0.45s` (owner 2026-11-14).
 - Khung media là dải trượt kiểu pin Pinterest nhiều media: khung giữ tỷ lệ
   cover, media cũ trượt ra và media mới trượt vào 900ms `cubic-bezier(0.76, 0, 0.24, 1)` (`PUSH_TIMING`, cùng nhịp đẩy ngang của nút gợi ý). Mũi tên vuông trắng
-  36px bo 10px, cách mép 16px, hiện khi trỏ vào khung, ẩn ở đầu, cuối. Chấm 8px
-  cách đáy 14px: active trắng, còn lại trắng 0.5. Video vào khung phát từ đầu.
+  36px góc vuông, cách mép 16px, hiện khi trỏ vào khung, ẩn ở đầu, cuối. Không có
+  hàng chấm. Video vào khung phát từ đầu.
 - Video ở primary tự phát, tắt tiếng, lặp, player theo trang pin Pinterest:
-  bấm video phát/dừng; đang dừng hiện biểu tượng phát 48px trắng giữa video.
-  Dải gradient đáy 128px (đen 0.4 lên trong suốt, lề 24px) gồm nút phát/dừng
-  16px, thời gian `0:02 / 0:03` (16px đậm trắng, tổng mờ 0.6), nút tiếng và
-  nút toàn màn hình bên phải, thanh tua dưới cùng (track 4px trắng 0.24,
-  phần đã chạy và núm 12px trắng 0.5). Dải hiện khi chuột trên video, khi
-  focus hoặc khi dừng; cảm ứng luôn hiện. Thanh âm lượng đứng dọc trong viên
+  bấm video phát/dừng, không có nút phát giữa video, không có nút toàn màn hình. Thanh một hàng cao 40px gồm nút phát/dừng,
+  giờ `0:02 / 0:03` (14px/600 trắng, tổng mờ 0.6), thanh tua (track 4px) và nút tiếng, icon có bóng thay cho dải gradient; số đo, lúc hiện và ẩn ở
+  [player R1, R4](../../../docs/designs/site/primary-video-player.md). Thanh âm lượng đứng dọc trong viên
   32×104px nền đen 0.5 phía trên nút tiếng, mở khi trỏ hoặc focus vào cụm
-  tiếng. Video vừa khung, vùng dư là nền blur như ảnh; toàn màn hình nền đen,
-  không blur. Nút tiếng và thanh âm lượng ẩn khi item ghi không có tiếng, nút
-  `Xem lớn hơn` ẩn khi item là video.
+  tiếng. Video vừa khung, vùng dư là nền blur như ảnh; mở viewer thì nền
+  của viewer. Nút tiếng và thanh âm lượng ẩn khi item ghi không có tiếng.
 
 Rule đầy đủ: [detail](../../../docs/designs/site/advertising-detail.md).
 
 Đổi ảnh diễn ra tại chính khung ảnh: ảnh đang tải mang
-[skeleton](../Skeleton/README.md), ảnh có sẵn crossfade từ ảnh đang xem
+[skeleton](../Skeleton/README.md); ảnh đã có sẵn cũng đi cùng chuỗi đó
 ([Motion](../../motion.md#suggestion-và-detail)).
 
 Đổi ảnh trên PC: ảnh giải mã xong thì Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, như
 [Media card](../MediaCard/README.md); kính mờ đặt đúng chỗ ảnh nằm, vùng dư phủ như nền mờ. Không Kính (owner 2026-11-12). Điện thoại không có skeleton: khung ảnh đang tải mang
-lớp màu đổi qua 4 màu chủ đạo của ảnh (`data-media-wait="colors"`, như card, [MediaCard](../MediaCard/README.md)), ảnh và nền vùng dư hiện `0.45s` trên lớp màu rồi lớp màu bị gỡ.
+lớp màu đổi qua 4 màu chủ đạo của ảnh (`data-media-wait="colors"`, như card, [MediaCard](../MediaCard/README.md)), ảnh và nền vùng dư hiện `0.6s` trên lớp màu rồi lớp màu bị gỡ.

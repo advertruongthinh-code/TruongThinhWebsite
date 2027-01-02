@@ -2,8 +2,9 @@
 title: SEO cho người, Google và AI
 status: planned
 source: []
-tests: []
-updated: 2026-12-25
+tests:
+  - tests/site/static-locales.test.mjs
+updated: 2027-01-02
 ---
 
 # SEO cho người, Google và AI
@@ -13,7 +14,7 @@ updated: 2026-12-25
 Khi người ở Nam Bộ tìm trên Google hoặc hỏi AI (ChatGPT, Gemini, Perplexity, Google AI Overview), Trường
 Thịnh được gợi ý nhiều nhất và dẫn về site hoặc Zalo OA. Spec đang tạm dừng: owner muốn tối ưu và làm đủ
 feature website trước. Requirement dưới là intent owner đã trao đổi qua `interview-me` ngày 2026-10-10,
-chưa qua gate duyệt spec; mới có phần redirect của R4 chạy trong code.
+chưa qua gate duyệt spec; đã chạy trong code: redirect của R4, `LocalBusiness` kèm địa chỉ và tọa độ ở trang chủ cùng chữ khu vực phục vụ của R2, `robots.txt` cho mọi bot của R3.
 
 ## Hành vi
 

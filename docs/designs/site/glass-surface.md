@@ -9,7 +9,7 @@ tests:
   - tests/site/soft/glass-surface.test.mjs
   - tests/site/advertising-audit.test.mjs
   - tests/site/soft/glass-surface.e2e.mjs
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 # Kính dùng chung cho mọi bề mặt glass
@@ -36,13 +36,13 @@ mặt nào tự viết `backdrop-filter`. Component có hai dạng:
 | Phủ đều | Vùng dư quanh ảnh primary khi ảnh contain còn chỗ trống. Không bề mặt nào hiện hay tan Kính (R6) |
 
 Nền tối của viewer phóng to (`.detail-dialog::backdrop`) là lớp làm
-tối để xem ảnh, không phải component Kính ([detail R9](advertising-detail.md#r9-viewer)).
+tối và mờ để xem ảnh, không phải component Kính; đây là chỗ duy nhất khác có `backdrop-filter` ([detail R9](advertising-detail.md#r9-viewer)).
 
 ```gherkin
 Given trang Advertising có kính cuối masonry và primary đang mở
 When đọc CSS đang áp dụng của các lớp kính
 Then mọi lớp kính thuộc component Kính, cùng bộ custom property
-And không phần tử nào ngoài component Kính có backdrop-filter
+And ngoài component Kính chỉ nền của viewer có backdrop-filter
 ```
 
 ### R2. Dạng cung: nền cho cụm CTA, nhòe tăng dần
@@ -182,7 +182,7 @@ Kính dạng cung là bề mặt tĩnh, giữ nguyên khi giảm chuyển độn
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | DOM | `.glass-surface` với `data-glass-shape="arc"` hoặc `"even"` | Component Kính; `aria-hidden`, không nhận pointer; không có opacity, mask hay filter để các bậc còn thấy trang phía sau |
-| DOM | `i.glass-surface__step`, rồi `i.glass-surface__tint`, `i.glass-surface__grain` | Dạng cung: một bậc `glass-surface__step--full` làm lõi trong cung (ở đó các bậc đều đủ), rồi các bậc chỉ phủ dải (PC chín, phone ba với hai bậc ngoài ẩn bằng `hidden`); lõi chuyển sang ba bậc qua `48px` bên trong cung nên không thấy đường nối: nửa ngoài lõi hiện dần khi các bậc còn đủ, nửa trong các bậc tắt dần khi lõi đã đủ, nên trang nét không lọt qua chỗ cả hai cùng mờ dần; dạng phủ đều đứng yên một bậc `glass-surface__step--full` (nhìn như ba bậc chồng, nhẹ hơn); kính phủ đều quanh primary không có bậc, chỉ tint và hạt nhiễu, còn ảnh nền primary tự mang `filter: blur(100px) saturate(1.7) brightness(1.04)` vì Chrome chụp backdrop theo từng raster tile khi chụp thumbnail lúc rê chuột lên tab, kẹp blur ở mép tile và để lại đường nối tới lần repaint đầy đủ. Chỉ lớp bậc có `backdrop-filter`; mọi lớp `z-index: 1` |
+| DOM | `i.glass-surface__step`, rồi `i.glass-surface__tint`, `i.glass-surface__grain` | Dạng cung: một bậc `glass-surface__step--full` làm lõi trong cung (ở đó các bậc đều đủ), rồi các bậc chỉ phủ dải (PC chín, phone ba với hai bậc ngoài ẩn bằng `hidden`); lõi chuyển sang ba bậc qua `48px` bên trong cung nên không thấy đường nối: nửa ngoài lõi hiện dần khi các bậc còn đủ, nửa trong các bậc tắt dần khi lõi đã đủ, nên trang nét không lọt qua chỗ cả hai cùng mờ dần; dạng phủ đều đứng yên một bậc `glass-surface__step--full` (nhìn như ba bậc chồng, nhẹ hơn); kính phủ đều quanh primary không có bậc, chỉ tint và hạt nhiễu, còn ảnh nền primary tự mang `filter: blur(100px) saturate(0.7) brightness(0.8)` vì Chrome chụp backdrop theo từng raster tile khi chụp thumbnail lúc rê chuột lên tab, kẹp blur ở mép tile và để lại đường nối tới lần repaint đầy đủ. Chỉ lớp bậc có `backdrop-filter`; mọi lớp `z-index: 1` |
 | CSS | `detail.css`, mục Kính | Phần tăng blur từng bậc (`--glass-step-blur`, đếm bằng `nth-last-child` để lõi đứng trước không làm lệch): ba bậc `16.07`, `54.84`, `82.07px` (mức `16.07`, `57.14`, `100px`), dạng cung phone một bậc `100px` (`nth-last-child(3)`), chín bậc PC do runtime đặt inline; `--glass-saturate`, `--glass-brightness` (tổng, cho bậc đủ) và `--glass-step-saturate`, `--glass-step-brightness` (mỗi bậc) trên `.glass-surface` là `1.7`, `1.04`, `1.1935`, `1.0132`, dạng cung cả bốn bằng `1`; `.glass-surface__step--full` là `blur(var(--glass-full-blur))` với tổng đó, `100px`, cả lõi dạng cung mọi máy (R2); tint, hạt nhiễu `overlay` opacity `0.06`; dạng cung hạt trắng `--glass-grain-white` hòa trộn thường opacity `0.12` (R4) |
 | CSS | `--glass-grain`, `--glass-grain-size` trên từng `.glass-surface` | Hai ảnh hạt nhiễu 160×160 cùng nhiễu, xám cho overlay và trắng theo alpha cho dạng cung (`--glass-grain-white`), sinh một lần bằng canvas, một hạt một pixel thiết bị; đặt trên kính, không trên `html`, để ảnh tới muộn chỉ tính lại style của kính |
 | Runtime | `masonry/glass-surface.mjs` | `createGlassSurface(shape, steps)` (mặc định cung PC 9, phone 3, phủ đều 1); `arcGlassGeometry()` tính đỉnh, bán kính, dải và ba giới hạn; `desktopArcSteps({radius, band})` mức nhòe và bán kính bật, tắt của chín bậc PC; `layoutArcGlass()` đặt hộp và mask của lõi, các bậc và màu trắng; mỗi hộp bậc chạy quá mask một sigma của mức blur (rộng hơn không đổi pixel nào quá 3/255, mà mỗi hàng thêm là một hàng phải blur mỗi frame); số lớp theo loại máy (R2): PC lõi và 9 bậc band, phone lõi và 1 bậc band |
@@ -197,8 +197,8 @@ Kính dạng cung là bề mặt tĩnh, giữ nguyên khi giảm chuyển độn
 
 | R | Test hoặc command |
 | --- | --- |
-| R1–R5 | `node tests/site/soft/glass-surface.test.mjs` (CSS, hình học, chín mức và vị trí bậc PC); `node tests/site/soft/glass-surface.e2e.mjs` (Chromium, `BASE_URL`: chín bậc, trắng về 0 ở 0.85 dải); `advertising-continuation.e2e.mjs` (blur của lõi và các bậc) |
-| R6 | `glass-surface.test.mjs` (runtime không còn Kính reveal); `removed-features.test.mjs` (không file nào của site sinh lại `data-glass-reveal`); `glass-surface.e2e.mjs` (primary chậm, related, Back vẫn lộ ảnh); `image-loading-frame.e2e.mjs` (P9: primary lộ qua kính mờ của ảnh); `advertising-continuation.e2e.mjs` (khung batch vào viewport mờ dần `0.6s`, không Kính) |
+| R1–R5 | `node tests/site/soft/glass-surface.test.mjs` (CSS, hình học, chín mức và vị trí bậc PC); `node tests/site/soft/glass-surface.e2e.mjs` (Chromium, `BASE_URL`: chín bậc, trắng về 0 ở 0.85 dải); `advertising-continuation.e2e.mjs` (chạy tay: blur của lõi và các bậc) |
+| R6 | `glass-surface.test.mjs` (runtime không còn Kính reveal); `removed-features.test.mjs` (không file nào của site sinh lại `data-glass-reveal`); `glass-surface.e2e.mjs` (primary chậm, related, Back vẫn lộ ảnh); `image-loading-frame.e2e.mjs` (P9: primary lộ qua kính mờ của ảnh); `advertising-continuation.e2e.mjs` (chạy tay: khung batch vào viewport mờ dần `0.6s`, không Kính) |
 | R7 | đo qua CDP trên phone Android thật; script đo chưa vào repo |
 | R8 | `glass-surface.e2e.mjs`, ca giảm chuyển động |
 

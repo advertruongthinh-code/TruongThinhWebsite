@@ -220,7 +220,7 @@
         "node tests/site/project-hero-motion.e2e.mjs"]
     },
     "entry": {
-      "specs": ["detail-pages", "site-shell"],
+      "specs": ["detail-pages", "site-shell", "first-load-parity"],
       "tests": [
         "TT_E2E_M1_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_FAILOPEN_ONLY=1 node tests/site/site.e2e.cjs",

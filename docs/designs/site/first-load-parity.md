@@ -4,7 +4,7 @@ status: live
 source: []
 tests:
   - tests/site/first-load-parity.e2e.mjs
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 # Mở trực tiếp giống chuyển trang, phần nhẹ hiện trước
@@ -78,7 +78,7 @@ Việc nặng không được giữ veil hay làm trễ motion chữ. Ảnh đ�
 ```gherkin
 Given demo Cloudflare, cache trống, PC Chrome 1440 và phone Android thật nối adb
 When mở /advertising-products/ và mọi trang có hero bằng link
-Then header, chữ hero, rail và chip hiện (veil tan) dưới 1 s sau điều hướng, median 5 lượt mỗi thiết bị
+Then header, chữ hero, rail và chip hiện dưới 1 s sau điều hướng, median 5 lượt mỗi thiết bị
 And khung masonry có kích thước đúng trước khi ảnh đầu về
 And CLS từ lúc điều hướng tới lúc ảnh khung nhìn đầu xong không vượt 0,05
 And không có long task trên 50 ms nằm giữa lúc veil tan và lúc từ cuối của title fade xong
@@ -95,13 +95,11 @@ dòng thuộc [hero-typography](hero-typography.md).
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R3 | chưa có script; đo qua CDP trên demo từ phiên PC |
-| R2 | chưa có test |
+| R1, R3 | `tests/site/first-load-parity.e2e.mjs` (file treo không giữ trang); số đo trên demo chưa có script, đo qua CDP từ phiên PC |
+| R2 | `tests/site/first-load-parity.e2e.mjs` (chữ Advertising hiện trước script); ngưỡng 100 ms chưa có test |
 
 ## Gate còn mở
 
 - R1 và R3 chạy trên demo, cần phiên PC và phone nối adb. R2 mới đo trên Chromium cloud, localhost.
 - Ngưỡng 100 ms của R2 rộng hơn 50 ms dự kiến: Chromium headless trên cloud có frame dài 80 đến 120 ms đúng lúc từ
   đầu bắt đầu fade ở cả hai đường. Đo lại trên demo bằng PC và phone.
-- Tách title hero khỏi lô chuẩn bị chữ để LCP không chờ hết animation: chưa làm, gate ở
-  [phát hành tĩnh](../shared/static-release.md#gate-còn-mở).

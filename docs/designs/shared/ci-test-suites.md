@@ -24,7 +24,7 @@ tests:
   - tests/site/removed-features.test.mjs
   - tests/tooling/legacy-scan.test.mjs
   - tests/tooling/hooks-prepush.test.mjs
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # Bộ test CI chia theo phần website
@@ -42,7 +42,7 @@ Runner, Automerge và Deploy demo nằm ở [phát hành tĩnh R10](static-relea
 ### R1. Manifest bộ test
 
 [`tests/ci-suites.json`](../../../tests/ci-suites.json) là nguồn duy nhất: mỗi bộ có `id`, `specs` (tên spec mà bộ bảo vệ),
-`tests` (lệnh chạy), `smoke` tùy chọn (`false`: bộ không vào job `smoke`) và `with` tùy chọn (bộ luôn chạy cùng khi dòng `Suite:` ghi bộ này); `ignore`, `fastOnly`, `shared`, `manual`, `pending` phân loại file. Đường kích hoạt
+`tests` (lệnh chạy), `smoke` tùy chọn (`false`: bộ không vào job `smoke`) và `with` tùy chọn (bộ luôn chạy cùng khi dòng `Suite:` ghi bộ này); `ignore`, `fastOnly`, `shared`, `manual`, `pending` phân loại file, `soft` đánh dấu bộ chỉ báo cáo (R20). Đường kích hoạt
 của bộ là glob `source:` của các spec đó cộng file test của bộ, nên spec đổi `source:` thì bộ tự theo. Mỗi file
 `tests/site/*.e2e.*` (và mỗi mode `TT_E2E_*_ONLY` của `site.e2e.cjs`) nằm đúng một chỗ trong gate hard; file hoặc mode có `if (SOFT)` chạy thêm đúng một lần ở một bộ soft (R20); `tests/tooling/ci-suites.test.mjs` kiểm.
 
@@ -66,7 +66,7 @@ và `workflow_dispatch`: có code thì mọi bộ.
 ```gherkin
 Given PR chỉ đổi src/site/residential/index.html
 When job select chạy
-Then chỉ fast, pages, footer, detail-pages, entry và media được chọn
+Then chỉ fast và các bộ có spec hoặc test chạm trang Residential (pages, footer, detail-pages, entry, media, motion) được chọn
 ```
 
 ### R4. Chạy song song và độc lập
@@ -313,4 +313,4 @@ And PR nháp với cùng thay đổi chỉ chạy fast
 - Bộ browser chưa ổn định không chặn PR: lỗi của phần đó chỉ thấy ở lượt đêm, sau khi đã merge và deploy demo. `Release site` vẫn chỉ đọc `static-release` của commit trên `main` (tức `fast`); trước khi lên production cần xem lại.
 - WebKit desktop là sàn theo [phát hành tĩnh](static-release.md#gate-còn-mở). CI chỉ chạy WebKit ở bộ `adv-browse` (`advertising-random-browse.e2e.mjs`, job đó cài thêm WebKit); các bộ khác chạy Chromium (`LIFECYCLE_ENGINES`);
   Firefox và phần WebKit còn lại chạy tay.
-- Harness (R12) mới có 24 file dùng: 74 file test ESM khác vẫn tự gọi `chromium.launch` và tự khai cỡ; mỗi task sau chuyển file nó đụng tới.
+- Harness (R12): còn nhiều file test ESM tự gọi `chromium.launch` và tự khai cỡ; mỗi task sau chuyển file nó đụng tới.

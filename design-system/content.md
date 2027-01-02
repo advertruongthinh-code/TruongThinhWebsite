@@ -33,7 +33,7 @@ chung chung và lưới bất động sản rập khuôn.
 | Route | Qualifier VI | Title VI | Title EN |
 | --- | --- | --- | --- |
 | Advertising | `Sản phẩm tiêu biểu` | `để thương hiệu / luôn trong tầm mắt` | `Keep your brand / always in sight` |
-| Commercial | `CAFE · NHÀ HÀNG · SHOWROOM · VĂN PHÒNG` | `Thiết kế để bán tốt. / Thi công để vận hành bền.` | `Designed to sell. / Built to perform.` |
+| Commercial | `SHOWROOM · CỬA HÀNG · CAFE · NHÀ HÀNG · VĂN PHÒNG · KHU LÀM VIỆC` | `Thiết kế tối ưu / Vận hành bền bỉ` | `Designed to perform / Built to last` |
 | Residential | `NHÀ PHỐ · CĂN HỘ · HOMESTAY` | `Nơi tái tạo / năng lượng sống` | `A place to / recharge` |
 
 Ba route không có motto riêng và không thêm chapter divider kiểu About.
@@ -44,7 +44,7 @@ scroll cue và mép hàng ảnh đầu ở đáy viewport.
 
 | Route | Mạch | Hướng ảnh |
 | --- | --- | --- |
-| Trang chủ | Hero, ba portal lĩnh vực, tay nghề, bốn cam kết (tư vấn, sản xuất, chất lượng, hậu mãi), dải công trình, câu chuyện hơn 20 năm, logo khách hàng, lời mời | Bằng chứng thật: không gian, vật liệu, dụng cụ, tay nghề |
+| Trang chủ | Hero, News, ba portal lĩnh vực, tay nghề, bốn cam kết (tư vấn, sản xuất, chất lượng, hậu mãi), dải công trình, câu chuyện hơn 20 năm, logo khách hàng, ghé thăm, lời mời | Bằng chứng thật: không gian, vật liệu, dụng cụ, tay nghề |
 | Residential | Mở full-bleed, lời hứa nhà ở, chuỗi không gian, vật liệu và tay nghề, quy trình, CTA khảo sát | Ánh sáng, luồng đi, lưu trữ, vật liệu, sinh hoạt thật; cân bằng nhà phố, căn hộ, homestay |
 | Commercial | Mở theo vận hành; shop, F&B, văn phòng; độ bền vật liệu; công trình chọn lọc; CTA | Luồng khách, quầy, trưng bày, thanh toán, kho; không gian đang hoạt động |
 | Advertising | Hero, filter, masonry ảnh sản phẩm, CTA | Sản phẩm làm được: tổng thể, chi tiết cấu tạo và ánh sáng, gia công và lắp đặt |

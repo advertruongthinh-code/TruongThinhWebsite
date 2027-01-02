@@ -1,7 +1,10 @@
 ---
 title: Thanh tìm kiếm, một khối ở ba chỗ
-status: planned
-source: []
+status: live
+source:
+  - src/site/search/bar.mjs
+  - src/site/search/dock.mjs
+  - src/site/search/search.css
 tests:
   - tests/site/advertising-search.e2e.mjs
   - tests/site/search-note-color.e2e.mjs
@@ -14,8 +17,7 @@ updated: 2027-01-02
 ## Mục đích
 
 Spec con của [Tìm kiếm R7](advertising-search.md#r7-thanh-tìm-kiếm): giao diện, chỗ đứng, chuyển động của thanh tìm kiếm trang Sản phẩm quảng cáo và cách audit
-với mock. Tìm, xếp hạng, API (kể cả 1 ảnh) thuộc spec sở hữu. Theo bản thiết kế lại owner duyệt 2026-11-22 ([mock v8](https://claude.ai/artifact/8D3Be52xYXqdiwhakvjaoE), thay bản thử "Đường kẻ" cũ). Số đo dưới đây lấy từ mock; khi code xong phải
-audit trang thật với mock (R6).
+với mock. Tìm, xếp hạng, API (kể cả 1 ảnh) thuộc spec sở hữu. Theo bản thiết kế lại owner duyệt 2026-11-22 ([mock v8](https://claude.ai/artifact/8D3Be52xYXqdiwhakvjaoE), thay bản thử "Đường kẻ" cũ). Số đo dưới đây lấy từ mock; audit trang thật với mock (R6) chưa chạy.
 
 ## Hành vi
 
@@ -56,7 +58,7 @@ Không ai dùng thanh thì câu đổi mỗi 3 giây: câu cũ trượt lên 60%
 Đang có ảnh mà chưa gõ chữ thì hiện cố định "Thêm chữ để lọc" / "Add a few words". Mỗi câu phải vừa nguyên ô chữ phone 360px. Lớp chữ mờ là `aria-hidden`; `placeholder` của ô mang cùng câu cho trình đọc màn hình.
 
 **Ảnh: một tấm.** Ảnh vào bằng nút ảnh, kéo thả (lớp phủ "Thả ảnh vào đây để tìm") hoặc dán. Thumbnail 30px nằm đúng chỗ nút ảnh, góc trên phải có nút bỏ 14px nền `ink`
-chữ trắng (vùng bấm 32px); thanh không cao thêm, không có khay ảnh. Bấm thumbnail thì mở chọn ảnh để thay. Đưa ảnh mới (một hay nhiều file) thì ảnh đầu thay ảnh
+chữ trắng (vùng bấm 24×32px); thanh không cao thêm, không có khay ảnh. Bấm thumbnail thì mở chọn ảnh để thay. Đưa ảnh mới (một hay nhiều file) thì ảnh đầu thay ảnh
 cũ ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)). Bỏ ảnh thì focus về nút ảnh. Phần tìm (1 ảnh gửi API) thuộc thread rà soát tìm kiếm ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)).
 
 **Thông báo.** ("Chưa thấy mẫu nào", thông báo về ảnh của R8, đang chậm, lỗi tìm, "Nhóm này chưa có"): một dòng riêng cao 50px ngay trên ô chữ, dưới hàng chip, trong cùng khung, mở và gấp cùng nhịp hàng chip; chữ khách gõ luôn còn nguyên trong ô (owner 2026-12-25: "chữ thông báo không được đè lên nội dung user nhập").

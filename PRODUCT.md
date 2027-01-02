@@ -77,16 +77,18 @@ Public canonical routes theo locale:
 
 | Route | Vai trò |
 | --- | --- |
-| `/{locale}/` | Câu chuyện thương hiệu, ba lĩnh vực và bằng chứng tay nghề |
-| `/{locale}/residential/` | Nhà phố, căn hộ, homestay |
-| `/{locale}/commercial/` | Shop/showroom, F&B/cafe, văn phòng |
-| `/{locale}/advertising-products/` | Sản phẩm quảng cáo, filter và bằng chứng gia công |
-| `/{locale}/about/` | Kinh nghiệm, xưởng, đội ngũ và cam kết |
-| `/{locale}/advertising-products/{slug}/` | Sáu URL cũ, chỉ chuyển hướng về `/{locale}/advertising-products/?category={slug}` |
+| `{en}/` | Câu chuyện thương hiệu, ba lĩnh vực và bằng chứng tay nghề |
+| `{en}/residential/` | Nhà phố, căn hộ, homestay |
+| `{en}/commercial/` | Shop/showroom, F&B/cafe, văn phòng |
+| `{en}/advertising-products/` | Sản phẩm quảng cáo, filter và bằng chứng gia công |
+| `{en}/about/` | Kinh nghiệm, xưởng, đội ngũ và cam kết |
+| `{en}/projects/`, `{en}/projects/{slug}/` | Danh sách và trang từng công trình |
+| `{en}/news/`, `{en}/news/{slug}/` | Bài tư vấn và xu hướng |
+| `{en}/advertising-products/{slug}/` | Trang cụm sản phẩm; sáu URL cũ chuyển hướng về trang cụm |
 
-`{locale}` là `vi` hoặc `en`. Sáu slug URL cũ là `kiosk-posm`, `mobile-retail`, `signage-raised-letters`, `office-signs-wayfinding`, `led-displays-lightboxes` và `print-decals`; filter dùng slug cụm trong `taxonomy.mjs`. `/{locale}/projects/:slug/` chỉ là contract CMS tương lai, chưa thuộc static runtime.
+`{en}` là rỗng (tiếng Việt ở gốc) hoặc `/en`; `/vi/...` cũ trả 301. Sáu slug URL cũ là `kiosk-posm`, `mobile-retail`, `signage-raised-letters`, `office-signs-wayfinding`, `led-displays-lightboxes` và `print-decals`; filter dùng slug cụm trong `taxonomy.mjs`.
 
-Các đường dẫn legacy không locale (`/`, `/nha-o/`, `/kinh-doanh/`, `/quang-cao/`, `/gioi-thieu/`) không phải route canonical; không dùng chúng làm route public mới. Chỉ Worker CMS (`src/worker/`, chưa bật) chuyển hướng chúng về route locale canonical. Bản static hiện tại không chuyển hướng: `/` phục vụ thẳng trang chủ tiếng Việt, bốn path còn lại trả 404. Root repository là source của website, không phải lý do để tạo thêm hierarchy public.
+Các đường dẫn legacy `/nha-o/`, `/kinh-doanh/`, `/quang-cao/`, `/gioi-thieu/` không phải route canonical; không dùng chúng làm route public mới. Worker CMS không chuyển hướng trang public. Root repository là source của website, không phải lý do để tạo thêm hierarchy public.
 
 Quy trình nội dung canonical có năm bước: **Khảo sát → Tư vấn → Sản xuất → Lắp đặt → Hậu mãi** (owner thêm Hậu mãi 2026-10-15). Thứ tự này là câu chuyện năng lực và là acceptance check, không đổi theo route. Bàn giao, khi có trong hồ sơ dự án, là phần kết thúc của lắp đặt, không tạo bước riêng. Hậu mãi là cam kết chung, không ghi thời hạn hay điều khoản bảo hành khi owner chưa xác nhận.
 

@@ -49,7 +49,7 @@ Shell là phần chung của năm trang VI/EN: header, brand lockup, full menu, 
 
 ### R1. Markup chung và thứ tự lớp
 
-Mỗi trang có `header.site-header[data-site-header]` (link `#header-logo.brand` chứa `svg.brand-lockup` inline, `nav#header-menu-items` ba link, nút `[data-menu-open]`), `.route-veil`, `a.floating-cta`, `dialog#site-menu` có nút `[data-menu-close]`, và footer trong container Barba. Markup này nằm một bản trong `src/site/partials/` (`head.html` charset, viewport, theme-color, favicon và font preload, `boot.html` script khởi động, `styles.html` stylesheet, `route-veil.html`, `header.html`, `floating-cta.html`, `menu.html`, `footer.html`, `scripts.html` script cuối trang; ngoài khung, `client-logos.html` là dải logo khách hàng dùng chung, [trang chủ R9](page-home.md#r9-closer-và-marquee-khách-hàng); `editorial-digits.html` là sprite chữ số của dải quy trình, [ba trang con R8](detail-pages.md#r8-dải-quy-trình-portal-loại-hình)). 6 trang nguồn chỉ giữ mốc `<!-- shell:<tên> -->`; mốc `shell:chrome` mở ra liền route veil, header, floating CTA và menu; `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) thay mốc bằng partial lúc build và điền tham số của trang từ bảng `SHELL_PAGES`: nhãn navbar, chữ `sr-only` của logo, chữ và nhãn nút Zalo nổi, route hai link đổi ngôn ngữ, tiền tố id sprite chữ số (`digitPrefix`), script thêm (Advertising thêm masonry, lazysizes sau SplitText). Title, description, script hero, thẻ `<body>` và `<style>` riêng vẫn ở trang. Thứ tự script giữ nguyên vì script khởi động theo dõi lỗi tải `motion.js`. Thiếu header, veil, menu hoặc hai nút thì `motion.js` dừng trước khi claim nên trang vào fallback (R7). Lớp từ trên xuống: menu (top layer), thumb `.c-scrollbar`, header, route veil, floating CTA, nội dung. Header, floating CTA và menu tồn tại qua route mềm (R6). Toàn site, media (`img`, `picture`, `video`, `canvas`, `svg`) không bôi đen khi kéo, nhấp đúp, Ctrl+A hay giữ lâu, không kéo ra ảnh ma, không mở menu ảnh trên phone: một khối `:where(...)` specificity 0 cạnh `::selection` trong `style.css`; chữ quanh media vẫn chọn được.
+Mỗi trang có `header.site-header[data-site-header]` (link `#header-logo.brand` chứa `svg.brand-lockup` inline, `nav#header-menu-items` bốn link, nút `[data-menu-open]`), `.route-veil`, `a.floating-cta`, `dialog#site-menu` có nút `[data-menu-close]`, và footer trong container Barba. Markup này nằm một bản trong `src/site/partials/` (`head.html` charset, viewport, theme-color, favicon và font preload, `boot.html` script khởi động, `styles.html` stylesheet, `route-veil.html`, `header.html`, `floating-cta.html`, `menu.html`, `footer.html`, `scripts.html` script cuối trang; ngoài khung, `client-logos.html` là dải logo khách hàng dùng chung, [trang chủ R9](page-home.md#r9-closer-và-marquee-khách-hàng); `editorial-digits.html` là sprite chữ số của dải quy trình, [ba trang con R8](detail-pages.md#r8-dải-quy-trình-portal-loại-hình)). 6 trang nguồn chỉ giữ mốc `<!-- shell:<tên> -->`; mốc `shell:chrome` mở ra liền route veil, header, floating CTA và menu; `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) thay mốc bằng partial lúc build và điền tham số của trang từ bảng `SHELL_PAGES`: nhãn navbar, chữ `sr-only` của logo, chữ và nhãn nút Zalo nổi, route hai link đổi ngôn ngữ, tiền tố id sprite chữ số (`digitPrefix`), script thêm (Advertising thêm masonry, lazysizes sau SplitText). Title, description, script hero, thẻ `<body>` và `<style>` riêng vẫn ở trang. Thứ tự script giữ nguyên vì script khởi động theo dõi lỗi tải `motion.js`. Thiếu header, veil, menu hoặc hai nút thì `motion.js` dừng trước khi claim nên trang vào fallback (R7). Lớp từ trên xuống: menu (top layer), thumb `.c-scrollbar`, header, route veil, floating CTA, nội dung. Header, floating CTA và menu tồn tại qua route mềm (R6). Toàn site, media (`img`, `picture`, `video`, `canvas`, `svg`) không bôi đen khi kéo, nhấp đúp, Ctrl+A hay giữ lâu, không kéo ra ảnh ma, không mở menu ảnh trên phone: một khối `:where(...)` specificity 0 cạnh `::selection` trong `style.css`; chữ quanh media vẫn chọn được.
 
 ```gherkin
 Given trang 1440px đã cuộn, header và floating CTA đang hiện
@@ -67,7 +67,7 @@ chuyển route đang phủ kín, hoặc khi section dưới điểm dò `scrollY
 dòng, bị cắt hoặc chạm logo, nút menu; đo lại khi resize, đổi ngôn ngữ, font tải xong.
 
 ```gherkin
-Given /en/residential/ ở 920px, ba link nav không vừa một dòng
+Given /en/residential/ ở 920px, bốn link nav không vừa một dòng
 When trang đo layout
 Then nav có inert và aria-hidden, header một hàng, logo và nút menu vẫn hiện
 ```
@@ -195,7 +195,7 @@ thay "giữ màn trắng cho đồng bộ" ngày 2026-12-24): Advertising (gốc
 head script thấy cờ này thì không thêm `route-enter`, nên chữ hero, rail và header đậm hiện từ lần vẽ đầu, ở trạng thái cuối của motion.
 Vì chữ đã nằm trên màn hình, intro chữ hero và intro header không chạy ở lần mở này; chuyển trang trong site vẫn có veil và intro như cũ. Khối CTA dưới lưới và nút Zalo nổi
 ẩn tới khi lưới dựng xong, để không có gì hiện ra rồi nhảy đi. Người đọc cuộn trước khi lưới về thì ở nguyên chỗ. `motion.js` gỡ cờ khi mount xong hoặc bỏ cuộc.
-Lần tải quay về một chỗ sâu trong trang (Back/Forward, đổi ngôn ngữ khi đã cuộn) thì head script gỡ cờ và dùng veil, vì chỗ đó chỉ có sau khi lưới dựng xong (R8).
+Lần tải quay về một chỗ sâu trong trang (Back/Forward) thì head script gỡ cờ và dùng veil, vì chỗ đó chỉ có sau khi lưới dựng xong (R8).
 Trang card hiện thẳng khung sản phẩm ([media-seo R2](media-seo.md#r2-html-ban-đầu-đọc-được-khi-không-chạy-javascript)): `masonry/first-paint.mjs`, script nhúng cuối `<main>`, đổ mô tả từ khối tĩnh vào khung và đặt
 kích thước bằng đúng các hàm runtime dùng (`masonry/detail-frame.mjs`), nên runtime vào thay không làm chữ nhích; khung ảnh chờ bằng màu chính của ảnh.
 
@@ -240,7 +240,7 @@ next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL b�
 đầu, kể cả F5, như Espacio (owner 2026-12-22: "xem họ làm thế nào thì mình làm như vậy"). Rời sang site khác rồi Back thì khác
 Espacio: về đúng vị trí lúc rời, cả khi trình duyệt không khôi phục bfcache (owner 2026-12-22: "Rời sang site khác rồi Back sẽ
 làm khác Espacio, trang mình sẽ giữ vị trí"); mỗi entry history mang vị trí của nó (`ttScroll`), nên Back tiếp về trang trước đó
-cũng đúng chỗ. Đổi ngôn ngữ khôi phục vị trí đã lưu, lưới masonry tự giữ vị trí cùng thứ tự card. 
+cũng đúng chỗ. Đổi ngôn ngữ thì về đầu trang (R5); chỉ trang đang ở fallback mới khôi phục vị trí đã lưu, còn lưới masonry giữ thứ tự card.
 Xoay điện thoại hoặc tablet giữa trang: khối đang đọc ở giữa màn vẫn ở trên màn, xoay lại về đúng px cũ; trước đây trang giữ số px cuộn nên nhảy sang khối khác, trang chủ lệch khoảng 3 màn (card #1910).
 Trang nhớ khối ở giữa màn (cùng các khung chứa nó, và điểm giữa màn nằm ở phần nào của khối), rồi trong 3 giây sau khi bề ngang đổi đặt lại điểm đó về cùng tỷ lệ chiều cao màn mỗi lần trang dàn lại; khách chạm, lăn hoặc bấm phím thì thôi giữ.
 Đang ở đầu trang thì ở lại đầu trang. Lưới masonry giữ card đang đọc, các card quanh nó xếp lại theo số cột mới. Back về giữa lưới thì chờ card dựng xong và đứng yên rồi mới nhớ, nên xoay ngay khi chưa chạm màn vẫn giữ card đó. Đang mở menu hoặc viewer ảnh thì đóng ra trang vẫn đúng chỗ. Timeline About giữ mốc theo cách riêng ([ba trang con R9](detail-pages.md#r9-about-dòng-thời-gian-chín-bản-vẽ)).
@@ -351,7 +351,7 @@ Then không có tràn ngang, chữ bị cắt hay header chồng tiêu đề
 ### R13. Reduced motion
 
 `prefers-reduced-motion: reduce`: không veil, không smooth scroll, không FLIP lockup, màu header
-đổi ngay, menu không timeline, CSS rút animation và transition về 0,01ms, `scroll-behavior: auto`. Menu, route, đổi ngôn ngữ, scroll và history vẫn chạy đủ. Đổi preference khi trang mở: `motion-paused` (hero, logo chạy) theo ngay; menu, veil chuyển trang, header theo preference từ lần tải trang kế (`motion.js` đọc một lần lúc load).
+đổi ngay, menu không timeline, CSS rút animation và transition về 0,01ms, `scroll-behavior: auto`. Menu, route, đổi ngôn ngữ, scroll và history vẫn chạy đủ. Đổi preference khi trang mở: `motion-paused` (hero, logo chạy) theo ngay; menu, veil chuyển trang, header theo ngay ở thao tác kế, không cần tải lại.
 Media query reduced motion và phone, ngôn ngữ trang (`locale()`) và các hàm chờ (`tick.frame`, `tick.task`, `tick.idle`: lúc rảnh, chậm nhất `timeout`; trình duyệt không có idle callback chạy sau `fallback` ms) định nghĩa một lần ở `window.TruongThinhEnv` (`head-inline.js`); shell, detail, masonry, search đọc từ đó, module masonry qua `masonry/host.mjs`.
 
 ```gherkin
@@ -419,7 +419,7 @@ Then dưới navbar không còn ảnh, chữ hay thẻ nào của phần phía t
 | Event, storage | Phát `site:scroll`, `site:menu-closed`, `languagechange`, nghe `site:layout`; `localStorage['tt-lang']`, `sessionStorage['tt-locale-scroll:<path><search>']` | Module trang đồng bộ shell; ngôn ngữ, cuộn fallback |
 | Token | `--site-layout-viewport-height`, `--header-row-height`, `--header-collapsed-height`, `--gutter`, `--footer-top-gap`; thời lượng và đường cong `--dur-*`, `--ease`, `--ease-*` ([bảng](../../../design-system/motion.md#token-motion)) | Layout shell; motion CSS |
 | Phụ thuộc | `window.TruongThinhDetail`, `window.TruongThinhMasonry` | Mount trang, adapter Advertising (spec trang) |
-| Hàm build | `renderDataParts`, `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) | `renderDataParts` thay mốc dữ liệu bằng generator: `gallery:` (`galleries.json`), `portal-cards:` (`portal-cards.json`), `blocks:<trang>` (`<trang>.json` qua `renderBlocks`, hiện là [trang privacy](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)); rồi `renderShell` thay mốc `shell:` bằng partial (R1) |
+| Hàm build | `renderDataParts`, `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) | `renderDataParts` thay mốc dữ liệu bằng generator: `gallery:` (`galleries.json`), `portal-cards:` (`portal-cards.json`), `blocks:<trang>` (`<trang>.json` qua `renderBlocks`, hiện là [trang privacy](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)), `plan-cta:`; rồi `renderShell` thay mốc `shell:` bằng partial (R1) |
 
 ## UI
 
@@ -454,8 +454,6 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 
 - R14 trên điện thoại thật: khu cuối tính theo `svh`; khi thanh địa chỉ ẩn, vùng nhìn thấy cao hơn nên khoảng dưới navbar rộng thêm đúng phần đó. Chưa đo fps kính lưới trên A04s
   sau khi đổi. Máy PC.
-- `TT_E2E_BRAND_LOCKUP_ONLY` ở `manual`: runner WSL lệch mép phải hai dòng chữ Việt quá dung sai 0.5px do môi trường
-  render; chạy tay khi đổi lockup.
 - Scrollbar: owner đã nghiệm thu visual desktop; thiếu iPhone thật, Firefox headful, kéo, thả,
   visual landscape chồng lớp. Owner và máy PC.
 - Menu thiếu touch thật Samsung, iPhone và owner visual; navbar P1.3 chờ owner spot-check; logo R5

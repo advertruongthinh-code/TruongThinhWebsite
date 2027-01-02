@@ -2,11 +2,15 @@
 title: Kiến trúc runtime Trường Thịnh
 type: architecture
 status: living
-updated: 2026-11-30
+updated: 2027-01-02
+source:
+  - pnpm-workspace.yaml
+  - playwright.config.cjs
+  - wrangler.static.toml
 related_specs:
-  - specs/detail-pages.md
-  - specs/page-home.md
-  - specs/cms.md
+  - designs/site/detail-pages.md
+  - designs/site/page-home.md
+  - designs/cms/cms.md
 ---
 
 # Kiến trúc runtime Trường Thịnh
@@ -35,7 +39,7 @@ flowchart LR
 | Lớp | Trạng thái | Nguồn và ranh giới |
 | --- | --- | --- |
 | Public static | Đang dùng | `src/site/`, local assets và shared CSS/JS; không cần D1, R2, Access hoặc CMS secret |
-| Static build | Đang dùng | `scripts/site/prepare-static-assets.mjs` copy source/vendor, tạo catalog artifact, sáu compatibility HTML và 22 HTML VI/EN vào `.site-output/` |
+| Static build | Đang dùng | `scripts/site/prepare-static-assets.mjs` copy source/vendor, tạo catalog artifact, sáu trang tương thích và HTML VI/EN của mọi route trong `ROUTES` vào `.site-output/` |
 | Local preview | Đang dùng | `pnpm dev` chạy `prepare:site` rồi `scripts/tooling/serve-static-parity.mjs --port 8787` |
 | QA | Chỉ ở repository | `tests/` và scripts kiểm chứng source/build; không thuộc public output |
 | Hosting public | Đang dùng | `pnpm deploy:demo` đẩy `.site-output/` lên bản thử staging, `pnpm release:site` lên `truongthinhads.vn`, cùng Workers static assets qua `wrangler.static.toml`; Worker script chỉ cho `/api/*` ([tìm kiếm](designs/site/advertising-search.md)) |
@@ -52,37 +56,37 @@ Nguồn: `package.json`, `pnpm-workspace.yaml`, `wrangler*.toml`, `.github/workf
 | Phần | Công nghệ | Ghi chú |
 | --- | --- | --- |
 | Frontend | HTML, CSS, JavaScript thuần (ES module) | Không framework, không bundler, không TypeScript; mọi route tĩnh dùng chung `style.css`, `motion.js`, `detail.css`, `detail.js` |
-| Thư viện runtime | GSAP và SplitText, Locomotive Scroll, Barba, Masonry, Swiper, lazysizes | `prepare:site` chép từ `node_modules` vào `assets/vendor/` |
+| Thư viện runtime | GSAP và SplitText, Locomotive Scroll, Barba, Swiper, hls.js, lazysizes | `prepare:site` chép từ `node_modules` vào `assets/vendor/` |
 | Font | Plus Jakarta Sans (`@fontsource-variable`) | Self-host, không gọi CDN |
 | Build | Node.js 22+, pnpm qua Corepack, script `scripts/site/prepare-static-assets.mjs` | `sharp` xử lý ảnh; output `.site-output/` |
 | Hosting public | Cloudflare Workers static assets (`wrangler.static.toml`) | Worker script chỉ cho `/api/*` ([tìm kiếm](designs/site/advertising-search.md)), binding AI, ASSETS, rate limit |
 | CMS | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](designs/cms/cms.md) |
-| Test | Playwright 1.64 (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](designs/shared/ci-test-suites.md), [tests](../tests/README.md) |
+| Test | Playwright (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](designs/shared/ci-test-suites.md), [tests](../tests/README.md) |
 | CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `card-close.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](designs/shared/static-release.md#r10-gate-ci) |
 | Tooling agent | Graphify, Serena, bộ skill (EGM, agent-skills, ponytail) | Ghim bản, skill chờ 7 ngày mới adopt, xem [tooling](../scripts/tooling/README.md) |
 
 ## Route canonical
 
-Các route dưới đây là public static contract. `locale` là `vi` hoặc `en`.
+Các route dưới đây là public static contract. Tiếng Việt ở gốc, tiếng Anh ở `/en/` (owner 2026-11-22): `{en}` là rỗng hoặc `/en`; `/vi/...` cũ trả 301.
 
 | Route | Source hiện tại | Ghi chú |
 | --- | --- | --- |
-| `/{locale}/` | `src/site/index.html` | Homepage |
-| `/{locale}/residential/` | `src/site/residential/index.html` | Detail nhà ở |
-| `/{locale}/commercial/` | `src/site/commercial/index.html` | Detail kinh doanh, horizontal gallery |
-| `/{locale}/advertising-products/` | `src/site/advertising-products/index.html` | Catalog, filter, masonry |
-| `/{locale}/advertising-products/{slug}/` | `scripts/site/prepare-static-assets.mjs` + `catalog.mjs` | Sáu compatibility entry chuyển về parent `?category=<slug>`; photo view hiện hành dùng query `photo` |
-| `/{locale}/about/` | `src/site/about/index.html` | About/detail |
-| `/{locale}/projects/{slug}/` | `scripts/site/block-pages.mjs` (`projects/<id>/index.html`) | Trang công trình dựng từ khối |
-| `/{locale}/news/`, `/{locale}/news/{slug}/` | `scripts/site/block-pages.mjs` (`news/<id>/index.html`) | News: danh sách, nhóm và bài |
+| `{en}/` | `src/site/index.html` | Homepage |
+| `{en}/residential/` | `src/site/residential/index.html` | Detail nhà ở |
+| `{en}/commercial/` | `src/site/commercial/index.html` | Detail kinh doanh, horizontal gallery |
+| `{en}/advertising-products/` | `src/site/advertising-products/index.html` | Catalog, filter, masonry |
+| `{en}/advertising-products/{cụm}/`, `{cụm}/{sản phẩm}/`, `p/{id}/` | `scripts/site/prepare-static-assets.mjs` + `catalog.mjs` | Trang cụm, sản phẩm, card; sáu URL cũ chuyển về trang cụm |
+| `{en}/about/` | `src/site/about/index.html` | About/detail |
+| `{en}/projects/`, `{en}/projects/{slug}/` | `scripts/site/block-pages.mjs` (`projects/<id>/index.html`) | Danh sách, trang loại và trang công trình dựng từ khối |
+| `{en}/news/`, `{en}/news/{slug}/` | `scripts/site/block-pages.mjs` (`news/<id>/index.html`) | News: danh sách, nhóm và bài |
 
 Worker CMS chỉ phục vụ API admin, không phục vụ route public nào.
 
 ## Luồng public hiện tại
 
 1. `src/site/` giữ markup, content, CSS, runtime và media local.
-2. `pnpm prepare:site` chạy generator; script tạo catalog artifact, resolve
-   `renderDetailComposition(category, products)` và ghi sáu detail route.
+2. `pnpm prepare:site` chạy generator; script tạo catalog artifact, trang cụm,
+   sản phẩm, card, công trình và News.
 3. `src/site/motion.js` giữ locale, route veil, header/menu, scroll và motion;
    `src/site/detail.js` mount detail behavior và điều phối catalog lifecycle.
 4. `src/site/masonry/runtime.mjs` validate artifact,
@@ -101,7 +105,7 @@ nguồn sở hữu contract thay vì chép lại toàn bộ requirement.
 | --- | --- | --- |
 | Source → build | Catalog, layout, template, local media | Generator throw khi thiếu hero/media hoặc block kind/source không hợp lệ; output lỗi không được coi là release |
 | Artifact → catalog runtime | `catalog-artifact.mjs`, version, category/card invariant | `masonry/runtime.mjs` fail-closed khi artifact/version/dependency không hợp lệ; no-script card shell vẫn là fallback markup |
-| Runtime dependency | Masonry, Lazysizes, GSAP, Swiper | Nội dung đọc được; catalog enhancement hoặc motion không được phép làm mất content; Advertising detail carousel giữ native state khi Swiper lỗi |
+| Runtime dependency | Lazysizes, GSAP, Swiper, hls.js | Nội dung đọc được; catalog enhancement hoặc motion không được phép làm mất content; gallery giữ cuộn native khi Swiper lỗi |
 | Public static → CMS | Static HTML và dữ liệu published tương lai | Static output giữ vai trò fallback/rollback; CMS incident không được làm mất static route |
 | Admin write | Access JWT, asserted email, allowlist, origin và input validation | Từ chối request; không lộ admin state ra public |
 

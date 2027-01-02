@@ -200,7 +200,7 @@ And mark không lật
 Given trang chủ ở đầu trang, mark trắng trên hero
 When bấm link sang trang nền trắng, rồi về trang chủ
 Then mỗi dải lật quanh trục riêng qua trung điểm chân dải, song song cạnh trái
-And sang CMYK cyan lật trước, đen sau cùng, mọi mặt CMYK hiện ở 0.42s tính từ lúc lật
+And sang CMYK cyan lật trước, đen sau cùng, mọi mặt CMYK hiện ở 0.41s tính từ lúc lật
 And về trắng đen lật trước, cyan sau cùng
 And lớp lật chỉ animate transform và opacity
 ```
@@ -211,7 +211,7 @@ intro, không FLIP, không quét nền, màu và tone đổi ngay sang trạng t
 ### State machine màu
 
 Header có một trong hai trạng thái màu mark. Header ở tone mực (nền trắng) khi
-một trong ba điều kiện đúng: đã cuộn quá `100px` (sticky), section đang dưới
+một trong ba điều kiện đúng: đã cuộn quá `100px` (sticky; PC trên hero là hình: thu từ `4px`), section đang dưới
 header có `data-header-tone="ink"`, hoặc veil chuyển route đang phủ kín (vào
 thẳng trang: tới khi trang đích sẵn sàng).
 
@@ -240,7 +240,7 @@ thẳng trang: tới khi trang đích sẵn sàng).
 
 ## Nguồn
 
-- Code: `truong-thinh-lockup.svg` và mười bản inline ở năm trang; CSS
+- Code: `truong-thinh-lockup.svg` và bản inline trong hai partial `header.html`, `menu.html`; CSS
   `.brand-lockup`, `.site-header.is-brand-*`, `.menu-brand` trong `style.css`;
   `syncHeaderBrandSurface`, `paintHeaderMark`, `snapBrandMark`, `colorHeader`, `playHeaderReel`, `playHeaderLockupScaleMotion` trong
   `motion.js`.

@@ -18,7 +18,7 @@ updated: 2027-01-02
 
 Video trên card (masonry, related) và trong detail (primary, viewer) tự chọn bản nhẹ khi mạng chậm, bản nét khi mạng
 nhanh, để phone trên 4G yếu bớt video không kịp chạy và bớt đứng hình chờ tải. Khi mạng nhanh lên, phần đã tải ở bậc thấp
-được tải lại ở bậc cao và thay vào, nên phát bằng hls.js; HLS gốc của trình duyệt chỉ là dự phòng.
+được tải lại ở bậc cao và thay vào, nên phát bằng hls.js; không có Media Source thì phát file mp4 bậc cố định (R3).
 Spec này sở hữu file video (thang chất lượng, playlist) và cách runtime chọn nguồn; lịch phát, player và handoff giữa card
 và detail vẫn thuộc [media-card](media-card.md) và [player primary](primary-video-player.md). Upload video của CMS nằm
 ngoài spec này ([dữ liệu CMS R5](../cms/cms-data.md#r5-media-crop-và-biến-thể)).

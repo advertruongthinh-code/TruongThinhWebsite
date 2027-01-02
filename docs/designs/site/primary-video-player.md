@@ -27,7 +27,7 @@ media-card R6 trỏ tới đây; [advertising-detail R2](advertising-detail.md#r
 độ rộng, vì cột âm lượng của PC mở bằng hover nên không dùng được trên màn hình cảm ứng ở mọi độ rộng.
 
 - Không có nút phát giữa video, kể cả khi dừng; chạm vào video thì phát hoặc dừng.
-- Nút phát/tạm dừng, giờ, thanh tua, nút tiếng nằm một hàng cao `40px` (không có nút toàn màn hình, R8). Giờ `14px` 700, số đều, tổng thời lượng
+- Nút phát/tạm dừng, giờ, thanh tua, nút tiếng nằm một hàng cao `40px` (không có nút toàn màn hình, R8). Giờ `14px` 600, số đều, tổng thời lượng
   opacity `0.6`. Thanh tua chiếm phần còn lại, cách giờ `12px` và cách nút tiếng `8px`; đường `4px` bo tròn, núm
   `12px` như demo, vùng chạm cao `40px`. Nút tiếng vuông `40px`, icon `18px`.
 - Thanh không có dải gradient đáy (R4); lề trái, phải, đáy `4px`; ở primary lề phải `60px` để nút
@@ -89,7 +89,7 @@ Một bóng chung hai lớp, không lệch: vành `0 0 2px` đen `0.5` dưới q
 `0.4`, dùng cho player và cho nút gợi ý.
 
 - Chữ trắng trên nút trong "Có thể bạn thích": `text-shadow` hai lớp; nút đang chọn (chữ `ink` trên nền giấy) không có bóng.
-  Lớp tối của nút đen `0.5` phẳng, luôn hiện, không đổi khi hover.
+  Lớp tối của nút đen `0.5` phẳng, hiện khi ảnh nền đã giải mã, không đổi khi hover.
 - Player PC và cảm ứng: icon trên thanh dùng `drop-shadow` hai lớp (thay `0 0 8px` đen `0.1` của demo), mỗi nút icon là
   lớp riêng (`will-change: transform`) để bóng chỉ vẽ một lần, không vẽ lại khi thanh tua hay giờ đổi; mũi tên card và icon
   phát trên thumbnail video cũng vậy: `drop-shadow` hai lớp như icon thanh, mỗi nút là lớp riêng (A04s hết rơi frame; owner 2026-11-01 đổi từ một lớp); thanh tua dùng

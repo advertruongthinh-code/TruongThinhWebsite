@@ -107,7 +107,7 @@ And trên cảm ứng không có thanh, mô tả hiện đủ, vuốt dọc tron
 `renderPrimaryMedia` đổi ảnh tại chính khung primary: ảnh cũ ẩn ngay, skeleton phủ khung, giải mã xong thì trên PC Flow hóa kính mờ của
 ảnh rồi tan ra ảnh trong `0.6s`, không Kính (điện thoại: lớp màu); ảnh có sẵn hay chưa cùng một chuỗi ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)). Nền vùng dư
 là bản sao cover (video dùng poster), phóng `1.12`, ẩn khi không có vùng dư, dịu và tối hơn media (`blur(100px) saturate(0.7) brightness(0.8)`, owner 2026-12-24; trước đó rực hơn media) ở cả nền tĩnh và nền realtime (`BAKED_FILTERS`); Kính phủ đều đặt sau nền. Video tự phát, tắt
-tiếng, player kiểu Pinterest ([media-card R6](media-card.md#r6-media-trong-primary)); nút `Xem lớn hơn` ẩn với video. Hình học
+tiếng, player kiểu Pinterest ([media-card R6](media-card.md#r6-media-trong-primary)); nút `Xem lớn hơn` hiện cả với video ([player R8](primary-video-player.md)). Hình học
 primary và related theo cover của card, không theo media đang xem: đổi media qua dải trượt không làm related xếp lại.
 
 ```gherkin
@@ -186,7 +186,7 @@ And không frame nào vẽ ở Y của entry khác
 
 ### R9. Viewer
 
-Nút `Xem lớn hơn` (vuông 48px, nhãn mở khi hover; màn cảm ứng thay bằng chạm ảnh, [viewer chạm R7](advertising-viewer-touch-zoom.md#r7-màn-cảm-ứng-chạm-ảnh-primary-để-mở)) mở `dialog#detail-dialog` bằng `showModal` sau khi khóa cuộn
+Nút `Xem lớn hơn` (ô 36px chỉ icon, [player R7](primary-video-player.md); màn cảm ứng thay bằng chạm ảnh, [viewer chạm R7](advertising-viewer-touch-zoom.md#r7-màn-cảm-ứng-chạm-ảnh-primary-để-mở)) mở `dialog#detail-dialog` bằng `showModal` sau khi khóa cuộn
 logic (`createDetailViewer`). Ảnh morph bằng transform từ khung primary tới vừa khung `300ms`, đóng ngược `250ms`,
 `cubic-bezier(0.55, 0, 0, 1)`; nền viewer mọi máy là lớp tối `0.85` màu `rgba(32, 33, 32)` cộng blur [Kính](glass-surface.md) `blur(50px) saturate(1.7) brightness(1.04)`;
 điện thoại cũng blur ([gate phone Android](scroll-feel.md#r7-trên-60fps-trên-phone-android) đo lại khi có máy), hiện, tắt bằng opacity cùng nhịp; focus vào chính hộp thoại. Viewer không có nút đóng và nút `+`, `−` (owner 2026-11-14): phím `+` (hoặc `=`), `-` bước nấc zoom như wheel (video không zoom, [player R8](primary-video-player.md#r8-mở-lớn-video-trong-viewer)), status phần trăm cho trình đọc màn hình; dãy thumbnail nổi và lề quanh ảnh theo [viewer chạm R8](advertising-viewer-touch-zoom.md#r8-dãy-thumbnail-nổi-và-lề-viewer). Wheel bước nấc zoom quanh con trỏ,
@@ -210,7 +210,7 @@ Detail không có hero nên header luôn ở dạng thu gọn của [shell R2](s
 ```gherkin
 Given masonry nhóm Kiosk & POSM mở A, A mở related B cùng nhóm
 When bấm Advertising trên navbar
-Then URL là ?category=kiosk-posm, rail sáng nhóm đó, history thêm một entry, card B ở giữa viewport mang "Vừa xem"
+Then URL là /advertising-products/standee-ke-trung-bay/, rail sáng nhóm đó, history thêm một entry, card B ở giữa viewport mang "Vừa xem"
 
 Given /advertising-products/p/kiosk-posm-07/ vào thẳng ở 390×844, scrollY 0
 When cuộn xuống 400px rồi cuộn ngược về 0, sau đó đóng detail về masonry ở scrollY 0
@@ -247,10 +247,10 @@ Then không animation nào chạy; state, URL, scroll và focus giống khi có 
 | --- | --- | --- |
 | DOM hook | `[data-detail-view]` với `data-detail-id`, `-layout` (`split`/`pinterest`), `-glass`, `data-masonry-primary-span`; body `is-detail`, `data-detail-active` | Runtime ghi (R1, R2); CSS, test đọc |
 | DOM hook | `[data-detail-primary\|image\|video\|background\|audio-toggle\|expand\|info\|category\|description-box\|description-scroll\|description\|description-bar\|cta\|player]` | Markup `index.html`, runtime điền (R2–R4) |
-| DOM hook | `[data-detail-suggestion]`, `[data-masonry-suggestion-tag]` (`aria-pressed`), `[data-masonry-suggestion-image-layer]`; `[data-detail-related-grid]`, `[data-masonry-related-card]`; mọi item masonry thêm `[data-masonry-item]` (id card, gợi ý là `suggestion`) và `[data-masonry-kind]` (`photo`, `video`, `multi`, `suggestion`) | Suggestion, slideshow, related (R5–R7) |
+| DOM hook | `[data-detail-suggestion]`, `[data-masonry-suggestion-tag]` (`aria-pressed`), `[data-masonry-suggestion-image-layer]`; `[data-detail-related-grid]`, `[data-masonry-related-card]`; mọi item masonry thêm `[data-masonry-item]` (id card, gợi ý là `advertising-suggestion`) và `[data-masonry-kind]` (`photo`, `video`, `multi`, `suggestion`) | Suggestion, slideshow, related (R5–R7) |
 | DOM hook | `dialog#detail-dialog`, `data-viewer-state` (`opening`/`closing`) | Viewer (R9) |
 | CSS var | `--detail-top`, `-primary-width\|height`, `-image-width\|height`, `-image-zone-width\|height`, `-description-width\|height`, `-internal-gap` | `layoutRelated` ghi, `detail.css` đọc (R2) |
-| URL | `?category=&photo=&tag=` (`serializeBrowseLocation`) | URL chuẩn (R1) |
+| URL | `/advertising-products/p/<id>/` cho card, path nhóm hoặc sản phẩm cho bộ lọc, tùy chọn `?tag=` (`serializeBrowseLocation`) | URL chuẩn (R1) |
 | Storage | history state `advertisingBrowse`: `category`, `photo`, `tag`, `seed`, `directPhotoRootId`, `grid`, `detail` | Theo entry (R8, R10) |
 | Hàm public | `parseBrowseLocation`, `selectSuggestions`, `selectRelated`, `compileRelatedLayout`, `createBrowseHistoryController` (`masonry/runtime.mjs`); `computeDetailGeometry` (`masonry/layout.mjs`) | Thuần, test unit gọi (R1, R2, R5, R7, R8) |
 | Hàm public | `suggestionDeck(key, cards)`, `mountSuggestionSlides(root, {cards, createImage, isReduced, signal})` → cleanup | Slideshow (R6) |

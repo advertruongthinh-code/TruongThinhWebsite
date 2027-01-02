@@ -6,7 +6,7 @@ tests:
   - tests/site/hero-typography.e2e.mjs
   - tests/site/soft/hero-text-shadow.e2e.mjs
   - tests/site/soft/orphan-words.e2e.mjs
-updated: 2026-11-23
+updated: 2027-01-02
 ---
 
 # Chữ hero kiểu espacio, xuống dòng chốt và khoảng cách dòng đều
@@ -66,7 +66,7 @@ phẩm Advertising (`.hero > .hero-content > h1` hoặc `p.hero-title`, trừ ki
 - Trên 750px trang chủ có khung chữ rộng hơn, `min(90%, 75rem)`, nên title lớn hơn các trang khác một bậc (x1,2): 96px ở
   1440px, 55px ở 768px (owner 2026-10-24). Phone giữ khung chung.
 - Trên 750px mọi hero chung một cỡ: `min(7rem, bề rộng khung / 12,5)`. Câu dài nhất hiện có ("Designed to perform") khoảng
-  12 em, nên mọi hero cùng cỡ và khoảng cách hai dòng như nhau ở cùng bề rộng.
+  12 em, nên mọi hero cùng cỡ và khoảng cách hai dòng như nhau ở cùng bề rộng. Màn ngang thấp (cao tới 640px) thêm trần `18svh` (owner 2026-12-13).
 - Có JS: `motion.js` (`fitHeroLines`) đo dòng dài nhất theo em (cộng 1% cho hinting) vào `--hero-line-em` và gắn
   `data-hero-fit`, cùng `--hero-pair-em` cho title hai dòng, ghi lên `hero-content`. Dòng không xuống dòng và chỉ
   co thêm khi câu dài hơn 12,5 em. Chạy trước SplitText và trước khi motion đọc vị trí; đo lại khi đổi ngôn ngữ

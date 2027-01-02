@@ -6,7 +6,7 @@ tests:
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-clearance.e2e.mjs
   - tests/site/soft/phone-header-balance.e2e.mjs
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # Header trên màn hình cảm ứng
@@ -51,7 +51,7 @@ Then trang về đầu trang, URL giữ nguyên; chạm logo lần nữa thì v�
 
 ### R4. Một chiều cao header trên điện thoại
 
-Trên điện thoại (cạnh ngắn tối đa 750px: `(max-width: 750px), (max-height: 750px)`), dọc hay ngang, và mọi màn cảm ứng kể cả tablet, đều một header như nhau, luôn hiện ở mọi trang (owner 2026-12-14): hàng 48px, padding 15.5px bốn phía (15px hai bên dưới 340px), cao 80px kể cả viền (owner 2026-12-14: "chiều cao navbar trên các thiết bị di động = 80px"; trước 91px rồi 65px); logo cách mép trái bằng mép trên và dưới (15.5px), nét icon menu cách mép phải bằng mép trên và dưới (31.5px). Header đầu trang dùng đúng kích thước header thu gọn: hàng
+Trên điện thoại và mọi màn cảm ứng kể cả tablet (`(hover: none) and (pointer: coarse)`), dọc hay ngang, đều một header như nhau, luôn hiện ở mọi trang (owner 2026-12-14): hàng 48px, padding 15.5px bốn phía (15px hai bên dưới 340px), cao 80px kể cả viền (owner 2026-12-14: "chiều cao navbar trên các thiết bị di động = 80px"; trước 91px rồi 65px); logo cách mép trái bằng mép trên và dưới (15.5px), nét icon menu cách mép phải bằng mép trên và dưới (31.5px). Header đầu trang dùng đúng kích thước header thu gọn: hàng
 `--header-collapsed-row-height`, lockup cao `48px`, viền dưới `1px` trong suốt (owner chốt 2026-10-10: thu
 thấp cho bằng nhau, tiết kiệm màn hình). Qua `100px` chỉ nền trắng, viền xám và màu chữ đổi, nền quét từ logo ra và thu
 về logo như [Shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop) (owner 2026-12-24); lockup cùng cỡ. Máy có chuột giữ hai kích thước của Shell R2.
@@ -77,5 +77,5 @@ Then không khối nào cao hơn chiều cao màn trừ header
 
 | R | Test hoặc command |
 | --- | --- |
-| R1–R4 | `tests/site/phone-header-scroll.e2e.mjs`: touch 412×915, 915×412 và 1194×834 trang Advertising: không có nút về đầu trang, header hiện đủ sau từng lần cuộn, chạm logo về đầu trang rồi về `/`, cỡ header và logo trên điện thoại trước sau 100px (soft); 1440px chuột theo Shell R3 (header ra, vào màn; soft: class ẩn, chiều cao thu gọn) |
+| R1–R4 | `tests/site/header-clearance.e2e.mjs` (mọi khối vừa phần màn dưới header); `tests/site/soft/phone-header-balance.e2e.mjs` (lề, soft); `tests/site/phone-header-scroll.e2e.mjs`: touch 412×915, 915×412 và 1194×834 trang Advertising: không có nút về đầu trang, header hiện đủ sau từng lần cuộn, chạm logo về đầu trang rồi về `/`, cỡ header và logo trên điện thoại trước sau 100px (soft); 1440px chuột theo Shell R3 (header ra, vào màn; soft: class ẩn, chiều cao thu gọn) |
 | R5 | `tests/site/phone-header-scroll.e2e.mjs`: 838×331, 568×320, 915×412, Nhà ở VI và EN: mọi thẻ cao vừa phần màn dưới header, chữ nằm trọn trong thẻ |

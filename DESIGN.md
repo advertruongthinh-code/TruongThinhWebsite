@@ -18,8 +18,6 @@ colors:
   media-shade-card: "linear-gradient(180deg, rgba(17, 17, 17, 0.4) 48px, rgba(17, 17, 17, 0) 100%)"
   media-control-hover: "#ddd"
   media-control-active: "#c6c6c6"
-  control-disabled-surface: "#f3f3f1"
-  control-disabled-icon: "#91918c"
   cta-black: "#000"
   logo-mark-black: "#2b2a29"
   logo-mark-yellow: "#ffed00"
@@ -40,56 +38,56 @@ typography:
     letterSpacing: "normal"
   gallery-title:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
-    fontSize: "clamp(2.5rem, 4.45vw, 4rem)"
-    fontWeight: 300
-    lineHeight: 1.1
+    fontSize: "64px"
+    fontWeight: 400
+    lineHeight: 1.4
     letterSpacing: "normal"
   cta-title:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "clamp(3.2rem, 6vw, 7rem)"
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: 0.98
     letterSpacing: "0.001px"
   portal-title:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "4rem"
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: 1.08
     letterSpacing: "0.001px"
   portal-kicker:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "1.125rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "normal"
   portal-tagline:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "1rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "normal"
   menu-title:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "1.8rem"
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "normal"
   body:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "16px"
-    fontWeight: 500
+    fontWeight: 400
     lineHeight: 1.4
     letterSpacing: "normal"
   filter:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "1rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "normal"
   label:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "0.8rem"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "normal"
 spacing:

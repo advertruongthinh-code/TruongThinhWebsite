@@ -30,10 +30,9 @@ là một bản vẽ mặt bằng (owner 2026-12-26).
 - Địa chỉ cùng cỡ chữ hai số: `clamp(1.125rem, 1.8vw, 1.6rem)`; từ 1440px một
   dòng cao 36px. Địa chỉ rộng tối đa 26em (VI hai dòng từ 1440px, EN dài hơn có thể ba dòng), `text-wrap: balance`.
 - Hotline (cũng là số Zalo) đứng trước Văn phòng, cùng độ đậm 500, chữ số `tabular-nums`
-  nên thẳng hàng. Số màu `ink`, dạng `+84`, link `tel:`, cùng chuỗi ở VI và EN.
+  nên thẳng hàng. Số màu `ink`, dạng `+84`, cùng chuỗi ở VI và EN. Hotline mở Zalo ở tab mới (owner 2026-11-29), Văn phòng là link `tel:`.
   Kéo chuột bôi đen copy được số (`-webkit-user-drag: none`,
-  `draggable="false"`); click sau khi bôi đen không mở `tel:`, bấm thường vẫn
-  gọi. Hover không có motion hay gạch chân; không dùng `blue` vì blue chỉ dành
+  `draggable="false"`); click sau khi bôi đen không mở link. Hover không có motion hay gạch chân; không dùng `blue` vì blue chỉ dành
   cho `::selection` và indicator route.
 - Dùng icon tròn 38px thay nhãn chữ (owner 2026-12-13); đĩa giữ trọn 38px trong hàng, dòng chữ thấp hơn thì đệm xuống giữa đĩa, nên các hàng xếp chồng cách nhau 16px như icon mạng xã hội (owner 2026-12-14; màn ngang thấp icon 24px), glyph trắng khung 26px trong đĩa `muted`, dịch nửa đường từ tâm khung về trọng tâm nét (optical alignment), `aria-hidden`,
   tâm đĩa trùng tâm dòng chữ đầu; icon Zalo tự là đĩa nên tô `muted`, scale 1.2 để đĩa cũng 38px: ghim bản đồ cho địa chỉ (Remix Icon 4.6.0
