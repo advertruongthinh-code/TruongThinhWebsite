@@ -11,6 +11,15 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const inRange = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
 const isPoint = (point) => inRange(point?.x) && inRange(point?.y);
 
+// Errors of how a hero photo moves on a phone: a slide, or the photo of a project page (blocks.mjs hero-project).
+export function phoneMoveErrors(move, at) {
+  if (!MOVES.includes(move?.kind)) return [`${at}: phoneMove.kind must be ${MOVES.join(" or ")}`];
+  if (move.kind !== "pan") return [];
+  if (!isPoint(move.from) || !isPoint(move.to)) return [`${at}: pan needs from and to points`];
+  if (move.from.x !== move.to.x && move.from.y !== move.to.y) return [`${at}: pan must be horizontal or vertical (from.x === to.x or from.y === to.y)`];
+  return move.from.x === move.to.x && move.from.y === move.to.y ? [`${at}: pan from and to must differ`] : [];
+}
+
 // Errors of one slide, without the duplicate id check (that needs the whole page list). checkImage(image, where) as in validateBlockPage.
 export async function heroSlideErrors(slide, at, checkImage) {
   const errors = [];
@@ -22,14 +31,7 @@ export async function heroSlideErrors(slide, at, checkImage) {
   errors.push(...await checkImage({ ...slide, altVi: "-", altEn: "-" }, at));
   // A present focal is range-checked by the image check; a slide must have one.
   if (slide.focal === undefined) errors.push(`${at}: focal x and y must be 0-100`);
-  const move = slide.phoneMove;
-  if (!MOVES.includes(move?.kind)) errors.push(`${at}: phoneMove.kind must be ${MOVES.join(" or ")}`);
-  else if (move.kind === "pan") {
-    if (!isPoint(move.from) || !isPoint(move.to)) errors.push(`${at}: pan needs from and to points`);
-    else if (move.from.x !== move.to.x && move.from.y !== move.to.y) errors.push(`${at}: pan must be horizontal or vertical (from.x === to.x or from.y === to.y)`);
-    else if (move.from.x === move.to.x && move.from.y === move.to.y) errors.push(`${at}: pan from and to must differ`);
-  }
-  return errors;
+  return [...errors, ...phoneMoveErrors(slide.phoneMove, at)];
 }
 
 export async function validateHeroSlides(data, checkImage) {
@@ -51,7 +53,7 @@ export async function validateHeroSlides(data, checkImage) {
 }
 
 // Direction the view travels over the image (left, right, up, down): from and to are points on the image, so to.x > from.x is "right".
-const panDir = ({ from, to }) => (from.x === to.x ? (to.y > from.y ? "down" : "up") : (to.x > from.x ? "right" : "left"));
+export const panDir = ({ from, to }) => (from.x === to.x ? (to.y > from.y ? "down" : "up") : (to.x > from.x ? "right" : "left"));
 
 // Only call with data that passed validateHeroSlides. Same markup the pages had, plus data-hero-move, data-hero-pan-dir (pan only)
 // and the focal custom properties. A pan slide starts at its from point, so that point is the portrait object-position.

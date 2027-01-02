@@ -75,8 +75,8 @@ test("an emptied slot of a standard page saves and shows the placeholder", async
 });
 
 test("the strip of the homepage tells what it lacks in words", async () => {
-  assert.deepEqual((await told("home-projects", { ids: ["can-ho-go-soi"] })).map(({ text }) => text), ["Dải cần từ 3 tới 5 công trình."]);
-  assert.deepEqual((await told("home-projects", { ids: ["can-ho-go-soi", "khong-co", "tiem-banh-ngot"] })).map(({ text }) => text), ["Có công trình trong dải không còn trên site."]);
+  assert.deepEqual((await told("home-projects", { ids: ["can-ho-go-soi"] })).map(({ text }) => text), ["Dải cần đúng 5 công trình."]);
+  assert.deepEqual((await told("home-projects", { ids: ["can-ho-go-soi", "khong-co", "tiem-banh-ngot", "nha-gieng-troi", "nha-pho-indochine"] })), [{ text: "Có công trình trong dải không còn trên site.", field: "ids.1" }]);
 });
 
 test("a hero slide or a logo with another photo keeps its own fields on the way to the Worker", () => {

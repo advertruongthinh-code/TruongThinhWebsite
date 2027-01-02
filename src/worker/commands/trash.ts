@@ -1,5 +1,5 @@
 // POST /api/admin/trash (CMS plan P1, Q9, Q10): moves a list record to the trash after the cross-record checks.
-import { ID, OPEN_TYPES } from "../../cms/contract.ts";
+import { ID, LOGOS_MIN, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
 import { contentRevStatement, FIXED_TYPES, guard, referencedBy, trashRefusal } from "../records.ts";
@@ -20,13 +20,16 @@ export default {
     const now = new Date().toISOString();
     const G = guard(type, id, writeId);
     const [update] = await env.DB.batch([
-      env.DB.prepare("UPDATE records SET prev_status = status, status = 'trashed', trashed_at = ?, write_id = ?, updated_at = ?, updated_by = ? WHERE type = ? AND id = ? AND status != 'trashed'")
-        .bind(now, writeId, now, actor.email, type, id),
+      env.DB.prepare("UPDATE records SET prev_status = status, status = 'trashed', trashed_at = ?, write_id = ?, updated_at = ?, updated_by = ? WHERE type = ? AND id = ? AND status != 'trashed' AND (type != 'client-logo' OR status != 'published' OR (SELECT COUNT(*) FROM records WHERE type = 'client-logo' AND status = 'published') > ?)")
+        .bind(now, writeId, now, actor.email, type, id, LOGOS_MIN), // the count is in the write: two people at once do not go under it
       contentRevStatement(env, G),
       ...(row.status === "published" ? [wantBuildStatement(env, G)] : []),
       auditStatement(env, actor, "trash", type, id, "ok", { guard: G }),
     ]);
-    if (update.meta.changes === 0) throw new HttpError(404, { error: "not-found" }, target);
+    if (update.meta.changes === 0) {
+      const there = type === "client-logo" && await env.DB.prepare("SELECT 1 FROM records WHERE type = ? AND id = ? AND status = 'published'").bind(type, id).first();
+      throw there ? new HttpError(409, { error: "logos-min" }, target) : new HttpError(404, { error: "not-found" }, target);
+    }
     return json({ status: "trashed", referencedBy: await referencedBy(env, type, id) });
   },
 } satisfies Command;

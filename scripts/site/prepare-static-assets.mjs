@@ -18,7 +18,7 @@ import { SLOT_PAGES } from "./slots.mjs";
 import { absoluteSrc, hasFile, manifestOf, variantKeyOf } from "./media-src.mjs";
 import { validateHomeNews } from "./home-news.mjs";
 import { contentRulesHash } from "./content-rules-hash.mjs";
-import { validateHomeProjects } from "./home-projects.mjs";
+import { stripOf, validateHomeProjects } from "./home-projects.mjs";
 import { openingOf } from "./description.mjs";
 import { KINDS, newsListPages, newsListSource, pageSource, renderBlockPage, renderNewsListPage } from "./block-pages.mjs";
 import { legacyRedirects, redirectsFile } from "./redirects.mjs";
@@ -246,13 +246,13 @@ const redirects = readRedirects(sourceRoot);
 // Links in marked text resolve against these (cms-plan part 2 K1); contact: links and the contact-quick button read contact.json (K8).
 const blockContext = linkContext(blockContent, contact);
 // Standard pages from their records (page-source.mjs): slots, project strip, home News, hero.
-const homeProjectIds = await readJson(path.join(contentDirOf(sourceRoot), "home-projects.json"));
-const homeProjectErrors = validateHomeProjects(homeProjectIds, blockContext.projects);
+const homeProjects = stripOf(await readJson(path.join(contentDirOf(sourceRoot), "home-projects.json")));
+const homeProjectErrors = validateHomeProjects(homeProjects.ids, blockContext.projects);
 if (homeProjectErrors.length) throw new Error(`home-projects data invalid:\n${homeProjectErrors.join("\n")}`);
 const homeNewsErrors = validateHomeNews(blockContent.news);
 if (homeNewsErrors.length) throw new Error(`home news data invalid:\n${homeNewsErrors.join("\n")}`);
 for (const [id, page] of Object.entries(SLOT_PAGES)) {
-  await writeFile(path.join(outputRoot, page), renderStandardPage(id, readPageSource(page), { pageCopy, homeProjectIds, hero, links: blockContext, warn: (message) => console.warn(`${page}: ${message}`) }), "utf8");
+  await writeFile(path.join(outputRoot, page), renderStandardPage(id, readPageSource(page), { pageCopy, homeProjects, hero, links: blockContext, warn: (message) => console.warn(`${page}: ${message}`) }), "utf8");
 }
 const frameTemplates = new Map();
 for (const [kind, pages] of Object.entries(blockContent)) {

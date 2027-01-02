@@ -90,7 +90,7 @@ thiếu hoặc khác dạng của `takenAt` thì 400. `?part=media` trả mọi 
 | `news`, `project` | `news.json`, `projects.json` | Mảng nguyên |
 | `advertising-card` | `advertising-cards.json` | Mảng, thêm `sourceOrder` theo `position` trong từng `category` |
 | `hero-slide` | `hero-slides.json` | Nhóm theo trường `page` |
-| `home-projects` | `home-projects.json` | Bản ghi `main`, bỏ id công trình không còn `published`; thiếu bản ghi thì lỗi |
+| `home-projects` | `home-projects.json` | Bản ghi `main` (`{ ids, photos }`), bỏ id công trình không còn `published`, ảnh chọn riêng mà công trình không còn dùng thì về ảnh bìa; thiếu bản ghi thì lỗi |
 | `menu` | `menu.json` | Bản ghi `main`, bỏ mục liên kết tới công trình hay bài News không còn `published`, mục lớn trỏ thẳng vào nó chuyển sang trang danh sách; thiếu bản ghi thì lỗi |
 | `page-copy` | `page-copy.json` | Đối tượng `{ <id trang>: data }` |
 | `contact` | `contact.json` | Bản ghi `main`, thiếu bản ghi thì lỗi |
@@ -225,7 +225,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | --- | --- | --- |
 | `create` | `{ type, id, data }` | 201, bản ghi `draft` version 1 |
 | `save` | `{ type, id, version, data, draft? }` | 200 `{ version, status, missing, pending }` |
-| `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy`: `menu`, `home-projects` có công trình hay bài News đó |
+| `trash`, `restore` | `{ type, id }` | 200; `trash` trả `referencedBy`: `menu` có công trình hay bài News đó; công trình đang ở Dải công trình trang chủ thì 409 `in-strip` |
 | `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi. Id của media đã xóa hẳn không cấp lại cho file khác, nên phiên bản cũ của bài không trỏ nhầm ảnh |
 | `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` (SVG không cần `width`, `height`) | 201, media và biến thể `pending` (SVG: `ready`); file trùng từng byte với file có biến thể lỗi thì biến thể đó chạy lại, gắn với media vừa gửi |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
@@ -253,7 +253,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 `fullErrors` (thiếu trường bắt buộc: bản ghi giữ `draft`, đã `published` hoặc là kiểu đơn thì 400; riêng `contact` có kênh để trống thì vẫn lưu và vẫn `published`, nút trỏ kênh đó mờ). Dòng nhật ký của
 lệnh thành công nằm trong cùng `batch` với câu ghi dữ liệu; lệnh bị từ chối do `Origin`, `Content-Type`, rate limit,
 vai trò hoặc lỗi 4xx cũng có một dòng; ngoại lệ: lệnh có cờ `quiet` (`media-search`, `prefs-set`, `presence`, `draft-put`, `draft-delete`) không có dòng khi thành công hay bị 429, còn 409 `stale` và 401 `signed-out` không bao giờ có dòng. Mọi lệnh trả 401 `signed-out` khi JWT cấp trước mốc đá phiên, và lệnh POST trả 409 `moved` khi nơi khác của cùng tài khoản đang giữ ([tài khoản CMS](cms-account.md)). `media-search` tính vào hạn mức riêng 60 lần mỗi phút (`asks`), không vào hạn mức ghi. `upload-media` có thêm hạn mức 20 lần mỗi 60 giây. Lệnh xóa giữ luật cả bộ:
-`home-projects` còn từ 3 công trình `published`, khối News trang chủ còn từ 3 bài (409 `home-news-min`), mỗi trang còn ít nhất một slide hero `published`. `restore` trả `{ status }`; bản đã đăng không còn qua `fullErrors` thì về `draft`, kèm các lỗi trong `missing`. Khóa tài khoản ghi D1 trước rồi
+`home-projects` luôn lưu đúng 5 công trình nên công trình trong dải không vào thùng rác được (409 `in-strip`), logo khách hàng còn từ 6 logo `published` (409 `logos-min`), khối News trang chủ còn từ 3 bài (409 `home-news-min`), mỗi trang còn ít nhất một slide hero `published`. `restore` trả `{ status }`; bản đã đăng không còn qua `fullErrors` thì về `draft`, kèm các lỗi trong `missing`. Khóa tài khoản ghi D1 trước rồi
 mới gỡ khỏi chính sách Access. `list` nhận `status=trashed` và trả `variantError`, `slugVi` khi có, `published` (ngày đăng của News) và `product` (sản phẩm chính của Card) cho panel Nội dung của editor, và với bản ghi trong thùng rác thì `trashedBy`, `trashedAt` (`trash` ghi `updated_by`,
 `trashed_at`, nên không cần đọc nhật ký); `audit-log` lọc theo `email`, `command`, mỗi dòng kèm `name`, `status` hiện nay của bản ghi (và `page` của ảnh hero), `null` khi đã xóa hẳn. `reorder` ghi mọi `position` bằng một câu
 `UPDATE` (nguyên tử, không giới hạn số câu của D1; câu đó kiểm lại tập id nên tập đổi giữa lúc đọc và ghi thì 409, không ghi

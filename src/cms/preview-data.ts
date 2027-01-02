@@ -5,6 +5,7 @@ import { compileCard, renderCardPage } from "../../scripts/site/advertising-card
 import { renderBlockPage, pageHref, KINDS } from "../../scripts/site/block-pages.mjs";
 import { plainPage } from "../../scripts/site/description.mjs";
 import { cardHref, escapeHtml, localeHtml } from "../../scripts/site/lib-pure.mjs";
+import { stripOf } from "../../scripts/site/home-projects.mjs";
 import { finishPage } from "../../scripts/site/page-finish.mjs";
 import { fillPageSource, linkContext, renderStandardPage, standardPageHref } from "../../scripts/site/page-source.mjs";
 import { SLOT_PAGES } from "../../scripts/site/slots.mjs";
@@ -153,7 +154,7 @@ const markPlaces = (type: RecordType, html: string) => (MARKS[type] ?? []).reduc
 export function renderStandardPreview(type: RecordType, shell: string, view: RecordData, context: PublishedContext, { locale = "vi", orderScript, finish, srcs, editor }: StandardOptions): string {
   const id = standardPageOf(type, view) as string;
   const { files, links, fill } = pageFiles(type, view, context, srcs);
-  const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjectIds: files["home-projects.json"], hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined, draft: true });
+  const html = renderStandardPage(id, fill(shell, SLOT_PAGES[id as keyof typeof SLOT_PAGES]), { pageCopy: files["page-copy.json"], homeProjects: stripOf(files["home-projects.json"]), hero: { data: files["hero-slides.json"], orderScript }, links, warn: undefined, draft: true });
   const page = localeHtml(finishPage(html, { file: id, ...finish }), locale);
   if (!editor) return page;
   const idsOf = (rows?: unknown[]) => ((rows ?? []) as { id: string }[]).map((row) => row.id);

@@ -3,6 +3,7 @@
 import type { Media, RecordData, RecordType } from "./contract.ts";
 import { placeOf, type Place } from "./place.ts";
 
+type Point = { x: number; y: number };
 export type Crop = [x: number, y: number, w: number, h: number];
 // A placement: what the client sends (mediaId, crop) plus what materialize or the seed writes on it.
 export interface MediaRef {
@@ -15,7 +16,9 @@ export interface MediaRef {
   viewBox?: string | null;
   altVi?: string;
   altEn?: string;
-  focal?: { x: number; y: number };
+  focal?: Point;
+  /** How a hero photo moves on a phone: a slide, or the photo of a project page; without it that one zooms out. */
+  phoneMove?: { kind: string; from?: Point; to?: Point };
   // A video: its playlist and the poster; the build picks the files (resolveVideoRungs).
   hlsSrc?: string;
   poster?: string;
@@ -55,6 +58,8 @@ export function mediaPlaces(type: RecordType, data: unknown): MediaPlace[] {
   ];
   if (type === "advertising-card") return [...all(data.mediaItems, { block: "mediaItems" }), ...one(data.media, { block: "mediaItems" })];
   if (type === "hero-slide" || type === "client-logo") return [{ ref: data, place: { block: placeOf(type, "").block } }];
+  // The strip of the homepage: the photo of a card, by the project it is of, where it is not the cover.
+  if (type === "home-projects") return (Array.isArray(data.ids) ? data.ids : []).flatMap((id, nth) => one(isObject(data.photos) ? data.photos[id as string] : null, { block: `ids.${nth}` }));
   // Image slots of a standard page: the slot objects that are not text (K7). An empty one places nothing: the page shows its placeholder.
   if (type === "page-copy") return Object.entries(isObject(data.slots) ? data.slots : {})
     .flatMap(([block, slot]) => (isObject(slot) && !Object.hasOwn(slot, "vi") && Object.keys(slot).length > 0 ? [{ ref: slot, place: { block, nth: 0 } }] : []));

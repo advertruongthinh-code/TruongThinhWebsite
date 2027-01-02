@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { addCardMedia, frameOf, setCardMedia } from "../../cms/card-model.ts";
-import type { CardData, CardMedia, Media, ProjectData, SlotValue } from "../../cms/contract.ts";
+import type { CardData, CardMedia, Media, ProjectData, SlotValue, StripData } from "../../cms/contract.ts";
 import { recordKey } from "../../cms/draft-session.ts";
 import { fitMessage } from "../../cms/errors-vi.ts";
 import type { MediaRef } from "../../cms/media-ref.ts";
@@ -207,7 +207,7 @@ function CardAssets({ view: { data, mediaById, place, problems } }: { view: View
 
 // ---------- Standard pages ----------
 
-type Context = { projects: { id: string; title: { vi: string }; cover?: MediaRef }[]; shared: Record<string, { ids: string[] }[]> };
+type Context = { projects: { id: string; title: { vi: string }; cover?: MediaRef }[]; shared: Record<string, StripData[]> };
 type Slide = Item & MediaRef;
 
 function Standard({ page, view }: { page: string; view: View }) {
@@ -234,7 +234,7 @@ function Standard({ page, view }: { page: string; view: View }) {
   };
   const heroes = live("hero-slide").filter((item) => item.page === id);
   const logos = live("client-logo");
-  const ids = (sessionOf("home-projects:main")?.state.data as { ids: string[] } | undefined)?.ids ?? context?.shared["home-projects"]?.[0].ids ?? [];
+  const { ids, photos }: StripData = (sessionOf("home-projects:main")?.state.data as unknown as StripData | undefined) ?? context?.shared["home-projects"]?.[0] ?? { ids: [] };
   const sortLogos: Move = async (from, to) => {
     const order = logos.map((logo) => logo.id);
     order.splice(to, 0, ...order.splice(from, 1));
@@ -259,7 +259,7 @@ function Standard({ page, view }: { page: string; view: View }) {
       {home && <Fold title="Dải công trình" count={ids.length}>
         <Grid tiles={ids.map((project, index) => {
           const shown = context?.projects.find((entry) => entry.id === project);
-          return { key: project, name: shown?.title.vi ?? project, image: shown?.cover ?? {}, on: at === "home-projects:main" && view.place?.block === `ids.${index}`, press: () => void openRecord("home-projects", "main", { block: `ids.${index}` }) };
+          return { key: project, name: shown?.title.vi ?? project, image: photos?.[project] ?? shown?.cover ?? {}, on: at === "home-projects:main" && view.place?.block === `ids.${index}`, press: () => void openRecord("home-projects", "main", { block: `ids.${index}` }) };
         })} />
       </Fold>}
       {home && <Fold title="Logo khách hàng" count={logos.length} actions={plus("client-logo")}>{noteOf("client-logo") || <Grid logo tiles={logos.map(tileOf("client-logo", "logo", (logo) => logo.name ?? logo.id))} move={lists["client-logo"].done ? sortLogos : undefined} />}</Fold>}

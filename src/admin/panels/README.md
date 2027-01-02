@@ -8,7 +8,7 @@ Các panel dock của editor: Nội dung, Asset, Chưa lưu, Tình trạng site,
 
 - `Content.tsx:Content({ open })`: cây bản ghi, tìm kiếm, lọc, menu chuột phải, kéo để sắp xếp; `rowMove`, `rowStep`, `rowTurn(target)` trả hàm dời dòng đang focus, sang dòng cạnh, vào hoặc ra nhánh cho bảng phím (`../app/keymap.ts`); `useContentRows()`: các dòng đang hiện, theo thứ tự của panel, cho thẻ nổi của dải. Sự kiện `create` trên `../state.js` mở hộp thoại tạo bài News.
 - `Asset.tsx:Asset`: panel Asset, ảnh và video của trang đang mở theo từng nhóm; thêm, xếp, gỡ.
-- `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`). `CreateSlide`: chọn trang và ảnh để thêm ảnh hero. `LogoCreate.tsx:CreateLogo`: chọn file SVG và gõ hai tên để thêm logo khách hàng.
+- `ContentCreate.tsx:CreateDialog({ type, onClose, onCreated })`: hộp thoại tạo mới (lệnh `create`). `CreateSlide`: chọn trang và ảnh để thêm ảnh hero. `LogoCreate.tsx:CreateLogo`: chọn file SVG và gõ hai tên để thêm logo khách hàng; `ChangeLogo`: đổi file của một logo.
 - `content-lists.ts:useLists()`: danh sách đã tải theo kiểu, `load` (lệnh `list`) và `reorder` (lệnh `reorder`), `renew` (dòng của bản ghi vừa mở hay vừa lưu).
 - `content-tree.ts`: `contentTree(lists)` (danh sách đã tải thành cây của site), `search`, `rowsOf` (các dòng đang hiện, kèm dòng báo của nhánh), `branchesTo`, `arrange`, `PAGES` (các trang của bộ lọc Media) và `whereabouts` (đường của một bản ghi trong cây); không cần DOM.
 - `content-records.ts`: bộ lọc, `kindOf`, `nameOf(type, item)` (tên hiển thị), `stagingUrl`, dữ liệu bản ghi mới; không cần DOM.

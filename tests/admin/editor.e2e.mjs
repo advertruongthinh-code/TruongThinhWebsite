@@ -3639,6 +3639,11 @@ parts: try {
       await page.locator('.panel--props [data-field="description"]', { hasText: "không khớp" }).waitFor();
       await pair.getByRole("button", { name: "Danh sách chấm" }).click();
       assert.equal(await english.inputValue(), "Start\n• One");
+      // By key, past VI, which Shift+Tab would go by; the name of the buttons says which text they are for.
+      await english.press("Alt+F10");
+      await page.keyboard.press("Enter");
+      assert.equal(await english.inputValue(), "Start\n• **One**");
+      await pair.locator('[role="toolbar"][aria-description*="EN"]').waitFor();
     },
     "a title that the site splits into lines keeps what was typed when its viewport gets another width": async () => {
       await openRow("page-copy", "Nhà ở");
@@ -4493,17 +4498,26 @@ parts: try {
     assert.deepEqual([slots["dich-vu.text-2"], slots["dich-vu.image-2"]], [{ vi: "Nhà của bạn", en: "Your home" }, {}]);
     assert.equal(Math.round((slots["dich-vu.image-1"].width / slots["dich-vu.image-1"].height) * 100), 75);
 
-    // The strip of the homepage: three to five projects.
-    await assetsOf(page, "Dải công trình").first().click();
-    await panel.getByRole("button", { name: "Gỡ khỏi dải" }).first().click();
-    await panel.getByRole("button", { name: "Gỡ khỏi dải" }).first().click();
-    assert.equal(await panel.getByRole("button", { name: "Gỡ khỏi dải" }).count(), 0);
-    await panel.getByLabel("Thêm công trình").selectOption({ label: "Căn hộ gỗ sồi ấm" });
-    await panel.getByRole("button", { name: "Thêm", exact: true }).click();
-    await panel.getByRole("button", { name: "Gỡ khỏi dải" }).nth(3).waitFor();
+    // The strip of the homepage: always five projects; each card shows one photo of its project, cropped to the card.
+    await assetsOf(page, "Dải công trình").nth(1).click();
+    const onStrip = panel.locator('[data-field="ids.1"]');
+    assert.equal(await panel.getByRole("button", { name: /^(Gỡ khỏi|Thêm)/ }).count(), 0);
+    await onStrip.getByLabel("Công trình", { exact: true }).focus();
+    await onStrip.getByLabel("Công trình", { exact: true }).selectOption({ label: "Quán cà phê sân vườn" });
+    await onStrip.getByRole("button", { name: "Quán cà phê sân vườn" }).waitFor();
+    assert.equal(await panel.getByLabel("Công trình", { exact: true }).evaluate((select) => select === globalThis.document.activeElement), true, "the list of projects keeps the focus");
+    const photosOf = onStrip.locator(".picker__tile");
+    assert.equal(await photosOf.and(page.locator('[aria-pressed="true"]')).getAttribute("title"), "Ảnh bìa");
+    await photosOf.last().click();
+    await photosOf.last().and(page.locator('[aria-pressed="true"]')).waitFor();
+    await cropCard(onStrip, "crop-dai-cong-trinh");
     await shot(page, "19-dai-cong-trinh");
     await save();
-    assert.deepEqual((await api(page, "get?type=home-projects&id=main")).data.ids, ["nha-gieng-troi", "van-phong-lam-viec-chung", "nha-pho-indochine", "can-ho-go-soi"]);
+    const five = (await api(page, "get?type=home-projects&id=main")).data;
+    const [chosenPhoto, ...rest] = Object.entries(five.photos);
+    assert.deepEqual([five.ids.length, rest, chosenPhoto[0]], [5, [], five.ids[1]]);
+    assert.equal((chosenPhoto[1].width / chosenPhoto[1].height).toFixed(1), "0.7", "the frame of a card");
+    await site.locator(`.project-card__media img[src*="${chosenPhoto[1].mediaId}"]`).waitFor({ state: "attached" });
 
     // Hero slides: a photo makes a slide, Lưu publishes it, and a page keeps its last one.
     const listed = (type, options) => page.locator(`.row[data-type="${type}"]`, options);
@@ -4513,6 +4527,11 @@ parts: try {
     assert.equal(await adding.getByLabel("Trang").inputValue(), "commercial", "+ of a page adds to that page");
     await tileOf(adding, heroShot).click();
     await panel.getByText("Ảnh hero, Kinh doanh").waitFor();
+    const swapPhoto = panel.getByRole("button", { name: "Đổi ảnh" });
+    await swapPhoto.click();
+    await tileOf(panel, heroShot).click();
+    await panel.locator(".picker").waitFor({ state: "detached" });
+    assert.equal(await swapPhoto.evaluate((button) => button === globalThis.document.activeElement), true, "the button that opened the library has the focus again");
     await panel.getByLabel("Chuyển động trên điện thoại").selectOption("right");
     await panel.getByLabel(/^Ngang/).fill("30");
     await panel.locator(".focal__point--end").waitFor();
@@ -4577,6 +4596,9 @@ parts: try {
     await panel.getByRole("button", { name: "384", exact: true }).click();
     await panel.getByText("Màn hình rộng 384 px cắt phần tô mờ.").waitFor();
     await shot(page, "23b-vung-an-toan");
+    // The same motion on a phone as a hero slide has.
+    await panel.locator('[data-field="blocks.0.image"]').getByLabel("Chuyển động trên điện thoại").selectOption("right");
+    await site.locator('.hero-photo[data-hero-pan-dir="right"]').waitFor();
     await openFold(page, "Ảnh bìa");
     await panel.getByRole("button", { name: "Điểm giữ của ảnh bìa" }).click();
     await panel.locator(".props__focal").getByLabel(/^Ngang/).fill("30");
@@ -4596,7 +4618,7 @@ parts: try {
     const chosen = await inCard.locator(".media-row__name").allTextContents();
     await save();
     const { card, blocks, cover } = (await api(page, "get?type=project&id=can-ho-go-soi")).data;
-    assert.deepEqual([blocks[0].image.focal, cover.focal], [{ x: 25, y: 75 }, { x: 30, y: 50 }]);
+    assert.deepEqual([blocks[0].image.focal, blocks[0].image.phoneMove, cover.focal], [{ x: 25, y: 75 }, { kind: "pan", from: { x: 25, y: 75 }, to: { x: 45, y: 75 } }, { x: 30, y: 50 }]);
     assert.deepEqual([card.media.map(({ altVi }) => altVi), card.width / card.height, card.media.map(({ width, height }) => width / height)], [chosen, 1.5, [1.5, 1.5]]);
     assert.ok(card.media[0].crop[0] > 0 && card.media[0].crop[1] > 0, "the first media was zoomed in");
     const gone = page.locator(".panel--asset").getByText("Card đang dùng media này");
@@ -4608,13 +4630,19 @@ parts: try {
     // Thùng rác (cms-editor-ops R4): the open project goes there with its draft, says where it was, and comes back.
     const project = listed("project", { hasText: "Căn hộ gỗ sồi ấm" });
     const question = page.getByRole("alertdialog");
-    const trash = async (row) => {
+    const trash = async (row, gone = "detached") => {
       await row.click({ button: "right" });
       await page.getByRole("menuitem", { name: "Đưa vào thùng rác" }).click();
       await question.getByText("Khôi phục được trong 30 ngày.").waitFor();
       await question.getByRole("button", { name: "Đưa vào thùng rác" }).click();
-      await row.waitFor({ state: "detached" });
+      await row.waitFor({ state: gone });
     };
+    // The strip of the homepage keeps its five: a project leaves it first.
+    await trash(project, "visible");
+    await page.getByText("Công trình đang ở Dải công trình trang chủ.").waitFor();
+    const stripNow = await api(page, "get?type=home-projects&id=main");
+    const others = stripNow.data.ids.map((id) => (id === "can-ho-go-soi" ? "van-phong-20-cho" : id));
+    assert.ok((await api(page, "save", { type: "home-projects", id: "main", version: stripNow.version, data: { ...stripNow.data, ids: others } })).version);
     await trash(project);
     await page.getByText(/Công trình này đang có trong: .*Menu/).waitFor();
     await nameIs(page, "Trang chủ");
@@ -5061,17 +5089,20 @@ parts: try {
     // A new client logo is an SVG file and its two names; Lưu puts it on the page (cms-editor R7).
     await edgeTab(page, "Nội dung").click();
     await openRow("page-copy", "Trang chủ");
+    await page.locator("#drop").click(); // the photos dropped on this page above: one is in a post too, so Lưu would stop at the page
+    await confirmDrop(page);
+    await page.locator("#drop:disabled").waitFor();
     await inAsset.getByRole("button", { name: "Thêm logo khách hàng" }).click();
     const naming = page.getByRole("dialog", { name: "Thêm logo khách hàng" });
     const drawing = (inside) => ({ name: "acme.svg", mimeType: "image/svg+xml", buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">${inside}<path fill="#888" d="M0 0h120v40H0z"/></svg>`) });
-    await naming.getByLabel("File logo").setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: png });
+    await naming.getByLabel("File logo", { exact: true }).setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: png });
     await naming.getByText("Chỉ nhận file SVG.").waitFor();
-    await naming.getByLabel("File logo").setInputFiles(drawing("<script>1</script>"));
+    await naming.getByLabel("File logo", { exact: true }).setInputFiles(drawing("<script>1</script>"));
     await naming.getByLabel("Tên (VI)").fill("Khách thử");
     await naming.getByRole("textbox", { name: "Tên (EN)" }).fill("Test client");
     await naming.getByRole("button", { name: "Thêm logo" }).click();
     await naming.getByText("File SVG có phần không nhận được", { exact: false }).waitFor();
-    await naming.getByLabel("File logo").setInputFiles(drawing(""));
+    await naming.getByLabel("File logo", { exact: true }).setInputFiles(drawing(""));
     await shot(page, "33-them-logo");
     await naming.getByRole("button", { name: "Thêm logo" }).click();
     await naming.waitFor({ state: "detached" });
@@ -5082,6 +5113,19 @@ parts: try {
     const logo = (await api(page, "list?type=client-logo")).items.at(-1);
     assert.deepEqual([logo.name, logo.status], ["Khách thử", "published"]);
     assert.match((await api(page, `get?type=client-logo&id=${logo.id}`)).data.src, /^\/v\/[0-9a-f]{32}\/logo-khach-thu-01\.svg$/);
+    // Another drawing of the same client; and a strip of six keeps them all.
+    const ofLogo = page.locator(".panel--props");
+    await ofLogo.getByLabel("File logo", { exact: true }).setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: png });
+    await ofLogo.getByText("Chỉ nhận file SVG.").waitFor();
+    await ofLogo.getByLabel("File logo", { exact: true }).setInputFiles(drawing('<path d="M0 0h9v9H0z"/>'));
+    await page.locator('.panel--props .logo-thumb[src*="logo-khach-thu-02"]').waitFor();
+    const otherLogos = (await api(page, "list?type=client-logo")).items.filter(({ status, id }) => status === "published" && id !== logo.id);
+    for (const { id } of otherLogos.slice(5)) await api(page, "trash", { type: "client-logo", id });
+    const [redrawn] = await Promise.all([page.waitForResponse((response) => response.url().endsWith("/api/admin/save")), page.keyboard.press("Control+s")]);
+    assert.equal(redrawn.status(), 200, await redrawn.text());
+    await assetsOf(page, "Logo khách hàng").first().click();
+    await ofLogo.getByText("Dải logo phải còn ít nhất 6 logo.", { exact: false }).waitFor();
+    assert.equal(await ofLogo.getByRole("button", { name: "Gỡ logo này" }).isDisabled(), true);
     await page.context().close();
 
     // Staff have no choice of what goes live, so the dialog itself says why it cannot go any more (cms-editor-ops R2).

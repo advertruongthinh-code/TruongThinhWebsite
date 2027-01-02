@@ -1,17 +1,21 @@
 import { useEffect, useId, useState } from "react";
 import { MENU_ITEMS, PROJECT_TYPES } from "../../../../scripts/site/block-pages.mjs";
-import { HOME_PROJECTS_MAX, HOME_PROJECTS_MIN } from "../../../../scripts/site/home-projects.mjs";
-import type { ContactData, MenuData, MenuItem, Text } from "../../../cms/contract.ts";
+import { HOME_PROJECTS_MAX } from "../../../../scripts/site/home-projects.mjs";
+import type { ContactData, Media, MenuData, MenuItem, ProjectData, StripData, Text } from "../../../cms/contract.ts";
 import { CHANNEL_NAMES, CTA_NAMES, namesItself, setPair, setPhone } from "../../../cms/site-model.ts";
 import { ADVERTISING_CLUSTERS } from "../../../site/advertising-products/taxonomy.mjs";
-import type { MediaRef } from "../../../cms/media-ref.ts";
+import { mediaRefs, type MediaRef } from "../../../cms/media-ref.ts";
+import { STRIP_RATIO } from "../../../cms/ratios.ts";
+import { call } from "../../api.js";
+import { toast } from "../../app/store.ts";
+import { openCardPhoto } from "../../canvas/photo.ts";
 import { loadContext } from "../../site-context.js";
 import { Badge } from "../../ui/Badge.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Field } from "../../ui/Field.tsx";
 import { Help } from "../../ui/Tooltip.tsx";
 import { Adder } from "./CardProps.tsx";
-import { Row } from "./media-parts.tsx";
+import { Row, Tiles } from "./media-parts.tsx";
 import { session, type Open } from "./page.ts";
 
 // Thuộc tính panel of the shared records (cms-editor R7). `group` merges the typing of one field into one undo step.
@@ -43,8 +47,8 @@ const choicesOf = ({ projects, news }: { projects: Entry[]; news: Entry[] }): Ch
   ["Liên hệ", Object.entries(CHANNEL_NAMES).map(([id, name]) => [`contact:${id}`, name])],
 ];
 // What the site has published. Empty until it is here; without an answer the fixed pages stay.
-function usePublished() {
-  const [published, setPublished] = useState<{ projects: Entry[]; news: Entry[] }>({ projects: [], news: [] });
+export function usePublished() {
+  const [published, setPublished] = useState<{ projects: Entry[]; news: Entry[]; shared: Record<string, unknown[]> }>({ projects: [], news: [], shared: {} });
   useEffect(() => {
     let here = true;
     loadContext().then((context: typeof published) => here && setPublished(context), () => {});
@@ -155,18 +159,82 @@ export function ContactProps({ contact: { data, problems } }: { contact: Open<"c
   );
 }
 
-export function HomeProjectsProps({ strip: { data: { ids }, problems } }: { strip: Open<"home-projects"> }) {
+const changeStrip = (fn: (data: StripData) => StripData) => session.mutate((draft) => { draft.data = fn(draft.data as unknown as StripData) as unknown as typeof draft.data; });
+/** The strip with other projects: the photos of those that left it go too. */
+const withIds = ({ photos = {} }: StripData, ids: string[]): StripData => {
+  const kept = Object.entries(photos).filter(([id]) => ids.includes(id));
+  return { ids, ...(kept.length && { photos: Object.fromEntries(kept) }) };
+};
+/** `ref`: the photo of the card of a project; without one the card shows the cover. */
+const withPhoto = ({ ids, photos = {} }: StripData, id: string, ref?: MediaRef) => {
+  const { [id]: _was, ...others } = photos;
+  return withIds({ ids, photos: ref ? { ...others, [id]: ref } : others }, ids);
+};
+
+export function HomeProjectsProps({ strip: { data, problems, place, how } }: { strip: Open<"home-projects"> }) {
   const { projects } = usePublished();
-  const setIds = (next: string[]) => session.mutate((draft) => { draft.data = { ids: next } as unknown as typeof draft.data; });
+  const [open, setOpen] = useState<number | null>(null);
+  const list = useId();
+  const { ids, photos } = data;
+  useEffect(() => { // a card pressed on the page, or its tile in Asset
+    const [, index] = /^ids\.(\d+)$/.exec(String(place?.block)) ?? [];
+    if (index && how.by !== "props") setOpen(Number(index));
+  }, [how]);
   return (
     <>
-      <Head title="Dải công trình trang chủ" missing={problems.length} help={`Dải có từ ${HOME_PROJECTS_MIN} tới ${HOME_PROJECTS_MAX} công trình đã đăng. Kéo để đổi thứ tự.`} />
+      <Head title="Dải công trình trang chủ" missing={problems.length} help={`Dải luôn có ${HOME_PROJECTS_MAX} công trình đã đăng. Bấm tên để đổi công trình, chọn ảnh, cắt ảnh. Kéo để đổi thứ tự.`} />
       <ol className="media-list">{ids.map((id, index) => {
         const project = projects.find((entry) => entry.id === id);
-        return <Row key={id} name={project?.title.vi ?? id} image={project?.cover ?? {}} index={index} list={ids} setList={setIds} field={`ids.${index}`} from={ids.length > HOME_PROJECTS_MIN ? "dải" : undefined} />;
+        const field = `ids.${index}`;
+        const wrong = problems.filter((problem) => problem.field === field);
+        const why = wrong.length ? `${list}-${index}` : undefined;
+        return (
+          <Row key={index} name={project?.title.vi ?? id} image={photos?.[id] ?? project?.cover ?? {}} index={index} list={ids} field={field} open={open === index} onOpen={() => setOpen(open === index ? null : index)} why={why}
+            setList={(next) => { setOpen(null); changeStrip((now) => withIds(now, next)); }}>
+            {why && <p id={why} className="field__error">{wrong.map(({ text }) => text).join(" ")}</p>}
+            {open === index && <StripCard why={why} index={index} ids={ids} photo={photos?.[id]} projects={projects} />}
+          </Row>
+        );
       })}</ol>
-      {problems.map(({ text }) => <p key={text} className="field__error">{text}</p>)}
-      {ids.length < HOME_PROJECTS_MAX && <Adder label="Thêm công trình" onAdd={(id) => setIds([...ids, id])}>{projects.filter(({ id }) => !ids.includes(id)).map(({ id, title }) => <option key={id} value={id}>{title.vi}</option>)}</Adder>}
+      {problems.filter(({ field }) => !field?.startsWith("ids.")).map(({ text }) => <p key={text} className="field__error">{text}</p>)}
+      {ids.length < HOME_PROJECTS_MAX && <Adder label="Thêm công trình" onAdd={(id) => changeStrip((now) => withIds(now, [...ids, id]))}>{projects.filter(({ id }) => !ids.includes(id)).map(({ id, title }) => <option key={id} value={id}>{title.vi}</option>)}</Adder>}
     </>
+  );
+}
+
+function StripCard({ why, index, ids, photo, projects }: { why?: string; index: number; ids: string[]; photo?: MediaRef; projects: Entry[] }) {
+  const field = useId();
+  const id = ids[index];
+  const project = projects.find((entry) => entry.id === id);
+  const cover = project?.cover?.mediaId;
+  const shown = photo?.mediaId ?? cover;
+  const own = new Map((project ? mediaRefs("project", project as unknown as ProjectData) : []).filter(({ mediaId, hlsSrc }) => mediaId && !hlsSrc).map((ref) => [ref.mediaId!, ref]));
+  const tiles = [...own].map(([mediaId, { altVi }]) => ({ id: mediaId, altVi: mediaId === cover ? "Ảnh bìa" : altVi }) as Media);
+  // The record of a photo that no page here has open yet; the page and the crop frame read its size.
+  const withMedia = async (mediaId: string, then: (media: Media) => void) => {
+    const opened = session.state.record;
+    const known = session.state.mediaById.get(mediaId);
+    const { error, data } = known ? { error: null, data: { data: known } } : await call("get", { query: { type: "media", id: mediaId } });
+    if (session.state.record !== opened) return;
+    if (error) return toast("Chưa mở được ảnh. Thử lại sau.");
+    session.addMediaRecord(data.data);
+    then(data.data);
+  };
+  const put = (ref?: MediaRef) => changeStrip((now) => (now.ids.includes(id) ? withPhoto(now, id, ref) : now));
+  return (
+    <div className="media-row__more">
+      <div className="field">
+        <label htmlFor={field}>Công trình</label>
+        <select id={field} value={id} aria-invalid={why ? true : undefined} aria-describedby={why} onChange={({ target }) => changeStrip((now) => withIds(now, ids.with(index, target.value)))}>
+          {!project && <option value={id}>{`Không còn trên site (${id})`}</option>}
+          {projects.filter((entry) => entry.id === id || !ids.includes(entry.id)).map((entry) => <option key={entry.id} value={entry.id}>{entry.title.vi}</option>)}
+        </select>
+      </div>
+      {tiles.length > 0 && <>
+        <h4>Ảnh trên dải</h4>
+        <Tiles records={tiles} current={shown} onPick={({ id: mediaId }) => (mediaId === cover ? put() : void withMedia(mediaId, () => put({ mediaId })))} />
+      </>}
+      {shown && <Button size="s" kind="ghost" icon="crop" label="Cắt ảnh" onClick={() => void withMedia(shown, (media) => openCardPhoto(photo ?? { mediaId: shown }, media, STRIP_RATIO, (crop) => put({ mediaId: shown, crop })))} />}
+    </div>
   );
 }

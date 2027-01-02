@@ -44,6 +44,7 @@
 .text-kind { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; color: var(--muted); font: var(--type-caption); }
 .text-kind > span { white-space: nowrap; }
 .text-tools { display: flex; flex-wrap: wrap; align-items: center; }
+.text-tools .ui-btn[aria-pressed="true"] { border-color: var(--line-strong); }
 .text-tools__link { width: 300px; margin: 0; inset: auto; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pop); color: var(--ink); box-shadow: var(--shadow-pop); }
 .text-tools__link h3 { margin: 0 0 8px; }
 .props__none { margin: 0; color: var(--muted); }
@@ -69,7 +70,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .media-row__more { display: grid; justify-items: start; gap: 4px; padding: 4px 4px 8px 28px; }
 .media-row__does { display: flex; align-items: center; gap: 4px; }
 .media-row__more > .field { justify-self: stretch; margin: 0 0 4px; }
-.media-row__more .media-list { justify-self: stretch; }
+.media-row__more :is(.media-list, .picker__list) { justify-self: stretch; }
 .media-row--slot { grid-template-columns: 44px minmax(0, 1fr) repeat(3, auto); padding: 4px 0; }
 /* A hero slide and a client logo (cms-editor R7). The photo shows the point it keeps, and where a pan ends. */
 .focal { position: relative; margin-bottom: 12px; border-radius: var(--radius-s); overflow: clip; cursor: crosshair; touch-action: none; }
@@ -194,7 +195,7 @@ li > .field__error { margin: 0 0 4px 28px; color: var(--danger); font: var(--typ
 .library__list > li { content-visibility: auto; contain-intrinsic-size: auto 150px; }
 .library__list .picker__tile:focus-visible { outline-offset: -2px; }
 .library__list .picker__tile { align-content: start; height: 100%; }
-.library__list .picker__tile[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
+.picker__tile[aria-pressed="true"] { border-color: var(--ink); background: var(--selected); }
 :is(.library__list, .picker__list) small { color: var(--muted); font: var(--type-caption); }
 .library__list .ui-badge { justify-self: start; }
 .library__swap { flex: 1 1 60%; margin: 0; }

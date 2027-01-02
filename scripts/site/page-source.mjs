@@ -119,20 +119,20 @@ export const standardPageHref = (id, locale) => `${localePrefix(locale)}/${id ==
 // Project strip (projects R1, page-home R8): Residential and Commercial list their sector's projects in projects.json order and link to the
 // sector filter; the home page lists the projects picked in content/home-projects.json and links to all projects.
 const STRIP_MORE = { residential: { vi: "Xem các công trình nhà ở", en: "See our residential projects" }, commercial: { vi: "Xem các công trình kinh doanh", en: "See our commercial projects" } };
-const projectStrip = (id, homeProjectIds, links) => {
+const projectStrip = (id, homeProjects, links) => {
   const sector = SECTORS.includes(id);
-  const projectIds = sector ? [...links.projects.values()].filter((project) => project.sector === id).map((project) => project.id) : homeProjectIds;
+  const projectIds = sector ? [...links.projects.values()].filter((project) => project.sector === id).map((project) => project.id) : homeProjects.ids;
   if (!projectIds.length) return "";
   const cta = { type: "cta-arrow", text: sector ? STRIP_MORE[id] : { vi: "Xem tất cả công trình", en: "See all projects" },
     hrefVi: sector ? `/projects/${PROJECT_FILTERS[id]}/` : "/projects/", hrefEn: sector ? `/en/projects/${groupSlug(PROJECT_FILTERS[id], "en")}/` : "/en/projects/" };
-  return renderBlocks({ blocks: [{ type: "project-slider", projectIds }, cta] }, links);
+  return renderBlocks({ blocks: [{ type: "project-slider", projectIds, photos: sector ? {} : homeProjects.photos }, cta] }, links);
 };
 
 // A standard page (SLOT_PAGES id) from its filled source: slots, project strip, News, self canonical and hreflang, hero. finishPage and
 // localeHtml come after it. pageCopy: page-copy.json; hero: { data, orderScript } of expandHero; warn hears of slots the page lost; draft: see fillSlots.
-export const renderStandardPage = (id, source, { pageCopy, homeProjectIds, hero, links, warn, draft }) => {
+export const renderStandardPage = (id, source, { pageCopy, homeProjects, hero, links, warn, draft }) => {
   let html = fillSlots(source, pageCopy[id], { warn, draft, links });
-  if (id === "home" || SECTORS.includes(id)) html = replaceCounted(html, "<!-- project-strip -->", () => projectStrip(id, homeProjectIds, links), `${id} project strip`);
+  if (id === "home" || SECTORS.includes(id)) html = replaceCounted(html, "<!-- project-strip -->", () => projectStrip(id, homeProjects, links), `${id} project strip`);
   if (id === "home") html = replaceCounted(html, "<!-- home-news -->", () => renderHomeNews([...links.news.values()]), "home news");
   html = replaceCounted(html, "</title>", () => `</title>\n    ${alternateLinks(standardPageHref(id, "vi"), standardPageHref(id, "en")).join("\n    ")}`, `${id} canonical`);
   return expandHero(html, hero.data, hero.orderScript);

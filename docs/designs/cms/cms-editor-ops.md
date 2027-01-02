@@ -178,8 +178,8 @@ Then site chính chạy bản trước, staging không đổi, tự đăng lên 
 
 "Đưa vào thùng rác" (menu chuột phải của panel Nội dung, và chi tiết media, đã có code), "Gỡ ảnh này" của ảnh hero và "Gỡ logo này" (vùng trên của Thuộc tính, đã có code) gọi `trash`; bản ghi cố định (trang chuẩn, dải công trình, menu, liên hệ) không có mục đó. Trước khi gọi, hộp thoại ghi tên bản ghi và, nếu là
 bản ghi đang `published`, câu "Trang này sẽ biến mất khỏi staging ở lần dựng sau, và khỏi site chính ở lần phát hành
-sau." Người xóa có nháp của bản đó thì hộp thoại nói nháp cũng mất. Đang mở bản đó thì workspace về trang chuẩn. Kết quả có `referencedBy` thì editor liệt kê chỗ bị ảnh hưởng (menu, dải công trình trang chủ). Các mã 409
-(`in-use`, `home-projects-min`, `home-news-min`, `last-slide`, `pool-min`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.
+sau." Người xóa có nháp của bản đó thì hộp thoại nói nháp cũng mất. Đang mở bản đó thì workspace về trang chuẩn. Kết quả có `referencedBy` thì editor liệt kê chỗ bị ảnh hưởng (menu). Các mã 409
+(`in-use`, `in-strip`, `logos-min`, `home-news-min`, `last-slide`, `pool-min`) hiện bằng một câu tiếng Việt nêu việc phải làm trước.
 
 Panel Thùng rác (đã có code) đọc `list` với `status=trashed` mỗi lần hiện ra và sau mỗi lần xóa, khôi phục; liệt kê bản ghi `trashed` theo kiểu, mới xóa trước: tên, người xóa, ngày xóa, số ngày còn lại trong 30 ngày. "Khôi
 phục" gọi `restore`, bản ghi về trạng thái trước khi xóa; về nháp vì vướng luật ([CMS R3](cms.md#r3-trạng-thái-và-thùng-rác)) thì ghi "Đã khôi phục, chưa đăng." kèm lỗi đầu tiên; 409 slug thì ghi "Link của bài này đã có bài khác dùng, đổi

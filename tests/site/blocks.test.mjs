@@ -137,6 +137,18 @@ test("image size must match the real file", async () => {
   assert.ok((await validateBlockPage(page, ctx)).some((error) => /cover: width\/height must be 2304x3072/.test(error)));
 });
 
+test("the photo of a project page pans on a phone only when it says so", async () => {
+  const page = fixture();
+  const figure = () => /<figure class="hero-photo"[^>]*>/.exec(renderBlocks(page, ctx))[0];
+  const move = (phoneMove) => { page.blocks[0].image = { ...photo, phoneMove }; };
+  assert.equal(figure(), '<figure class="hero-photo">');
+  move({ kind: "pan", from: { x: 20, y: 50 }, to: { x: 60, y: 50 } });
+  assert.equal(figure(), '<figure class="hero-photo" data-hero-pan-dir="right">');
+  assert.deepEqual(await validateBlockPage(page, ctx), []);
+  move({ kind: "pan", from: { x: 20, y: 50 }, to: { x: 60, y: 90 } });
+  assert.match((await validateBlockPage(page, ctx)).join(), /blocks\[0\]\.image: pan must be horizontal or vertical/);
+});
+
 test("an image focal point becomes object-position and must be 0-100", async () => {
   assert.match(newsTeaser({ ...other, cover: { ...photo2, focal: { x: 72, y: 40 } } }), /style="object-position: 72% 40%"/);
   assert.doesNotMatch(newsTeaser(other), /object-position/);

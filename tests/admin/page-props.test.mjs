@@ -75,6 +75,21 @@ test("with nothing selected the top says what to press; the words that lie on th
   assert.ok(["slugVi", "group", "cover"].every((name) => bottom.contains(field(name))));
 });
 
+test("a line break after a comma, or before one word alone, is said once the text is left", async () => {
+  await pick({ block: 0 });
+  const input = field("blocks.0.text").querySelector("textarea");
+  const before = input.value;
+  const notes = () => input.closest(".field").parentElement.querySelector('[role="status"]').textContent;
+  await type(input, "Bàn ăn, ghế,\ngỗ\n\n• Tủ,\n• Kệ.");
+  assert.equal(notes(), "", "not while typing");
+  const leave = async () => { input.dispatchEvent(new globalThis.window.Event("focusout", { bubbles: true })); await settle(); };
+  await leave();
+  assert.match(notes(), /Dòng “Bàn ăn, ghế,” kết bằng dấu câu.*Chữ “gỗ” đứng một mình/);
+  await type(input, before);
+  await leave();
+  assert.equal(notes(), "");
+});
+
 test("typing keeps the input, a value from elsewhere gets a new one", async () => {
   await pick({ block: "title" });
   const input = field("title").querySelector("input");

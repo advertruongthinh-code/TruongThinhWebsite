@@ -42,9 +42,9 @@ export async function pick(record: Media) {
 }
 
 // One entry of an ordered list, with what the list adds below it. `image`: null for an entry without a picture.
-// `from`: what the entry is taken out of; without it the entry stays. `onOpen`: its name shows and hides what is below.
-type RowProps<T> = { name: string; image: MediaRef | null; index: number; list: T[]; setList: (list: T[]) => void; from?: string; field?: string; open?: boolean; onOpen?: () => void; children?: ReactNode };
-export function Row<T>({ name, image, index, list, setList, from: owner, field, open, onOpen, children }: RowProps<T>) {
+// `from`: what the entry is taken out of; without it the entry stays. `onOpen`: its name shows and hides what is below. `why`: the id of what is wrong with it.
+type RowProps<T> = { name: string; image: MediaRef | null; index: number; list: T[]; setList: (list: T[]) => void; from?: string; field?: string; open?: boolean; onOpen?: () => void; why?: string; children?: ReactNode };
+export function Row<T>({ name, image, index, list, setList, from: owner, field, open, onOpen, why, children }: RowProps<T>) {
   const move = (from: number, to: number) => setList(list.toSpliced(from, 1).toSpliced(to, 0, list[from]));
   const step = (to: number) => (event: MouseEvent) => {
     const rows = event.currentTarget.closest("ol")!;
@@ -70,7 +70,7 @@ export function Row<T>({ name, image, index, list, setList, from: owner, field, 
       <div className={image === null ? "media-row media-row--text" : "media-row"}>
         <span className="media-row__n">{index + 1}</span>
         {image && <img className="media-row__thumb" src={thumbOf(image)} alt="" loading="lazy" />}
-        {onOpen ? <button type="button" className="media-row__name" aria-expanded={open} onClick={onOpen}>{name}</button> : <span className="media-row__name" title={name}>{name}</span>}
+        {onOpen ? <button type="button" className="media-row__name" aria-expanded={open} aria-describedby={why} onClick={onOpen}>{name}</button> : <span className="media-row__name" title={name}>{name}</span>}
         {index > 0 && <Button className="media-row__up" size="s" kind="ghost" icon="chevron-up" iconOnly label="Lên" onClick={step(index - 1)} />}
         {index < list.length - 1 && <Button className="media-row__down" size="s" kind="ghost" icon="chevron-down" iconOnly label="Xuống" onClick={step(index + 1)} />}
         {owner && <Button className="media-row__remove" size="s" kind="ghost" icon="x" iconOnly label={`Gỡ khỏi ${owner}`} onClick={remove} />}
@@ -116,14 +116,15 @@ export function Picker({ onPick, used, autoFocus, videos = [] }: { videos?: read
   );
 }
 
-export const Tiles = ({ records, used, onPick, more }: { records: Listed[]; used?: Set<string | undefined>; onPick: (record: Media) => void; more?: ReactNode }) => (
+/** `current`: where one of them is the chosen one. */
+export const Tiles = ({ records, used, current, onPick, more }: { records: Listed[]; used?: Set<string | undefined>; current?: string; onPick: (record: Media) => void; more?: ReactNode }) => (
   <ul className="picker__list">
     {records.map((record) => {
       const name = record.altVi || record.id;
       const face = <><img src={smallOf(record.posterId ?? record.id)} alt="" loading="lazy" draggable={false} /><span>{used?.has(record.id) ? "Đã có trong card" : name}</span>{Boolean(record.posterId || record.usedByCount) && <small>{[record.posterId && "Video", record.usedByCount && "Đang dùng"].filter(Boolean).join(" · ")}</small>}</>;
       return (
         <li key={record.id}>
-          <button type="button" className="picker__tile" title={name} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>
+          <button type="button" className="picker__tile" title={name} aria-pressed={current === undefined ? undefined : record.id === current} disabled={used?.has(record.id)} onClick={() => onPick(record)}>{face}</button>
         </li>
       );
     })}

@@ -160,6 +160,34 @@ try {
       await context.close();
     }
   }
+  // A photo set to pan (projects R3): on a phone it ends 8% of the frame height past the edge it left, and no side of the frame is ever bare.
+  const swap = (way) => async (route) => {
+    const body = await (await route.fetch()).text();
+    assert.ok(body.includes('<figure class="hero-photo">'), "the page has a hero photo");
+    return route.fulfill({ contentType: "text/html", body: body.replace('<figure class="hero-photo">', `<figure class="hero-photo" data-hero-pan-dir="${way}">`) });
+  };
+  await Promise.all(["left", "right", "up", "down", "right still"].map(async (name) => {
+    const [way, still] = name.split(" ");
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: still ? "reduce" : "no-preference" });
+    try {
+      const page = await context.newPage();
+      await page.route(`${origin}${href}`, swap(way));
+      await page.goto(`${origin}${href}`, { waitUntil: "load" });
+      await page.waitForFunction(heroSettled, Boolean(still), { timeout: 15_000 });
+      const past = await page.evaluate(() => {
+        const [frame, photo] = [".hero-photo", ".hero-photo img"].map((at) => document.querySelector(at).getBoundingClientRect());
+        return { left: frame.left - photo.left, right: photo.right - frame.right, up: frame.top - photo.top, down: photo.bottom - frame.bottom, pan: frame.height * 0.08 };
+      });
+      for (const side of ["left", "right", "up", "down"]) assert.ok(past[side] > -1, `pan ${name}: the ${side} edge is covered ${JSON.stringify(past)}`);
+      const hidden = { left: "right", right: "left", up: "down", down: "up" }[way];
+      if (!still) near(past[hidden] - past[way], past.pan, `pan ${name}`, 2);
+      else near(past.left - past.right, 0, `pan ${name}: no motion, the photo stays in the middle`, 2);
+    } catch (error) {
+      failures.push(error.message);
+    } finally {
+      await context.close();
+    }
+  }));
 } finally {
   await browser.close();
 }

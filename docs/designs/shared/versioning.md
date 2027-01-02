@@ -51,8 +51,9 @@ Then CMS hiện "CMS 0.10+348"
 ### R2. Một chỗ ghi số
 
 Số phụ và danh sách "Có gì mới" của CMS nằm ở `src/cms/version.ts`; của site nằm ở `src/site/version.mjs` (site không
-nạp code CMS, nên hai file tách nhau). Mỗi file xuất số phụ hiện tại và một mảng `{ v, date, items }`, bản mới nhất trước,
-`items` là các câu ngắn người dùng đọc được. Lúc dựng, số build và commit ngắn gắn vào sau, không ghi tay. Site ghi số đầy
+nạp code CMS, nên hai file tách nhau). Mỗi file xuất đúng một mảng `{ v, date, items }` (`CMS_RELEASES`, `SITE_RELEASES`), bản
+mới nhất trước; số phụ hiện tại là `v` của dòng đầu, không ghi ở chỗ nào khác. `items` là các câu ngắn người dùng đọc
+được, không có dấu chấm cuối câu: mục Giới thiệu nối các câu của một bản bằng dấu chấm phẩy. Lúc dựng, số build và commit ngắn gắn vào sau, không ghi tay. Site ghi số đầy
 đủ vào `build-info.json` (trường `version`) cạnh `commit` và `snapshotId` có sẵn. Bản dựng của CMS là bản sao của site nên
 cũng có `/build-info.json`; CMS lấy số build và commit ở đó, ghép với số phụ của `src/cms/version.ts`.
 
@@ -100,7 +101,7 @@ Then góc màn hiện "CMS đã có bản mới. Tải lại để dùng." và k
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| Data | `src/cms/version.ts`, `src/site/version.mjs` | Số phụ hiện tại và mảng `{ v, date, items }` (R2) |
+| Data | `src/cms/version.ts`, `src/site/version.mjs` | Mảng `{ v, date, items }`; dòng đầu là bản hiện tại (R2) |
 | Data | `build-info.json` của site và của CMS | Trường `version` cạnh `commit`, `snapshotId`, `snapshotAt` (R2) |
 | Data | `staging-diff.json` | `version` của bản staging, `baseline.version` của site chính (R4) |
 | Lệnh | `build-status` | `staging.version`, `live.version` (R4) |

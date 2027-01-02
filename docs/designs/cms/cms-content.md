@@ -36,6 +36,8 @@ là bộ file này, qua cùng validator với build (một module dùng chung, k
 | `page-copy` | `content/page-copy.json` (chỉ có trong bản chụp, không commit) | `pageCopyErrors` (`src/cms/contract.ts`), `scripts/site/slots.mjs`: chữ và media theo slot trang chuẩn (R6) |
 | `contact` | `content/contact.json` | `contactErrors` (`src/cms/contract.ts`): cách liên hệ và nút CTA (R7) |
 
+`home-projects` lưu từ CMS phải đúng 5 id (owner 2026-12-28). `photos` của nó là ảnh chọn riêng theo id công trình; ảnh phải có trong công trình đó, không chọn thì thẻ hiện ảnh bìa.
+
 Định danh: `id` khớp `^[a-z0-9][a-z0-9-]{0,79}$`, không đổi sau khi tạo. `slugVi`, `slugEn` kebab-case theo
 [SEO media](../site/media-seo.md); đổi slug sau khi đăng thì bản dựng thêm redirect 301 từ slug cũ. Khóa slot của `page-copy` đặt lại bằng `data-slot` cố định, và `page-copy` có bốn bản ghi cố định, mỗi trang chuẩn một bản ghi ([editor R6](cms-editor.md#r6-trang-chuẩn)).
 

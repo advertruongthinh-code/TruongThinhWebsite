@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { validateHeroSlides } from "../site/hero-slides.mjs";
 import { contentDirOf, fileImageCheck, loadVariants } from "../site/content-files.mjs";
 import { resolveVideoRungs } from "../site/media-src.mjs";
-import { validateHomeProjects } from "../site/home-projects.mjs";
+import { stripOf, validateHomeProjects } from "../site/home-projects.mjs";
 import { duplicatePageFields, validateBlockPage } from "../site/blocks.mjs";
 import { LINE_END_PUNCT } from "../../src/cms/inline-marks.ts";
 import { PROJECT_TYPES, kindFieldErrors, menuErrors } from "../site/block-pages.mjs";
@@ -161,7 +161,7 @@ export async function checkSiteContent(siteRoot) {
   }
   errors.push(...ownImageReuse(siteRoot, "news", pages.news, "News"), ...ownImageReuse(siteRoot, "projects", pages.projects, "Project"));
   const homeProjectsFile = path.join(contentDir, "home-projects.json");
-  if (existsSync(homeProjectsFile)) errors.push(...validateHomeProjects(JSON.parse(readFileSync(homeProjectsFile, "utf8")), ctx.projects));
+  if (existsSync(homeProjectsFile)) errors.push(...validateHomeProjects(stripOf(JSON.parse(readFileSync(homeProjectsFile, "utf8"))).ids, ctx.projects));
   // Site menu (cms-content R7): 6 groups, item shape, and every page link points to a page that exists.
   const menuFile = path.join(contentDir, "menu.json");
   if (existsSync(menuFile)) {

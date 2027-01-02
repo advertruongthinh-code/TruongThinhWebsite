@@ -1,7 +1,9 @@
 import { useEffect, useId, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { MarksKind } from "../../../cms/inline-marks.ts";
 import { isIndented, isTied, linkOf, listAt, looksOf, setLink, toggleIndent, toggleList, toggleLook, toggleTied, type Look, type Selected } from "../../../cms/mark-tools.ts";
+import { breakNotes } from "../../../cms/errors-vi.ts";
 import { boldOnPage } from "../../canvas/preview.ts";
+import { toast } from "../../app/store.ts";
 import { Button } from "../../ui/Button.tsx";
 import type { IconName } from "../../ui/icons.ts";
 import { place } from "../../ui/place.ts";
@@ -11,8 +13,8 @@ import { holdTyping, KIND_NAMES, lookKey, marksOf, read, useTyping, write, type 
 const LOOKS: [Look, string, IconName, string?][] = [["b", "Đậm", "bold", "Ctrl+B"], ["i", "Nghiêng", "italic", "Ctrl+I"], ["u", "Gạch chân", "underline", "Ctrl+U"], ["sup", "Chỉ số trên", "superscript"]];
 const LISTS: ["ul" | "ol", string, IconName][] = [["ul", "Danh sách chấm", "list"], ["ol", "Danh sách số", "list-ordered"]];
 
-/** The buttons of a text (cms-editor R5): those that its kind takes. `box`: where they work now; without one they wait for a press in a text. */
-export function TextTools({ kind, box, heavy = false }: { kind: MarksKind | null; box: Box | null; heavy?: boolean }) {
+/** The buttons of a text (cms-editor R5): those that its kind takes. `box`: where they work now; without one they wait for a press in a text. `about`: the name of that text. */
+export function TextTools({ kind, box, about, heavy = false }: { kind: MarksKind | null; box: Box | null; about?: string | null; heavy?: boolean }) {
   const [, look] = useReducer((turn: number) => turn + 1, 0);
   const [linking, setLinking] = useState<Selected | null>(null);
   const link = useRef<HTMLButtonElement>(null);
@@ -29,7 +31,7 @@ export function TextTools({ kind, box, heavy = false }: { kind: MarksKind | null
     "aria-disabled": !box || undefined,
     onClick({ currentTarget }: { currentTarget: HTMLElement }) {
       const done = box && next(read(box));
-      if (!done) return;
+      if (!done) return void (box && toast("Nút này chưa dùng được ở chỗ đang chọn. Chọn chữ khác, hoặc đóng dấu đang mở."));
       const byKey = currentTarget.ownerDocument.activeElement === currentTarget;
       write(box, done);
       if (byKey) currentTarget.focus(); // the next button is an arrow away
@@ -39,7 +41,7 @@ export function TextTools({ kind, box, heavy = false }: { kind: MarksKind | null
   const list = now && listAt(now, rows);
   const tool = { kind: "ghost", size: "s", iconOnly: true } as const;
   return (
-    <div className="text-tools" role="toolbar" aria-label="Công cụ chữ" {...{ focusgroup: "toolbar wrap" }} onMouseDown={(event) => (event.target as Element).closest(".text-tools__link") || event.preventDefault()}>
+    <div className="text-tools" role="toolbar" aria-label="Công cụ chữ" aria-description={about ? `Cho ô ${about}` : undefined} {...{ focusgroup: "toolbar wrap" }} onMouseDown={(event) => (event.target as Element).closest(".text-tools__link") || event.preventDefault()}>
       {LOOKS.filter(([mark]) => marks.includes(mark) && !(mark === "b" && heavy)).map(([mark, label, icon, keys]) => (
         <Button key={mark} {...tool} icon={icon} label={label} keys={keys} aria-pressed={on.includes(mark)} {...press((words) => toggleLook(words, mark))} />
       ))}
@@ -71,7 +73,7 @@ function LinkBox({ at, words, onLink, onClose }: { at: HTMLElement; words: Selec
     node.current!.hidePopover();
   };
   return (
-    <div ref={node} className="text-tools__link" popover="auto" role="dialog" aria-labelledby={title} onToggle={({ newState }) => newState === "closed" && onClose()}>
+    <div ref={node} className="text-tools__link" {...{ focusgroup: "none" }} popover="auto" role="dialog" aria-labelledby={title} onToggle={({ newState }) => newState === "closed" && onClose()}>
       <h3 id={title}>Link của chữ đang chọn</h3>
       <LinkField link={link} choices={choices} onInput={setLinkTo} />
       <div className="dialog__actions">
@@ -88,16 +90,27 @@ export function TextPair({ kind, name, children }: { kind: MarksKind | null; nam
   const [input, setInput] = useState<Box | null>(null);
   const typing = useTyping();
   const onPage = typing?.name === name ? typing.box : null;
+  const used = input?.isConnected ? input as HTMLInputElement : null;
+  const pair = useRef<HTMLDivElement>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+  // A card's description is lines on purpose: a break in it says nothing about the one before.
+  const check = () => setNotes(kind === "card" ? [] : [...pair.current?.querySelectorAll<HTMLInputElement>(".field > :is(textarea, input)") ?? []].flatMap(({ value }) => breakNotes(value)));
+  useEffect(() => { if (!onPage) check(); }, [onPage]); // also when typing on the page ends
   const inField = ({ target }: { target: EventTarget }) => (target as Element).matches(".field :is(textarea, input[type=text])") && !(target as Element).closest(".text-tools");
   const onKeyDown = (event: KeyboardEvent) => {
+    if (inField(event) && event.altKey && event.key === "F10") { // the way from EN, as Shift+Tab goes by VI, which the buttons would take over
+      event.preventDefault();
+      return pair.current!.querySelector<HTMLElement>(".text-tools button")!.focus();
+    }
     if (!inField(event) || !lookKey(event.nativeEvent, event.target as HTMLElement, kind)) return;
     event.preventDefault();
     event.stopPropagation(); // Ctrl+B is a key of the layout everywhere else
   };
   return (
-    <div onFocus={(event) => inField(event) && setInput(event.target as HTMLElement)} onKeyDown={onKeyDown}>
-      <div className="text-kind"><span>{KIND_NAMES[kind ?? "hero"]}</span><TextTools kind={kind} box={onPage ?? (input?.isConnected ? input : null)} heavy={boldOnPage(name)} /></div>
+    <div ref={pair} onFocus={(event) => inField(event) && setInput(event.target as HTMLElement)} onBlur={(event) => inField(event) && check()} onKeyDown={onKeyDown}>
+      <div className="text-kind"><span>{KIND_NAMES[kind ?? "hero"]}</span><TextTools kind={kind} box={onPage ?? used} about={onPage ? null : used?.labels![0]?.textContent} heavy={boldOnPage(name)} /></div>
       {children}
+      <div role="status">{notes.map((note) => <p key={note} className="note">{note}</p>)}</div>
     </div>
   );
 }

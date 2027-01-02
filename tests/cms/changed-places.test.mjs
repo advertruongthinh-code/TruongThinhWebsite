@@ -21,5 +21,6 @@ test("a slot, a card and the shared records have their places too", () => {
   assert.deepEqual(names("advertising-card", "x", { titleVi: "A", titleEn: "A", mediaItems: [{ id: 1 }] }, { titleVi: "B", titleEn: "B", mediaItems: [{ id: 2 }] }), ["Tên", "Ảnh 1"]);
   assert.deepEqual(names("contact", "x", { channels: { zalo: { href: "" } }, cta: {} }, { channels: { zalo: { href: "x" } }, cta: { menu: {} } }), ["Zalo", "Nút trong menu"]);
   assert.deepEqual(names("home-projects", "x", { ids: ["a", "b"] }, { ids: ["a", "c"] }), ["Công trình 2"]);
+  assert.deepEqual(names("home-projects", "x", { ids: ["a", "b"] }, { ids: ["a", "b"], photos: { a: { mediaId: "m" } } }), ["Công trình 1"], "another photo of the same project");
   assert.deepEqual(changedPlaces("hero-slide", { mediaId: "a", focal: [1, 1] }, { mediaId: "b", focal: [2, 2] }).map(({ block }) => block), ["focal"]);
 });

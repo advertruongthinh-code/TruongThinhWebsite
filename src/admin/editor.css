@@ -207,5 +207,6 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 @media (forced-colors: active) {
   :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .dock-peek [aria-current], .layout.is-current, .props__tabs [aria-selected="true"], .dock-tabs [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  .picker__tile[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
   :is(.row[aria-current="true"], .layout.is-current) :is(.row__slot, .row__when, .ui-icon, .ui-badge, .ui-btn, .drag-handle, small) { background: none; color: inherit; }
 }

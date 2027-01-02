@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
 import type { Media, NewsData, ProjectData } from "../../../cms/contract.ts";
-import { blockTexts, fitCrops, pageMedia, setPhoto } from "../../../cms/page-model.ts";
+import { blockTexts, fitCrops, pageMedia, photoAt, setPhoto } from "../../../cms/page-model.ts";
+import { setMotion } from "../../../cms/site-model.ts";
 import { textName } from "../../../cms/errors-vi.ts";
 import { BLOCK_NAMES } from "../../../cms/place-names.ts";
 import { COVER_FRAMES, RATIOS } from "../../../cms/ratios.ts";
@@ -21,14 +22,13 @@ import { Field, type FieldProps } from "../../ui/Field.tsx";
 import { Fold } from "../../ui/Fold.tsx";
 import { Split } from "../../ui/Split.tsx";
 import { windowOf } from "../../ui/place.ts";
-import { Help } from "../../ui/Tooltip.tsx";
 import { LayoutTab } from "./LayoutTab.tsx";
 import { endSwap, nameOfImage, pick, Picker, thumbOf } from "./media-parts.tsx";
 import { FocalPoint } from "./FocalPoint.tsx";
 import { Alt, CardPicked, CardShared, Empty, Hint } from "./CardProps.tsx";
 import { CardTab } from "./CardTab.tsx";
 import { ContactProps, HomeProjectsProps, MenuProps } from "./SiteProps.tsx";
-import { LogoProps, SlideProps } from "./SlideProps.tsx";
+import { HeroPhoto, LogoProps, SlideProps } from "./SlideProps.tsx";
 import { Samples, SlotPicked } from "./StandardProps.tsx";
 import { TextPair } from "./TextTools.tsx";
 import { edit, fieldAt, inputOf, isPage, lookAt, placeOfRow, rowOf, session, setView, swapNow, useView, valueAt, type Card, type Open, type Page, type View } from "./page.ts";
@@ -249,8 +249,11 @@ function PagePhoto({ page, row }: { page: Page; row: number }) {
       ) : <p className="note">Layout đang dùng chưa có chỗ cho media này.</p>}
       {swap && <Picker autoFocus videos={videos} onPick={put} />}
       {focal && <div data-field={`blocks.${block}.image`}>
-        <h4>Điểm giữ của ảnh<Help about="điểm giữ của ảnh">Ảnh này phủ kín màn hình. Bấm hoặc kéo tới chỗ quan trọng nhất: màn hình cắt bớt ảnh thì site giữ chỗ đó trong khung.</Help></h4>
-        <FocalPoint frames={COVER_FRAMES["hero-project"]} image={focal} point={focal.focal} onPoint={(point) => session.mutate((draft) => setPhoto(draft, block!, nth!, { focal: point }), { group: `focal.${block}` })} />
+        <HeroPhoto frames={COVER_FRAMES["hero-project"]} image={focal} change={(next, group) => session.mutate((draft) => { // without a pan the site zooms it out, as it does a photo that says nothing
+          const moved = { ...photoAt(draft.data, block!, nth!) };
+          setMotion(moved, next);
+          setPhoto(draft, block!, nth!, { focal: moved.focal, phoneMove: moved.phoneMove?.kind === "pan" ? moved.phoneMove : undefined });
+        }, { group })} />
       </div>}
       {held && !ref.legacySrc && <Alt key={held.id} media={held} />}
     </div>

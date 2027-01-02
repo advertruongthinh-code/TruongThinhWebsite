@@ -21,6 +21,7 @@ export function sectionName(page: string, slots: Slots, section: string) {
 export function placeName(type: RecordType, id: string, data: { slots?: Slots; blocks?: { type: string; images?: unknown[] }[] }, { block, nth = 0, field }: Place): string {
   if (field === "cover") return "Ảnh bìa";
   if (field === "card") return `Tab Card, ảnh ${nth + 1}`;
+  if (type === "home-projects") return `Công trình ${Number(String(block).split(".")[1]) + 1}`;
   if (block === "mediaItems") return `Ảnh ${nth + 1}`;
   if (typeof block === "number") {
     const { type: kind, images = [] } = data.blocks![block];

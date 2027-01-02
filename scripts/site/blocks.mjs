@@ -4,6 +4,7 @@
 import { descriptionHtml } from "./description.mjs";
 import { IMAGE_SRC, escapeHtml, image, localized } from "./lib-pure.mjs";
 import { variantKeyOf } from "./media-src.mjs";
+import { panDir, phoneMoveErrors } from "./hero-slides.mjs";
 import { PROJECT_STRIP_COUNT } from "./home-projects.mjs";
 import { resolveLink } from "../../src/cms/links.ts";
 import { listHtml, listOf, markedInner, marksErrors, paragraphs, parseMarks, plainText, sideMarksErrors, typoWarnings } from "../../src/cms/inline-marks.ts";
@@ -249,7 +250,8 @@ const BLOCKS = {
     // the small h1 kicker, the tagline is the big title, the CTA scrolls to the page's Zalo block. hero-copy is the CSS for the 1 and 3 line variants.
     render: (block, ctx, page) => [
       '<section class="hero detail-hero project-hero" id="top" data-header-tone="inverse" aria-labelledby="project-title">',
-      `  <figure class="hero-photo">${image(block.image, 'fetchpriority="high" data-motion-hero-media')}</figure>`,
+      // Without a pan the photo zooms out on a phone too, as on a computer.
+      `  <figure class="hero-photo"${block.image.phoneMove?.kind === "pan" ? ` data-hero-pan-dir="${panDir(block.image.phoneMove)}"` : ""}>${image(block.image, 'fetchpriority="high" data-motion-hero-media')}</figure>`,
       '  <div class="hero-shade" aria-hidden="true"></div>',
       '  <div class="hero-content">',
       `    ${pageName(page, ' class="hero-kicker" id="project-title" data-motion-hero-kicker', ctx)}`,
@@ -362,7 +364,7 @@ const BLOCKS = {
         '  <div class="blk-projects__track">',
         ...ids.map((id, index) => {
           const project = ctx.projects.get(id);
-          const cover = project.cover;
+          const cover = block.photos?.[id] ?? project.cover; // the home strip may pick another photo of the project (page-home R8)
           return [
             `    <a class="project-card ${variants[index % 2]} blk-projects__card" href="/projects/${project.slugVi}/"${enHrefAttr(project, "projects")}>`,
             `      <span class="project-card__media">${image(cover)}</span>`,
@@ -480,6 +482,7 @@ export async function validateBlockPage(page, { checkImage, projects = new Map()
       }
     }
     for (const field of spec.media ?? []) await media(block[field], `${where}.${field}`);
+    if (block.type === "hero-project" && block.image?.phoneMove !== undefined) errors.push(...phoneMoveErrors(block.image.phoneMove, `${where}.image`));
     if (spec.oneOf) {
       const present = spec.oneOf.filter((field) => block[field] !== undefined);
       if (present.length !== 1) errors.push(`${where}: needs exactly one of ${spec.oneOf.join(", ")}`);

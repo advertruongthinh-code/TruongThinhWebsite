@@ -97,7 +97,8 @@ function showError(res) {
   if (d.error === 'exists') return show('Mã này đã tồn tại.', { error: true });
   if (d.error === 'trashed') return show('Bản ghi đang ở thùng rác, hãy khôi phục trước.', { error: true });
   if (d.error === 'last-slide') return show('Không thể bỏ slide cuối cùng.', { error: true });
-  if (d.error === 'home-projects-min') return show('Dải công trình trang chủ phải còn đủ số lượng tối thiểu.', { error: true });
+  if (d.error === 'in-strip') return show('Công trình đang ở Dải công trình trang chủ. Đổi sang công trình khác trước.', { error: true });
+  if (d.error === 'logos-min') return show('Dải logo phải còn ít nhất 6 logo.', { error: true });
   if (d.error === 'in-use') return show('Đang được sử dụng, không thể đưa vào thùng rác:', { error: true, lines: (d.usedBy || []).map((x) => (typeof x === 'string' ? x : JSON.stringify(x))) });
   if (d.error === 'version' && d.current) {
     state.conflict = d.current;

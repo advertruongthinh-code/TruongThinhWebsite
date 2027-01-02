@@ -264,6 +264,38 @@
   }
 }
 
+/* The photo of a project page pans on a phone as a hero slide does (style.css, page-home R3): by 8% of the frame height, in 6.6s. Its box is wider or
+   taller by that much, so an edge never shows. */
+@media (scripting: enabled) and (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .hero-photo[data-hero-pan-dir] {
+    --hero-pan: 8cqh;
+    container-type: size;
+  }
+
+  :root .hero-photo[data-hero-pan-dir] img {
+    transform: none;
+    transition: transform 6.6s cubic-bezier(0.37, 0, 0.63, 1);
+  }
+
+  .hero-photo:is([data-hero-pan-dir="left"], [data-hero-pan-dir="right"]) img {
+    width: calc(100% + var(--hero-pan));
+  }
+
+  .hero-photo:is([data-hero-pan-dir="up"], [data-hero-pan-dir="down"]) img {
+    height: calc(100% + var(--hero-pan));
+  }
+
+  :root .hero-photo[data-hero-pan-dir="left"] img:not(.is-motion-inview),
+  :root .hero-photo[data-hero-pan-dir="right"] img.is-motion-inview {
+    transform: translateX(calc(-1 * var(--hero-pan)));
+  }
+
+  :root .hero-photo[data-hero-pan-dir="up"] img:not(.is-motion-inview),
+  :root .hero-photo[data-hero-pan-dir="down"] img.is-motion-inview {
+    transform: translateY(calc(-1 * var(--hero-pan)));
+  }
+}
+
 .detail-eyebrow {
   margin: 0;
   font-size: 0.8rem;
