@@ -19,6 +19,7 @@ import { pages } from "../dock/popout.ts";
 import { h } from "../dom.js";
 import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
 import { edit } from "../panels/props/page.ts";
+import { isHeld, lookKey, setTyping, type Typing } from "../panels/props/words.ts";
 import { placeAt, select, state, type How } from "../state.js";
 import { failureOf } from "./failure.ts";
 import { changesOf, patch, patchCard, photoInView, type ShownCard } from "./patch.ts";
@@ -37,6 +38,11 @@ const scrolls = new Map<string, number>(); // by record and viewport: a frame th
 const goes = new Map<string, Frame | null>(); // by record: the one viewport that has yet to go to the selected place; null: not chosen yet, as none is there
 const asked = new Map<string, Place | null>(); // by record: the place that was asked for last; the work that comes back to a record finds its pages where they were
 let typed: Frame | null = null; // the one a text is being typed in (cms-editor R5): it takes no build until that ends
+let typedText: Pick<Typing, "name" | "kind"> | null = null;
+function leaveTyped() {
+  typed = typedText = null;
+  setTyping(null);
+}
 let loads = 0;
 let presses = 0;
 let composing = false;
@@ -176,7 +182,7 @@ function load(frame: Frame, page: Page) {
 function attach(frame: Frame) {
   const doc = frame.node.contentDocument;
   if (!doc?.body || !frame.loading) return;
-  if (frame === typed) typed = null; // the browser loaded it again
+  if (frame === typed) leaveTyped(); // the browser loaded it again
   frame.onWindow(frame.node.contentWindow!);
   frame.node.contentWindow!.addEventListener("pointerdown", () => {
     workIn(frame.node);
@@ -194,7 +200,7 @@ export function mountFrame({ node, ...of }: Pick<Frame, "at" | "tab" | "id" | "n
   const loaded = () => attach(frame);
   node.addEventListener("load", loaded);
   return () => {
-    if (frame === typed) typed = null;
+    if (frame === typed) leaveTyped();
     frames.delete(node);
     node.removeEventListener("load", loaded);
     tell();
@@ -241,6 +247,11 @@ export function showPhoto({ view, block, nth }: Picked) {
   else open();
 }
 
+/** Whether the page already draws a text in the heaviest weight of the site: bold would not show on it. */
+export function boldOnPage(name: string) {
+  const node = [...frames.values()].filter(({ at, page }) => page && at === store.get().page).map(({ node: { contentDocument } }) => contentDocument?.querySelector(`[data-text="${CSS.escape(name)}"], [data-slot="${CSS.escape(name)}"]`)).find(Boolean);
+  return Boolean(node) && Number(node!.ownerDocument.defaultView!.getComputedStyle(node!).fontWeight) >= 600;
+}
 /** "Làm mới" (cms-layout R10): the pages of a tab load again. */
 export function reloadFrames(at: string, tab: string) {
   if (!previews.get(at)?.page) return rebuild(at);
@@ -286,8 +297,14 @@ Object.assign(window, { TTPreview: {
     const own = id && (name === "title" ? frame.card!.mediaItems.find((item) => item.id === id)?.titleVi : frame.card!.mediaDescriptions?.[id]);
     if (!found || own) return null;
     typed = frame;
+    typedText = { name, kind: record!.type === "advertising-card" ? "plain" : found.kind };
     return { value: found.text[canvasOf(frame.at).locale as "vi" | "en"] ?? "", lines: found.lines, label: record!.type === "page-copy" ? slotName(name) : name === "title" ? "Tên" : name === "description" ? "Mô tả" : textName(name.split(".").slice(2)) };
   },
+  typing(win: Window, box: HTMLElement) {
+    const { at, id } = frameOf(win)!;
+    setTyping({ at, view: id, ...typedText!, box });
+  },
+  lookKey: (event: KeyboardEvent, box: HTMLElement) => lookKey(event, box, typedText!.kind),
   type: (win: Window, name: string, words: string) => {
     const { at } = frameOf(win)!;
     const { record, data } = sessionOf(at)!.state;
@@ -295,13 +312,13 @@ Object.assign(window, { TTPreview: {
   },
   typed(win: Window, changed: boolean) {
     const frame = frameOf(win);
-    typed = null;
+    leaveTyped();
     if (!frame) return;
     sessionOf(frame.at)?.endStep();
     if (changed) rebuild(frame.at);
     else sync(frame);
   },
-  inUse: () => pages().some((page) => page.hasFocus()),
+  inUse: () => !isHeld() && pages().some((page) => page.hasFocus()),
   blocked: (href: string, win: Window) => say(previews.get(frameOf(win)!.at)!, `Link rời trang bị chặn trong xem trước: ${href}`),
   ready(win: Overlay) {
     const frame = frameOf(win);

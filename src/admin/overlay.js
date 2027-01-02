@@ -83,6 +83,7 @@
     const caret = document.caretPositionFromPoint(clientX, clientY);
     if (box.contains(caret?.offsetNode)) window.getSelection().collapse(caret.offsetNode, caret.offset);
     else window.getSelection().selectAllChildren(box), window.getSelection().collapseToEnd();
+    parent.typing(window, box);
   }
   function stopTyping() {
     if (!typing) return;
@@ -100,7 +101,8 @@
     if (!typing?.box.contains(event.target)) return;
     event.stopPropagation(); // the page has keys of its own, as the arrows of a gallery
     if (event.isComposing || event.keyCode === 229) return; // the input method's
-    if (event.key === "Escape" || (event.key === "Enter" && !typing.lines)) {
+    if (parent.lookKey(event, typing.box)) event.preventDefault();
+    else if (event.key === "Escape" || (event.key === "Enter" && !typing.lines)) {
       event.preventDefault();
       stopTyping();
     } else if (!((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key))) toEditor(event); // an undo is the one of the text

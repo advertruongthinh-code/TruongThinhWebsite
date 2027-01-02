@@ -173,7 +173,8 @@ const placeholderText = (source) => {
 
 // Fills the slots of a standard page from its page-copy record ({ slots }); a slot whose value equals what the HTML already
 // has stays byte for byte, so an untouched page builds as before. A record without slots leaves the HTML as is.
-// ctx.warn(message) hears about record keys the page no longer has. ctx.draft: the CMS preview, where a missing EN is an empty text.
+// ctx.warn(message) hears about record keys the page no longer has. ctx.draft: the CMS preview, where a missing EN is an empty text. ctx.links:
+// what the links in a text resolve to (links.ts).
 export function fillSlots(html, record, ctx = {}) {
   const slots = record?.slots;
   if (!slots || !Object.keys(slots).length) return html;
@@ -200,7 +201,7 @@ export function fillSlots(html, record, ctx = {}) {
     if (!ctx.draft && !String(value.en ?? "").trim()) throw new Error(`page-copy slot ${id} has no EN text`);
     const { en = "" } = value;
     if (value.vi === source[id].vi && en === source[id].en) continue;
-    const segments = markedInner(value.vi, en);
+    const segments = markedInner(value.vi, en, ctx.links);
     const tag = segments === null ? setAttr(element.tag, "data-en", escapeHtml(en)) : dropAttr(element.tag, "data-en");
     edits.push({ start: element.start, end: element.contentEnd, text: tag + (segments ?? escapeHtml(value.vi)) });
   }

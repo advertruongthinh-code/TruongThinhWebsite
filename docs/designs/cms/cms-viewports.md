@@ -393,7 +393,7 @@ minimap và bản đồ trang, dòng "Vùng chọn trên canvas" cho vùng chọ
   không tạo được zoom thật nên spike B0 không chứng minh được.
 - [Editor R5](cms-editor.md#r5-soạn-chữ) đặt nút định dạng chữ trên toolbar của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước),
   mà thanh viewport (R7) thay. Chỗ mới của các nút đó quyết ở đợt sửa chữ tại chỗ (owner 2026-12-14 để đợt sau); tới lúc
-  đó thanh viewport không có nút định dạng.
+  đó thanh viewport không có nút định dạng. Đợt đó đã làm 2027-01-02: các nút ở cụm Ngữ cảnh của thanh viewport.
 
 ## Chú thích thuật ngữ
 

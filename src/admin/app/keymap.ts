@@ -89,6 +89,8 @@ export function keymap(on: {
     { id: "record.save", group: "Soạn", when: "record", keys: [KEYS.save], label: "Lưu", enabled: always, run: inDialog(on.save) },
     { id: "record.undo", group: "Soạn", when: "record", keys: [KEYS.undo], label: "Hoàn tác nội dung", enabled: (event) => !typing(event), run: on.undo },
     { id: "record.redo", group: "Soạn", when: "record", keys: ["Ctrl+Shift+Z", "Ctrl+Y"], label: "Làm lại nội dung", enabled: (event) => !typing(event), run: on.redo },
+    // Of the text that is being typed (panels/props/words.ts): there Ctrl+B is not the key of the left edge.
+    ...[["Đậm", "Ctrl+B"], ["Nghiêng", "Ctrl+I"], ["Gạch chân", "Ctrl+U"]].map(([label, chord]): Key => ({ id: `text.${chord.at(-1)}`, group: "Soạn", when: "record", keys: [], shown: [chord], label: `${label}, khi đang gõ chữ nhận nó`, enabled: () => false, run: null })),
     { id: "record.find", group: "Soạn", when: "always", keys: ["Ctrl+Shift+E"], label: "Tìm trong panel Nội dung", enabled: always, run: inDialog(on.findRecord) },
     { id: "layout.undo", group: "Bố cục", when: "always", keys: [KEYS.undoLayout], label: "Hoàn tác bố cục", enabled: always, run: on.undoLayout },
     { id: "layout.redo", group: "Bố cục", when: "always", keys: [KEYS.redoLayout, "Ctrl+Alt+Shift+Z"], label: "Làm lại bố cục", enabled: always, run: on.redoLayout },

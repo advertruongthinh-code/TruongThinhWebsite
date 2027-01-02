@@ -1,32 +1,46 @@
-// Marked text of the CMS (cms-content R8, cms-editor R5, cms-plan part 2 K2): **bold**, *italic*, ^sup^, [text](link), a line break
-// in a paragraph, U+00A0 kept. One pure module for build, preview and Worker. Every other HTML character is escaped, so no raw
+// Marked text of the CMS (cms-content R8, cms-editor R5, cms-plan part 2 K2): **bold**, *italic*, __underline__, ^sup^, [text](link), a
+// line break in a paragraph, U+00A0 kept. Bold, italic and underline may lie on the same words, in that order only: ***__x__***. One pure module for build, preview and Worker. Every other HTML character is escaped, so no raw
 // HTML reaches the page. The site keeps its two-locale model: each segment is a leaf element with VI inside and EN in data-en.
 import { escapeHtml } from "../../scripts/site/lib-pure.mjs";
 import { LINK, hrefAttrs, resolveLink } from "./links.ts";
 import type { LinkContext } from "./links.ts";
 import type { RecordError } from "./contract.ts";
 
+/** Bold, italic, underline: the letters of those that a piece of text has, always in this order, so that one look has one way to be written. */
+export type Style = "b" | "i" | "u" | "bi" | "bu" | "iu" | "biu";
 export type MarkToken =
-  | { t: "text" | "b" | "i" | "sup"; s: string; link?: undefined }
+  | { t: "text" | Style | "sup"; s: string; link?: undefined }
   | { t: "a"; s: string; link: string }
   | { t: "br"; s?: undefined; link?: undefined };
 // What a field may hold besides plain text: a mark, or one of the two paragraph structures.
-export type AllowedMark = Exclude<MarkToken["t"], "text"> | "list" | "paragraph";
+export type AllowedMark = "b" | "i" | "u" | "sup" | "a" | "br" | "list" | "paragraph";
 export type MarksKind = "title" | "body" | "quote" | "small" | "plain";
 type Allowed = MarksKind | readonly AllowedMark[];
 
 // Where each kind of text slot accepts which marks; "list" is the bullet and numbered list of a body paragraph, "paragraph"
 // a blank line between paragraphs (only kinds rendered as paragraphs take it).
 export const MARKS_BY_KIND: Record<MarksKind, readonly AllowedMark[]> = {
-  title: ["i", "br"],
-  body: ["b", "i", "sup", "a", "br", "list", "paragraph"],
-  quote: ["b", "i", "br", "paragraph"],
-  small: ["sup"],
+  title: ["b", "i", "u", "br"],
+  body: ["b", "i", "u", "sup", "a", "br", "list", "paragraph"],
+  quote: ["b", "i", "u", "br", "paragraph"],
+  small: ["b", "i", "u", "sup"],
   plain: [],
 };
-const MARK_TAG: Partial<Record<MarkToken["t"], string>> = { b: "strong", i: "em", sup: "sup", text: "span" };
-const ESCAPABLE = new Set(["*", "^", "[", "\\"]);
-const MARK_START = new Set(["*", "^", "["]);
+const STYLE_TAG = { b: "strong", i: "em", u: "u" } as const;
+const styleOf = (t: MarkToken["t"]) => (/^b?i?u?$/.test(t) ? [...t] as (keyof typeof STYLE_TAG)[] : []);
+/** The marks of a token by their own names: a style is one or more of them. */
+const marksOf = (t: MarkToken["t"]) => (styleOf(t).length ? styleOf(t) : [t as AllowedMark]);
+const ESCAPABLE = new Set(["*", "_", "^", "[", "\\"]);
+const startsMark = (line: string, at: number) => "*^[".includes(line[at]) || line.startsWith("__", at); // one _ is a character like any other
+/** What opens at a place: the style marks by their length, the longest that closes again. */
+function openAt(line: string, at: number): [type: Exclude<MarkToken["t"], "text" | "br">, open: string, close: string] {
+  if (line[at] === "^") return ["sup", "^", "^"];
+  if (line[at] === "[") return ["a", "[", "]("];
+  const stars = line.startsWith("***", at) && line.indexOf("***", at + 3) > 0 ? 3 : line.startsWith("**", at) ? 2 : line[at] === "*" ? 1 : 0;
+  const under = line.startsWith("__", at + stars) ? "__" : "";
+  const star = "*".repeat(stars);
+  return [`${["", "i", "b", "bi"][stars]}${under && "u"}` as Style, star + under, under + star];
+}
 const shape = (message: string, code: string): RecordError => ({ message, level: "shape", code });
 
 // One line of text, no line breaks: returns { tokens, errors }. Text inside a mark is plain (escapes allowed); marks do not nest.
@@ -40,7 +54,7 @@ function scanLine(line: string, tokens: MarkToken[], errors: RecordError[]) {
       const character = line[at];
       if (character === "\\" && ESCAPABLE.has(line[at + 1])) { out += line[at + 1]; at += 1; continue; }
       if (line.startsWith(close, at)) return { s: out, end: at + close.length };
-      if (MARK_START.has(character)) return { nested: true };
+      if (startsMark(line, at)) return { nested: true };
       out += character;
     }
     return null;
@@ -48,9 +62,9 @@ function scanLine(line: string, tokens: MarkToken[], errors: RecordError[]) {
   for (let at = 0; at < line.length; at += 1) {
     const character = line[at];
     if (character === "\\" && ESCAPABLE.has(line[at + 1])) { text += line[at + 1]; at += 1; continue; }
-    if (!MARK_START.has(character)) { text += character; continue; }
-    const [type, open, close]: ["a" | "b" | "i" | "sup", number, string] = line.startsWith("**", at) ? ["b", 2, "**"] : character === "*" ? ["i", 1, "*"] : character === "^" ? ["sup", 1, "^"] : ["a", 1, "]("];
-    const found = inner(at + open, close);
+    if (!startsMark(line, at)) { text += character; continue; }
+    const [type, open, close] = openAt(line, at);
+    const found = inner(at + open.length, close);
     if (!found) { errors.push(shape(`"${line}": ${close === "](" ? "[" : close} has no closing mark on the same line`, "mark-unclosed")); return; }
     if (found.nested) { errors.push(shape(`"${line}": marks cannot be nested`, "mark-nested")); return; }
     if (!found.s.trim()) { errors.push(shape(`"${line}": a mark needs text inside`, type === "a" ? "link" : "mark-unclosed")); return; }
@@ -75,7 +89,7 @@ function scan(text: unknown) {
   return { tokens, errors };
 }
 
-// Tokens of one string: [{ t: "text" | "b" | "i" | "sup" | "a" | "br", s?, link? }]. Throws on bad marks (validate first).
+// Tokens of one string: [{ t: "text" | Style | "sup" | "a" | "br", s?, link? }]. Throws on bad marks (validate first).
 export function parseMarks(text: unknown): MarkToken[] {
   const { tokens, errors } = scan(text);
   if (errors.length) throw new Error(errors[0].message);
@@ -153,8 +167,9 @@ function segmentsHtml(viTokens: MarkToken[], enTokens: MarkToken[], ctx: LinkCon
       const external = target.external ? ' target="_blank" rel="noopener noreferrer"' : "";
       return `<a ${hrefAttrs(escapeHtml(target.vi), escapeHtml(resolveLink(pair.link, ctx)?.en ?? target.en))}${external}${text}</a>`;
     }
-    const tag = MARK_TAG[vi.t] ?? "span";
-    return `<${tag}${text}</${tag}>`;
+    const tags = vi.t === "sup" ? ["sup"] : styleOf(vi.t).map((mark) => STYLE_TAG[mark]);
+    const leaf = tags.pop() ?? "span"; // the words stay in a leaf element, the other styles lie around it
+    return `${tags.map((tag) => `<${tag}>`).join("")}<${leaf}${text}</${leaf}>${tags.reverse().map((tag) => `</${tag}>`).join("")}`;
   }).join("");
 }
 
@@ -182,8 +197,8 @@ export function sideMarksErrors(text: unknown, allowed: Allowed): RecordError[] 
   const kinds = new Set<MarkToken["t"] | AllowedMark>(typeof allowed === "string" ? MARKS_BY_KIND[allowed] : allowed);
   const { tokens, errors } = scan(text);
   // A plain field renders as typed, so an escape would show its backslash there.
-  if (!kinds.size && /\\[*^[\\]/.test(String(text ?? ""))) errors.push(shape(`"${text}": escapes are not allowed here`, "mark-not-allowed"));
-  for (const type of new Set(tokens.map(({ t }) => t))) {
+  if (!kinds.size && /\\[*_^[\\]/.test(String(text ?? ""))) errors.push(shape(`"${text}": escapes are not allowed here`, "mark-not-allowed"));
+  for (const type of new Set(tokens.flatMap(({ t }) => (t === "text" ? [t] : marksOf(t))))) {
     if (type !== "text" && !kinds.has(type)) errors.push(shape(`"${text}": ${type === "br" ? "a line break" : `mark ${type}`} is not allowed here`, "mark-not-allowed"));
   }
   return errors;

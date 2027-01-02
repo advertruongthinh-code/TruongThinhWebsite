@@ -5,21 +5,25 @@ import { listedAt, photoAt } from "../../cms/page-model.ts";
 import { pageProps } from "../app/panel-hosts.ts";
 import { useApp } from "../app/store.ts";
 import { isPage, session, setQuote, takesQuote, useView } from "../panels/props/page.ts";
+import { TextTools } from "../panels/props/TextTools.tsx";
+import { useTyping } from "../panels/props/words.ts";
 import { select } from "../state.js";
 import { Button } from "../ui/Button.tsx";
 import { closePhoto, dropPicked, ratiosOf, usePhoto, usePicked } from "./photo.ts";
-import { showPhoto } from "./preview.ts";
+import { boldOnPage, showPhoto } from "./preview.ts";
 import { canvasNow } from "./store.ts";
 
-// The group of the bar that is there only while a photo, a video or the quote of the page is picked (cms-viewports R7). `apart`: the viewport of a
+// The group of the bar that is there only while a text is typed, or a photo, a video or the quote of the page is picked (cms-viewports R7). `apart`: the viewport of a
 // panel of its own; a photo has its buttons over the viewport it was pressed in.
 export function ContextGroup({ of, apart }: { of: string; apart?: string }) {
   const inHand = useApp().page === of;
   const view = useView();
   const last = usePicked();
+  const typing = useTyping();
   const { apart: others } = canvasNow();
   const picked = last && (apart ? last.view === apart : !others.includes(last.view)) ? last : null;
   const cropping = usePhoto() !== null;
+  if (typing?.at === of && (apart ? typing.view === apart : !others.includes(typing.view)) && typing.kind !== "plain") return <><hr /><TextTools key={typing.name} kind={typing.kind} box={typing.box} heavy={boldOnPage(typing.name)} /></>;
   if (!inHand || !view.record || !view.data || view.place?.block === undefined) return null;
   const { record, data, media, mediaById } = view;
   if (isPage(view) && data.blocks?.[Number(view.place.block)]?.type === "quote" && takesQuote(view)) {

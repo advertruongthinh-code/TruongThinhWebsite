@@ -3541,6 +3541,48 @@ parts: try {
       await reads(ALL, place, `${before} them`);
       await samePages();
     },
+    "the text buttons work in Thuộc tính and on the page, each text has those of its kind (cms-editor R5)": async () => {
+      await openRow("page-copy", "Nhà ở");
+      const name = "note-2.body";
+      const place = `[data-slot="${name}"]`;
+      await typeInto("Laptop", place);
+      const inBar = page.locator('.canvas-bar [aria-label="Công cụ chữ"]');
+      const button = (bar, label) => bar.getByRole("button", { name: label, exact: true });
+      await page.keyboard.press("Control+a");
+      await page.keyboard.insertText("Gỗ sồi cho phòng khách");
+      await page.keyboard.press("Home");
+      for (let step = 0; step < "Gỗ sồi".length; step += 1) await page.keyboard.press("Shift+ArrowRight");
+      await button(inBar, "Gạch chân").click();
+      await button(inBar, "Gạch chân").and(page.locator('[aria-pressed="true"]')).waitFor();
+      await page.keyboard.press("Control+b"); // in a text it is not the key of the left edge
+      assert.equal(await box("Laptop").textContent(), "**__Gỗ sồi__** cho phòng khách");
+      await page.keyboard.press("Control+z");
+      assert.equal(await box("Laptop").textContent(), "__Gỗ sồi__ cho phòng khách", "an undo in the text takes a button back");
+      await page.keyboard.press("Escape");
+      await box("Laptop").waitFor({ state: "detached" });
+      await inBar.waitFor({ state: "detached" });
+
+      // The English side in Thuộc tính, with the same button over both.
+      const pair = page.locator(".panel--props .text-kind").locator("..");
+      await pair.getByText("Đoạn chữ", { exact: true }).waitFor();
+      const english = input(`${name}.en`);
+      await english.fill("Oak for the living room");
+      await english.evaluate((node) => node.setSelectionRange(0, 3));
+      await button(pair, "Gạch chân").click();
+      assert.equal(await english.inputValue(), "__Oak__ for the living room");
+      await viewport(page, "Tablet").locator(`${place} u`, { hasText: "Gỗ sồi" }).waitFor();
+      // A link is chosen from the pages of the site.
+      await english.evaluate((node) => node.setSelectionRange(node.value.length - 4, node.value.length));
+      await button(pair, "Link").click();
+      await page.getByRole("dialog", { name: "Link của chữ đang chọn" }).getByLabel("Link tới").selectOption({ label: "Giới thiệu" });
+      await page.getByRole("dialog", { name: "Link của chữ đang chọn" }).getByRole("button", { name: "Gắn link" }).click();
+      assert.equal(await english.inputValue(), "__Oak__ for the living [room](page:about)");
+      await shot(page, "text-tools");
+      // A short text takes no list and no link.
+      await typeInto("Laptop", '[data-slot="vat-lieu.label"]');
+      await button(inBar, "Nghiêng").waitFor();
+      assert.deepEqual([await button(inBar, "Link").count(), await button(inBar, "Danh sách chấm").count()], [0, 0]);
+    },
     "a title that the site splits into lines keeps what was typed when its viewport gets another width": async () => {
       await openRow("page-copy", "Nhà ở");
       const place = '[data-motion-lines][data-slot], [data-motion-words][data-slot]';
