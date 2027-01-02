@@ -23,8 +23,8 @@ export const namesItself = ({ link }: MenuItem) => /^page:(project|news)\//.test
 
 export const CHANNEL_NAMES: Record<string, string> = { zalo: "Zalo", hotline: "Hotline", office: "Văn phòng", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 export const CTA_NAMES: Record<string, string> = {
-  floating: "Nút nổi", "floating-project": "Nút nổi, trang công trình", "floating-advertising": "Nút nổi, trang Quảng cáo", menu: "Nút trong menu", "contact-quick": "Liên hệ nhanh cuối bài",
-  "home-1": "Trang chủ, thẻ địa điểm", "home-2": "Trang chủ, lời mời cuối trang", "residential-1": "Trang Nhà ở", "commercial-1": "Trang Kinh doanh", "about-1": "Trang Giới thiệu", "advertising-1": "Trang Quảng cáo, lời mời cuối trang", "advertising-2": "Trang Quảng cáo, hỏi giá mẫu",
+  floating: "Nút nổi", "floating-project": "Nút nổi, trang công trình", "floating-advertising": "Nút nổi, trang Sản phẩm quảng cáo", menu: "Nút trong menu", "contact-quick": "Liên hệ nhanh cuối trang",
+  "home-1": "Trang chủ, thẻ địa điểm", "home-2": "Trang chủ, lời mời cuối trang", "residential-1": "Trang Nhà ở", "commercial-1": "Trang Kinh doanh", "about-1": "Trang Giới thiệu", "advertising-1": "Trang Sản phẩm quảng cáo, lời mời cuối trang", "advertising-2": "Trang Sản phẩm quảng cáo, hỏi giá mẫu",
 };
 
 const SLOT_NAMES: Record<string, string> = { title: "Tiêu đề", body: "Đoạn chữ", caption: "Chú thích", label: "Nhãn", link: "Nút", text: "Chữ", image: "Ảnh" };

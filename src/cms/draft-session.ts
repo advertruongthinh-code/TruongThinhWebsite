@@ -1,6 +1,7 @@
 // The open record of the editor with its draft (cms-editor R8, CMS plan E13): open, change with undo, keep the draft, save with the
 // result table of R8. No DOM and no globals: `call` (the admin API) and `drafts` (src/admin/app/draft-sync.ts, which keeps them on this
 // machine and on the server) come in, so tests run it with fakes. Listeners hear "open", "change", "storage-full".
+import { NounOf, nounOf } from "./nouns.ts";
 import { isLegacy, mediaIds, mediaRefs } from "./media-ref.ts";
 import { fitMessage } from "./errors-vi.ts";
 import { fitCrops, kindOf, pageMedia, relayout, sameMedia } from "./page-model.ts";
@@ -306,16 +307,16 @@ export function createSession({ call, drafts, now = Date.now }: { call: Call; dr
       if (error === "missing") return { kind: "invalid", message: `Chưa lưu được: còn thiếu ${data.missing?.length ?? 0} mục.`, errors: data.missing ?? [] };
       if (error === "version") {
         // The dialog is for the open record; the other one shows its own when it is opened, because its draft is the older version.
-        if (key() !== at) return { kind: "conflict", message: "Chưa lưu được: đã có bản mới hơn. Mở lại bài để chọn." };
+        if (key() !== at) return { kind: "conflict", message: "Chưa lưu được: đã có bản mới hơn. Mở lại để chọn." };
         s.conflict = { current: data.current };
         emit("change");
         return { kind: "conflict", message: "" };
       }
-      if (error === "clash") return { kind: "conflict", message: key() === at ? "" : "Chưa lưu được: trên server có bản nháp khác. Mở lại bài để chọn." };
-      if (error === "slug") return { kind: "slug", message: "Link này đã có bài khác dùng.", field: data.locale === "en" ? "slugEn" : "slugVi" };
-      if (error === "slug-history-full") return { kind: "slug", message: "Bài đã đổi link quá nhiều lần. Dùng lại một link cũ." };
-      if (error === "trashed") return { kind: "trashed", message: "Bài này đã vào thùng rác." };
-      if (error === "too-large" || status === 413) return { kind: "invalid", message: "Bài quá lớn để lưu. Bỏ bớt nội dung.", errors: [] };
+      if (error === "clash") return { kind: "conflict", message: key() === at ? "" : "Chưa lưu được: trên server có bản nháp khác. Mở lại để chọn." };
+      if (error === "slug") return { kind: "slug", message: `Link này đã có ${nounOf(at)} khác dùng.`, field: data.locale === "en" ? "slugEn" : "slugVi" };
+      if (error === "slug-history-full") return { kind: "slug", message: "Đã đổi link quá nhiều lần. Dùng lại một link cũ." };
+      if (error === "trashed") return { kind: "trashed", message: `${NounOf(at)} này đã vào thùng rác.` };
+      if (error === "too-large" || status === 413) return { kind: "invalid", message: "Nội dung quá lớn để lưu. Bỏ bớt nội dung.", errors: [] };
       return { kind: "retry", message: RETRY };
     },
   };

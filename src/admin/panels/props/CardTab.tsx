@@ -25,7 +25,7 @@ export function CardTab({ page: { data, media, mediaById, problems } }: { page: 
         <Frames current={frame} onChoose={(ratio) => change((draft) => setProjectFrame(draft, ratio, here, mediaById))} />
         {items.some(({ legacySrc, mediaId }) => legacySrc && !here.has(mediaId)) && <p className="note">{`Card còn ảnh cắt sẵn cho khung ${frame ? ratioLabel(frame) : "cũ"}. Đổi khung thì các ảnh đó được gỡ khỏi card.`}</p>}
       </Part>
-      <Part title={`Media của card · ${items.length}`} name="card" help="Media đầu tiên là ảnh bìa. Kéo để đổi thứ tự. Mô tả ảnh sửa ở bài." error={problems.find(({ field }) => field === "card")?.text}>
+      <Part title={`Media của card · ${items.length}`} name="card" help="Media đầu tiên là ảnh bìa. Kéo để đổi thứ tự. Mô tả ảnh sửa ở công trình." error={problems.find(({ field }) => field === "card")?.text}>
         <ol className="media-list">{items.map((item, index) => {
           const media = here.has(item.mediaId) ? mediaById.get(item.mediaId) : undefined; // a card holds media of its page only
           return <Row key={item.mediaId ?? item.src} name={nameOfImage(item, mediaById)} image={item} index={index} list={items} setList={setList} from="card">
@@ -36,8 +36,8 @@ export function CardTab({ page: { data, media, mediaById, problems } }: { page: 
           </Row>;
         })}</ol>
       </Part>
-      <Part title="Thêm từ media của bài" name="card-media">
-        {choices.length ? <Tiles records={choices} onPick={(record) => change((draft) => addProjectMedia(draft, record))} /> : <p className="note">Mọi ảnh của bài đã có trong card.</p>}
+      <Part title="Thêm từ media của công trình" name="card-media">
+        {choices.length ? <Tiles records={choices} onPick={(record) => change((draft) => addProjectMedia(draft, record))} /> : <p className="note">Mọi ảnh của công trình đã có trong card.</p>}
       </Part>
     </>
   );

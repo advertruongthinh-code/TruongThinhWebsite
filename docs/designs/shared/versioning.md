@@ -13,7 +13,7 @@ tests:
   - tests/worker/release.test.mjs
   - tests/admin/ops-panels.test.mjs
   - tests/site/staging-hud.e2e.mjs
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 # Số phiên bản của site và CMS
@@ -80,7 +80,7 @@ Then qa:docs báo PR cần tăng số phụ CMS hoặc ghi dòng "Version: khôn
 Số phải thấy được trên CMS (số CMS và số site public) và trên staging (số site public) (owner 2026-12-28).
 
 - Thanh trên của CMS luôn hiện "CMS 0.12+51 · Site chính 0.07+48", sau nút Phát hành; thanh hẹp dưới 1100px thì ẩn dòng này.
-- Panel Trạng thái ghi phiên bản dưới dòng Staging và dòng Site chính.
+- Panel Tình trạng site ghi phiên bản dưới dòng Staging và dòng Site chính.
 - Cài đặt có mục Giới thiệu: số và commit ngắn của CMS, của site đang chạy ở staging và ở site chính (`build-status` đọc
   `build-info.json` của từng nơi), và danh sách "Có gì mới" của CMS theo bản kèm ngày.
 - Trên staging, dòng tiêu đề của [HUD](../cms/cms-staging-hud.md) ghi "Bản 0.07+51", thấy cả khi bảng đang thu; mở bảng ra có

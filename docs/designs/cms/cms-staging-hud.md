@@ -140,7 +140,7 @@ nhãn theo bảng dưới (`new`, `edit`, `delete`), `pending` là `true` khi b�
 bản ghi dùng nó. Bản dựng gọi hàm này qua đường service đã có của lệnh
 `snapshot` ([dữ liệu CMS R2](cms-data.md#r2-bản-chụp)), nhánh `snapshot?part=changes&since=<mốc>&until=<takenAt>`; không
 đổi Access. Mỗi lần trả tối đa 1000 mục, có cờ `truncated`; danh sách bị cắt thì HUD ghi "Chỉ hiện 1000 thay đổi đầu".
-Hộp thoại Phát hành và panel So sánh dùng lại cùng hàm.
+Hộp thoại Phát hành và panel So với site chính dùng lại cùng hàm.
 
 Nhãn của mỗi mục lấy từ lệnh của chính nó trong nhật ký:
 

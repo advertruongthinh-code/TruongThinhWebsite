@@ -16,6 +16,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 - `place.ts:Place`, `placeOf(type, field)`: một chỗ của bản ghi, trên trang và trong Thuộc tính.
 - `changed-places.ts`: `changedPlaces(type, before, after)` (các chỗ trên trang khác nhau giữa hai bản của một bản ghi), `nameOfPlace(type, id, data, place)`.
 - `replace-media.ts`: `whereUsed(draft, id)` (các chỗ trong bản ghi đổi được media), `takesMedia(draft, place, media)`, `putMedia(draft, places, media)`.
+- `nouns.ts`: `nounOf`, `NounOf` (gọi một bản ghi theo loại trong câu báo), `isNamed`.
 - `place-names.ts`: `placeName(type, id, data, place)` (tên của một chỗ đặt media, như Thuộc tính gọi), `sectionName`, `sectionOf`, `BLOCK_NAMES`.
 - `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaPlaces` (mỗi chỗ đặt media kèm `Place`), `mediaRefs`, `mediaIds` (cả ảnh bìa của video), `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `isFrameOf`, `keptPart`, `COVER_FRAMES`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
 - `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt), `blockInput` (ô chữ của lỗi trong một khối).

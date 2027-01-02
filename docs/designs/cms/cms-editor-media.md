@@ -37,18 +37,18 @@ updated: 2026-12-28
 ## Mục đích
 
 Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video, trạng thái xử lý, khung crop có vùng an toàn,
-card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
+Card và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Đã có code: card Advertising (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Media (R1, R2, R8); upload video (R3). Chưa có: đặt video vào card công trình.
+và thứ tự gọi lệnh. Đã có code: Card (R6) và tab Card của công trình (R7); khung crop (R4) cho ảnh trong khối của bài News, công trình và cho ảnh của card; panel Thư viện media (R1, R2, R8); upload video (R3). Chưa có: đặt video vào card công trình.
 
 ## Hành vi
 
 ### R1. Thư viện media
 
-Panel Media ở mép trái ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)) để quản lý media đang có trên site: tìm, sửa nhanh, tới đúng trang và đúng vị trí đang dùng.
+Panel Thư viện media ở mép trái ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)) để quản lý media đang có trên site: tìm, sửa nhanh, tới đúng trang và đúng vị trí đang dùng.
 
-Panel Media là lưới mọi bản ghi media, đọc bằng lệnh `media-list`, tải thêm khi cuộn tới cuối. Mỗi ô có ảnh nhỏ (video
+Panel Thư viện media là lưới mọi bản ghi media, đọc bằng lệnh `media-list`, tải thêm khi cuộn tới cuối. Mỗi ô có ảnh nhỏ (video
 hiện poster và thời lượng), tên, số chỗ đang dùng (đếm từng vị trí: một bài đặt ảnh ở hai chỗ là hai) và nhãn trạng thái (R8). Ô tìm
 nhận chữ hoặc một ảnh (R9); bộ lọc: Tất cả, Ảnh, Video, Đang dùng, Chưa dùng, Thiếu alt, Có lỗi; ô "Theo trang" chọn một trang hoặc một nhóm trong cây của panel Nội dung. Mọi bộ lọc chạy trên cả thư viện. Bấm một ô mở chi tiết ở đầu panel:
 ảnh lớn hoặc trình phát video, kích thước gốc, dung lượng, chỗ đang dùng, alt VI và EN, tag, nút "Đưa vào thùng rác".
@@ -77,13 +77,13 @@ Chi tiết đang mở ở lại khi ô tìm, bộ lọc hay ảnh vừa tải l�
 không lên `published` cho tới khi alt đủ, và tab Còn thiếu của bản ghi đó nêu tên media. Media đang được dùng thì không lưu được khi còn trống một alt
 (409 `in-use`); media dùng ở hơn 37 bản ghi thì alt không đổi được một lần (409 `too-many-uses`), và CMS nói rõ lý do đó.
 
-Kéo một ảnh từ panel Media thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
-trang chuẩn là đổi ảnh đó, thả lên video của bài thì ảnh thay video (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào tab Media của bài là thêm vào cuối
+Kéo một ảnh từ panel Thư viện media thả vào Xem trước, ở viewport nào cũng được: thả lên một ảnh của bài hay một ô ảnh của
+trang chuẩn là đổi ảnh đó, thả lên video của bài thì ảnh thay video (ảnh nhận được có viền nét đứt, vùng crop là vùng lớn nhất ở giữa); thả trúng chữ nằm trên ảnh của card cũng là thả lên ảnh đó; ảnh đã có ở khung khác của bài thì hai ảnh đổi chỗ cho nhau; thả vào tab Media trong trang là thêm vào cuối
 danh sách, thả vào card là thêm media cho card. Ảnh đang được chỗ khác dùng ghi "Đang dùng" ở lưới chọn ảnh. Còn nơi dùng thì nút "Đưa vào thùng rác" tắt và có câu "Gỡ media khỏi các
 chỗ này trước khi xóa."; nơi dùng vừa thêm ở chỗ khác thì lệnh `trash` trả 409 `in-use` và editor báo cùng ý đó.
 
 Chưa kéo được video và SVG. Đang kéo một
-ảnh thì mọi chỗ nhận ảnh ở Thuộc tính có viền: ô ảnh của trang chuẩn và ảnh hero (thả là đổi ảnh), tab Media của bài (thêm
+ảnh thì mọi chỗ nhận ảnh ở Thuộc tính có viền: ô ảnh của trang chuẩn và ảnh hero (thả là đổi ảnh), tab Media trong trang (thêm
 vào cuối, hoặc thay ảnh đang chọn đổi), Media của card quảng cáo (thêm; ảnh card đã có thì không nhận). Không dùng chuột
 kéo được thì chọn cùng ảnh đó bằng nút "Đổi ảnh", "Thêm media" ngay ở trường.
 
@@ -105,7 +105,7 @@ Then Trang chủ mở, trang cuộn tới ảnh đó và viền nó
 
 ### R2. Upload ảnh
 
-Nút "Chọn từ máy" hoặc thả file từ máy vào panel Media mở hàng chờ upload. Trước khi gửi, trình duyệt kiểm từng file: loại
+Nút "Chọn từ máy" hoặc thả file từ máy vào panel Thư viện media mở hàng chờ upload. Trước khi gửi, trình duyệt kiểm từng file: loại
 JPEG, PNG, WebP, AVIF; tối đa 25 MB; đọc `width`, `height` bằng `createImageBitmap` (đã xoay theo EXIF). File sai loại
 hay quá cỡ ở lại hàng chờ với lý do bằng chữ, không gửi. Mỗi file có ô alt VI (bắt buộc để bấm "Tải lên") và alt EN
 (để trống được, khi đó media là `draft` theo R1). `slugBase` là slug của bản ghi đang mở, hoặc `thu-vien` khi không mở
@@ -139,7 +139,7 @@ không đọc được thì ghi "Không đọc được video này, xuất lại
 
 Bước 3 lỗi thì poster đã gửi nằm lại trong thư viện ở trạng thái chưa dùng; bấm "Tải lên" lại thì dùng đúng poster đó, không gửi thêm. Video hiện
 "Đang xử lý" tới khi thang chất lượng xong (tới 90 phút); trong lúc đó preview phát bản gốc qua `media-file`. Video chỉ
-đặt được vào chỗ nhận video ([nội dung CMS R5](cms-content.md#r5-layout-khóa-theo-số-media)), khung 16:9, không crop. Trong bài News và công trình đó là khối một media rộng hết trang: tab Media của bài thêm video như ảnh
+đặt được vào chỗ nhận video ([nội dung CMS R5](cms-content.md#r5-layout-khóa-theo-số-media)), khung 16:9, không crop. Trong bài News và công trình đó là khối một media rộng hết trang: tab Media trong trang thêm video như ảnh
 (chỉ video 16:9 có trong danh sách chọn), danh sách ghi "Video: " trước tên; video rơi vào khung khác thì tab báo và chưa lưu được tới khi đổi
 thứ tự hoặc layout.
 
@@ -207,7 +207,7 @@ When bấm mốc 384
 Then phần ảnh ngoài khung 461 × 1013 tô mờ, phần trong khung rõ
 ```
 
-### R6. Card Advertising
+### R6. Card
 
 Card mở từ panel Nội dung hoặc bấm card trên preview lưới. Panel Thuộc tính có các mục, theo thứ tự làm:
 
@@ -236,12 +236,12 @@ hiện. Ảnh đại diện của card có bìa là video lấy từ poster củ
 
 Đã có code: mọi mục trên, trừ upload (R2).
 
-Panel Kiểm tra hiển thị nêu: chưa có media, chưa chọn bìa, chưa chọn tag, các media chưa cùng khung, hai media trùng alt cùng ngôn ngữ, thiếu tên hoặc mô tả. Preview lưới
+Panel Chỗ cần sửa nêu: chưa có media, chưa chọn bìa, chưa chọn tag, các media chưa cùng khung, hai media trùng alt cùng ngôn ngữ, thiếu tên hoặc mô tả. Preview lưới
 dựng lại sau mỗi thay đổi với catalog vá từ nháp; số đếm chip và thứ tự xếp sẵn của điện thoại chỉ đổi ở lần dựng thật.
 
 ```gherkin
 Given card có hai ảnh cùng alt VI
-When mở panel Kiểm tra hiển thị
+When mở panel Chỗ cần sửa
 Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ card ở Chưa đăng
 ```
 
@@ -250,7 +250,7 @@ Then có dòng "Hai media trùng mô tả ảnh" nêu tên hai media; Lưu giữ
 Tab Card của một công trình: chọn khung card trong 8 tỷ lệ, rồi chọn từ 2 media trở lên trong danh sách media của
 chính trang đó (không upload riêng cho card), kéo thả thứ tự, chọn ảnh bìa (media đầu tiên), crop từng media theo khung card (mặc định cắt giữa; nút "Cắt ảnh" mở khung crop, chỉ có ở ảnh còn trong media của trang). Alt lấy
 từ media của trang, không sửa ở đây. Ảnh cắt sẵn từ trước khi có CMS chỉ hợp khung cũ: đổi khung thì ảnh đó được gỡ khỏi card, và
-tab nói trước điều này. Gỡ một media khỏi tab Media của bài khi card còn dùng thì tab đó ghi "Card đang
+tab nói trước điều này. Gỡ một media khỏi tab Media trong trang khi card còn dùng thì tab đó ghi "Card đang
 dùng media này" và lệnh lưu trả 400 `card-foreign`; người soạn bỏ nó khỏi card trước.
 
 ```gherkin
@@ -283,7 +283,7 @@ Owner duyệt 2026-12-27, sau bản đầu của CMS. Tìm trên mọi media, k�
 - Ô tìm nhận câu mô tả, chữ không dấu, gõ sai một từ, và một ảnh: dán, thả vào ô, hoặc nút "Tìm bằng ảnh". Ảnh thay cho chữ, gõ chữ thì bỏ ảnh; thả ảnh ở chỗ khác của panel vẫn là tải lên.
 - Kết quả theo chữ hiện trước, không chờ AI: khớp id, alt VI, alt EN hoặc tag, cùng cách so với [tìm kiếm Advertising R2](../site/advertising-search.md#r2-lớp-từ-khóa) (bỏ dấu, Telex, VNI, đồng nghĩa, sai một từ), gần nhất đứng trước. Gõ đúng một id thì chỉ ra media đó. Kết quả theo nghĩa nối sau, gần nhất trước.
 - AI chỉ được gọi khi nhấn Enter hoặc ngừng gõ 0,8 giây, với câu từ 3 ký tự. Hạn mức riêng 60 lần mỗi phút mỗi tài khoản, không tính vào hạn mức của Lưu và nháp. Tìm xong thì có một dòng ghi số media. AI lỗi thì còn kết quả theo chữ và một dòng báo; nhấn Enter để hỏi lại.
-- `media-search` chỉ nhận POST và không ghi câu tìm, ảnh hay lỗi của model vào đâu; câu tìm của panel Media cũng không nằm trong địa chỉ của lệnh nào, vì log của Worker ghi địa chỉ. Vector của câu chữ giữ trong bộ nhớ tối đa 5 phút ([R4 của tìm kiếm Advertising](../site/advertising-search.md#r4-không-lưu-vết)). Ảnh được thu nhỏ và bỏ EXIF ở máy trước khi gửi.
+- `media-search` chỉ nhận POST và không ghi câu tìm, ảnh hay lỗi của model vào đâu; câu tìm của panel Thư viện media cũng không nằm trong địa chỉ của lệnh nào, vì log của Worker ghi địa chỉ. Vector của câu chữ giữ trong bộ nhớ tối đa 5 phút ([R4 của tìm kiếm Advertising](../site/advertising-search.md#r4-không-lưu-vết)). Ảnh được thu nhỏ và bỏ EXIF ở máy trước khi gửi.
 - Kết quả theo nghĩa là các ảnh có điểm nổi hẳn so với phần còn lại của thư viện: trên trung bình hai độ lệch chuẩn (`media-index.mjs:nearMedia`). Không có ngưỡng điểm cố định, vì mỗi câu có mức điểm riêng: đo trên 552 ảnh ngày 2026-12-28, ảnh gần nhất của "bếp chữ L màu trắng" có điểm thấp hơn ảnh thứ 40 của "phòng ngủ".
 - Với câu chữ, phần chung của mọi câu (trung bình vector của các câu mẫu trong `scripts/cms/sample-sentences.mjs`) được trừ ra trước, nếu không thì vài ảnh luôn đứng đầu dù câu hỏi là gì. Phần này do `index-media.mjs` tính một lần và nằm trong file chỉ mục; thiếu nó thì vẫn tìm được, kém đúng hơn. `measure-media.mjs` in kết quả của các câu mẫu để kiểm lại.
 - Câu tả thứ không có trong thư viện vẫn có thể ra vài ảnh gần nhất.

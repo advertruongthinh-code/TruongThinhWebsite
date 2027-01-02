@@ -1,5 +1,10 @@
 // Version of the CMS and what is new in it, newest first (docs/designs/shared/versioning.md R2). The build number comes from build-info.json.
 export const CMS_RELEASES = [
+  { v: "0.07", date: "2027-01-02", items: [
+    "Cây Nội dung có đường nối tới từng dòng; mũi tên và icon chung một chỗ",
+    "Tên panel mới: Chỗ cần sửa, Tình trạng site, So với site chính, Thư viện media",
+    "Mỗi tên một nghĩa: Bài chỉ là bài News, hai nhánh của Công trình là Công trình nhà ở và Công trình kinh doanh, Quảng cáo thành Sản phẩm quảng cáo",
+  ] },
   { v: "0.06", date: "2027-01-02", items: [
     "Tab của một trang và các tab Viewport của nó cùng một màu, thu lại hoặc mở ra bằng mũi tên ở đầu tab trang",
     "Tab Viewport tách ra rồi đưa về thì tự vào nhóm của nó, đúng chỗ cũ",

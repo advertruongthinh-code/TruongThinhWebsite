@@ -16,11 +16,11 @@ export type Named = Exclude<Creatable, "hero-slide" | "client-logo">;
 const FIXED: Record<string, Record<string, [name: string, path: string]>> = {
   "page-copy": { home: ["Trang chủ", "/"], residential: ["Nhà ở", "/residential/"], commercial: ["Kinh doanh", "/commercial/"], about: ["Giới thiệu", "/about/"] },
   "home-projects": { main: ["Dải công trình trang chủ", "/"] },
-  menu: { main: ["Menu", "/"] },
-  contact: { main: ["Liên hệ", "/"] },
+  menu: { main: ["Menu toàn màn hình", "/"] },
+  contact: { main: ["Thông tin liên hệ", "/"] },
 };
 const KINDS: Record<string, string> = {
-  "page-copy": "Trang chuẩn", "home-projects": "Trang chuẩn", "hero-slide": "Ảnh hero", project: "Công trình", news: "News", "advertising-card": "Card Advertising",
+  "page-copy": "Trang chuẩn", "home-projects": "Trang chuẩn", "hero-slide": "Ảnh hero", project: "Công trình", news: "News", "advertising-card": "Card",
   "client-logo": "Logo khách hàng", menu: "Menu và liên hệ", contact: "Menu và liên hệ", media: "Media",
 };
 export const FILTERS = [
@@ -28,7 +28,7 @@ export const FILTERS = [
   { id: "draft", label: "Chưa đăng", takes: (item: Item) => item.status === "draft" },
   { id: "error", label: "Có lỗi", takes: (item: Item) => item.variantError },
 ];
-export const CREATE_TITLE: Record<Creatable, string> = { news: "Tạo bài News", project: "Tạo công trình", "advertising-card": "Tạo card Advertising", "hero-slide": "Thêm ảnh hero", "client-logo": "Thêm logo khách hàng" };
+export const CREATE_TITLE: Record<Creatable, string> = { news: "Tạo bài News", project: "Tạo công trình", "advertising-card": "Tạo card", "hero-slide": "Thêm ảnh hero", "client-logo": "Thêm logo khách hàng" };
 
 /** These records are always there: no trash (cms.md R4). */
 export const isFixed = (type: string) => type in FIXED;

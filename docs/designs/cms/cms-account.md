@@ -144,8 +144,8 @@ gồm năm phần. Phần cuối, Giới thiệu, ở [số phiên bản](../sha
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
 [editor vận hành R6](cms-editor-ops.md#r6-tài-khoản), mỗi dòng thêm "Đăng xuất người này khỏi mọi máy" và cảnh báo khi
-`revokePending`. Phím tắt: bảng R6 có ô tìm theo tên lệnh hoặc phím. Profile màn hình:
-[canvas R8](cms-viewports.md#r8-profile-màn-hình).
+`revokePending`. Phím tắt: bảng R6 có ô tìm theo tên lệnh hoặc phím. Cỡ màn hình:
+[canvas R8](cms-viewports.md#r8-cỡ-màn-hình).
 
 `account_prefs` giữ `theme`, `workspace` (bố cục đang dùng) và `layouts` (bố cục có tên); `prefs-set` thay nguyên giá
 trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, canvas của từng loại nội dung (ngôn ngữ và chế độ

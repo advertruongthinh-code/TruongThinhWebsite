@@ -2,7 +2,7 @@
 
 ## Overview
 
-Các panel dock của editor: Nội dung, Chưa lưu, Trạng thái, Nhật ký, Thùng rác, Kiểm tra hiển thị và Bài (React). Panel Media ở [../media](../media/README.md). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
+Các panel dock của editor: Nội dung, Chưa lưu, Tình trạng site, Nhật ký, Thùng rác, Chỗ cần sửa và Bài (React). Panel Thư viện media ở [../media](../media/README.md). Mỗi panel dựng một lần vào phần tử chứa của nó: panel React do `../app/Editor.tsx` vẽ qua `Panel`, panel cũ do `../app/panel-hosts.ts:mountPanels`; dock chỉ mượn phần tử đó. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (dock: [cms-layout.md](../../../docs/designs/cms/cms-layout.md)).
 
 ## Interface
 
@@ -14,10 +14,10 @@ Các panel dock của editor: Nội dung, Chưa lưu, Trạng thái, Nhật ký,
 - `Drafts.tsx:Drafts({ open })`: panel Chưa lưu, liệt kê nháp của tài khoản (trên server và trên máy này), báo đã lên server hay chưa, có "Mở" và "Bỏ thay đổi".
 - `Trash.tsx:Trash`, `trash-list.ts` (`loadTrash`, `useTrash`, `useTrashRows` cho thẻ nổi của dải, `daysLeft`): panel Thùng rác. `TrashConfirm.tsx`: hộp hỏi trước khi đưa một bản ghi vào thùng rác, dùng chung cho Nội dung và Thuộc tính.
 - `Log.tsx:Log({ open, openTrash })`, `log-words.ts` (tên lệnh, lý do từ chối bằng tiếng Việt): panel Nhật ký. `shown.ts:useShown`: chạy mỗi lần panel hiện ra.
-- `Status.tsx:Status({ open })`, `status-words.ts` (câu trạng thái của staging và site chính): panel Trạng thái. `status-store.ts:useBuildStatus`, `look`: câu trả lời `build-status` chung của cả editor, hỏi lại mỗi 15 hoặc 60 giây.
+- `Status.tsx:Status({ open })`, `status-words.ts` (câu trạng thái của staging và site chính): panel Tình trạng site. `status-store.ts:useBuildStatus`, `look`: câu trả lời `build-status` chung của cả editor, hỏi lại mỗi 15 hoặc 60 giây.
 - `Record.tsx:Records`: một panel cho mỗi tab Bài, và những gì mỗi bài chỉ có một (dựng trang, tên tab, panel Viewport riêng). Mỗi panel Bài có thanh viewport, lời báo khi trang chưa xem trước được, và canvas của bản ghi đó ([../canvas](../canvas/README.md)). Tab bị đóng thì bỏ các khung; mở lại thì tải mỗi khung một lần.
 - `Viewport.tsx:Viewports`: một viewport của bài trong panel riêng, zoom và dời riêng (camera nằm trong component, không lưu). Dock giữ panel nào đang mở, `Viewports` chép sang canvas (`setApart`) và đóng hết khi đổi bài.
-- `Checks.tsx:Checks({ go })`: panel Kiểm tra hiển thị (React), chỗ còn thiếu của bài đang mở; bấm một mục thì `go(place)` đưa tới đúng ô. Dữ liệu ở `props/page.ts`.
+- `Checks.tsx:Checks({ go })`: panel Chỗ cần sửa (React), chỗ còn thiếu của bài đang mở; bấm một mục thì `go(place)` đưa tới đúng ô. Dữ liệu ở `props/page.ts`.
 - `settings/Settings.tsx:Settings({ user, onTheme })`: panel Cài đặt, phần Cá nhân (email, vai trò, giao diện, bố cục có tên ở `settings/Layouts.tsx`, "Đăng xuất khỏi mọi máy") và phần Tài khoản cho owner ([../ops](../ops/README.md)); theo [cms-account.md](../../../docs/designs/cms/cms-account.md) R4. Bảng profile màn hình ở `settings/Profiles.tsx`, theo [cms-viewports.md](../../../docs/designs/cms/cms-viewports.md) R8. Mục Giới thiệu (số phiên bản, "Có gì mới") ở `settings/About.tsx`.
 - Thư mục con: [./props/README.md](./props/README.md) - panel Thuộc tính của bài News và dự án.
 

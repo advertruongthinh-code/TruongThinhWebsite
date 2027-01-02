@@ -37,7 +37,7 @@ export function CardProps({ card }: { card: Card }) {
   return (
     <>
       <div className="props__head">
-        <h3>Card quảng cáo</h3>
+        <h3>Card</h3>
         {problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${problems.length}`}</Badge>}
       </div>
       {text("Tên", "title")}
@@ -73,7 +73,7 @@ function Products({ data, error }: { data: CardData; error?: string }) {
   const ids = data.productIds ?? [];
   const set = (next: string[]) => change((draft) => setCardProducts(draft, next));
   return (
-    <Part title="Sản phẩm" name="productIds" help="Sản phẩm chính quyết định cụm của card trên trang Quảng cáo." error={error}>
+    <Part title="Sản phẩm" name="productIds" help="Sản phẩm chính quyết định cụm của card trên trang Sản phẩm quảng cáo." error={error}>
       <ul className="picks">{ids.map((id, index) => (
         <li key={id}>
           <span>{labelOf(ADVERTISING_PRODUCTS, id)}</span>

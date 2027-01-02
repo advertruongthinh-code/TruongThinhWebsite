@@ -99,15 +99,21 @@ button.presence:focus-visible { outline-offset: -2px; }
 .count { flex: none; margin-left: auto; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
 .group__note, .group__empty { margin: 2px 8px 8px; color: var(--muted); font: var(--type-caption); }
 .rows__more { padding: 6px 8px; color: var(--muted); font: var(--type-caption); }
-/* The tree: a row is indented by its level, with one line under each of its parents. */
-.tree { --step: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 0; padding: 0 8px; list-style: none; }
-.tree > li { --level: 0; padding-left: calc(var(--level) * var(--step)); background: repeating-linear-gradient(to right, transparent 0 11px, var(--line) 11px 12px, transparent 12px var(--step)) 0 0 / calc(var(--level) * var(--step)) 100% no-repeat; }
-.tree > .rows__more { padding-block: 6px; text-indent: 24px; }
+/* The tree: a row is indented by its level. A line comes down from the icon of each branch, turns into its rows and ends at the last. */
+.tree { --step: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 0; padding: 0 8px; list-style: none; }
+.tree > li { --level: 0; padding-left: calc(var(--level) * var(--step)); }
+.tree > .rows__more { padding-block: 6px; text-indent: 28px; }
 .row { position: relative; display: flex; align-items: center; height: var(--control); padding-right: 8px; border-radius: var(--radius); cursor: default; }
-.row__arrow { display: grid; flex: none; align-self: stretch; place-items: center; width: 24px; color: var(--muted); }
-.row[aria-expanded="true"] > .row__arrow > .ui-icon { transform: rotate(90deg); }
+.row__line { --depth: 0; position: absolute; top: -1px; bottom: 0; left: calc(var(--depth) * var(--step) + 11px); width: 11px; pointer-events: none; }
+.row__line[data-goes-on] { border-left: 1px solid var(--line); }
+.row__line[data-turn]::before { content: ""; position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: calc(50% + 1px); border: solid var(--line); border-width: 0 0 1px 1px; border-bottom-left-radius: 7px; }
+.row__line[data-goes-on][data-turn]::before { left: -1px; }
+.row__slot { display: grid; flex: none; align-self: stretch; place-items: center; width: 24px; margin-right: 4px; color: var(--muted); }
+.row__slot > .ui-icon { grid-area: 1 / 1; transition: opacity 140ms, rotate 140ms; }
+.row[aria-expanded="false"] > .row__slot > .ui-icon:last-child { rotate: -90deg; }
+.row[aria-expanded="false"] > .row__slot > .ui-icon:first-child, .row[aria-expanded="true"]:is(:hover, :focus-visible) > .row__slot > .ui-icon:first-child, .row[aria-expanded="true"]:not(:hover, :focus-visible) > .row__slot > .ui-icon:last-child { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .row__slot > .ui-icon { transition: none; } }
 .row__body { position: relative; display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
-.row__body > .ui-icon { flex: none; color: var(--muted); }
 /* + stands over the count; it is there for the pointer and the keyboard only when the row is. */
 .row > .ui-btn { position: absolute; right: 2px; opacity: 0; }
 .row:is(:hover, :focus-within) > .ui-btn { opacity: 1; }
@@ -201,5 +207,5 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 @media (forced-colors: active) {
   :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .dock-peek [aria-current], .layout.is-current, .props__tabs [aria-selected="true"], .dock-tabs [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
-  :is(.row[aria-current="true"], .layout.is-current) :is(.row__arrow, .row__when, .ui-icon, .ui-badge, .ui-btn, .drag-handle, small) { background: none; color: inherit; }
+  :is(.row[aria-current="true"], .layout.is-current) :is(.row__slot, .row__when, .ui-icon, .ui-badge, .ui-btn, .drag-handle, small) { background: none; color: inherit; }
 }

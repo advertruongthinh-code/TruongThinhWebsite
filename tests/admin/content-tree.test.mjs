@@ -23,7 +23,7 @@ const shown = (lists, isOpen = all) => rowsOf(contentTree(lists), lists, isOpen)
 const keys = (lists, ...open) => rowsOf(contentTree(lists), lists, (key) => open.includes(key)).map((row) => row.key);
 
 test("closed, the tree is the pages and sections of the site in its order", () => {
-  assert.deepEqual(shown(LISTS, () => false), ["Trang chủ", "Nhà ở", "Kinh doanh", "Công trình", "Quảng cáo", "News", "Giới thiệu", "Chung cả site"]);
+  assert.deepEqual(shown(LISTS, () => false), ["Trang chủ", "Nhà ở", "Kinh doanh", "Công trình", "Sản phẩm quảng cáo", "News", "Giới thiệu", "Chung cả site"]);
 });
 
 test("open, every record has one place, under the page, sector or product it belongs to", () => {
@@ -32,10 +32,10 @@ test("open, every record has one place, under the page, sector or product it bel
     "Trang chủ", "  Ảnh hero", "    xuong", "  Dải công trình", "  Logo khách hàng", "    logo-a", "    logo-b",
     "Nhà ở", "  Ảnh hero", "    Chưa có mục nào",
     "Kinh doanh", "  Ảnh hero", "    quay",
-    "Công trình", "  Nhà ở", "    bep", "    tu", "  Kinh doanh", "    shop",
+    "Công trình", "  Công trình nhà ở", "    bep", "    tu", "  Công trình kinh doanh", "    shop",
   ]);
   assert.deepEqual(lines.slice(19, 21), ["  Chưa chọn mảng", "    nhap"]);
-  assert.deepEqual(lines.slice(-7), ["News", "  moi", "  cu", "Giới thiệu", "Chung cả site", "  Menu", "  Liên hệ"]);
+  assert.deepEqual(lines.slice(-7), ["News", "  moi", "  cu", "Giới thiệu", "Chung cả site", "  Menu toàn màn hình", "  Thông tin liên hệ"]);
   assert.ok(lines.join("\n").includes(`    ${first.labelVi}\n      card-a\n      card-b\n    ${second.labelVi}\n      card-c`));
   const records = rowsOf(contentTree(LISTS), LISTS, all).flatMap((row) => (row.item ? [row.key] : []));
   assert.equal(new Set(records).size, records.length);
@@ -61,6 +61,14 @@ test("the pages are there before their list is; a branch says that its list is o
   assert.deepEqual(note(list([])), ["empty", "page-copy:about"]);
   assert.deepEqual(note(list([item("a")], { done: false, next: "1|a" })), ["news:a", "more"]);
   assert.deepEqual(note(list([], { done: false, error: true }), false), ["page-copy:about", "site"], "a closed branch says nothing");
+});
+
+test("the line of a branch goes on beside a row while another row of that branch follows", () => {
+  const rows = rowsOf(contentTree(LISTS), LISTS, all);
+  const lines = (...names) => names.map((key) => rows.find((row) => row.key === key).lines);
+  assert.deepEqual(lines("page-copy:home", "hero:home", "hero-slide:home-hero-xuong", "logos", "client-logo:logo-a", "client-logo:logo-b"), [[], [true], [true, false], [false], [false, true], [false, false]]);
+  const waiting = { ...LISTS, news: list([item("a")], { done: false, error: true }) };
+  assert.deepEqual(rowsOf(contentTree(waiting), waiting, (key) => key === "news").filter(({ level }) => level > 1).map((row) => row.lines), [[true], [false]], "a note is a row of the branch too");
 });
 
 test("a search keeps the records that match and their parents, a page that matches without its branch", () => {
@@ -106,5 +114,5 @@ test("the pages of the media filter are what media-list takes, and a record know
   const uses = [["news", { id: "n" }], ["project", { id: "p", sector: "residential" }], ["hero-slide", { id: "commercial-hero-2", page: "commercial" }], ["page-copy", { id: "home" }], ["media", { id: "clip" }], ["advertising-card", { id: "k", product: first.id }]];
   assert.deepEqual(uses.toSorted((a, b) => whereabouts(...a).turn - whereabouts(...b).turn).map(([type]) => type), ["page-copy", "hero-slide", "project", "advertising-card", "news", "media"]);
   assert.deepEqual(whereabouts(...uses[2]).path, ["Kinh doanh", "Ảnh hero"]);
-  assert.deepEqual([whereabouts(...uses[1]).path, whereabouts(...uses[3]).path, whereabouts(...uses[5]).path.length], [["Công trình", "Nhà ở"], [], 3]);
+  assert.deepEqual([whereabouts(...uses[1]).path, whereabouts(...uses[3]).path, whereabouts(...uses[5]).path.length], [["Công trình", "Công trình nhà ở"], [], 3]);
 });

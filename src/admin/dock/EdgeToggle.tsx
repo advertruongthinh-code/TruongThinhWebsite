@@ -9,5 +9,5 @@ export function EdgeToggle({ edge }: { edge: Edge }) {
   const name = EDGE_NAMES[edge].toLowerCase();
   const off = !dock || (edge === "right" && !dock.record);
   const label = `${!dock?.open[edge] ? "Mở" : edge === "left" ? "Thu" : "Ẩn"} ${name}`;
-  return <Button kind="ghost" icon={`panel-${edge}`} iconOnly label={label} keys={DOCK_KEYS[edge]} aria-disabled={off || undefined} data-tip={off ? `Mở một bài để dùng ${name}` : label} onClick={() => switchEdge(edge)} />;
+  return <Button kind="ghost" icon={`panel-${edge}`} iconOnly label={label} keys={DOCK_KEYS[edge]} aria-disabled={off || undefined} data-tip={off ? `Mở một trang để dùng ${name}` : label} onClick={() => switchEdge(edge)} />;
 }

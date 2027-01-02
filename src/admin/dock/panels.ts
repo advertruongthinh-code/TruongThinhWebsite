@@ -32,18 +32,18 @@ const edge = (id: string, title: string, icon: IconName, side: Edge, peek = fals
   ({ id, kind: "edge", edge: side, popout: false, single: true, reload: false, peek, icon, title });
 
 export const PANELS: readonly Panel[] = [
-  main("record", "Bài", "file-text", { popout: true, single: false, reload: true }),
+  main("record", "Trang", "file-text", { popout: true, single: false, reload: true }),
   main("viewport", "Viewport", "monitor", { popout: true, single: false, reload: true }),
-  main("compare", "So sánh", "layers", { reload: true }),
+  main("compare", "So với site chính", "layers", { reload: true }),
   main("settings", "Cài đặt", "settings"),
   edge("content", "Nội dung", "list", "left", true),
-  edge("media", "Media", "images", "left"),
+  edge("media", "Thư viện media", "images", "left"),
   edge("drafts", "Chưa lưu", "pencil", "left", true),
-  edge("status", "Trạng thái", "activity", "left"),
+  edge("status", "Tình trạng site", "activity", "left"),
   edge("log", "Nhật ký", "history", "left"),
   edge("trash", "Thùng rác", "trash-2", "left", true),
   edge("props", "Thuộc tính", "sliders-horizontal", "right"),
-  edge("checks", "Kiểm tra hiển thị", "circle-alert", "right"),
+  edge("checks", "Chỗ cần sửa", "circle-alert", "right"),
 ];
 
 /** The row of a panel type (Dockview's `contentComponent`); any value may come in. */

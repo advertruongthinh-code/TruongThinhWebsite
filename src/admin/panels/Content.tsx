@@ -177,7 +177,7 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
         <ul className="tree" role="tree" aria-label="Nội dung" ref={tree}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setFocused(undefined); }}>
           {rows.map((row, index) => {
-            const { key, name, icon, level, parent, type, item, children, create, scope, note, of } = row;
+            const { key, name, icon, level, parent, lines, type, item, children, create, scope, note, of } = row;
             const base = { role: "treeitem", "aria-level": level, "aria-setsize": parent?.of && lists[parent.of]?.next ? -1 : undefined, style: { "--level": level - 1 } as object };
             if (note === "more") return <More key={`${key}:${lists[of!]!.next}`} {...base} load={() => load(of!)} />; // a new page is a new end of the list: the key makes it look again whether it is in sight
             const isOpen = children && (filtering ? !shut.includes(key) : opened.includes(key));
@@ -201,9 +201,10 @@ export const Content = memo(function Content({ open }: { open: (type: string, id
                   press(row);
                 }}
                 onDoubleClick={() => { if (item) void openRecord(type!, item.id).then((done) => { if (done) keepTab(recordKey(type!, item.id)); }); }}>
-                <span className="row__arrow" aria-hidden="true" {...(children && { onClick: (event) => { event.stopPropagation(); toggle(key); }, onDoubleClick: (event) => event.stopPropagation() })}>{children && <Icon name="chevron-right" />}</span>
+                {lines.map((goesOn, depth) => <i key={depth} className="row__line" data-goes-on={goesOn || undefined} data-turn={depth === lines.length - 1 || undefined} style={{ "--depth": depth } as object} />)}
+                {/* One place for the icon and the arrow of a branch: closed it shows the arrow, open the icon until the row is pointed at. */}
+                <span className="row__slot" aria-hidden="true" {...(children && { onClick: (event) => { event.stopPropagation(); toggle(key); }, onDoubleClick: (event) => event.stopPropagation() })}>{icon && <Icon name={icon} />}{children && <Icon name="chevron-down" />}</span>
                 <span className="row__body" id={label}>
-                  {icon && <Icon name={icon} />}
                   <span className="row__name">{name}</span>
                   {item && withTab.includes(recordKey(type!, item.id)) && <span className="row__mark"><EditingMark at={recordKey(type!, item.id)} /></span>}
                   {/* One thing at the end of the line: what needs the user first, else the day. A draft also has its ring. */}

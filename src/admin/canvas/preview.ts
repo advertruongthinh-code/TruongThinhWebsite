@@ -86,7 +86,7 @@ async function build(at: string) {
     if (unsafeFields(now).length || (await shapeErrors(type, now, await validationContext(record, mediaById))).some(({ code }) => !MISMATCH.has(code))) {
       if (mine !== preview.turn) return;
       frames.forEach((frame) => frame.at === at && (frame.node.contentWindow as Overlay).TTOverlay?.refuse());
-      return say(preview, `${preview.page ? "Xem trước giữ bản cũ" : "Chưa xem trước được"} vì bài có chỗ chưa hợp lệ. Xem panel Kiểm tra hiển thị.`, !preview.page);
+      return say(preview, `${preview.page ? "Xem trước giữ bản cũ" : "Chưa xem trước được"} vì có chỗ chưa hợp lệ. Xem panel Chỗ cần sửa.`, !preview.page);
     }
     evenSides(type, now, locale);
     const options = { locale, finish: { hasFile: (url: string) => files.has(url), mediaOrigin: "", headInline } };

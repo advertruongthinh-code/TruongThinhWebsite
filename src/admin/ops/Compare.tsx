@@ -39,7 +39,7 @@ export function Compare({ open }: { open: (type: string, id: string) => void }) 
   }, [asked, sides]);
 
   return (
-    <div className="compare" role="group" aria-label="So sánh">
+    <div className="compare" role="group" aria-label="So với site chính">
       <section>
         <div className="compare__head">
           <h2>Staging khác site chính</h2>
@@ -72,7 +72,7 @@ function Table({ changes: { since, until, items, truncated, codeChanged }, open 
           <h3>{`${truncated ? "Hơn " : ""}${items.length} thay đổi nội dung`}</h3>
           <div className="data-scroll">
             <table className="data-table">
-              <thead><tr>{["Thay đổi", "Bài", "Loại", "Người", "Giờ"].map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+              <thead><tr>{["Thay đổi", "Mục", "Loại", "Người", "Giờ"].map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
               <tbody>
                 {items.map((item) => {
                   const { type, id, kind, pending, by, at } = item;

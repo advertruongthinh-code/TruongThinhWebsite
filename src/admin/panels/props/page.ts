@@ -1,5 +1,6 @@
 // What the Thuộc tính and Kiểm tra hiển thị panels show (cms-editor R4): the open record, the chosen tab and what is missing or wrong.
 // Every edit goes through the draft session (undo, draft in storage); the panels only read this copy of it.
+import { isNamed, NounOf } from "../../../cms/nouns.ts";
 import { useSyncExternalStore } from "react";
 import { fullErrors, shapeErrors, type PageData, type RecordDataMap, type RecordError, type RecordType } from "../../../cms/contract.ts";
 import { blockInput, explain } from "../../../cms/errors-vi.ts";
@@ -45,8 +46,7 @@ export const isPage = (value: View): value is Page => value.record !== null && [
 export type Open<T extends RecordType> = Omit<View, "data"> & { record: NonNullable<View["record"]>; data: RecordDataMap[T] };
 export type Card = Open<"advertising-card">;
 // Types the browser checks, with what the panels call them; the others wait for their inputs.
-const NOUNS: Record<string, string> = { news: "Bài", project: "Bài", "advertising-card": "Card", menu: "Menu", contact: "Liên hệ", "page-copy": "Trang", "home-projects": "Dải công trình", "hero-slide": "Ảnh hero", "client-logo": "Logo" };
-export const nounOf = ({ record }: View): string | undefined => NOUNS[record?.type ?? ""];
+export const nounOf = ({ record }: View): string | undefined => (record && isNamed(record.type) ? NounOf(record.type) : undefined);
 
 type Path = (string | number)[];
 export const valueAt = (data: PageData, path: Path) => (path.reduce<unknown>((node, key) => (node as Loose | undefined)?.[key], data) ?? "") as string;
