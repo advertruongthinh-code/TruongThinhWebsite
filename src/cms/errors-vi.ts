@@ -14,11 +14,11 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
   "layout-unknown": () => "Chưa chọn layout.",
   "crop-ratio": () => "Khung cắt ảnh chưa đúng tỉ lệ của chỗ đặt.",
   "media-unknown": () => "Có media không còn trong thư viện.",
-  "video-ratio": () => "Video không cắt được nên phải đúng khung sẵn: 16:9 trong bài, một trong 8 khung card trong card.",
+  "video-ratio": () => "Video không cắt được nên phải đúng khung sẵn: 16:9 trong trang, một trong 8 khung card trong card.",
   "media-kind": () => "Loại media này không đặt được ở đây.",
   "media-reuse": (error) => {
     const [, media, where] = /media (\S+) is already used by (.+?) \(/.exec(error.message) ?? [];
-    return media ? `Ảnh ${media} đã dùng ở ${where}. Mỗi ảnh chỉ đặt ở một trang.` : "Ảnh này đã dùng ở bài khác.";
+    return media ? `Ảnh ${media} đã dùng ở ${where}. Mỗi ảnh chỉ đặt ở một trang.` : "Ảnh này đã dùng ở trang khác.";
   },
   "alt-dup": (error) => {
     const [, first, second] = /media (\S+) and (\S+) share alt/.exec(error.message) ?? [];
@@ -36,7 +36,7 @@ const BY_CODE: Record<string, (error: RecordError) => string> = {
   },
   "contact-href": ({ message }) => (/(hotline|office)\.href/.test(message) ? "Số điện thoại chỉ có chữ số, có thể bắt đầu bằng dấu +." : "Link phải bắt đầu bằng https://."),
   "card-min": () => "Card công trình cần ít nhất 2 media.",
-  "card-foreign": () => "Card đang dùng media không còn trong bài. Gỡ nó ở tab Card, hoặc thêm lại vào bài.",
+  "card-foreign": () => "Card đang dùng media không còn trong công trình. Gỡ nó ở tab Card, hoặc thêm lại vào công trình.",
   "marks-mismatch": () => "Dấu định dạng tiếng Việt và tiếng Anh không khớp.",
   "list-mismatch": () => "Danh sách tiếng Việt và tiếng Anh không khớp.",
 };
@@ -67,7 +67,7 @@ const BY_TEXT: [RegExp, string][] = [
   [/sector phải là/, "Chưa chọn mảng."],
   [/type phải là/, "Loại công trình không thuộc mảng này."],
   [/contact-quick \(CTA\) must be the last block/, "Khối liên hệ phải nằm cuối."],
-  [/needs at least one block/, "Bài chưa có khối nào."],
+  [/needs at least one block/, "Chưa có khối nào."],
   [/a card needs tagIds/, "Chưa chọn tag."],
   [/non-empty mediaItems list|media requires positive integer/, "Card chưa có media."],
   [/coverMediaId must name/, "Chưa chọn ảnh bìa."],

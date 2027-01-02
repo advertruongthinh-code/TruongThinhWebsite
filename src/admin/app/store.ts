@@ -16,7 +16,7 @@ export type Session = ReturnType<typeof createSession>;
 export const STATUS: Record<string, string> = { draft: "Chưa đăng", published: "Đã đăng", trashed: "Trong thùng rác" };
 /** Words for where a draft is (cms-account R5). */
 export const SYNC: Record<Sync, string> = {
-  synced: "Nháp đã lên server", waiting: "Nháp chưa đồng bộ", large: "Nháp quá lớn để lên server, hãy Lưu", full: "Đã đủ 100 bài chưa lưu, hãy Lưu hoặc bỏ bớt", clash: "Khác nháp trên server, mở bài để chọn",
+  synced: "Nháp đã lên server", waiting: "Nháp chưa đồng bộ", large: "Nháp quá lớn để lên server, hãy Lưu", full: "Đã đủ 100 mục chưa lưu, hãy Lưu hoặc bỏ bớt", clash: "Khác nháp trên server, mở ra để chọn",
 };
 
 const initial = {
@@ -105,6 +105,6 @@ export function followSession(target: Store, session: Session, state: EventTarge
     syncRecord(target, session, state, clash !== asked);
     asked = clash;
   }, { signal });
-  session.events.addEventListener("storage-full", () => show(target, "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm."), { signal });
+  session.events.addEventListener("storage-full", () => show(target, "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu sớm."), { signal });
   return () => gone.abort();
 }

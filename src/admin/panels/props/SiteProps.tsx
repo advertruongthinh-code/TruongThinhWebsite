@@ -33,13 +33,13 @@ export const Pair = ({ label, value, help, onInput }: { label: string; value?: T
 
 type Choices = [group: string, options: [link: string, name: string][]][];
 type Entry = { id: string; title: Text; cover?: MediaRef };
-const PAGES: Choices[number][1] = [["page:home", "Trang chủ"], ["page:residential", "Nhà ở"], ["page:commercial", "Kinh doanh"], ["page:projects", "Công trình"], ["page:advertising", "Quảng cáo"], ["page:news", "Tin tức"], ["page:about", "Giới thiệu"], ["page:about/contact", "Giới thiệu, phần liên hệ"]];
+const PAGES: Choices[number][1] = [["page:home", "Trang chủ"], ["page:residential", "Nhà ở"], ["page:commercial", "Kinh doanh"], ["page:projects", "Công trình"], ["page:advertising", "Sản phẩm quảng cáo"], ["page:news", "News"], ["page:about", "Giới thiệu"], ["page:about/contact", "Giới thiệu, phần liên hệ"]];
 const choicesOf = ({ projects, news }: { projects: Entry[]; news: Entry[] }): Choices => [
   ["Trang", PAGES],
   ["Loại công trình", Object.entries(PROJECT_TYPES as Record<string, { label: Text }>).map(([id, { label }]) => [`page:project-type/${id}`, label.vi])],
   ["Cụm sản phẩm quảng cáo", ADVERTISING_CLUSTERS.map(({ id, labelVi }: { id: string; labelVi: string }) => [`page:advertising/${id}`, labelVi])],
   ["Công trình", projects.map(({ id, title }) => [`page:project/${id}`, title.vi])],
-  ["Tin tức", news.map(({ id, title }) => [`page:news/${id}`, title.vi])],
+  ["News", news.map(({ id, title }) => [`page:news/${id}`, title.vi])],
   ["Liên hệ", Object.entries(CHANNEL_NAMES).map(([id, name]) => [`contact:${id}`, name])],
 ];
 // What the site has published. Empty until it is here; without an answer the fixed pages stay.
@@ -114,7 +114,7 @@ function Items({ items, choices, edit, setItems }: { items: MenuItem[]; choices:
           {open === index && (
             <div className="media-row__more">
               <LinkField link={item.link} choices={choices} onInput={(link) => edit(`items.${index}.link`, (draft) => { draft[index].link = link; })} />
-              <Pair label="Tên" value={item.label} help={namesItself(item) ? "Để trống thì hiện tên của bài." : undefined} onInput={(side, value) => edit(`items.${index}.label.${side}`, (draft) => setPair(draft[index], "label", side, value))} />
+              <Pair label="Tên" value={item.label} help={namesItself(item) ? "Để trống thì hiện tên của trang đó." : undefined} onInput={(side, value) => edit(`items.${index}.label.${side}`, (draft) => setPair(draft[index], "label", side, value))} />
             </div>
           )}
         </Row>

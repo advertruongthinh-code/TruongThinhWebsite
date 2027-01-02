@@ -53,7 +53,7 @@ export function ViewportBar({ at, canvas, apart }: { at: string; canvas: Canvas;
         <div className="segs" role="group" aria-label="Chế độ">
           {MODES.map(([editing, name, tip]) => <button key={name} type="button" className="seg" aria-label={`Chế độ ${name.toLowerCase()}`} data-tip={tip} aria-pressed={canvas.editing === editing} onClick={() => change((now) => ({ ...now, editing }))}>{name}</button>)}
         </div>
-        <a className="ui-btn ui-btn--ghost ui-btn--s ui-btn--icon" aria-label="Mở trên staging" data-tip={staging ? "Mở trên staging" : "Bài chưa đăng nên chưa có trên staging"} target="_blank" rel="noopener" {...(staging ? { href: staging } : { "aria-disabled": true })}><Icon name="external-link" /></a>
+        <a className="ui-btn ui-btn--ghost ui-btn--s ui-btn--icon" aria-label="Mở trên staging" data-tip={staging ? "Mở trên staging" : "Chưa đăng nên chưa có trên staging"} target="_blank" rel="noopener" {...(staging ? { href: staging } : { "aria-disabled": true })}><Icon name="external-link" /></a>
       </div>
     </div>
   );

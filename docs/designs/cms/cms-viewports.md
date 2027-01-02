@@ -188,13 +188,13 @@ Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome Dev
 - Nhóm Ngữ cảnh nằm giữa nhóm Cả canvas và nhóm Cả bản ghi, nên hiện hay ẩn không đẩy nút nào khác. Ảnh hoặc video vừa bấm trên trang
   còn được chọn sau khi đóng khung cắt, tới khi chọn chỗ khác.
   "Cắt ảnh" mở lại khung cắt (ảnh đã cuộn khỏi màn hình thì trang cuộn về ảnh), bấm lần nữa thì đóng. "Đổi media" mở thư
-  viện trong tab Media của bài; bấm một ảnh thì ảnh đó thay đúng chỗ ấy, trong khối và trong danh sách media, layout giữ nguyên.
+  viện trong tab Media trong trang; bấm một ảnh thì ảnh đó thay đúng chỗ ấy, trong khối và trong danh sách media, layout giữ nguyên.
   Khung một media rộng hết trang nhận cả ảnh lẫn video 16:9, nên ở đó đổi được qua lại giữa hai loại; khung khác chỉ có ảnh để chọn.
-  "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở tab Media của bài, nơi ghi lý do.
+  "Gỡ khỏi khung" bỏ ảnh khỏi danh sách media của bài; layout hết khớp số media thì mở tab Media trong trang, nơi ghi lý do.
   Đổi xong thì nút đầu ở dòng của ảnh đó có focus; gỡ xong thì canvas hoặc panel dưới thanh nút có focus.
   Hai nút này mờ khi các khối chưa theo kịp danh sách media.
   Ở trang chuẩn, "Đổi media" mở thư viện ngay tại ô của ảnh đó trong Thuộc tính, "Gỡ khỏi khung" để slot hiện ảnh mẫu (editor R6).
-  Ở trang card, hai nút này đổi và gỡ media của card ([editor media R6](cms-editor-media.md#r6-card-advertising)).
+  Ở trang card, hai nút này đổi và gỡ media của card ([editor media R6](cms-editor-media.md#r6-card)).
 - Ngôn ngữ và chế độ áp cho cả bản ghi, giữ trong bộ nhớ, không lưu; mở bản ghi thì là Tiếng Việt và Chế độ sửa. Hai
   chế độ làm đúng như editor R3.
 - Canvas luôn giữ ít nhất một viewport: lệnh bỏ không chạy nếu sau đó canvas trống.
@@ -234,7 +234,7 @@ When người dùng kéo bằng chuột giữa rồi bấm "Vừa khung"
 Then trang dời theo con trỏ, rồi hiện lại trọn trong panel
 ```
 
-### R8. Profile màn hình
+### R8. Cỡ màn hình
 
 Profile gồm tên, nhóm (Điện thoại, Tablet, Máy tính), bề rộng, bề cao và cờ "Mở sẵn". Chỉ vai trò owner
 ([CMS R2](cms.md#r2-tài-khoản-và-vai-trò)) thêm, sửa, xóa; nhân viên chỉ chọn. Danh sách quản lý trong panel Cài đặt
@@ -254,7 +254,7 @@ dùng chung (`src/cms/viewport-profiles.ts`). Chi tiết (agent đề xuất):
   thấy danh sách mới khi mở lại CMS.
 
 ```gherkin
-Given nhân viên mở panel Cài đặt, phần Profile màn hình
+Given nhân viên mở panel Cài đặt, phần Cỡ màn hình
 When trang hiện xong
 Then bảng profile không có nút thêm, sửa hay xóa
 Given owner đã đánh dấu 4 profile "Mở sẵn"
@@ -365,7 +365,7 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 - **Viewport chính**: viewport bấm hoặc thêm vào vùng chọn sau cùng; thanh viewport tác động lên nó và lăn chuột trên nó thì trang cuộn.
 - **Vùng chọn**: tập các viewport đang được chọn.
 - **Đơn vị canvas**: 1 px CSS của viewport ở zoom 100%.
-- **Profile màn hình**: bộ tên, nhóm, rộng, cao mô tả một loại thiết bị.
+- **Cỡ màn hình**: bộ tên, nhóm, rộng, cao mô tả một loại thiết bị.
 - **Đường gióng**: đường hiện ra khi mép hoặc tâm của hai viewport thẳng hàng.
 - **Pan**: dời vùng nhìn trên canvas.
 - **Minimap**: hình thu nhỏ của cả canvas, cho biết đang nhìn ở đâu.

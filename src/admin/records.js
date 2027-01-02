@@ -1,15 +1,15 @@
 // Temporary CRUD page script for the CMS owner (cms-plan P1).
 
 const TYPES = {
-  news: 'Tin tức',
+  news: 'News',
   project: 'Công trình',
-  'advertising-card': 'Card quảng cáo',
+  'advertising-card': 'Card',
   'hero-slide': 'Slide hero',
   'page-copy': 'Chữ trang chuẩn',
   'client-logo': 'Logo khách hàng',
-  'home-projects': 'Công trình trang chủ',
-  menu: 'Menu',
-  contact: 'Liên hệ',
+  'home-projects': 'Dải công trình trang chủ',
+  menu: 'Menu toàn màn hình',
+  contact: 'Thông tin liên hệ',
 };
 const SINGLE = new Set(['home-projects', 'menu', 'contact']);
 const NO_CREATE = new Set([...SINGLE, 'page-copy']);
@@ -97,7 +97,7 @@ function showError(res) {
   if (d.error === 'exists') return show('Mã này đã tồn tại.', { error: true });
   if (d.error === 'trashed') return show('Bản ghi đang ở thùng rác, hãy khôi phục trước.', { error: true });
   if (d.error === 'last-slide') return show('Không thể bỏ slide cuối cùng.', { error: true });
-  if (d.error === 'home-projects-min') return show('Công trình trang chủ phải còn đủ số lượng tối thiểu.', { error: true });
+  if (d.error === 'home-projects-min') return show('Dải công trình trang chủ phải còn đủ số lượng tối thiểu.', { error: true });
   if (d.error === 'in-use') return show('Đang được sử dụng, không thể đưa vào thùng rác:', { error: true, lines: (d.usedBy || []).map((x) => (typeof x === 'string' ? x : JSON.stringify(x))) });
   if (d.error === 'version' && d.current) {
     state.conflict = d.current;

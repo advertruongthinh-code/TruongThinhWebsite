@@ -25,9 +25,9 @@ test("a row says what it was about, and why it was refused", () => {
   assert.deepEqual([targetOf(row), refusalOf(row)], ["Màu gỗ", ""]);
   assert.equal(targetOf({ ...row, name: null }), "mau-go");
   assert.equal(targetOf({ ...row, type: "hero-slide", id: "home-hero-bep", page: "home" }), "Trang chủ · bep");
-  assert.equal(targetOf({ ...row, type: "advertising-card", id: "signage/light-boxes", command: "reorder" }), "Card Advertising");
+  assert.equal(targetOf({ ...row, type: "advertising-card", id: "signage/light-boxes", command: "reorder" }), "Card");
   assert.equal(targetOf({ ...row, type: null, id: "content", command: "release" }), "");
-  assert.equal(refusalOf({ result: "409 slug" }), "link đã có bài khác dùng");
+  assert.equal(refusalOf({ result: "409 slug" }), "link đã có mục khác dùng");
   assert.equal(refusalOf({ result: "429" }), "thao tác quá nhanh");
   assert.equal(refusalOf({ result: "409 something" }), "lỗi 409 something");
 });

@@ -1,3 +1,4 @@
+import { nounOf } from "../../cms/nouns.ts";
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { HERO_PAGES, ID, type Media } from "../../cms/contract.ts";
@@ -44,7 +45,7 @@ export function CreateDialog({ type, product, onClose, onCreated }: { type: Name
       return onCreated(id, chosen.product ?? chosen.sector);
     }
     if (result.status !== 409) return setRefused({ other: result.error === "forbidden" ? MESSAGES.forbidden : "Chưa tạo được. Thử lại sau." });
-    setRefused(result.error === "slug" ? { slug: "Link này đã có bài khác dùng." } : { id: "Tên định danh này đã có, đổi tên khác." });
+    setRefused(result.error === "slug" ? { slug: `Link này đã có ${nounOf(type)} khác dùng.` } : { id: "Tên định danh này đã có, đổi tên khác." });
   }
 
   return createPortal(
@@ -52,7 +53,7 @@ export function CreateDialog({ type, product, onClose, onCreated }: { type: Name
       <form className="dialog__form" onSubmit={submit} onInput={() => setRefused({})}>
         <h2 id={title}>{CREATE_TITLE[type]}</h2>
         <Field alert label="Tên tiếng Việt" autoComplete="off" required value={name ?? ""} onInput={setName} error={name !== undefined && !name.trim() ? "Nhập tên tiếng Việt." : undefined} />
-        {type === "news" && <Select label="Nhóm" name="group">{Object.entries(NEWS_GROUPS).map(([key, group]) => <option key={key} value={key}>{group.vi}</option>)}</Select>}
+        {type === "news" && <Select label="Nhóm tin" name="group">{Object.entries(NEWS_GROUPS).map(([key, group]) => <option key={key} value={key}>{group.vi}</option>)}</Select>}
         {type === "project" && <>
           <Select label="Mảng" name="sector" value={sector} onChange={(event) => setSector(event.target.value)}>{SECTORS.map(({ id: key, label }) => <option key={key} value={key}>{label}</option>)}</Select>
           <Select label="Loại" name="type" key={sector}>{projectTypes(sector).map(({ id: key, label }) => <option key={key} value={key}>{label}</option>)}</Select>

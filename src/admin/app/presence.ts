@@ -1,5 +1,6 @@
 // Who else edits the open record, and whether a newer version of it was saved (docs/designs/cms/cms-presence.md R2, R3): when to ask,
 // what an answer says, and the words for it. No DOM; clock, call and visibility come in or can be faked, so tests run it.
+import { NounOf, nounOf } from "../../cms/nouns.ts";
 import { recordKey } from "../../cms/draft-session.ts";
 import type { App } from "./store.ts";
 
@@ -22,7 +23,7 @@ export function readPresence(before: Presence, { error, data }: { error: string 
 }
 
 /** The words of a mark, or "". In the order of the names: two people who type by turns do not change it. */
-export const editors = ({ editing }: Presence, at: string) => (editing[at]?.length ? `${[...editing[at]].sort().join(", ")} đang sửa bài này` : "");
+export const editors = ({ editing }: Presence, at: string) => (editing[at]?.length ? `${[...editing[at]].sort().join(", ")} đang sửa ${nounOf(at)} này` : "");
 
 /** The slot for the open record (the first line of the table in R3 that is true), the same for a screen reader, and the popover's lines. */
 export function notice({ presence, at, name, version, changes, saving, gate }: Pick<App, "gate" | "presence" | "at" | "name" | "version" | "changes" | "saving">) {
@@ -32,7 +33,7 @@ export function notice({ presence, at, name, version, changes, saving, gate }: P
   // Greater, not other: after a save here the last answer is the older one. While that save is out, the newer version may be its own.
   const newer = !saving && (presence.versions[at] ?? 0) > version;
   const next = changes ? "Lưu sẽ hỏi giữ bản nào." : "Đóng tab rồi mở lại.";
-  const text = newer ? `Bài này đã có bản lưu mới hơn. ${next}` : by.length ? `${by[0]}${by.length > 1 ? ` +${by.length - 1}` : ""} đang sửa bài này` : "";
+  const text = newer ? `${NounOf(at)} này đã có bản lưu mới hơn. ${next}` : by.length ? `${by[0]}${by.length > 1 ? ` +${by.length - 1}` : ""} đang sửa ${nounOf(at)} này` : "";
   return {
     text,
     spoken: newer ? text : editors(presence, at),

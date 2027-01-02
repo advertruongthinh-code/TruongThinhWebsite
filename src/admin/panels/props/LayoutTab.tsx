@@ -1,3 +1,4 @@
+import { NounOf } from "../../../cms/nouns.ts";
 import { LAYOUTS } from "../../../cms/layouts.ts";
 import { kindOf, layoutChoices, layoutSketch } from "../../../cms/page-model.ts";
 import { Help } from "../../ui/Tooltip.tsx";
@@ -18,7 +19,7 @@ export function LayoutTab({ page }: { page: Page }) {
   const withQuote = Boolean(data.blocks?.some(({ type }) => type === "quote"));
   return (
     <>
-      <p className="props__line">{`Bài có ${media.length} media`}
+      <p className="props__line">{`${NounOf(record.type)} có ${media.length} media`}
         <Help about="các dòng layout">Mỗi dòng là một layout. Hình bên trái là bố cục từ trên xuống: ô xanh là ảnh, ô vàng là slider, vạch xám là chữ. Số cạnh mỗi loại là số media layout nhận, ít nhất tới nhiều nhất.</Help>
       </p>
       {data.layout === "legacy" && <button type="button" className="layout is-current" disabled><strong>Layout riêng (trang có trước CMS)</strong></button>}

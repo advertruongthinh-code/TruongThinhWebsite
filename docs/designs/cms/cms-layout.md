@@ -86,8 +86,8 @@ dòng `kind: 'main'` của nó. Cột Số bản là trường `single`, cột R
 | --- | --- | --- | --- | --- | --- |
 | Bài | `record` | Một bản ghi (bài, card, trang chuẩn, dữ liệu chung) với canvas các viewport ([canvas xem thử](cms-viewports.md)) | Một tab mỗi bản ghi, trừ khi chia (R10) | Có | Tải lại các khung xem thử; nháp giữ nguyên |
 | Viewport riêng | `viewport` | Một viewport của canvas mở ra riêng ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)) | Nhiều | Như Bài | Tải lại khung xem thử |
-| So sánh | `compare` | Bảng thay đổi chờ phát hành, nút Phát hành, quay về bản trước ([editor vận hành R2, R3](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | Một | Không | Tải lại danh sách thay đổi |
-| Cài đặt | `settings` | Cá nhân, Tài khoản, Phím tắt, Profile màn hình ([tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Một | Không | Không |
+| So với site chính | `compare` | Bảng thay đổi chờ phát hành, nút Phát hành, quay về bản trước ([editor vận hành R2, R3](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | Một | Không | Tải lại danh sách thay đổi |
+| Cài đặt | `settings` | Cá nhân, Tài khoản, Phím tắt, Cỡ màn hình ([tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Một | Không | Không |
 
 - Tên tab của Bài là tên bản ghi. Tab tạm, tab giữ, chấm chưa lưu và việc mở lại bản ghi đã có tab theo
   [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace).
@@ -115,7 +115,7 @@ trường `peek` (R5). Panel phụ không có nút đóng và không có lệnh 
 | Nhật ký | `log` | Ai làm gì, lúc nào | Trái | Sau Trạng thái | Không |
 | Thùng rác | `trash` | Bản ghi đã xóa trong 30 ngày | Trái | Sau Nhật ký | Có |
 | Thuộc tính | `props` | Trường của bản ghi hoặc chỗ đang chọn | Phải | Panel đang hiện của mép phải; mép mở khi có bài trên màn hình (R5) | Không |
-| Kiểm tra hiển thị | `checks` | Chỗ còn thiếu và lỗi theo viewport của bản ghi đang mở | Phải | Sau Thuộc tính | Không |
+| Chỗ cần sửa | `checks` | Chỗ còn thiếu và lỗi theo viewport của bản ghi đang mở | Phải | Sau Thuộc tính | Không |
 
 Mép trái giữ thứ của cả CMS, mép phải giữ thứ của bài đang mở. Media chỉ có một panel, ở mép trái
 (owner 2026-12-28). Thứ tự trong bảng là thứ tự lúc đầu trong mép; người dùng
@@ -125,7 +125,7 @@ kéo để đổi (R4). Ở mép trái mỗi panel là một dòng icon kèm ch�
 ```gherkin
 Given bố cục mặc định, một bài đang mở
 When người dùng nhìn hai mép
-Then mép trái là dải sáu icon từ "Nội dung" tới "Thùng rác", mép phải có tab "Thuộc tính" và "Kiểm tra hiển thị"
+Then mép trái là dải sáu icon từ "Nội dung" tới "Thùng rác", mép phải có tab "Thuộc tính" và "Chỗ cần sửa"
 ```
 
 ### R4. Kéo thả và dock vào mép
@@ -398,7 +398,7 @@ Dấu "·" là vạch chia giữa hai cụm; "›" là mục có menu con; chữ
 | Chỗ bấm | Mục |
 | --- | --- |
 | Tab của group workspace | Đóng tab, Đóng các tab khác, Đóng tất cả · Làm mới (L) · Ghim tab (không có ở tab Viewport), Phóng to group · Thu nhóm tab hoặc Mở nhóm tab, Màu › (chỉ tab trang có tab Viewport) · Sắp lại › (Sang trái, Sang phải), Chuyển tới › (Trái, Phải, Trên, Dưới, Chia phải, Chia dưới, từng group workspace khác), Mở thành cửa sổ riêng (R) |
-| Tab ở mép phải | Chuyển tới › (Trên, Dưới khi mép chia được; Nhóm của panel kia khi mép đã chia) |
+| Tab ở mép phải | Chuyển tới › (Trên, Dưới khi mép chia được; Group của panel kia khi mép đã chia) |
 | Dòng hoặc icon ở mép trái | Không có mục nào |
 
 Menu tab theo menu tab của panel bên trên claude.ai (owner 2026-12-15, theo claude.ai):
@@ -485,7 +485,7 @@ Luật gốc ở [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)
 ở panel Nội dung để mở"; tải lại vẫn trống. Spec này thêm:
 
 - Bên dưới câu đó là danh sách các panel mở được, như panel bên trống của claude.ai (owner 2026-12-15, theo claude.ai):
-  Nội dung, Media, Chưa lưu, Cài đặt, rồi Tạo bài mới, Chuyển tab nhanh và Bảng phím tắt (các dòng: agent đề xuất). Tên panel lấy từ `panels.ts`; phím lấy từ
+  Nội dung, Thư viện media, Chưa lưu, Cài đặt, rồi Tạo bài mới, Chuyển tab nhanh và Bảng phím tắt (các dòng: agent đề xuất). Tên panel lấy từ `panels.ts`; phím lấy từ
   [bảng phím](cms-keymap.md#r2-bảng-phím) nếu lệnh có phím, không viết lại ở chỗ khác. Bấm một dòng thì mở panel đó (panel
   phụ: mở mép của nó) hoặc chạy lệnh đó.
 - Không có dòng mẹo đổi theo nhịp.
@@ -497,7 +497,7 @@ Given workspace có một tab
 When người dùng đóng tab đó
 Then giữa workspace có dấu logo, câu "Chọn một trang ở panel Nội dung để mở" và dòng "Cài đặt" kèm phím Ctrl+,
 When người dùng bấm dòng "Media"
-Then mép trái mở ở panel Media
+Then mép trái mở ở panel Thư viện media
 ```
 
 ### R14. Bố cục mặc định và lưu
@@ -517,7 +517,7 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
 | `canvas` | Bố cục canvas theo loại nội dung ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) |
 | `tabs` | `{ "<loại>:<id>": { color, order, folded } }` của các trang đang mở (R9): màu, thứ tự tab Viewport theo cỡ màn hình, đang thu hay không. Màu lạ, trang không còn mở thì bỏ; bố cục có tên không giữ và không đổi |
 | `tree` | Các nhánh đang mở của panel Nội dung ([editor R2](cms-editor.md#r2-panel-nội-dung)); bố cục có tên không giữ và không đổi |
-| `thumb` | Cỡ ảnh nhỏ ở panel Media, 72 tới 240px, mặc định 120; bố cục có tên không giữ và không đổi |
+| `thumb` | Cỡ ảnh nhỏ ở panel Thư viện media, 72 tới 240px, mặc định 120; bố cục có tên không giữ và không đổi |
 
 - Trước khi lưu, panel đang ở cửa sổ rời được ghi vào group cũ của nó, nên tải lại hay lỗi trang vẫn còn tab đó.
 - Đọc bố cục: panel lạ thì bỏ, kể cả id panel của bản cũ; panel Viewport riêng thì bỏ, viewport của nó ở trên canvas
@@ -540,7 +540,7 @@ Then mép trái một cột có đủ sáu dòng, không có mép dưới, các 
 
 ### R15. Chia mép phải và kéo để ẩn
 
-Mép phải chia được thành hai nhóm mép trên dưới, để thấy cả Thuộc tính và Kiểm tra hiển thị; mép trái là một cột, không chia (owner
+Mép phải chia được thành hai nhóm mép trên dưới, để thấy cả Thuộc tính và Chỗ cần sửa; mép trái là một cột, không chia (owner
 2026-12-26). Mọi vạch chia kéo được để ẩn, như panel của claude.ai (owner 2026-12-25); vạch của mép trái theo R5. Panel phụ vẫn chỉ vào mép, panel chính vẫn không vào mép (R4).
 
 Chia mép:
@@ -551,7 +551,7 @@ Chia mép:
   kéo.
 - Mỗi nhóm mép có dãy tab và đầu panel riêng. Nhóm mép mất tab cuối vì tab bị kéo đi thì nhóm đó mất, nhóm bên cạnh
   chiếm chỗ. Mép chỉ còn một nhóm thì trở lại một dãy tab như trước.
-- Vạch chia giữa hai nhóm mép đổi cỡ hai nhóm, mang tên theo R4, ví dụ "Đổi cỡ Thuộc tính và Kiểm tra hiển thị".
+- Vạch chia giữa hai nhóm mép đổi cỡ hai nhóm, mang tên theo R4, ví dụ "Đổi cỡ Thuộc tính và Chỗ cần sửa".
 - Tắt hẳn, nút và phím của mép (R5) tính theo cả mép, không theo từng nhóm; mở lại thì vẫn chia như cũ.
 
 Kéo để ẩn:
@@ -578,8 +578,8 @@ Kéo để ẩn:
 
 ```gherkin
 Given bố cục mặc định, cửa sổ cao 900px, một bài đang mở
-When người dùng kéo tab "Kiểm tra hiển thị" vào nửa dưới của mép phải rồi thả
-Then mép phải có hai nhóm xếp chồng, nhóm dưới chỉ có "Kiểm tra hiển thị"
+When người dùng kéo tab "Chỗ cần sửa" vào nửa dưới của mép phải rồi thả
+Then mép phải có hai nhóm xếp chồng, nhóm dưới chỉ có "Chỗ cần sửa"
 When người dùng kéo vạch chia giữa hai nhóm xuống tới khi nhóm dưới còn cao 80px
 Then vạch theo con trỏ, nội dung nhóm dưới mờ đi và chưa có viên "Ẩn"
 When người dùng thả
@@ -587,7 +587,7 @@ Then nhóm dưới bật về cao 120px
 When người dùng kéo lại tới khi nhóm dưới còn cao 50px
 Then vạch ở trạng thái sắp ẩn
 When người dùng thả
-Then mép phải còn một nhóm có tab "Thuộc tính" và "Kiểm tra hiển thị"
+Then mép phải còn một nhóm có tab "Thuộc tính" và "Chỗ cần sửa"
 When người dùng focus vạch chia giữa mép trái và workspace rồi nhấn Shift+Mũi tên trái
 Then mép trái thu về dải và focus về group workspace đang chọn
 ```
@@ -666,7 +666,7 @@ thanh trên, thẻ nổi của dải, vùng mép trái, trạng thái sắp ẩn
 ## Gate còn mở
 
 - Dòng CẦN LÀM RÕ ở R7 đóng bằng một lần thử tay trên Chrome, khi làm cửa sổ rời.
-- Watermark (R13) mới có các dòng Nội dung, Media, Chưa lưu, So sánh, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh, Bảng phím tắt; dòng khác thêm cùng thứ nó mở.
+- Watermark (R13) mới có các dòng Nội dung, Thư viện media, Chưa lưu, So với site chính, Cài đặt, Tạo bài mới (tạo bài News), Chuyển tab nhanh, Bảng phím tắt; dòng khác thêm cùng thứ nó mở.
 
 ## Chú thích thuật ngữ
 

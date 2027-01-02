@@ -83,7 +83,7 @@ export function MediaManager() {
     setOpen(undefined);
   };
   return (
-    <div className="library" ref={panel} role="group" aria-label="Media"
+    <div className="library" ref={panel} role="group" aria-label="Thư viện media"
       onDragOver={(event) => { if (hasFiles(event)) event.preventDefault(); }}
       onDrop={(event) => { if (hasFiles(event)) { event.preventDefault(); queue.add(event.dataTransfer.files); } }}>
       <div className="library__bar">

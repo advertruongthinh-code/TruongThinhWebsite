@@ -34,7 +34,7 @@ Dock có đúng hai loại vùng (owner 2026-11-28):
 | Vùng | Chứa | Chia, kéo |
 | --- | --- | --- |
 | Workspace (một vùng duy nhất ở giữa) | Panel chính: tab xem trước bản ghi ([R5](#r5-tab-bản-ghi-trong-workspace)) và Cài đặt | Chia thành nhiều nhóm con như Dockview: kéo tab ra cạnh một nhóm, hoặc chuột phải tab chọn "Chia phải", "Chia dưới" |
-| Nhóm mép trái, phải | Panel phụ: Nội dung, Media, Chưa lưu, Trạng thái, Nhật ký, Thùng rác ở mép trái; Thuộc tính, Kiểm tra hiển thị ở mép phải ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)); không có nút đóng và không có "Đóng tab" ở menu chuột phải (owner 2026-11-29) | Kéo để đổi thứ tự trong mép, không chuyển sang mép kia (owner 2026-12-26). Chỉ mép phải chia được, thành hai nhóm trên dưới ([bố cục R15](cms-layout.md#r15-chia-mép-phải-và-kéo-để-ẩn)) |
+| Nhóm mép trái, phải | Panel phụ: Nội dung, Thư viện media, Chưa lưu, Tình trạng site, Nhật ký, Thùng rác ở mép trái; Thuộc tính, Chỗ cần sửa ở mép phải ([bố cục R3](cms-layout.md#r3-panel-phụ-và-mép-của-nó)); không có nút đóng và không có "Đóng tab" ở menu chuột phải (owner 2026-11-29) | Kéo để đổi thứ tự trong mép, không chuyển sang mép kia (owner 2026-12-26). Chỉ mép phải chia được, thành hai nhóm trên dưới ([bố cục R15](cms-layout.md#r15-chia-mép-phải-và-kéo-để-ẩn)) |
 
 - Panel của nhóm mép không thả được vào workspace; tab của workspace không thả được vào nhóm mép. Khi kéo, chỉ những chỗ thả hợp lệ sáng lên.
 - Nhóm mép rỗng không chiếm chỗ; dải icon trái luôn còn vì có nút bánh răng và nút Đăng xuất ([editor R1](cms-editor.md#r1-khung-làm-việc)); Ctrl+B thu mép trái, không ẩn dải icon.
@@ -92,7 +92,7 @@ Mỗi tab xem trước là một bản ghi; tên tab là tên bản ghi (owner 2
 
 - Bấm một lần một dòng ở panel Nội dung mở bản ghi ở tab tạm, tên nghiêng; bấm bản ghi khác thì tab tạm đổi sang bản ghi đó, không thêm tab. Bấm đúp dòng, bấm đúp tab tạm hoặc bắt đầu sửa thì tab tạm thành tab giữ (tên thẳng). Mỗi nhóm con có tối đa một tab tạm.
 - Mở bản ghi đã có tab thì chọn tab đó, không mở tab thứ hai. Muốn xem cùng bản ghi ở hai nhóm thì chia tab bằng "Chia phải", "Chia dưới"; hai tab đó cùng một nháp, sửa ở nhóm này thì nhóm kia cập nhật ngay, và cùng các viewport, mỗi tab có zoom và pan riêng ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)). Cả hai là tab giữ. Kéo tab ra cạnh thì tab chuyển sang nhóm mới, không thêm tab.
-- Panel Thuộc tính, Kiểm tra hiển thị theo bài đang làm: bài được chọn gần nhất trong các bài còn trên màn hình ([bố cục R5](cms-layout.md#r5-ba-trạng-thái-của-mép), owner 2026-12-26).
+- Panel Thuộc tính, Chỗ cần sửa theo bài đang làm: bài được chọn gần nhất trong các bài còn trên màn hình ([bố cục R5](cms-layout.md#r5-ba-trạng-thái-của-mép), owner 2026-12-26).
 - Tab có thay đổi chưa lưu hiện chấm tròn thay dấu đóng (rê chuột lên chấm thì thành dấu đóng). Nút Lưu và Hoàn tác trên thanh trên tác động bài đang làm; không có "Lưu tất cả" vì mỗi lần lưu là lên staging.
 - Đóng tab chưa lưu không hỏi: nháp vẫn còn ([editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột)), mở lại bản ghi là thấy.
 - Cài đặt mở từ nút bánh răng (hoặc Ctrl+,) và là tab giữ của workspace như tab bản ghi.
@@ -163,5 +163,5 @@ Theo [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-do
 
 ## Gate còn mở
 
-- R5 không còn mốc cỡ và ngôn ngữ từng nhóm, không có thanh đáy; panel "Còn thiếu" thành "Kiểm tra hiển thị".
+- R5 không còn mốc cỡ và ngôn ngữ từng nhóm, không có thanh đáy; panel "Còn thiếu" thành "Chỗ cần sửa".
 - R6 đã thay bằng [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng).

@@ -21,7 +21,7 @@ export type Node = {
   takes?: string;
 };
 export type Note = "loading" | "error" | "empty" | "more";
-export type Row = Partial<Node> & { key: string; name: string; level: number; parent?: Row; note?: Note; /** The list that a branch or a note is about. */ of?: string };
+export type Row = Partial<Node> & { key: string; name: string; level: number; parent?: Row; /** For each branch it is in, the outermost first: does another row of that branch follow? The lines at its left say so. */ lines: boolean[]; note?: Note; /** The list that a branch or a note is about. */ of?: string };
 type Lists = Partial<Record<string, List>>;
 
 const ICON: Record<string, IconName> = { "hero-slide": "image", "client-logo": "image", "advertising-card": "image", "home-projects": "images", project: "images", menu: "list", contact: "info" };
@@ -56,10 +56,10 @@ export function contentTree(lists: Lists): Node[] {
     { ...fixed("page-copy", "residential"), children: [hero("residential")] },
     { ...fixed("page-copy", "commercial"), children: [hero("commercial")] },
     branch("projects", "Công trình", [
-      ...SECTORS.map(({ id, label }) => branch(`projects:${id}`, label, records("project", ({ sector }) => sector === id), { takes: `project@${id}` })),
+      ...SECTORS.map(({ id, label }) => branch(`projects:${id}`, `Công trình ${label.toLowerCase()}`, records("project", ({ sector }) => sector === id), { takes: `project@${id}` })),
       ...(homeless.length ? [branch("projects:none", "Chưa chọn mảng", homeless)] : []),
     ], { list: "project", create: "project", takes: "project" }),
-    branch("cards", "Quảng cáo", ADVERTISING_CLUSTERS.map((cluster) => branch(`cards:${cluster.id}`, cluster.labelVi, ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id)
+    branch("cards", "Sản phẩm quảng cáo", ADVERTISING_CLUSTERS.map((cluster) => branch(`cards:${cluster.id}`, cluster.labelVi, ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id)
       .map(({ id, labelVi }) => branch(`cards:${id}`, labelVi, cards.get(id) ?? [], { create: "advertising-card", scope: id, takes: `advertising-card@${id}` })))), { list: "advertising-card", takes: "advertising-card" }),
     branch("news", "News", records("news"), { list: "news", create: "news", takes: "news" }),
     fixed("page-copy", "about"),
@@ -83,12 +83,12 @@ export const search = (nodes: Node[], takes: (type: string, item: Item) => boole
 
 /** The rows on show. An open branch ends with a note while its list is not all there. */
 export function rowsOf(nodes: Node[], lists: Lists, isOpen: (key: string) => boolean): Row[] {
-  const walk = (at: Node[], level: number, parent?: Row, from?: string): Row[] => at.flatMap((node) => {
+  const walk = (at: Node[], level: number, parent?: Row, from?: string, noted = false): Row[] => at.flatMap((node, index) => {
     const type = node.list ?? from;
-    const row: Row = { ...node, level, parent, of: type };
+    const row: Row = { ...node, level, parent, of: type, lines: parent ? [...parent.lines, noted || index < at.length - 1] : [] };
     if (!node.children || !isOpen(node.key)) return [row];
     const note = noteOf(node, type);
-    return [row, ...walk(node.children, level + 1, row, type), ...(note ? [{ key: `${node.key}:note`, name: NOTES[note], level: level + 1, parent: row, note, of: type }] : [])];
+    return [row, ...walk(node.children, level + 1, row, type, note !== undefined && note !== "more"), ...(note ? [{ key: `${node.key}:note`, name: NOTES[note], level: level + 1, parent: row, lines: [...row.lines, false], note, of: type }] : [])];
   });
   function noteOf({ list, children }: Node, type?: string): Note | undefined {
     const { error = false, done = false, next = null, items = [] } = lists[type ?? ""] ?? {};

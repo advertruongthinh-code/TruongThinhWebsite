@@ -43,7 +43,7 @@ Dock của editor: hai dock Dockview lồng nhau, dock ngoài giữ mép trái v
 - Người gọi `takeBack` (`leave`, `bringBack` của `controller.ts`) tự làm ba việc: giữ `popouts` theo thứ tự tách ra và thay bằng `rest`; group cũ mất mà workspace trống thì tạo lại group với đúng id cũ, còn group khác thì nối vào cuối group đang chọn; sau khi chèn thì xếp lại bằng `pinnedFirst`. Người dùng sắp lại hoặc đóng tab trong lúc có cửa sổ rời thì vị trí chỉ gần đúng.
 - Nâng major.minor của Dockview thì đổi `DOCKVIEW`; test so với `package.json`.
 - `edges.right.state` là lựa chọn của người dùng và được lưu; `rightOpen` là mép có đang trên màn hình không. `followRecord()` đưa mép phải theo bài (R5), không tạo bước; chỉ nó và `fit()` đổi `rightOpen` mà không đổi lựa chọn.
-- Nhóm của một mép đang ẩn giữ cỡ như Dockview ghi: ẩn theo thứ tự trên dãy, mở lại theo thứ tự ngược thì về đúng cỡ.
+- Group của một mép đang ẩn giữ cỡ như Dockview ghi: ẩn theo thứ tự trên dãy, mở lại theo thứ tự ngược thì về đúng cỡ.
 
 - Tab group của Dockview chỉ chứa các tab Viewport, tab gốc đứng ngay trước và ở ngoài: Dockview thu nhóm thì ẩn mọi thành viên. Chip của
   Dockview rỗng và ẩn. Id của nó đổi mỗi lần dựng lại, nên lịch sử bỏ qua khóa `tabGroups`.

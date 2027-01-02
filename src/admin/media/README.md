@@ -1,4 +1,4 @@
-# Panel Media của editor
+# Panel Thư viện media của editor
 
 ## Overview
 

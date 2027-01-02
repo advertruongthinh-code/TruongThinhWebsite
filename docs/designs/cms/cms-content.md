@@ -112,7 +112,7 @@ Then trả 400, nêu id hai media trùng alt, không bản ghi nào đổi; card
 
 ### R4. Card masonry
 
-Card Advertising và card công trình dùng chung một contract [card nhiều media](../site/media-card.md#r1-dữ-liệu-media-của-card):
+Card và card công trình dùng chung một contract [card nhiều media](../site/media-card.md#r1-dữ-liệu-media-của-card):
 người soạn chọn khung card trước trong 8 tỷ lệ của [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối),
 rồi đặt từng media vào khung bằng cách kéo, phóng; CMS chỉ lưu card, không tính gì lúc lưu: PC và tablet tự xếp lưới;
 điện thoại nhận sẵn thứ tự xếp đầu tiên nhúng trong HTML trang lưới (owner 2026-11-16,
@@ -122,7 +122,7 @@ lần dựng tạo lại mọi trang lưới cùng dữ liệu card trong cùng 
 
 Script đầu trang (thông số chuyển động cùng `head-inline.js`) do một hàm dựng (`scripts/site/head-inline-source.mjs`): bản dựng trang và preview của CMS dùng chung, nên HTML preview khớp HTML đã dựng (card #1611).
 
-| Trường | Card Advertising | Card công trình |
+| Trường | Card | Card công trình |
 | --- | --- | --- |
 | Tên VI/EN, mô tả | Có (tên ngách theo [taxonomy](../site/advertising-taxonomy.md)) | Tên công trình, lấy từ trang |
 | Phân loại | Sản phẩm, tag | Mảng Nhà ở hay Kinh doanh, loại công trình |
@@ -235,7 +235,7 @@ trúc, không lưu HTML thô: chuỗi thuần kèm bộ dấu cố định ở [
 
 Slot quyết định kiểu đoạn nào được dùng, canh lề và màu chữ (ink trên giấy, trắng có bóng D trên ảnh); người soạn
 không chọn cỡ chữ, khoảng chữ, khoảng dòng, màu hay font tự do. Hero giữ kiểu `hero-line` theo
-[chữ hero](../site/hero-typography.md). Mô tả card Advertising (`descriptionVi`, `descriptionEn`) là chữ thuần nhiều dòng (owner
+[chữ hero](../site/hero-typography.md). Mô tả Card (`descriptionVi`, `descriptionEn`) là chữ thuần nhiều dòng (owner
 2026-11-22): đoạn mở 1 tới 3 câu, các dòng bắt đầu bằng "• " là danh sách, một dòng kết; không HTML, markdown, tiêu đề
 hay emoji; thụt lề do CSS, không lưu tab. Bộ kiểm chữ (chưa nối vào CMS, card [#1921](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1921)): không chữ mồ côi, dòng ngắt chủ ý không kết thúc bằng ",",
 "." hay ";".

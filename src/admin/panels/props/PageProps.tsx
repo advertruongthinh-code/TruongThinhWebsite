@@ -26,7 +26,7 @@ import { edit, fieldAt, inputOf, isPage, lookAt, session, setView, useView, valu
 
 const TABS = [
   { id: "info", label: "Thông tin", Body: InfoTab },
-  { id: "media", label: "Media của bài", Body: MediaTab },
+  { id: "media", label: "Media trong trang", Body: MediaTab },
   { id: "layout", label: "Layout", Body: LayoutTab },
   { id: "card", label: "Card", Body: CardTab },
 ] as const;
@@ -87,7 +87,7 @@ function Tabs({ page }: { page: Page }) {
   const now = tabOf(page).id;
   return (
     <div className="props__head">
-      <div className="segs props__tabs" role="tablist" aria-label="Phần của bài" onKeyDown={(event) => { if (walk([...event.currentTarget.children] as HTMLElement[], event, "ArrowLeft", "ArrowRight")) (document.activeElement as HTMLElement).click(); }}>
+      <div className="segs props__tabs" role="tablist" aria-label="Phần của trang" onKeyDown={(event) => { if (walk([...event.currentTarget.children] as HTMLElement[], event, "ArrowLeft", "ArrowRight")) (document.activeElement as HTMLElement).click(); }}>
         {tabsOf(page).map((tab) => <button key={tab.id} type="button" className="seg" role="tab" aria-selected={tab.id === now} tabIndex={tab.id === now ? 0 : -1} onClick={() => setView({ tab: tab.id })}>{tab.label}</button>)}
       </div>
       {page.problems.length > 0 && <Badge tone="warn" icon="triangle-alert">{`Thiếu ${page.problems.length}`}</Badge>}
@@ -107,7 +107,7 @@ const Both = ({ label, path, ...props }: ValueProps) => <><Value {...props} labe
 
 function InfoTab({ page }: { page: Page }) {
   const { record, data } = page;
-  const slug = { page, spellCheck: false, help: record.status === "published" ? "Bài đã đăng mà đổi link thì link cũ sẽ tự chuyển sang link mới." : undefined };
+  const slug = { page, spellCheck: false, help: record.status === "published" ? "Đã đăng mà đổi link thì link cũ sẽ tự chuyển sang link mới." : undefined };
   return (
     <>
       <Both page={page} label="Tên" path={["title"]} />
@@ -119,7 +119,7 @@ function InfoTab({ page }: { page: Page }) {
       </div>
       <div className="props__pair">
         {record.type === "news" ? <>
-          <Value page={page} label="Nhóm" path={["group"]} options={[["", "Chọn nhóm"], ...Object.entries(NEWS_GROUPS).map(([id, { vi }]): [string, string] => [id, vi])]} />
+          <Value page={page} label="Nhóm tin" path={["group"]} options={[["", "Chọn nhóm tin"], ...Object.entries(NEWS_GROUPS).map(([id, { vi }]): [string, string] => [id, vi])]} />
           <Value page={page} label="Ngày đăng" path={["published"]} type="date" />
         </> : <>
           <Value page={page} label="Mảng" path={["sector"]} options={[["", "Chọn mảng"], ...Object.entries(SECTOR_LABEL).map(([id, { vi }]): [string, string] => [id, vi])]} onInput={changeSector} />
@@ -165,8 +165,8 @@ function Cover({ page: { data, mediaById, problems } }: { page: Page }) {
   return (
     <div className="props__cover">
       {cover ? <img className="media-row__thumb" src={thumbOf(cover)} alt="" /> : <span className="media-row__thumb" />}
-      <Field label="Ảnh bìa" name="cover" help="Chọn trong media của bài." value={current < 0 ? "" : String(current)} error={problems.find(({ field }) => field === "cover")?.text} onInput={choose}
-        options={[...(current < 0 ? [["", "Ảnh bìa riêng (chưa nằm trong media của bài)"] as [string, string]] : []), ...images.map((image, index): [string, string] => [String(index), `${index + 1}. ${nameOfImage(image, mediaById)}`])]} />
+      <Field label="Ảnh bìa" name="cover" help="Chọn trong media của trang." value={current < 0 ? "" : String(current)} error={problems.find(({ field }) => field === "cover")?.text} onInput={choose}
+        options={[...(current < 0 ? [["", "Ảnh bìa riêng (chưa nằm trong media của trang)"] as [string, string]] : []), ...images.map((image, index): [string, string] => [String(index), `${index + 1}. ${nameOfImage(image, mediaById)}`])]} />
       {cover && <div className="props__focal">
         <Button size="s" kind="ghost" label="Điểm giữ của ảnh bìa" aria-expanded={open} onClick={() => setOpen(!open)} />
         {open && <FocalPoint image={cover} point={cover.focal} onPoint={(focal) => session.mutate((draft) => { draft.data.cover!.focal = focal; }, { group: "cover.focal" })} />}

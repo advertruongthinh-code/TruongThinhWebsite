@@ -26,7 +26,7 @@ export function tabMenu(panel: IDockviewPanel): MenuEntry[] {
   const placesAmong = (groups: readonly DockviewGroupPanel[]): MenuEntry[] => [
     ...(group.size > 1 ? HALVES.filter(([, half]) => canSplit(spec, spec.edge, half, group.api, groups.length)) : []).map(([label, position]) => ({ label, run: () => moveTab(panel, { group, position }) })),
     ...(spec.id === "record" && recordOf(panel) ? [{ label: "Chia phải", run: () => splitTab(panel, "right") }, { label: "Chia dưới", run: () => splitTab(panel, "below") }] : []),
-    ...groups.filter((other) => other !== group).map((other) => ({ label: `Nhóm của ${other.activePanel?.title}`, run: () => moveTab(panel, { group: other }) })),
+    ...groups.filter((other) => other !== group).map((other) => ({ label: `Group của ${other.activePanel?.title}`, run: () => moveTab(panel, { group: other }) })),
   ];
   const places = placesAmong(spec.edge ? edgeGroups(spec.edge) : workspaceGroups());
   if (spec.edge) return places.length ? [{ label: "Chuyển tới", items: places }] : [];

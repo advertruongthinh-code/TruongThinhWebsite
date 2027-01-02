@@ -42,7 +42,7 @@ export function Shortcuts({ table, onClose }: { table: Key[]; onClose?: () => vo
       <div className="keys__list">
         {rows.length > 0 && (
           <table className="data-table">
-            <thead><tr><th scope="col">Nhóm</th><th scope="col">Lệnh</th><th scope="col" className="data-table__do">Phím</th></tr></thead>
+            <thead><tr><th scope="col">Phần</th><th scope="col">Lệnh</th><th scope="col" className="data-table__do">Phím</th></tr></thead>
             <tbody>
               {rows.map((key, index) => (
                 <tr key={key.id}>

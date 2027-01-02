@@ -256,7 +256,7 @@ test("hostile values: repeated ids, prototype keys, wrong types, very deep and v
   const inner = dock(branch({ type: "leaf", size: "big", data: { id: 9, views: ids, activeView: "x", tabGroups: [null, { id: 1, panelIds: ["a"] }, { id: "t", panelIds: "a" }] } }, leaf(["a"]), deep), panels, { activeGroup: {} });
   const value = read(saved({ outer: outerWith(leaf(["content", "content"]), leaf(["content", "props"])), inner }));
   assert.deepEqual([edgesOf(value), innerOf(value)], [DEFAULT_EDGES, [["a"]]]);
-  assert.deepEqual(value.layout.inner.panels, { a: { id: "a", contentComponent: "record", title: "Bài", renderer: "always", params: {}, minimumWidth: 320, minimumHeight: 200 } });
+  assert.deepEqual(value.layout.inner.panels, { a: { id: "a", contentComponent: "record", title: "Trang", renderer: "always", params: {}, minimumWidth: 320, minimumHeight: 200 } });
   assert.equal(value.layout.inner.grid.root.data[0].data.tabGroups, undefined);
   assert.equal({}.contentComponent, undefined);
   const long = Array.from({ length: 200_000 }, (_, i) => `n${i}`);

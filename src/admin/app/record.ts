@@ -1,4 +1,5 @@
 // Commands on records (cms-editor R1, R8): open, save, drop a draft, and the answers of the two dialogs.
+import { NounOf } from "../../cms/nouns.ts";
 import type { RecordData, RecordType } from "../../cms/contract.ts";
 import type { Place } from "../../cms/place.ts";
 import { explain } from "../../cms/errors-vi.ts";
@@ -111,7 +112,7 @@ function afterSave(result: { kind: string; message: string; errors?: unknown[]; 
   const through = ["saved", "draft"].includes(result.kind);
   if (through) refreshContext();
   if (result.away) { // another record is on screen: say how the save went, and leave its panels alone
-    toast(`${result.away}: ${result.message || "Chưa lưu được: có bản khác trên server. Mở lại bài để chọn."}`);
+    toast(`${result.away}: ${result.message || "Chưa lưu được: có bản khác trên server. Mở lại để chọn."}`);
     state.dispatchEvent(new Event("draft")); // the "Chưa lưu" label of the saved one
     return sync();
   }
@@ -146,12 +147,12 @@ const KEPT: Record<string, string> = {
   "last-slide": "Trang phải còn ít nhất một ảnh hero. Thêm ảnh khác trước.",
   "home-projects-min": "Dải công trình trang chủ phải còn ít nhất 3 công trình. Thêm công trình khác vào dải trước.",
   "home-news-min": "Khối News trang chủ phải còn ít nhất 3 bài. Bật \"Hiện ở trang chủ\" cho một bài khác trước.",
-  "pool-min": "Thiếu card này thì trang Advertising không còn đủ khung ảnh ngang, dọc, vuông của nhóm. Đăng một card cùng loại khung trước.",
-  "in-use": "Media này đang được dùng. Gỡ nó khỏi các bài đó trước.",
+  "pool-min": "Thiếu card này thì trang Sản phẩm quảng cáo không còn đủ khung ảnh ngang, dọc, vuông của cụm. Đăng một card cùng loại khung trước.",
+  "in-use": "Media này đang được dùng. Gỡ nó khỏi các chỗ đó trước.",
   "live-on-production": "Site chính còn dùng media này. Phát hành bản không còn nó trước.",
   "live-unreadable": "Chưa đọc được site chính nên chưa biết ảnh còn dùng ở đó không. Thử lại sau ít phút.",
   "release-running": "Đang có lần phát hành chạy. Đợi xong rồi xóa.",
-  slug: "Link của bài này đã có bài khác dùng, đổi link bài kia trước.",
+  slug: "Link này đã có mục khác dùng, đổi link mục kia trước.",
   "not-found": "Mục này vừa đổi ở nơi khác. Tải lại danh sách.",
   forbidden: MESSAGES.forbidden,
 };
@@ -176,7 +177,7 @@ export async function trashRecord({ type, id, page }: { type: string; id: string
   const data = await changeTrash("trash", { type, id }, "Chưa đưa được vào thùng rác. Thử lại sau.");
   if (!data) return false;
   const places = data.referencedBy.map((place: string) => nameOf(place, { id: "main" })).join(", ");
-  toast(places ? `Đã đưa vào thùng rác. ${type === "news" ? "Bài" : "Công trình"} này đang có trong: ${places}.` : "Đã đưa vào thùng rác, giữ 30 ngày.");
+  toast(places ? `Đã đưa vào thùng rác. ${NounOf(type)} này đang có trong: ${places}.` : "Đã đưa vào thùng rác, giữ 30 ngày.");
   const at = recordKey(type, id);
   dropDraft(at);
   if (isNow(at)) await openRecord("page-copy", page ?? "home");

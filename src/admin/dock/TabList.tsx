@@ -98,11 +98,11 @@ export function MoreTabs({ group }: { group: DockviewGroupPanel }) {
   if (!shows) return null;
   return (
     <>
-      <Button kind="ghost" size="s" icon="chevron-down" iconOnly label="Các tab của nhóm này" aria-haspopup="dialog" aria-expanded={at !== null}
+      <Button kind="ghost" size="s" icon="chevron-down" iconOnly label="Các tab của group này" aria-haspopup="dialog" aria-expanded={at !== null}
         onPointerDown={() => { wasOpen.current = at !== null; }}
         // As in MenuButton: a press while the list is open only closes it; detail 0 is the keyboard.
         onClick={({ currentTarget, detail }) => { if (detail === 0 || !wasOpen.current) setAt(currentTarget); }} />
-      {at && <TabList label="Các tab của nhóm này" tabs={group.panels} at={at} onClose={() => setAt(null)} />}
+      {at && <TabList label="Các tab của group này" tabs={group.panels} at={at} onClose={() => setAt(null)} />}
     </>
   );
 }

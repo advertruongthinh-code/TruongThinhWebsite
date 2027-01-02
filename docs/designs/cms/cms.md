@@ -19,7 +19,7 @@ updated: 2026-12-28
 
 ## Mục đích
 
-Owner và nhân viên tự đăng, sửa mọi nội dung VI/EN của site (card Advertising, công trình, News, chữ và ảnh trang
+Owner và nhân viên tự đăng, sửa mọi nội dung VI/EN của site (Card, công trình, News, chữ và ảnh trang
 chuẩn) qua trang admin; khách chỉ nhận file tĩnh, CMS ghi nội dung rồi dựng lại site. Spec này là phần nền tảng: ranh
 giới, quyền, trạng thái, lệnh admin, xuất bản, xem trước; kiểu nội dung, media, layout, menu, soạn chữ ở
 [nội dung CMS](cms-content.md); số phiên bản của CMS và site ở [số phiên bản](../shared/versioning.md).
@@ -157,7 +157,7 @@ Media đang dùng ở đâu chỉ do server tính, từ bản đã lưu: `get`, 
 | `rollback`, `resume-publish` | Quay site về deployment trước; mở lại tự đăng (chỉ owner) | 403 |
 | `rebuild` | Dựng lại từ bản chụp hiện tại sau lần dựng lỗi | 409 khi đang tạm dừng tự đăng |
 | `release` | Đưa nội dung của staging, hoặc cả nội dung và code (chỉ owner), lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 403, 409 kèm mã lý do, 502, 503 |
-| `viewport-profiles-set` | Thay danh sách [profile màn hình](cms-viewports.md#r8-profile-màn-hình) (chỉ owner) | 400 kèm lý do, 403 |
+| `viewport-profiles-set` | Thay danh sách [profile màn hình](cms-viewports.md#r8-cỡ-màn-hình) (chỉ owner) | 400 kèm lý do, 403 |
 | `account-signout`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete` | Đá phiên, một nơi sửa, cài đặt và nháp theo [tài khoản CMS](cms-account.md); `presence` còn [báo người khác đang sửa](cms-presence.md) | 400 `client`, 403 `role`, 409 `moved`, 409 `stale` |
 | `reorder`, `retry-variant` | Xếp lại thứ tự công trình, card, logo hoặc ảnh hero; gọi lại job biến thể lỗi | 409 danh sách đã đổi; 404 |
 
@@ -278,4 +278,4 @@ Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slu
 
 Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) đã xong: biến repo `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` đã đặt (2026-12-27, #1915) nên staging dựng từ CMS; `cms_live` đã bật cùng ngày nên site thật chỉ phát hành bằng nút trong CMS, và "ok phát hành" từ repo dừng ở bước `inputs`.
 
-Admin đã chạy trên React + TypeScript (card #1304) và giao diện mới (card #1510): khung trang, bộ giao diện, dock hai mép ([bố cục](cms-layout.md)), panel Nội dung, Thuộc tính, Kiểm tra hiển thị, Media, Chưa lưu, Trạng thái, Nhật ký, Thùng rác, Cài đặt; [canvas xem thử](cms-viewports.md) hiện nhiều cỡ màn hình cùng lúc thay cho sáu mốc bề rộng, ảnh cắt ngay trên canvas ([editor media R4](cms-editor-media.md#r4-khung-crop)). Mỗi tài khoản một nơi sửa, giao diện, bố cục và nháp lưu theo tài khoản trên server ([tài khoản CMS](cms-account.md)); thanh trên báo người khác đang sửa cùng bản ghi ([báo người đang sửa](cms-presence.md)). Panel Media có thư viện, tải ảnh và video lên, sửa mô tả, mở đúng chỗ đang dùng ([editor media R1, R2](cms-editor-media.md#r1-thư-viện-media)). Mở nhiều bài cùng lúc, mỗi bài một nháp; bài và viewport tách được ra cửa sổ trình duyệt riêng ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)); có [bảng phím](cms-keymap.md). Hẹn giờ đăng có card riêng #1352.
+Admin đã chạy trên React + TypeScript (card #1304) và giao diện mới (card #1510): khung trang, bộ giao diện, dock hai mép ([bố cục](cms-layout.md)), panel Nội dung, Thuộc tính, Chỗ cần sửa, Thư viện media, Chưa lưu, Tình trạng site, Nhật ký, Thùng rác, Cài đặt; [canvas xem thử](cms-viewports.md) hiện nhiều cỡ màn hình cùng lúc thay cho sáu mốc bề rộng, ảnh cắt ngay trên canvas ([editor media R4](cms-editor-media.md#r4-khung-crop)). Mỗi tài khoản một nơi sửa, giao diện, bố cục và nháp lưu theo tài khoản trên server ([tài khoản CMS](cms-account.md)); thanh trên báo người khác đang sửa cùng bản ghi ([báo người đang sửa](cms-presence.md)). Panel Thư viện media có thư viện, tải ảnh và video lên, sửa mô tả, mở đúng chỗ đang dùng ([editor media R1, R2](cms-editor-media.md#r1-thư-viện-media)). Mở nhiều bài cùng lúc, mỗi bài một nháp; bài và viewport tách được ra cửa sổ trình duyệt riêng ([bố cục R12](cms-layout.md#r12-cửa-sổ-rời)); có [bảng phím](cms-keymap.md). Hẹn giờ đăng có card riêng #1352.

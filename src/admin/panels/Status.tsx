@@ -31,7 +31,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
   }
 
   return (
-    <div className="drafts" role="group" aria-label="Trạng thái">
+    <div className="drafts" role="group" aria-label="Tình trạng site">
       {failed && <p className="group__note">Chưa tải được trạng thái. <button type="button" className="link" onClick={look}>Thử lại</button></p>}
       {!status && !failed && <Loading />}
       {status && <>
@@ -50,7 +50,7 @@ export function Status({ open }: { open: (type: string, id: string) => void }) {
         <Paused status={status} owner={owner} />
         <div className="trash__does">
           <ReleaseButton size="s" />
-          <Button size="s" label="So sánh" onClick={() => focusPanel("compare")} />
+          <Button size="s" label="So với site chính" onClick={() => focusPanel("compare")} />
           {origin && <Button size="s" label="Mở staging" onClick={() => window.open(origin, "_blank", "noopener")} />}
           {status.cmsLive && <Button size="s" label="Dựng lại" busy={asking} onClick={rebuild} />}
         </div>
